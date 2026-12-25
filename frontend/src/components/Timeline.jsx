@@ -4,14 +4,15 @@ import { addUnits, inRange, localTime, moveTime, unitStart } from '../utils/time
 // `speed`: steps a second while an arrow is held. It is even, and slow enough to follow the
 // planets by eye: a day moves little but the Moon, the larger steps and hours move much more. Only minutes may be skipped, because the wheel hardly moves in one.
 const UNITS = {
-  minute: { label: 'Minute', speed: 20, skip: true },
-  hour: { label: 'Hour', speed: 2 },
-  day: { label: 'Day', speed: 4 },
-  week: { label: 'Week', speed: 1 },
-  month: { label: 'Month', speed: 1 },
-  year: { label: 'Year', speed: 1 },
+  minute: { label: 'Minute', speed: 10, skip: true },
+  hour: { label: 'Hour', speed: 1 },
+  day: { label: 'Day', speed: 2 },
+  week: { label: 'Week', speed: 0.5 },
+  month: { label: 'Month', speed: 0.5 },
+  year: { label: 'Year', speed: 0.5 },
 }
 const HOLD_AFTER = 350 // ms: a shorter press is a single step
+const CLICK_TIME = 1000 // ms: the longest the wheel takes for a single step
 const TICK = 10 // pixels between two marks of the ruler
 const TICKS_ASIDE = 34
 const EDGES = 'linear-gradient(to right, transparent, #000 36px, #000 calc(100% - 36px), transparent)' // no dates cut in half
@@ -80,7 +81,7 @@ function Arrow({ direction, unit, disabled, onPress, onRelease, onStep }) {
 /**
  * Moves the chart through time. `start` ({ instant }) is where it stands; a new object puts the line there.
  * `isBehind()` says that the wheel has yet to begin the latest step.
- * `onMove(instant, stepTime)` is called for every step on the way, with the time a step takes in ms if an arrow is held;
+ * `onMove(instant, stepTime)` is called for every step on the way, with the time in ms for the wheel to get there, 0 for as fast as it can;
  * `onStop(instant)` when the line has come to rest.
  */
 export default function Timeline({ start, place, disabled, isBehind, onMove, onStop, onNow, onReturn }) {
@@ -93,6 +94,12 @@ export default function Timeline({ start, place, disabled, isBehind, onMove, onS
 
   const instantAt = position => moveTime(live.current.anchor, unit, Math.round(position), place)
 
+  function stepTime() {
+    if (motion.current.drag) return 0
+    const held = 1000 / UNITS[unit].speed
+    return motion.current.direction ? held : Math.min(held, CLICK_TIME)
+  }
+
   // Says whether the line could go there.
   function show(position) {
     const before = Math.round(live.current.position)
@@ -100,7 +107,7 @@ export default function Timeline({ start, place, disabled, isBehind, onMove, onS
     if (!inRange(instant)) return false
     live.current = { ...live.current, position }
     setState(live.current)
-    if (Math.round(position) !== before) onMove(instant, motion.current?.direction && 1000 / UNITS[unit].speed)
+    if (Math.round(position) !== before) onMove(instant, stepTime())
     return true
   }
 
