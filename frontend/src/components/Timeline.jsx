@@ -1,19 +1,17 @@
 import { useEffect, useRef, useState } from 'react'
 import { addUnits, inRange, localTime, moveTime, unitStart } from '../utils/time'
 
-// `fastest`: steps a second after an arrow has been held for a while. Hours are slower
-// than the rest, because the whole wheel turns once in 24 of them.
+// `speed`: steps a second while an arrow is held. It is even, and slow enough for the wheel to
+// go through every step. Only minutes may be skipped, because the wheel hardly moves in one.
 const UNITS = {
-  minute: { label: 'Minute', fastest: 40 },
-  hour: { label: 'Hour', fastest: 12 },
-  day: { label: 'Day', fastest: 30 },
-  week: { label: 'Week', fastest: 15 },
-  month: { label: 'Month', fastest: 12 },
-  year: { label: 'Year', fastest: 10 },
+  minute: { label: 'Minute', speed: 20, skip: true },
+  hour: { label: 'Hour', speed: 4 },
+  day: { label: 'Day', speed: 4 },
+  week: { label: 'Week', speed: 3 },
+  month: { label: 'Month', speed: 2.5 },
+  year: { label: 'Year', speed: 3 },
 }
 const HOLD_AFTER = 350 // ms: a shorter press is a single step
-const SLOWEST = 4 // steps a second when the rewind begins
-const SPEED_UP = 3 // seconds from the slowest to the fastest
 const TICK = 10 // pixels between two marks of the ruler
 const TICKS_ASIDE = 34
 const EDGES = 'linear-gradient(to right, transparent, #000 36px, #000 calc(100% - 36px), transparent)' // no dates cut in half
@@ -81,14 +79,15 @@ function Arrow({ direction, unit, disabled, onPress, onRelease, onStep }) {
 
 /**
  * Moves the chart through time. `start` ({ instant }) is where it stands; a new object puts the line there.
+ * `isBehind()` says that the wheel has yet to begin the latest step.
  * `onMove(instant)` is called for every step on the way, `onStop(instant)` when the line has come to rest.
  */
-export default function Timeline({ start, place, disabled, onMove, onStop, onNow, onReturn }) {
+export default function Timeline({ start, place, disabled, isBehind, onMove, onStop, onNow, onReturn }) {
   const [unit, setUnit] = useState('hour')
   // The line is `position` steps away from the anchor; it is a whole number when at rest.
   const [state, setState] = useState({ anchor: start.instant, position: 0 })
   const live = useRef(state) // the same, up to date between two frames
-  const motion = useRef(null) // { goal }, { direction, since } or { drag }
+  const motion = useRef(null) // { goal }, { direction } or { drag }
   const frame = useRef(0)
 
   const instantAt = position => moveTime(live.current.anchor, unit, Math.round(position), place)
@@ -124,12 +123,13 @@ export default function Timeline({ start, place, disabled, onMove, onStop, onNow
       const seconds = Math.min(0.1, Math.max(0, now - last) / 1000) // a stalled page does not jump ahead
       last = now
       const { position } = live.current
-      const { goal, direction, since } = motion.current
+      const { goal, direction } = motion.current
       let next
       if (direction) {
-        const { fastest } = UNITS[unit]
-        const held = Math.min(1, Math.max(0, now - since) / 1000 / SPEED_UP)
-        next = position + direction * SLOWEST * (fastest / SLOWEST) ** held * seconds
+        const { speed, skip } = UNITS[unit]
+        next = position + direction * speed * seconds
+        // With a slow connection the line waits for the wheel.
+        if (!skip && Math.round(next) !== Math.round(position) && isBehind()) next = position
       } else {
         const left = goal - position
         const step = Math.max(Math.abs(left) * 14, 3) * seconds
@@ -154,17 +154,15 @@ export default function Timeline({ start, place, disabled, onMove, onStop, onNow
     step(direction)
     clearTimeout(holdTimer.current)
     holdTimer.current = setTimeout(() => {
-      motion.current = { direction, since: performance.now() }
+      motion.current = { direction }
       animate()
     }, HOLD_AFTER)
   }
 
   function release() {
     clearTimeout(holdTimer.current)
-    const direction = motion.current?.direction
-    if (!direction) return
-    const { position } = live.current
-    motion.current = { goal: direction > 0 ? Math.ceil(position) : Math.floor(position) }
+    if (!motion.current?.direction) return
+    motion.current = { goal: Math.round(live.current.position) } // the wheel is already going there
   }
 
   function startDrag(event) {
