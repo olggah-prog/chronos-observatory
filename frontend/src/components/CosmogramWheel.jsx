@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { PLANET_META, ZODIAC_META } from '../utils/planets'
 import { placeSymbols } from '../utils/wheelLayout'
 import { GlyphPath } from './AstroGlyph'
@@ -41,6 +41,8 @@ const ASPECT_COLORS = {
   square: 'rgba(190,130,105,0.68)',
   sextile: 'rgba(125,165,145,0.62)',
 }
+
+const ASPECT_TYPES = ['conjunction', 'sextile', 'square', 'trine', 'opposition']
 
 // Every degree, except where a sign boundary is already drawn.
 const DEGREE_MARKS = Array.from({ length: 360 }, (_, deg) => deg).filter(deg => deg % 30)
@@ -103,8 +105,64 @@ function ViewSwitch({ view, onChange }) {
   )
 }
 
+function AspectSample({ type }) {
+  return <i className="inline-block w-4 h-[2px] shrink-0" style={{background: ASPECT_COLORS[type]}}/>
+}
+
+// One switch for all aspects, and a drop-down panel with a switch for each kind.
+function AspectControls({ aspects, shown, onToggleAll, onToggleType }) {
+  const [open, setOpen] = useState(false)
+  const root = useRef(null)
+  const opener = useRef(null)
+
+  useEffect(() => {
+    if (!open) return
+    const onPointerDown = event => {
+      if (!root.current.contains(event.target)) setOpen(false)
+    }
+    const onKeyDown = event => {
+      if (event.key !== 'Escape') return
+      setOpen(false)
+      opener.current.focus()
+    }
+    document.addEventListener('pointerdown', onPointerDown)
+    document.addEventListener('keydown', onKeyDown)
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown)
+      document.removeEventListener('keydown', onKeyDown)
+    }
+  }, [open])
+
+  // On a phone the panel is placed against the whole toolbar, so it cannot leave the screen.
+  return (
+    <div ref={root} className="sm:relative flex items-center gap-1">
+      <Switch on={shown.length > 0} onChange={onToggleAll}>Aspects</Switch>
+      <button ref={opener} type="button" aria-label="Choose aspects" aria-expanded={open} aria-controls="aspect-panel" onClick={() => setOpen(!open)}
+        className="p-2 text-slate-400 hover:text-slate-100">
+        <svg viewBox="0 0 10 6" aria-hidden="true" className={'w-2.5 h-1.5 transition-transform ' + (open ? 'rotate-180' : '')}>
+          <path d="M1 1l4 4 4-4" fill="none" stroke="currentColor" strokeWidth="1.3"/>
+        </svg>
+      </button>
+      {open && (
+        <div id="aspect-panel" role="group" aria-label="Aspects shown on the wheel"
+          className="absolute z-20 left-0 top-full mt-1 w-60 px-3 py-2 rounded border border-white/15 bg-[#0b1726] shadow-xl">
+          {ASPECT_TYPES.map(type => (
+            <div key={type} className="flex items-center gap-3">
+              <Switch on={shown.includes(type)} onChange={() => onToggleType(type)}>{type}</Switch>
+              <span className="ml-auto text-[10px] text-slate-500">{aspects.filter(aspect => aspect.type === type).length}</span>
+              <AspectSample type={type}/>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}
+
 export default function CosmogramWheel({ data, onSelectPlanet, selectedPlanet, view, onViewChange }) {
-  const [showAspects, setShowAspects] = useState(true)
+  const [aspectsOn, setAspectsOn] = useState(true)
+  const [chosenAspects, setChosenAspects] = useState(ASPECT_TYPES)
+  const shownAspects = aspectsOn ? chosenAspects : []
   const [housesOn, setHousesOn] = useState(true)
   // The Ascendant, Midheaven and houses exist only for a particular place.
   const angles = view === 'local' ? data.angles : null
@@ -113,6 +171,13 @@ export default function CosmogramWheel({ data, onSelectPlanet, selectedPlanet, v
   // Without a place, 0° Aries is there.
   const leftLongitude = angles ? angles.asc : 0
   const turnOf = longitude => longitude - leftLongitude
+
+  function toggleAspectType(type) {
+    const next = ASPECT_TYPES.filter(item => shownAspects.includes(item) !== (item === type))
+    setAspectsOn(next.length > 0)
+    // With the last one gone, the common switch should bring all of them back.
+    setChosenAspects(next.length ? next : ASPECT_TYPES)
+  }
 
   // Planets and axis labels share the space outside the ring, so they are spread
   // together. Only the symbols move; every line is drawn at the true longitude.
@@ -133,11 +198,11 @@ export default function CosmogramWheel({ data, onSelectPlanet, selectedPlanet, v
 
   return (
     <section className="w-full">
-      <div className="flex items-center justify-between flex-wrap gap-3 mb-3">
+      <div className="relative flex items-center justify-between flex-wrap gap-3 mb-3">
         <div className="flex items-center flex-wrap gap-x-5 gap-y-2">
           <ViewSwitch view={view} onChange={onViewChange}/>
           {angles && <Switch on={housesOn} onChange={setHousesOn}>Houses</Switch>}
-          <Switch on={showAspects} onChange={setShowAspects}>Aspects</Switch>
+          <AspectControls aspects={aspects} shown={shownAspects} onToggleAll={setAspectsOn} onToggleType={toggleAspectType}/>
         </div>
         <span className="text-[8px] tracking-[0.18em] text-slate-600 uppercase">
           {data.meta.ayanamsha.replace('_', ' ')} · {data.meta.ayanamsha_value.toFixed(4)}°
@@ -181,13 +246,14 @@ export default function CosmogramWheel({ data, onSelectPlanet, selectedPlanet, v
               stroke={AXIS_THROUGH_LINE} strokeWidth="1" strokeDasharray="4 5"/>
           })}
 
-          {showAspects && aspects.map((aspect, index) => {
+          {aspects.map((aspect, index) => {
+            if (!shownAspects.includes(aspect.type)) return null
             const first = data.planets.find(p => p.name === aspect.planet1)
             const second = data.planets.find(p => p.name === aspect.planet2)
             if (!first || !second) return null
             const from = point(turnOf(first.longitude), aspectRadius)
             const to = point(turnOf(second.longitude), aspectRadius)
-            return <line key={index} x1={from.x} y1={from.y} x2={to.x} y2={to.y}
+            return <line key={index} data-aspect={aspect.type} x1={from.x} y1={from.y} x2={to.x} y2={to.y}
               stroke={ASPECT_COLORS[aspect.type] || 'rgba(180,190,205,0.3)'}
               strokeWidth="1.1" opacity={Math.max(0.4, 1 - aspect.orb / 10)}/>
           })}
@@ -215,11 +281,8 @@ export default function CosmogramWheel({ data, onSelectPlanet, selectedPlanet, v
           })}
         </svg>
       </div>
-      <div className="flex flex-wrap justify-center gap-x-4 gap-y-1 mt-1 text-[8px] tracking-wider text-slate-500 uppercase">
-        <span><i className="inline-block w-3 h-px align-middle mr-1" style={{background:ASPECT_COLORS.conjunction}}/>Conjunction</span>
-        <span><i className="inline-block w-3 h-px align-middle mr-1" style={{background:ASPECT_COLORS.trine}}/>Trine / Sextile</span>
-        <span><i className="inline-block w-3 h-px align-middle mr-1" style={{background:ASPECT_COLORS.square}}/>Square</span>
-        <span><i className="inline-block w-3 h-px align-middle mr-1" style={{background:ASPECT_COLORS.opposition}}/>Opposition</span>
+      <div className="flex flex-wrap justify-center gap-x-4 gap-y-1 mt-1 min-h-3 text-[8px] tracking-wider text-slate-500 uppercase">
+        {shownAspects.map(type => <span key={type} className="flex items-center gap-1"><AspectSample type={type}/>{type}</span>)}
       </div>
     </section>
   )
