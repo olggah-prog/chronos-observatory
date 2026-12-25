@@ -9,10 +9,10 @@ const CY = 300
 const SYMBOL_LANES = [260, 293] // the second one is used only where symbols crowd
 const POINTER_BEND_R = 242
 const RING_OUTER_R = 216
-const RING_INNER_R = 170
-const SIGN_R = 190 // a little inside the middle of the ring, clear of the degree marks
-const HOUSE_NUMBER_R = 152
-const ASPECT_R = 134
+const RING_INNER_R = 193
+const SIGN_R = 203.5 // a little inside the middle of the ring, clear of the degree marks
+const HOUSE_NUMBER_R = 175
+const ASPECT_R = 157
 
 const LINE = 'rgba(210,220,235,0.34)'
 const DEGREE_LINE = 'rgba(210,220,235,0.5)'
@@ -45,8 +45,8 @@ const DEGREE_MARKS = Array.from({ length: 360 }, (_, deg) => deg).filter(deg => 
 
 // Longer marks at 5 and 10 degrees make single degrees easy to count.
 function degreeMarkLength(deg) {
-  if (deg % 10 === 0) return 9
-  return deg % 5 === 0 ? 6.5 : 3.5
+  if (deg % 10 === 0) return 6
+  return deg % 5 === 0 ? 4.5 : 2.5
 }
 
 function Switch({ on, onChange, children }) {
@@ -124,7 +124,7 @@ export default function CosmogramWheel({ data, onSelectPlanet, selectedPlanet })
             return (
               <g key={sign.name}>
                 <RadialLine longitude={i * 30} from={RING_INNER_R} to={RING_OUTER_R} stroke={LINE} strokeWidth="1"/>
-                <GlyphPath name={sign.name} at={center} size={36} fill="rgba(214,223,236,0.9)"/>
+                <GlyphPath name={sign.name} at={center} size={19} fill="rgba(214,223,236,0.6)"/>
               </g>
             )
           })}
@@ -173,7 +173,7 @@ export default function CosmogramWheel({ data, onSelectPlanet, selectedPlanet })
             return <g key={item.name} onClick={() => onSelectPlanet(item.name)} style={{cursor:'pointer'}}>
               <title>{item.name} · {item.longitude.toFixed(2)}° · {item.zodiac_sign} · House {item.house ?? '—'}</title>
               <circle cx={at.x} cy={at.y} r="18" fill="transparent"/>
-              <polyline points={pointer} fill="none" stroke={color} strokeWidth={active ? 1.8 : 1}/>
+              <polyline points={pointer} fill="none" stroke={color} strokeWidth={active ? 0.9 : 0.5} vectorEffect="non-scaling-stroke"/>
               <GlyphPath name={item.name} at={at} size={40} fill={color}/>
             </g>
           })}
