@@ -36,7 +36,7 @@ const ASPECT_COLORS = {
 export default function CosmogramWheel({ data, onSelectPlanet, selectedPlanet }) {
   const [showAspects, setShowAspects] = useState(true)
   const [showHouses, setShowHouses] = useState(true)
-  const planets = data.planets.filter(p => p.name !== 'SNode')
+  const planets = data.planets
   const positions = useMemo(() => planets.map(p => ({
     ...p,
     point: point(p.longitude, PLANET_R),
