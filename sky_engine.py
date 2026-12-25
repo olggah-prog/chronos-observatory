@@ -201,6 +201,21 @@ def get_cosmogram_snapshot(
         {"number": index + 1, "cusp": round(cusp % 360.0, 6)}
         for index, cusp in enumerate(cusps)
     ]
+
+    # Assign each body to the house whose cusp-to-next-cusp arc contains it.
+    # Modular distances make the 0° Aries wraparound behave like every other arc.
+    for body in planets:
+        longitude = body["longitude"] % 360.0
+        body_house = None
+        for index, house in enumerate(houses):
+            next_house = houses[(index + 1) % len(houses)]
+            arc = (next_house["cusp"] - house["cusp"]) % 360.0
+            offset = (longitude - house["cusp"]) % 360.0
+            if offset < arc or abs(offset - arc) < 1e-8:
+                body_house = house["number"]
+                break
+        body["house"] = body_house
+
     asc = round(ascmc[0] % 360.0, 6)
     mc = round(ascmc[1] % 360.0, 6)
     angles = {
