@@ -6,8 +6,8 @@ import { GlyphPath } from './AstroGlyph'
 const CX = 300
 const CY = 300
 // From the outside in: symbols, zodiac ring, houses, aspects.
-const SYMBOL_LANES = [260, 293] // the second one is used only where symbols crowd
-const POINTER_BEND_R = 242
+const SYMBOL_LANES = [250, 275] // the second one is used only where symbols crowd
+const POINTER_BEND_R = 236
 const RING_OUTER_R = 216
 const RING_INNER_R = 193
 const SIGN_R = 203.5 // a little inside the middle of the ring, clear of the degree marks
@@ -67,7 +67,7 @@ function pointerPoints({ longitude, displayAngle, lane }) {
     point(longitude, RING_OUTER_R),
     point(longitude, RING_OUTER_R + 6),
     point(displayAngle, POINTER_BEND_R),
-    point(displayAngle, SYMBOL_LANES[lane] - 18),
+    point(displayAngle, SYMBOL_LANES[lane] - 14),
   ].map(({ x, y }) => `${x},${y}`).join(' ')
 }
 
@@ -115,7 +115,7 @@ export default function CosmogramWheel({ data, onSelectPlanet, selectedPlanet })
         </span>
       </div>
       <div className="w-full max-w-[650px] mx-auto">
-        <svg viewBox="-12 -12 624 624" role="img" aria-label="Sidereal cosmogram with zodiac, houses, planets and aspects" className="w-full h-auto overflow-visible">
+        <svg viewBox="6 6 588 588" role="img" aria-label="Sidereal cosmogram with zodiac, houses, planets and aspects" className="w-full h-auto overflow-visible">
           <circle cx={CX} cy={CY} r={RING_OUTER_R} fill="none" stroke={LINE} strokeWidth="1"/>
           <circle cx={CX} cy={CY} r={RING_INNER_R} fill="none" stroke={LINE} strokeWidth="1"/>
 
@@ -140,7 +140,7 @@ export default function CosmogramWheel({ data, onSelectPlanet, selectedPlanet })
               <g key={house.number}>
                 <RadialLine longitude={house.cusp} from={RING_INNER_R} to={ASPECT_R} stroke={HOUSE_LINE} strokeWidth="1"/>
                 <text x={label.x} y={label.y} textAnchor="middle" dominantBaseline="central"
-                  fontSize="16" fill="rgba(170,184,204,0.85)">{house.number}</text>
+                  fontSize="13" fill="rgba(170,184,204,0.85)">{house.number}</text>
               </g>
             )
           })}
@@ -163,7 +163,7 @@ export default function CosmogramWheel({ data, onSelectPlanet, selectedPlanet })
               return <g key={item.label}>
                 {showHouses && <RadialLine longitude={item.longitude} from={RING_INNER_R} to={ASPECT_R} stroke={AXIS_LINE} strokeWidth="1.6"/>}
                 <polyline points={pointer} fill="none" stroke={AXIS_LINE} strokeWidth="1.6"/>
-                <text x={at.x} y={at.y} textAnchor="middle" dominantBaseline="central" fontSize="16"
+                <text x={at.x} y={at.y} textAnchor="middle" dominantBaseline="central" fontSize="13"
                   fill="rgba(225,230,238,0.9)">{item.label}</text>
               </g>
             }
@@ -172,9 +172,9 @@ export default function CosmogramWheel({ data, onSelectPlanet, selectedPlanet })
             const color = active ? '#fff' : lighten(meta?.color || '#cbd5e1')
             return <g key={item.name} onClick={() => onSelectPlanet(item.name)} style={{cursor:'pointer'}}>
               <title>{item.name} · {item.longitude.toFixed(2)}° · {item.zodiac_sign} · House {item.house ?? '—'}</title>
-              <circle cx={at.x} cy={at.y} r="18" fill="transparent"/>
+              <circle cx={at.x} cy={at.y} r="15" fill="transparent"/>
               <polyline points={pointer} fill="none" stroke={color} strokeWidth={active ? 0.9 : 0.5} vectorEffect="non-scaling-stroke"/>
-              <GlyphPath name={item.name} at={at} size={40} fill={color}/>
+              <GlyphPath name={item.name} at={at} size={28} fill={color}/>
             </g>
           })}
         </svg>

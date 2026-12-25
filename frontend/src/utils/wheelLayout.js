@@ -1,5 +1,5 @@
-const POINTER_GAP = 5.6 // degrees: room for a pointer to pass beside a symbol
-const SYMBOL_GAP = 8.4 // degrees: room for two symbols side by side
+const POINTER_GAP = 4.2 // degrees: room for a pointer to pass beside a symbol
+const SYMBOL_GAP = 6.4 // degrees: room for two symbols side by side
 
 const norm = angle => ((angle % 360) + 360) % 360
 
