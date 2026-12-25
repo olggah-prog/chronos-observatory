@@ -2,7 +2,7 @@ import { useLayoutEffect, useRef, useState } from 'react'
 import { glideStep } from '../utils/glide'
 
 /**
- * Positions to draw now, on their way to `target`. A new `motion` ({ days, ms }) makes them
+ * Positions to draw now, on their way to `target`. A new `motion` ({ ms }) makes them
  * glide; without one, or when only the target changes, they are there at once.
  */
 export function useGlide(target, motion) {
@@ -25,7 +25,7 @@ export function useGlide(target, motion) {
     const start = performance.now()
     let frame = requestAnimationFrame(function draw(now) {
       const part = Math.max(0, (now - start) / motion.ms)
-      show(part < 1 ? glideStep(from, target, motion.days, part) : target)
+      show(part < 1 ? glideStep(from, target, part) : target)
       if (part < 1) frame = requestAnimationFrame(draw)
     })
     return () => cancelAnimationFrame(frame)

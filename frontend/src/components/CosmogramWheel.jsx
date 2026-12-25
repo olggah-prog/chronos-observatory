@@ -46,8 +46,6 @@ function turnAt({ x, y }) {
   return 180 - Math.atan2(y - CY, x - CX) * 180 / Math.PI
 }
 
-const SKY_TURN = 360.9856 // degrees a day: how fast the angles and houses go round
-
 const signedArc = degrees => ((degrees % 360) + 540) % 360 - 180
 
 // How far from a mark, in pixels on the screen, a click or a tap still counts.
@@ -384,17 +382,16 @@ export default function CosmogramWheel({ data, motion, timeline, stars, starCont
 
   // Where things are in the calculated chart, and where they are drawn on the way to it.
   const target = useMemo(() => {
-    const still = { speed: 0, shift: 0, lane: 0 }
+    const still = { shift: 0, lane: 0 }
     return Object.fromEntries([
-      ...data.planets.map(p => [bodyKey(p.name), { ...still, longitude: p.longitude, speed: p.speed_deg_per_day }]),
-      ...Object.entries(data.angles).map(([name, longitude]) => [bodyKey(name.toUpperCase()), { ...still, longitude, speed: SKY_TURN }]),
+      ...data.planets.map(p => [bodyKey(p.name), { ...still, longitude: p.longitude }]),
+      ...Object.entries(data.angles).map(([name, longitude]) => [bodyKey(name.toUpperCase()), { ...still, longitude }]),
       ...symbols.map(item => [bodyKey(item.label || item.name), {
         longitude: item.longitude,
-        speed: item.label ? SKY_TURN : item.speed_deg_per_day,
         shift: signedArc(item.displayAngle - item.longitude),
         lane: item.lane,
       }]),
-      ...houses.map(house => [`house:${house.number}`, { ...still, longitude: house.cusp, speed: SKY_TURN }]),
+      ...houses.map(house => [`house:${house.number}`, { ...still, longitude: house.cusp }]),
       ...stars.map(star => [starKey(star.name), { ...still, longitude: star.longitude }]),
     ])
   }, [data, symbols])

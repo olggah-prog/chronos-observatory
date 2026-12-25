@@ -343,7 +343,7 @@ export default function CosmogramPage() {
         setLine({ instant, clock: moment.clock })
       }
       shownMoment.current = { ...moment, instant, zodiac: payload.meta.zodiac }
-      setMotion(glideTime ? { days: (instant - previous.instant) / 86400000, ms: glideTime() } : null)
+      setMotion(glideTime ? { ms: glideTime() } : null)
       setData(payload)
       setZodiac(payload.meta.zodiac)
       setCaption({ time: `${datetime.replace('T', ' ')} UTC${offset}`, place })
@@ -465,7 +465,7 @@ export default function CosmogramPage() {
                 hidden={hidden} onHiddenChange={setHidden} selectedPlanet={selected?.name} onSelectPlanet={setSelectedPlanet}
                 highlighted={highlighted} onHighlightedChange={setHighlighted}
                 view={view} onViewChange={setView} zodiac={zodiac} onZodiacChange={changeZodiac}
-                timeline={<Timeline start={line} place={line.clock} disabled={loading} onMove={travelTo} onStop={settleAt}
+                timeline={<Timeline start={line} place={line.clock} disabled={loading} isBehind={() => Boolean(nextMoment.current)} onMove={travelTo} onStop={settleAt}
                   onNow={() => jumpTo(Math.floor(Date.now() / 60000) * 60000)} onReturn={() => jumpTo(origin)}/>}/>
               <div className="text-center mt-4 text-[8px] tracking-[0.18em] text-slate-600 uppercase">
                 {caption.time} · {view === 'local'
