@@ -7,6 +7,7 @@ const UNITS = {
   minute: { label: 'Minute', fastest: 40 },
   hour: { label: 'Hour', fastest: 12 },
   day: { label: 'Day', fastest: 30 },
+  week: { label: 'Week', fastest: 15 },
   month: { label: 'Month', fastest: 12 },
   year: { label: 'Year', fastest: 10 },
 }
@@ -27,6 +28,10 @@ function markLabel(date, unit) {
   if (unit === 'minute') return date.getUTCMinutes() % 10 ? null : clock(date)
   if (unit === 'hour') return date.getUTCHours() % 12 ? null : date.getUTCHours() ? clock(date) : dayMonth(date)
   if (unit === 'day') return date.getUTCDay() === 1 ? dayMonth(date) : null
+  if (unit === 'week') { // the first Monday of a month
+    if (date.getUTCDate() > 7) return null
+    return date.getUTCMonth() ? MONTHS[date.getUTCMonth()] : String(date.getUTCFullYear())
+  }
   if (unit === 'month') return date.getUTCMonth() ? null : String(date.getUTCFullYear())
   return date.getUTCFullYear() % 10 ? null : String(date.getUTCFullYear())
 }
