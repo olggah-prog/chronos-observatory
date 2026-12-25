@@ -170,7 +170,7 @@ export default function CosmogramWheel({ data, onSelectPlanet, selectedPlanet })
             const active = selectedPlanet === p.name
             const color = p.meta?.color || '#cbd5e1'
             return <g key={p.name} onClick={() => onSelectPlanet(p.name)} style={{cursor:'pointer'}}>
-              <title>{p.name} · {p.longitude.toFixed(2)}° · {p.zodiac_sign}</title>
+              <title>{p.name} · {p.longitude.toFixed(2)}° · {p.zodiac_sign} · House {p.house ?? '—'}</title>
               <circle cx={p.point.x} cy={p.point.y} r={active?14:11}
                 fill={active?'rgba(220,230,245,0.14)':'rgba(5,12,22,0.92)'}
                 stroke={active?'rgba(230,235,245,0.85)':'rgba(190,205,220,0.32)'} strokeWidth={active?1.2:0.7}/>
