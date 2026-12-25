@@ -3,7 +3,7 @@ import AstroGlyph from './components/AstroGlyph'
 import CitySearch, { cityLabel } from './components/CitySearch'
 import CosmogramWheel from './components/CosmogramWheel'
 import { MAJOR_ASPECTS } from './utils/aspects'
-import { moonElongation } from './utils/moon'
+import { moonElongation, moonPhase } from './utils/moon'
 import { PLANET_META, ZODIAC_META } from './utils/planets'
 
 const API_BASE = import.meta.env.VITE_API_URL || ''
@@ -179,6 +179,7 @@ export default function CosmogramPage() {
 
   const planets = (data?.planets || []).filter(p => !hidden.includes(p.name))
   const elongation = moonElongation(data?.planets || []) // also when the Sun is switched off
+  const phase = elongation === null ? null : moonPhase(elongation)
   const selected = planets.find(p => p.name === selectedPlanet) || planets[0]
 
   // Without a place there are no angles, so nothing can be in aspect to them.
@@ -410,6 +411,7 @@ export default function CosmogramPage() {
                     <div className="text-sm tracking-widest text-slate-100">{selected.name}</div>
                     <div className="text-[10px] text-slate-500 mt-1">{selected.zodiac_sign} · {selected.longitude.toFixed(4)}°{view === 'local' && ` · House ${selected.house ?? '—'}`}</div>
                     <div className="text-[9px] text-slate-600 mt-1">{selected.retrograde?'Retrograde':'Direct'} · {selected.speed_deg_per_day.toFixed(4)}°/day</div>
+                    {selected.name === 'Moon' && phase && <div className="text-[10px] text-slate-300 mt-1">{phase.name} · {phase.percent}% lit</div>}
                   </div>
                 </div>}
               </section>
