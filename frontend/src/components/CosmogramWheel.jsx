@@ -2,7 +2,7 @@ import { useMemo, useRef, useState } from 'react'
 import { PLANET_META, ZODIAC_META } from '../utils/planets'
 import { ASPECT_TYPES, MAJOR_ASPECTS, MINOR_ASPECTS } from '../utils/aspects'
 import { placeSymbols } from '../utils/wheelLayout'
-import { CIRCLE_R, clusterDots, hasCircle, isBright, isCluster, isRoyal, outerRadius, placeStars, starColor, starDotRadius } from '../utils/stars'
+import { CIRCLE_R, clusterDots, hasCircle, isBright, isCluster, isRoyal, isSirius, outerRadius, placeStars, siriusPoints, starColor, starDotRadius } from '../utils/stars'
 import AstroGlyph, { GlyphPath } from './AstroGlyph'
 import Dropdown from './Dropdown'
 
@@ -196,9 +196,10 @@ function PlanetControls({ planets, angles, hidden, onChange }) {
 
 // Every star is a dot of its own colour: the brighter the star, the larger. The four royal
 // stars have a circle around the dot, and a star cluster is a group of small dots.
-// The selected star turns white and a little larger.
+// Sirius is a seven-pointed star. The selected star turns white and a little larger.
 function StarDot({ star, x, y, active }) {
   const color = active ? '#fff' : starColor(star)
+  if (isSirius(star)) return <polygon points={siriusPoints(x, y, active ? 0.8 : 0)} fill={color}/>
   return (
     <>
       {isCluster(star)
