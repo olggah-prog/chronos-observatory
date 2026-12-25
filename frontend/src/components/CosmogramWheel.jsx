@@ -17,6 +17,7 @@ const ASPECT_R = 157
 const LINE = 'rgba(210,220,235,0.34)'
 const DEGREE_LINE = 'rgba(210,220,235,0.5)'
 const AXIS_LINE = 'rgba(225,230,238,0.7)'
+const AXIS_THROUGH_LINE = 'rgba(225,230,238,0.38)' // quiet enough to leave the aspects in front
 const HOUSE_LINE = 'rgba(190,203,222,0.3)'
 
 // `turn` is counted in degrees from the left end of the horizon, counterclockwise,
@@ -171,6 +172,13 @@ export default function CosmogramWheel({ data, onSelectPlanet, selectedPlanet, v
                   fontSize="13" fill="rgba(170,184,204,0.85)">{house.number}</text>
               </g>
             )
+          })}
+
+          {angles && [angles.asc, angles.mc].map((longitude, i) => {
+            const from = point(turnOf(longitude), aspectRadius)
+            const to = point(turnOf(longitude) + 180, aspectRadius)
+            return <line key={i} data-axis={i ? 'mc-ic' : 'asc-dsc'} x1={from.x} y1={from.y} x2={to.x} y2={to.y}
+              stroke={AXIS_THROUGH_LINE} strokeWidth="1" strokeDasharray="4 5"/>
           })}
 
           {showAspects && aspects.map((aspect, index) => {
