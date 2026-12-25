@@ -6,7 +6,6 @@ const CY = 300
 const ZODIAC_R = 264
 const HOUSE_R = 205
 const PLANET_R = 158
-const ASPECT_R = 132
 
 function point(longitude, radius) {
   const angle = (270 - longitude) * Math.PI / 180
@@ -171,6 +170,7 @@ export default function CosmogramWheel({ data, onSelectPlanet, selectedPlanet })
             const active = selectedPlanet === p.name
             const color = p.meta?.color || '#cbd5e1'
             return <g key={p.name} onClick={() => onSelectPlanet(p.name)} style={{cursor:'pointer'}}>
+              <title>{p.name} · {p.longitude.toFixed(2)}° · {p.zodiac_sign}</title>
               <circle cx={p.point.x} cy={p.point.y} r={active?14:11}
                 fill={active?'rgba(220,230,245,0.14)':'rgba(5,12,22,0.92)'}
                 stroke={active?'rgba(230,235,245,0.85)':'rgba(190,205,220,0.32)'} strokeWidth={active?1.2:0.7}/>
@@ -184,6 +184,7 @@ export default function CosmogramWheel({ data, onSelectPlanet, selectedPlanet })
         </svg>
       </div>
       <div className="flex flex-wrap justify-center gap-x-4 gap-y-1 mt-1 text-[8px] tracking-wider text-slate-500 uppercase">
+        <span><i className="inline-block w-3 h-px align-middle mr-1" style={{background:ASPECT_COLORS.conjunction}}/>Conjunction</span>
         <span><i className="inline-block w-3 h-px align-middle mr-1" style={{background:ASPECT_COLORS.trine}}/>Trine / Sextile</span>
         <span><i className="inline-block w-3 h-px align-middle mr-1" style={{background:ASPECT_COLORS.square}}/>Square</span>
         <span><i className="inline-block w-3 h-px align-middle mr-1" style={{background:ASPECT_COLORS.opposition}}/>Opposition</span>
