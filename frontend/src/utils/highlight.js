@@ -1,6 +1,6 @@
-// One colour for everything highlighted on the wheel. No planet, star or kind of aspect has it,
-// so it stands out at every position of the brightness slider.
-export const HIGHLIGHT = '#ff3df5'
+// A highlighted item keeps its own colour at full brightness. The slider can make everything that
+// bright, so the item is also bolder and has a glow: wide faint copies of its shape under it.
+export const GLOW = [[13, 0.05], [10.5, 0.06], [8, 0.08], [6, 0.1], [4, 0.14]].map(([width, opacity]) => ({ width, opacity }))
 
 // Highlighted items are kept as keys. An aspect is known by its kind and its two bodies.
 export const bodyKey = name => `body:${name}`

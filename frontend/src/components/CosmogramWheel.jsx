@@ -2,7 +2,7 @@ import { useMemo, useRef, useState } from 'react'
 import { PLANET_META, ZODIAC_META } from '../utils/planets'
 import { ASPECT_TYPES, MAJOR_ASPECTS, MINOR_ASPECTS } from '../utils/aspects'
 import { brightAngle, brightAspect, brightOpacity, brightPlanet, loadBrightness, saveBrightness } from '../utils/brightness'
-import { HIGHLIGHT, aspectKey, bodyKey, cycle, distanceToLine, nearestFirst, signKey, starKey, toggle } from '../utils/highlight'
+import { GLOW, aspectKey, bodyKey, cycle, distanceToLine, nearestFirst, signKey, starKey, toggle } from '../utils/highlight'
 import { moonElongation } from '../utils/moon'
 import { placeSymbols } from '../utils/wheelLayout'
 import { CIRCLE_R, clusterDots, hasCircle, isBright, isCluster, isRoyal, isSirius, outerRadius, placeStars, siriusPoints, starColor, starDotRadius } from '../utils/stars'
@@ -121,6 +121,13 @@ function aspectColor(type, brightness) {
   return brightAspect(type, ASPECT_COLORS[type] || 'rgba(180,190,205,0.3)', brightness)
 }
 
+// Wide faint copies of a line, to be drawn under it.
+function Glow({ as: Shape, color, ...shape }) {
+  return GLOW.map(({ width, opacity }) => (
+    <Shape key={width} data-glow {...shape} fill="none" stroke={color} strokeWidth={width} strokeOpacity={opacity} strokeLinecap="round" strokeLinejoin="round"/>
+  ))
+}
+
 function RadialLine({ turn, from, to, ...line }) {
   const a = point(turn, from)
   const b = point(turn, to)
@@ -177,11 +184,16 @@ function conjunctionArc(first, second, radius) {
   return { middle: first + apart / 2, half: Math.max(Math.abs(apart) / 2, 0.6), r: radius - CONJUNCTION_WIDTH / 2 }
 }
 
-function ConjunctionArc({ arc: { middle, half, r }, color }) {
+function ConjunctionArc({ arc: { middle, half, r }, color, lit }) {
   const from = point(middle - half, r)
   const to = point(middle + half, r)
-  return <path data-aspect="conjunction" d={`M${from.x},${from.y} A${r},${r} 0 0 0 ${to.x},${to.y}`}
-    fill="none" stroke={color} strokeWidth={CONJUNCTION_WIDTH}/>
+  const d = `M${from.x},${from.y} A${r},${r} 0 0 0 ${to.x},${to.y}`
+  return (
+    <>
+      {lit && <Glow as="path" d={d} color={color}/>}
+      <path data-aspect="conjunction" d={d} fill="none" stroke={color} strokeWidth={CONJUNCTION_WIDTH + (lit ? 1.5 : 0)}/>
+    </>
+  )
 }
 
 function distanceToAspect(p, { arc, from, to }) {
@@ -240,9 +252,9 @@ function PlanetControls({ planets, brightness, angles, hidden, onChange }) {
 
 // Every star is a dot of its own colour: the brighter the star, the larger. The four royal
 // stars have a circle around the dot, and a star cluster is a group of small dots.
-// Sirius is a seven-pointed star. A highlighted star is a little larger.
+// Sirius is a seven-pointed star. A highlighted star is a little larger and glows.
 function StarDot({ star, x, y, active }) {
-  const color = active ? HIGHLIGHT : starColor(star)
+  const color = starColor(star)
   if (isSirius(star)) return <polygon points={siriusPoints(x, y, active ? 0.8 : 0)} fill={color}/>
   return (
     <>
@@ -260,6 +272,9 @@ function StarMark({ star, turn, middle, active }) {
     <g data-star={star.name}>
       <title>{star.name}</title>
       <circle cx={at.x} cy={at.y} r="5" fill="transparent"/>
+      {active && GLOW.map(({ width, opacity }) => (
+        <circle key={width} data-glow cx={at.x} cy={at.y} r={outerRadius(star) + width / 2} fill={starColor(star)} fillOpacity={opacity}/>
+      ))}
       <StarDot star={star} x={at.x} y={at.y} active={active}/>
     </g>
   )
@@ -481,7 +496,8 @@ export default function CosmogramWheel({ data, stars, starContacts, hiddenStars,
             return (
               <g key={sign.name}>
                 <RadialLine turn={turnOf(i * 30)} from={RING_INNER_R} to={RING_OUTER_R} stroke={LINE} strokeWidth="1"/>
-                <GlyphPath name={sign.name} at={center} size={18} fill={isLit(signKey(sign.name)) ? HIGHLIGHT : 'rgba(214,223,236,0.6)'}/>
+                <GlyphPath name={sign.name} at={center} size={18} lit={isLit(signKey(sign.name))}
+                  fill={isLit(signKey(sign.name)) ? '#fff' : 'rgba(214,223,236,0.6)'}/>
               </g>
             )
           })}
@@ -506,20 +522,23 @@ export default function CosmogramWheel({ data, stars, starContacts, hiddenStars,
 
           {angles && ANGLES.filter(name => !hidden.includes(name)).map(name => (
             <RadialLine key={name} data-axis={name} turn={turnOf(angles[name.toLowerCase()])} from={0} to={aspectRadius}
-              stroke={isLit(bodyKey(name)) ? HIGHLIGHT : AXIS_THROUGH_LINE} strokeWidth={isLit(bodyKey(name)) ? 1.6 : 1} strokeDasharray="4 5" strokeDashoffset="-2.5"/>
+              stroke={isLit(bodyKey(name)) ? '#fff' : AXIS_THROUGH_LINE} strokeWidth={isLit(bodyKey(name)) ? 1.6 : 1} strokeDasharray="4 5" strokeDashoffset="-2.5"/>
           ))}
 
           {/* Highlighted ones are drawn last, over the others. */}
           {[...drawnAspects].sort((a, b) => isLit(a.key) - isLit(b.key)).map(({ key, aspect, arc, from, to }) => {
             const lit = isLit(key)
-            const color = lit ? HIGHLIGHT : aspectColor(aspect.type, brightness)
-            if (arc) return <ConjunctionArc key={key} arc={arc} color={color}/>
+            const color = aspectColor(aspect.type, lit ? 1 : brightness)
+            if (arc) return <ConjunctionArc key={key} arc={arc} color={color} lit={lit}/>
             const minor = MINOR_ASPECTS.includes(aspect.type)
-            return <line key={key} data-aspect={aspect.type} x1={from.x} y1={from.y} x2={to.x} y2={to.y}
-              stroke={color}
+            const ends = { x1: from.x, y1: from.y, x2: to.x, y2: to.y }
+            return <g key={key}>
+              {lit && <Glow as="line" {...ends} color={color}/>}
+              <line data-aspect={aspect.type} {...ends} stroke={color}
               strokeDasharray={minor ? MINOR_DASH : undefined}
               strokeOpacity={minor && !lit ? brightOpacity(0.7, brightness) : undefined}
               strokeWidth={lit ? 2.4 : 1.1} opacity={lit ? 1 : brightOpacity(Math.max(0.4, 1 - aspect.orb / 10), brightness)}/>
+            </g>
           })}
 
           {shownStars.map(star => (
@@ -532,21 +551,22 @@ export default function CosmogramWheel({ data, stars, starContacts, hiddenStars,
             const lit = isLit(bodyKey(name))
             const pointer = toPoints(item.pointer)
             if (item.label) {
-              const line = lit ? HIGHLIGHT : brightAngle(AXIS_LINE, brightness)
+              const line = lit ? '#fff' : brightAngle(AXIS_LINE, brightness)
               return <g key={name}>
                 {showHouses && <RadialLine turn={turnOf(item.longitude)} from={contentRadius} to={houseInner} stroke={line} strokeWidth="1.6"/>}
-                <polyline points={pointer} fill="none" stroke={line} strokeWidth="1.6"/>
-                <text x={at.x} y={at.y} textAnchor="middle" dominantBaseline="central" fontSize="13"
-                  fill={lit ? HIGHLIGHT : brightAngle('rgba(225,230,238,0.9)', brightness)}>{name}</text>
+                {lit && <Glow as="polyline" points={pointer} color={line}/>}
+                <polyline points={pointer} fill="none" stroke={line} strokeWidth={lit ? 2.4 : 1.6}/>
+                <text x={at.x} y={at.y} textAnchor="middle" dominantBaseline="central" fontSize="13" fontWeight={lit ? 700 : undefined}
+                  fill={lit ? '#fff' : brightAngle('rgba(225,230,238,0.9)', brightness)}>{name}</text>
               </g>
             }
             const active = selectedPlanet === name
-            const color = lit ? HIGHLIGHT : active ? '#fff' : planetColor(name, brightness)
+            const color = planetColor(name, lit ? 1 : brightness)
             return <g key={name}>
               <title>{name} · {item.longitude.toFixed(2)}° · {item.zodiac_sign}{angles && ` · House ${item.house ?? '—'}`}</title>
               <circle cx={at.x} cy={at.y} r="15" fill="transparent"/>
               <polyline points={pointer} fill="none" stroke={color} strokeWidth={lit ? 1.6 : active ? 0.9 : 0.5} vectorEffect="non-scaling-stroke"/>
-              <GlyphPath name={name} at={at} size={28} fill={color} moonElongation={moonElongation(data.planets)}/>
+              <GlyphPath name={name} at={at} size={28} fill={color} lit={lit} moonElongation={moonElongation(data.planets)}/>
             </g>
           })}
         </svg>
