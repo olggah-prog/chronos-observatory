@@ -1,4 +1,5 @@
 import GLYPHS from '../data/astro_glyphs.json'
+import { GLOW } from '../utils/highlight'
 import { litMoonPath } from '../utils/moon'
 
 // Planet and sign symbols, drawn as outlines so they look the same on every device.
@@ -24,10 +25,18 @@ function GlyphShape({ name, fill, moonElongation }) {
   return <path d={GLYPHS[name]} fill={fill}/>
 }
 
-/** A symbol inside an SVG drawing, centred on `at`. `size` is the font size. With `moonElongation` the Moon shows its phase. */
-export function GlyphPath({ name, at, size, fill, moonElongation }) {
+/** A symbol inside an SVG drawing, centred on `at`. `size` is the font size. With `moonElongation` the Moon shows its phase.
+ *  A `lit` symbol is bolder and glows. */
+export function GlyphPath({ name, at, size, fill, moonElongation, lit }) {
+  const unit = 1000 / size
+  const disc = name === 'Moon' && moonElongation != null
+  const outline = { fill: 'none', stroke: fill, strokeLinejoin: 'round' }
   return (
     <g style={{pointerEvents:'none'}} transform={`translate(${at.x} ${at.y}) scale(${size / 1000})`}>
+      {lit && GLOW.map(({ width, opacity }) => disc
+        ? <circle key={width} data-glow r={MOON_R} {...outline} strokeWidth={width * unit} strokeOpacity={opacity}/>
+        : <path key={width} data-glow d={GLYPHS[name]} {...outline} strokeWidth={width * unit} strokeOpacity={opacity}/>)}
+      {lit && !disc && <path d={GLYPHS[name]} {...outline} strokeWidth={0.9 * unit}/>}
       <GlyphShape name={name} fill={fill} moonElongation={moonElongation}/>
     </g>
   )
