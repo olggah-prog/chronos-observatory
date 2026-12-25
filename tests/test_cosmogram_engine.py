@@ -38,6 +38,16 @@ class MajorAspectTests(unittest.TestCase):
         self.assertIn(("Sun", "Jupiter", "opposition"), found)
         self.assertNotIn(("Sun", "Venus", "sextile"), found)
 
+    def test_conjunction_starts_at_ten_degrees(self):
+        def kinds(separation):
+            return [a["type"] for a in _get_major_aspects([
+                {"name": "Sun", "longitude": 355.0},
+                {"name": "Moon", "longitude": (355.0 + separation) % 360},
+            ])]
+        self.assertEqual(kinds(9.9), ["conjunction"])
+        self.assertEqual(kinds(10.1), [])
+        self.assertEqual(kinds(188.1), [])
+
     def test_returns_stable_sorted_results(self):
         planets = [
             {"name": "Sun", "longitude": 0.0},
