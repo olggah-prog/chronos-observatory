@@ -1,0 +1,72 @@
+// The brightness slider of the wheel: 0 is the usual quiet look, 1 the brightest.
+// Every colour has its own bright end, picked by hand in the same hue, so that planets
+// and kinds of aspect stay as easy to tell apart as they are in the quiet look.
+
+const PLANETS = {
+  Sun: '#ffcb1f',
+  Moon: '#e4eeff',
+  Mercury: '#8fc6f2',
+  Venus: '#ffdca6',
+  Mars: '#ff5c3d',
+  Jupiter: '#ffa544',
+  Saturn: '#e2d84c',
+  Uranus: '#2fd2ff',
+  Neptune: '#5c8bff',
+  Pluto: '#b78aff',
+  NNode: '#a6dcff',
+  SNode: '#a6dcff',
+}
+
+const ASPECTS = {
+  conjunction: '#ff2420',
+  opposition: '#ff7fa6',
+  trine: '#3fbcff',
+  square: '#ff9a45',
+  sextile: '#45e08c',
+  semisextile: '#a4ee62',
+  semisquare: '#ffb733',
+  quintile: '#ffee45',
+  sesquiquadrate: '#ff62c4',
+  biquintile: '#45f0e6',
+  quincunx: '#a77dff',
+}
+
+function channels(color) {
+  if (color[0] === '#') return [1, 3, 5].map(i => parseInt(color.slice(i, i + 2), 16)).concat(1)
+  const [r, g, b, alpha = 1] = color.match(/[\d.]+/g).map(Number)
+  return [r, g, b, alpha]
+}
+
+function mix(quiet, bright, amount) {
+  if (!amount || !bright) return quiet
+  const to = channels(bright)
+  const [r, g, b, alpha] = channels(quiet).map((value, i) => value + (to[i] - value) * amount)
+  return `rgba(${Math.round(r)},${Math.round(g)},${Math.round(b)},${alpha.toFixed(3)})`
+}
+
+export const brightPlanet = (name, quiet, amount) => mix(quiet, PLANETS[name], amount)
+export const brightAspect = (type, quiet, amount) => mix(quiet, ASPECTS[type], amount)
+export const brightAngle = (quiet, amount) => mix(quiet, '#ffffff', amount)
+
+// Lines of wide aspects are fainter. They gain strength too, but stay fainter than exact ones.
+export const brightOpacity = (quiet, amount) => quiet + (1 - quiet) * 0.6 * amount
+
+// The chosen position in percent, kept only in this browser. Storage can be turned off.
+const BRIGHTNESS_KEY = 'chronos.brightness'
+
+export function loadBrightness() {
+  try {
+    const value = Number(localStorage.getItem(BRIGHTNESS_KEY))
+    return value >= 0 && value <= 100 ? value : 0
+  } catch {
+    return 0
+  }
+}
+
+export function saveBrightness(value) {
+  try {
+    localStorage.setItem(BRIGHTNESS_KEY, String(value))
+  } catch {
+    // The slider still works, only for this visit.
+  }
+}
