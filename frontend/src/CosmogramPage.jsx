@@ -279,20 +279,21 @@ export default function CosmogramPage() {
 
   // The timeline can pass many moments a second. Only the newest one is kept, and one chart
   // is asked for at a time, so the server is not flooded and charts cannot come out of order.
-  async function travelTo(instant) {
+  async function travelTo(instant, stepTime = 0) {
     touched.current = true
-    nextMoment.current = momentAt(instant)
+    nextMoment.current = { ...momentAt(instant), stepTime }
     if (travelling.current) return
     travelling.current = true
     let shownAt = 0
     while (nextMoment.current) {
       lastMoment.current = nextMoment.current
+      const { stepTime } = nextMoment.current
       nextMoment.current = null
       const pause = wait(TRAVEL_PAUSE)
       // The wheel moves for about as long as the next chart takes to come, so it does not stop in between.
       await run(() => {
         const now = performance.now()
-        const ms = Math.min(500, Math.max(220, (now - shownAt) * 1.15))
+        const ms = Math.max(stepTime * 1.05, Math.min(500, Math.max(220, (now - shownAt) * 1.15)))
         shownAt = now
         return ms
       })
