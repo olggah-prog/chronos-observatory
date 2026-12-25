@@ -2,6 +2,8 @@ import { useMemo, useState } from 'react'
 import CosmogramWheel from './components/CosmogramWheel'
 import { PLANET_META, ZODIAC_META } from './utils/planets'
 
+const API_BASE = import.meta.env.VITE_API_URL || ''
+
 const HOUSE_SYSTEMS = [
   {value:'P',label:'Placidus'},
   {value:'W',label:'Whole Sign'},
@@ -47,7 +49,7 @@ export default function CosmogramPage() {
         lon: longitude,
         house_system: houseSystem,
       })
-      const response = await fetch('/api/cosmogram?' + params.toString())
+      const response = await fetch(API_BASE + '/api/cosmogram?' + params.toString())
       const payload = await response.json()
       if (!response.ok) throw new Error(payload.detail || 'Calculation failed')
       setData(payload)
