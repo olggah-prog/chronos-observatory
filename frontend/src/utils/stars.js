@@ -9,7 +9,6 @@ const COLOR_INDEX = {
   Acrab: -0.065,
   Aldebaran: 1.538,
   Algenib: -0.19,
-  Algol: -0.003,
   Algorab: -0.012,
   Alkaid: -0.099,
   Altair: 0.221,
@@ -57,7 +56,11 @@ const COLOR_SCALE = [
   [1.865, [255, 79, 69]],
 ]
 
+// Algol is burgundy by choice; in the sky it is blue-white.
+const CHOSEN_COLORS = { Algol: 'rgb(190,36,82)' }
+
 export function starColor(star) {
+  if (CHOSEN_COLORS[star.name]) return CHOSEN_COLORS[star.name]
   const index = COLOR_INDEX[star.name] ?? 0.145 // white when the colour is not known
   const above = Math.max(1, COLOR_SCALE.findIndex(([value]) => value >= index))
   const [low, lowColor] = COLOR_SCALE[above - 1]
@@ -92,9 +95,18 @@ export const hasCircle = star => isRoyal(star) || Boolean(STAR_CLUSTERS[star.nam
 // The dot grows smoothly with the brightness: about 4 for Sirius, 2.8 for Capella, 1.5 for the faintest.
 export const starDotRadius = star => 0.55 + 2.3 * 10 ** (-0.122 * star.magnitude)
 
+// Sirius, the brightest star of the sky, is a seven-pointed star instead of a dot.
+const SIRIUS_R = 6.6
+export const isSirius = star => star.name === 'Sirius'
+export const siriusPoints = (x, y, grow) => Array.from({ length: 14 }, (_, i) => {
+  const r = (i % 2 ? SIRIUS_R / 2 : SIRIUS_R) + grow
+  return `${x + r * Math.sin(i * Math.PI / 7)},${y - r * Math.cos(i * Math.PI / 7)}`
+}).join(' ')
+
 // How far the mark of a star reaches from its middle.
 export function outerRadius(star) {
   if (hasCircle(star)) return CIRCLE_R
+  if (isSirius(star)) return SIRIUS_R
   return isCluster(star) ? PLEIADES_R : starDotRadius(star)
 }
 
@@ -108,7 +120,8 @@ function wouldTouch(a, b) {
 /**
  * Stars lie along the middle of the ring. Neighbours that would touch are moved to its opposite
  * sides by `offset`, except royal stars and clusters: their marks fit only in the middle, so the other
- * star moves further. The longitudes are not changed.
+ * star moves further. Sirius is large too, but it moves a little, to make room for Canopus.
+ * The longitudes are not changed.
  */
 export function placeStars(stars) {
   const sorted = [...stars].sort((a, b) => a.longitude - b.longitude)
@@ -121,7 +134,8 @@ export function placeStars(stars) {
     const next = i < ordered.length - 1 && wouldTouch(star, ordered[i + 1]) ? ordered[i + 1] : null
     side = previous ? -side : 1
     if (isLarge(star) || !(previous || next)) return { ...star, offset: 0 }
-    const besideLarge = [previous, next].some(other => other && isLarge(other))
-    return { ...star, offset: side * (besideLarge ? 6.5 : 4.5) }
+    if (isSirius(star)) return { ...star, offset: side * 3.6 }
+    const besideLarge = [previous, next].some(other => other && (isLarge(other) || isSirius(other)))
+    return { ...star, offset: side * (besideLarge ? 6.6 : 4.5) }
   })
 }
