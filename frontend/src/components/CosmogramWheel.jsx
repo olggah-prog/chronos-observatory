@@ -2,6 +2,7 @@ import { useMemo, useRef, useState } from 'react'
 import { PLANET_META, ZODIAC_META } from '../utils/planets'
 import { ASPECT_TYPES, MAJOR_ASPECTS, MINOR_ASPECTS } from '../utils/aspects'
 import { brightAngle, brightAspect, brightOpacity, brightPlanet, loadBrightness, saveBrightness } from '../utils/brightness'
+import { HIGHLIGHT, aspectKey, bodyKey, cycle, distanceToLine, nearestFirst, signKey, starKey, toggle } from '../utils/highlight'
 import { moonElongation } from '../utils/moon'
 import { placeSymbols } from '../utils/wheelLayout'
 import { CIRCLE_R, clusterDots, hasCircle, isBright, isCluster, isRoyal, isSirius, outerRadius, placeStars, siriusPoints, starColor, starDotRadius } from '../utils/stars'
@@ -36,6 +37,18 @@ function point(turn, radius) {
     y: CY + radius * Math.sin(angle),
   }
 }
+
+// The opposite of point().
+function turnAt({ x, y }) {
+  return 180 - Math.atan2(y - CY, x - CX) * 180 / Math.PI
+}
+
+const signedArc = degrees => ((degrees % 360) + 540) % 360 - 180
+
+// How far from a mark, in pixels on the screen, a click or a tap still counts.
+// With a finger, two stars about equally near cannot be told apart.
+const MOUSE = { reach: 12, unclear: 1.5 }
+const FINGER = { reach: 22, unclear: 6 }
 
 function midAngle(a, b) {
   return a + ((b - a + 360) % 360) / 2
@@ -89,8 +102,10 @@ function pointerPoints(trueTurn, symbolTurn, lane) {
     point(trueTurn, RING_OUTER_R + 6),
     point(symbolTurn, POINTER_BEND_R),
     point(symbolTurn, SYMBOL_LANES[lane] - 14),
-  ].map(({ x, y }) => `${x},${y}`).join(' ')
+  ]
 }
+
+const toPoints = corners => corners.map(({ x, y }) => `${x},${y}`).join(' ')
 
 // The shared planet colours are muted; thin glyphs on a dark ground need more contrast.
 function lighten(hex) {
@@ -157,15 +172,23 @@ function AspectSample({ type, brightness }) {
 
 // A conjunction has no room for a line across the wheel, so it is a bold arc between
 // the two exact degrees, along the inside of the ring. Closer than about a degree it is widened enough to be seen.
-function ConjunctionArc({ first, second, radius, color }) {
-  const apart = ((second - first + 540) % 360) - 180
-  const middle = first + apart / 2
-  const half = Math.max(Math.abs(apart) / 2, 0.6)
-  const r = radius - CONJUNCTION_WIDTH / 2
+function conjunctionArc(first, second, radius) {
+  const apart = signedArc(second - first)
+  return { middle: first + apart / 2, half: Math.max(Math.abs(apart) / 2, 0.6), r: radius - CONJUNCTION_WIDTH / 2 }
+}
+
+function ConjunctionArc({ arc: { middle, half, r }, color }) {
   const from = point(middle - half, r)
   const to = point(middle + half, r)
   return <path data-aspect="conjunction" d={`M${from.x},${from.y} A${r},${r} 0 0 0 ${to.x},${to.y}`}
     fill="none" stroke={color} strokeWidth={CONJUNCTION_WIDTH}/>
+}
+
+function distanceToAspect(p, { arc, from, to }) {
+  if (!arc) return distanceToLine(p, from, to)
+  const aside = Math.min(arc.half, Math.max(-arc.half, signedArc(turnAt(p) - arc.middle)))
+  const nearest = point(arc.middle + aside, arc.r)
+  return Math.hypot(p.x - nearest.x, p.y - nearest.y)
 }
 
 // One switch for all aspects, and a drop-down panel with a switch for each kind.
@@ -217,9 +240,9 @@ function PlanetControls({ planets, brightness, angles, hidden, onChange }) {
 
 // Every star is a dot of its own colour: the brighter the star, the larger. The four royal
 // stars have a circle around the dot, and a star cluster is a group of small dots.
-// Sirius is a seven-pointed star. The selected star turns white and a little larger.
+// Sirius is a seven-pointed star. A highlighted star is a little larger.
 function StarDot({ star, x, y, active }) {
-  const color = active ? '#fff' : starColor(star)
+  const color = active ? HIGHLIGHT : starColor(star)
   if (isSirius(star)) return <polygon points={siriusPoints(x, y, active ? 0.8 : 0)} fill={color}/>
   return (
     <>
@@ -289,10 +312,9 @@ function StarControls({ stars, hidden, onChange, onToggleAll }) {
   )
 }
 
-export default function CosmogramWheel({ data, stars, starContacts, hiddenStars, onHiddenStarsChange, aspects, shownAspects, onShownAspectsChange, hidden, onHiddenChange, onSelectPlanet, selectedPlanet, view, onViewChange, zodiac, onZodiacChange }) {
+export default function CosmogramWheel({ data, stars, starContacts, hiddenStars, onHiddenStarsChange, aspects, shownAspects, onShownAspectsChange, hidden, onHiddenChange, onSelectPlanet, selectedPlanet, highlighted, onHighlightedChange, view, onViewChange, zodiac, onZodiacChange }) {
   const lastShownAspects = useRef(shownAspects)
   const lastHiddenStars = useRef([])
-  const [selectedStar, setSelectedStar] = useState(null)
   const [housesOn, setHousesOn] = useState(true)
   const [showZodiac, setShowZodiac] = useState(true)
   const [brightnessPercent, setBrightnessPercent] = useState(loadBrightness)
@@ -347,21 +369,90 @@ export default function CosmogramWheel({ data, stars, starContacts, hiddenStars,
   // Without houses, aspects take over their space.
   const aspectRadius = showHouses ? houseInner : contentRadius
   const starMiddle = (starOuter + contentRadius) / 2
-  const namedStar = shownStars.find(star => star.name === selectedStar)
 
-  // The marks are too small for a finger, so a tap anywhere in the ring finds the nearest one.
-  function selectNearestStar(event) {
-    const svg = event.currentTarget.ownerSVGElement
-    const tap = new DOMPoint(event.clientX, event.clientY).matrixTransform(svg.getScreenCTM().inverse())
-    const distance = star => {
-      const at = point(turnOf(star.longitude), starMiddle + star.offset)
-      return Math.hypot(at.x - tap.x, at.y - tap.y)
-    }
-    const [nearest, second] = [...shownStars].sort((a, b) => distance(a) - distance(b))
-    // Some stars almost coincide: a second tap in the same place gives the other one.
-    if (nearest === namedStar) setSelectedStar(second && distance(second) < 10 ? second.name : null)
-    else setSelectedStar(distance(nearest) > 25 ? null : nearest.name)
+  const isLit = key => highlighted.includes(key)
+
+  const drawnAspects = aspects.flatMap(aspect => {
+    if (!shownAspects.includes(aspect.type)) return []
+    const first = longitudeOf(aspect.planet1)
+    const second = longitudeOf(aspect.planet2)
+    if (first === undefined || second === undefined) return []
+    const key = aspectKey(aspect)
+    if (aspect.type === 'conjunction') return [{ key, aspect, arc: conjunctionArc(turnOf(first), turnOf(second), contentRadius) }]
+    return [{ key, aspect, from: point(turnOf(first), aspectRadius), to: point(turnOf(second), aspectRadius) }]
+  })
+
+  const drawnSymbols = symbols.map(item => ({
+    ...item,
+    name: item.label || item.name,
+    at: point(turnOf(item.displayAngle), SYMBOL_LANES[item.lane]),
+    pointer: pointerPoints(turnOf(item.longitude), turnOf(item.displayAngle), item.lane),
+  }))
+
+  function distanceToSymbol(p, { at, pointer }) {
+    return Math.min(Math.hypot(p.x - at.x, p.y - at.y), ...pointer.slice(1).map((corner, i) => distanceToLine(p, pointer[i], corner)))
   }
+
+  // Lines and stars are too thin to be hit exactly, so a click takes the nearest mark
+  // of the ring it falls into. Gives one key, several for marks that cannot be told apart, or none.
+  function keysAt(event) {
+    const matrix = event.currentTarget.getScreenCTM()
+    const p = new DOMPoint(event.clientX, event.clientY).matrixTransform(matrix.inverse())
+    const pointer = window.matchMedia('(pointer: coarse)').matches ? FINGER : MOUSE
+    const reach = pointer.reach / matrix.a
+    const radius = Math.hypot(p.x - CX, p.y - CY)
+
+    if (radius > RING_OUTER_R) {
+      const [nearest] = nearestFirst(drawnSymbols, item => distanceToSymbol(p, item))
+      return nearest?.distance <= Math.max(reach, 15) ? [bodyKey(nearest.item.name)] : []
+    }
+    if (showZodiac && radius > RING_INNER_R) {
+      const longitude = ((turnAt(p) + leftLongitude) % 360 + 360) % 360
+      return [signKey(ZODIAC_META[Math.floor(longitude / 30) % 12].name)]
+    }
+    if (shownStars.length && radius > contentRadius + 2) {
+      const [nearest, second] = nearestFirst(shownStars, star => {
+        const at = point(turnOf(star.longitude), starMiddle + star.offset)
+        return Math.hypot(p.x - at.x, p.y - at.y)
+      })
+      if (nearest.distance > Math.max(reach, 15)) return []
+      const unclear = second && (second.distance - nearest.distance) * matrix.a < pointer.unclear
+      return (unclear ? [nearest, second] : [nearest]).map(({ item }) => starKey(item.name))
+    }
+    const near = nearestFirst(drawnAspects, item => distanceToAspect(p, item))
+    if (!near.length || near[0].distance > reach) return []
+    // Arcs of a group of conjunctions lie on top of each other, and a long one can be fully covered.
+    const covered = near.slice(1).filter(({ item, distance }) => near[0].item.arc && item.arc && distance - near[0].distance < 0.5)
+    return [near[0], ...covered].map(({ item }) => item.key)
+  }
+
+  function highlightAt(event) {
+    const keys = keysAt(event)
+    if (!keys.length) return
+    const next = keys.length > 1 ? cycle(highlighted, keys) : toggle(highlighted, keys[0])
+    onHighlightedChange(next)
+    const planet = data.planets.find(({ name }) => bodyKey(name) === keys[0])
+    if (planet && next.includes(keys[0])) onSelectPlanet(planet.name)
+  }
+
+  function showCursor(event) {
+    event.currentTarget.style.cursor = keysAt(event).length ? 'pointer' : ''
+  }
+
+  // What the line under the wheel says about a highlighted item; nothing if it is not on the wheel now.
+  function describe(key) {
+    const sign = showZodiac && ZODIAC_META.find(({ name }) => signKey(name) === key)
+    if (sign) return sign.name
+    const body = drawnSymbols.find(({ name }) => bodyKey(name) === key)
+    if (body) return [body.name, `${body.longitude.toFixed(2)}°`, ...(body.zodiac_sign ? [body.zodiac_sign] : [])].join(' · ')
+    const drawn = drawnAspects.find(item => item.key === key)
+    if (drawn) return `${drawn.aspect.planet1} — ${drawn.aspect.planet2} · ${drawn.aspect.type} · ${drawn.aspect.orb.toFixed(2)}°`
+    const star = shownStars.find(({ name }) => starKey(name) === key)
+    if (!star) return null
+    return [star.name, `${star.longitude.toFixed(2)}°`, star.zodiac_sign, ...(isRoyal(star) ? ['Royal star'] : []), ...(isCluster(star) ? ['Star cluster'] : []),
+      ...starContacts.filter(contact => contact.star === star.name).map(contact => `${contact.body} ${contact.orb.toFixed(2)}°`)].join(' · ')
+  }
+  const latest = highlighted.map(describe).filter(Boolean).at(-1)
 
   return (
     <section className="w-full">
@@ -380,7 +471,8 @@ export default function CosmogramWheel({ data, stars, starContacts, hiddenStars,
         </div>
       </div>
       <div className="w-full max-w-[650px] mx-auto">
-        <svg viewBox="6 6 588 588" role="img" aria-label={`${data.meta.zodiac === 'tropical' ? 'Tropical' : 'Sidereal'} cosmogram${angles ? ', Ascendant on the left' : ', without a place'}`} className="w-full h-auto overflow-visible">
+        <svg viewBox="6 6 588 588" role="img" aria-label={`${data.meta.zodiac === 'tropical' ? 'Tropical' : 'Sidereal'} cosmogram${angles ? ', Ascendant on the left' : ', without a place'}`} className="w-full h-auto overflow-visible"
+          onClick={highlightAt} onMouseMove={showCursor}>
           <circle cx={CX} cy={CY} r={RING_OUTER_R} fill="none" stroke={LINE} strokeWidth="1"/>
           {showZodiac && <circle cx={CX} cy={CY} r={RING_INNER_R} fill="none" stroke={LINE} strokeWidth="1"/>}
 
@@ -389,7 +481,7 @@ export default function CosmogramWheel({ data, stars, starContacts, hiddenStars,
             return (
               <g key={sign.name}>
                 <RadialLine turn={turnOf(i * 30)} from={RING_INNER_R} to={RING_OUTER_R} stroke={LINE} strokeWidth="1"/>
-                <GlyphPath name={sign.name} at={center} size={18} fill="rgba(214,223,236,0.6)"/>
+                <GlyphPath name={sign.name} at={center} size={18} fill={isLit(signKey(sign.name)) ? HIGHLIGHT : 'rgba(214,223,236,0.6)'}/>
               </g>
             )
           })}
@@ -414,64 +506,58 @@ export default function CosmogramWheel({ data, stars, starContacts, hiddenStars,
 
           {angles && ANGLES.filter(name => !hidden.includes(name)).map(name => (
             <RadialLine key={name} data-axis={name} turn={turnOf(angles[name.toLowerCase()])} from={0} to={aspectRadius}
-              stroke={AXIS_THROUGH_LINE} strokeWidth="1" strokeDasharray="4 5" strokeDashoffset="-2.5"/>
+              stroke={isLit(bodyKey(name)) ? HIGHLIGHT : AXIS_THROUGH_LINE} strokeWidth={isLit(bodyKey(name)) ? 1.6 : 1} strokeDasharray="4 5" strokeDashoffset="-2.5"/>
           ))}
 
-          {aspects.map((aspect, index) => {
-            if (!shownAspects.includes(aspect.type)) return null
-            const first = longitudeOf(aspect.planet1)
-            const second = longitudeOf(aspect.planet2)
-            if (first === undefined || second === undefined) return null
-            if (aspect.type === 'conjunction') {
-              return <ConjunctionArc key={index} first={turnOf(first)} second={turnOf(second)} radius={contentRadius} color={aspectColor(aspect.type, brightness)}/>
-            }
-            const from = point(turnOf(first), aspectRadius)
-            const to = point(turnOf(second), aspectRadius)
-            return <line key={index} data-aspect={aspect.type} x1={from.x} y1={from.y} x2={to.x} y2={to.y}
-              stroke={aspectColor(aspect.type, brightness)}
-              strokeDasharray={MINOR_ASPECTS.includes(aspect.type) ? MINOR_DASH : undefined}
-              strokeOpacity={MINOR_ASPECTS.includes(aspect.type) ? brightOpacity(0.7, brightness) : undefined}
-              strokeWidth="1.1" opacity={brightOpacity(Math.max(0.4, 1 - aspect.orb / 10), brightness)}/>
+          {/* Highlighted ones are drawn last, over the others. */}
+          {[...drawnAspects].sort((a, b) => isLit(a.key) - isLit(b.key)).map(({ key, aspect, arc, from, to }) => {
+            const lit = isLit(key)
+            const color = lit ? HIGHLIGHT : aspectColor(aspect.type, brightness)
+            if (arc) return <ConjunctionArc key={key} arc={arc} color={color}/>
+            const minor = MINOR_ASPECTS.includes(aspect.type)
+            return <line key={key} data-aspect={aspect.type} x1={from.x} y1={from.y} x2={to.x} y2={to.y}
+              stroke={color}
+              strokeDasharray={minor ? MINOR_DASH : undefined}
+              strokeOpacity={minor && !lit ? brightOpacity(0.7, brightness) : undefined}
+              strokeWidth={lit ? 2.4 : 1.1} opacity={lit ? 1 : brightOpacity(Math.max(0.4, 1 - aspect.orb / 10), brightness)}/>
           })}
 
-          {shownStars.length > 0 && <g onClick={selectNearestStar} style={{cursor:'pointer'}}>
-            <circle cx={CX} cy={CY} r={starMiddle} fill="none" stroke="transparent" strokeWidth={STAR_RING_WIDTH + 6}/>
-            {shownStars.map(star => (
-              <StarMark key={star.name} star={star} turn={turnOf(star.longitude)} middle={starMiddle}
-                active={star === namedStar}/>
-            ))}
-          </g>}
+          {shownStars.map(star => (
+            <StarMark key={star.name} star={star} turn={turnOf(star.longitude)} middle={starMiddle}
+              active={isLit(starKey(star.name))}/>
+          ))}
 
-          {symbols.map(item => {
-            const at = point(turnOf(item.displayAngle), SYMBOL_LANES[item.lane])
-            const pointer = pointerPoints(turnOf(item.longitude), turnOf(item.displayAngle), item.lane)
+          {drawnSymbols.map(item => {
+            const { at, name } = item
+            const lit = isLit(bodyKey(name))
+            const pointer = toPoints(item.pointer)
             if (item.label) {
-              return <g key={item.label}>
-                {showHouses && <RadialLine turn={turnOf(item.longitude)} from={contentRadius} to={houseInner} stroke={brightAngle(AXIS_LINE, brightness)} strokeWidth="1.6"/>}
-                <polyline points={pointer} fill="none" stroke={brightAngle(AXIS_LINE, brightness)} strokeWidth="1.6"/>
+              const line = lit ? HIGHLIGHT : brightAngle(AXIS_LINE, brightness)
+              return <g key={name}>
+                {showHouses && <RadialLine turn={turnOf(item.longitude)} from={contentRadius} to={houseInner} stroke={line} strokeWidth="1.6"/>}
+                <polyline points={pointer} fill="none" stroke={line} strokeWidth="1.6"/>
                 <text x={at.x} y={at.y} textAnchor="middle" dominantBaseline="central" fontSize="13"
-                  fill={brightAngle('rgba(225,230,238,0.9)', brightness)}>{item.label}</text>
+                  fill={lit ? HIGHLIGHT : brightAngle('rgba(225,230,238,0.9)', brightness)}>{name}</text>
               </g>
             }
-            const active = selectedPlanet === item.name
-            const color = active ? '#fff' : planetColor(item.name, brightness)
-            return <g key={item.name} onClick={() => onSelectPlanet(item.name)} style={{cursor:'pointer'}}>
-              <title>{item.name} · {item.longitude.toFixed(2)}° · {item.zodiac_sign}{angles && ` · House ${item.house ?? '—'}`}</title>
+            const active = selectedPlanet === name
+            const color = lit ? HIGHLIGHT : active ? '#fff' : planetColor(name, brightness)
+            return <g key={name}>
+              <title>{name} · {item.longitude.toFixed(2)}° · {item.zodiac_sign}{angles && ` · House ${item.house ?? '—'}`}</title>
               <circle cx={at.x} cy={at.y} r="15" fill="transparent"/>
-              <polyline points={pointer} fill="none" stroke={color} strokeWidth={active ? 0.9 : 0.5} vectorEffect="non-scaling-stroke"/>
-              <GlyphPath name={item.name} at={at} size={28} fill={color} moonElongation={moonElongation(data.planets)}/>
+              <polyline points={pointer} fill="none" stroke={color} strokeWidth={lit ? 1.6 : active ? 0.9 : 0.5} vectorEffect="non-scaling-stroke"/>
+              <GlyphPath name={name} at={at} size={28} fill={color} moonElongation={moonElongation(data.planets)}/>
             </g>
           })}
         </svg>
       </div>
-      {shownStars.length > 0 && (
-        <div role="status" className="text-center mt-2 min-h-4 text-[11px] text-slate-300">
-          {namedStar
-            ? [namedStar.name, `${namedStar.longitude.toFixed(2)}°`, namedStar.zodiac_sign, ...(isRoyal(namedStar) ? ['Royal star'] : []), ...(isCluster(namedStar) ? ['Star cluster'] : []),
-                ...starContacts.filter(contact => contact.star === namedStar.name).map(contact => `${contact.body} ${contact.orb.toFixed(2)}°`)].join(' · ')
-            : <span className="text-slate-500">Tap a star to see its name</span>}
-        </div>
-      )}
+      <div className="flex flex-wrap items-center justify-center gap-x-4 mt-2 min-h-7 text-[11px] text-slate-300">
+        <span role="status" className="text-center">
+          {latest || <span className="text-slate-500">Click a planet, aspect, star or sign to highlight it</span>}
+        </span>
+        {latest && <button type="button" onClick={() => onHighlightedChange([])}
+          className="py-1.5 underline underline-offset-2 hover:text-slate-100">Clear highlights</button>}
+      </div>
       <div className="flex flex-wrap justify-center gap-x-4 gap-y-1 mt-1 min-h-3 text-[8px] tracking-wider text-slate-500 uppercase">
         {shownAspects.map(type => <span key={type} className="flex items-center gap-1"><AspectSample type={type} brightness={brightness}/>{type}</span>)}
       </div>

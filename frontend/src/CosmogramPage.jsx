@@ -163,6 +163,7 @@ export default function CosmogramPage() {
   const [hiddenStars, setHiddenStars] = useState([])
   const [zodiac, setZodiac] = useState('sidereal')
   const [selectedPlanet, setSelectedPlanet] = useState('Sun')
+  const [highlighted, setHighlighted] = useState([]) // what the person has clicked on the wheel
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
 
@@ -279,6 +280,8 @@ export default function CosmogramPage() {
       const payload = await response.json()
       if (id !== lastRun.current) return
       if (!response.ok) throw new Error(payload.detail || 'Calculation failed')
+      // A new chart starts without highlights; another zodiac is still the same chart.
+      if (shownMoment.current !== lastMoment.current) setHighlighted([])
       shownMoment.current = lastMoment.current
       setData(payload)
       setZodiac(payload.meta.zodiac)
@@ -393,6 +396,7 @@ export default function CosmogramPage() {
               <CosmogramWheel data={data} stars={stars} starContacts={starContacts} hiddenStars={hiddenStars} onHiddenStarsChange={setHiddenStars}
                 aspects={aspects} shownAspects={shownAspects} onShownAspectsChange={setShownAspects}
                 hidden={hidden} onHiddenChange={setHidden} selectedPlanet={selected?.name} onSelectPlanet={setSelectedPlanet}
+                highlighted={highlighted} onHighlightedChange={setHighlighted}
                 view={view} onViewChange={setView} zodiac={zodiac} onZodiacChange={changeZodiac}/>
               <div className="text-center mt-4 text-[8px] tracking-[0.18em] text-slate-600 uppercase">
                 {caption.time} · {view === 'local'
