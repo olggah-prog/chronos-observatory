@@ -1,3 +1,4 @@
+import CosmogramPage from './CosmogramPage'
 import { useState, useEffect, useMemo, useRef, useDeferredValue } from 'react'
 import { useSkyData } from './hooks/useSkyData'
 import { getSkyMode, SKY_VARS } from './utils/atmosphere'
@@ -85,7 +86,7 @@ function LoadingBar() {
   )
 }
 
-export default function App() {
+function SkyApp() {
   const [selectedDt, setSelectedDt] = useState('')
   const [seekDt, setSeekDt] = useState('')
   const [playCheckpoint, setPlayCheckpoint] = useState('')
@@ -164,6 +165,7 @@ export default function App() {
               <p className="text-[9px] tracking-[0.45em] text-slate-600 mt-0.5 uppercase">Planetary Telemetry · Swiss Ephemeris Engine</p>
             </div>
             <div className="text-right">
+              <a href="/cosmogram" className="block text-[8px] tracking-[0.22em] text-slate-500 hover:text-slate-200 uppercase mb-1">Open Cosmogram ↗</a>
               <LiveClock />
               {!selectedDt && (
                 <div className="flex items-center gap-1.5 justify-end mt-1">
@@ -222,4 +224,11 @@ export default function App() {
       </main>
     </div>
   )
+}
+
+
+export default function App() {
+  return window.location.pathname === '/cosmogram'
+    ? <CosmogramPage />
+    : <SkyApp />
 }

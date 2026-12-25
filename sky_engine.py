@@ -1,6 +1,7 @@
 from datetime import datetime, timezone
 from typing import Optional
 
+import math
 import os
 import swisseph as swe
 
@@ -114,6 +115,162 @@ def _get_fixed_stars(jd: float, planet_data: list, orb: float = 2.0) -> dict:
     }
 
 
+
+MAJOR_ASPECTS = (
+    {"name": "conjunction", "angle": 0.0, "orb": 8.0},
+    {"name": "opposition",  "angle": 180.0, "orb": 8.0},
+    {"name": "trine",       "angle": 120.0, "orb": 6.0},
+    {"name": "square",      "angle": 90.0, "orb": 6.0},
+    {"name": "sextile",     "angle": 60.0, "orb": 4.0},
+)
+
+SUPPORTED_HOUSE_SYSTEMS = {"P", "W", "A", "K", "R", "C"}
+
+
+def _house_number(longitude: float, cusps: list) -> int:
+    """Return the house containing a longitude, using Swiss Ephemeris cusp order."""
+    if len(cusps) != 12:
+        raise ValueError("Exactly 12 house cusps are required.")
+
+    normalized = [float(cusp) % 360.0 for cusp in cusps]
+    arcs = [
+        (normalized[(index + 1) % 12] - cusp) % 360.0
+        for index, cusp in enumerate(normalized)
+    ]
+    if any(arc <= 1e-10 for arc in arcs) or not math.isclose(
+        sum(arcs), 360.0, rel_tol=0.0, abs_tol=1e-6
+    ):
+        raise ValueError("House cusps are not in valid cyclic zodiac order.")
+
+    longitude %= 360.0
+    for index, cusp in enumerate(normalized):
+        offset = (longitude - cusp) % 360.0
+        if offset < arcs[index]:
+            return index + 1
+
+    # Valid cyclic cusps cover the full circle; this is a defensive guard.
+    raise ValueError("Unable to assign longitude to a house.")
+
+
+def _get_major_aspects(planet_data: list) -> list:
+    aspects = []
+    for index, first in enumerate(planet_data):
+        for second in planet_data[index + 1:]:
+            separation = _angular_diff(first["longitude"], second["longitude"])
+            for aspect in MAJOR_ASPECTS:
+                orb = abs(separation - aspect["angle"])
+                if orb <= aspect["orb"]:
+                    aspects.append({
+                        "planet1": first["name"],
+                        "planet2": second["name"],
+                        "type": aspect["name"],
+                        "angle": aspect["angle"],
+                        "separation": round(separation, 4),
+                        "orb": round(orb, 4),
+                    })
+    return sorted(aspects, key=lambda item: (item["orb"], item["planet1"], item["planet2"]))
+
+
+def get_cosmogram_snapshot(
+    dt: datetime,
+    observer_lat: float,
+    observer_lon: float,
+    house_system: str = "P",
+) -> dict:
+    """Return a sidereal cosmogram snapshot, separate from the live-sky endpoint."""
+    if dt.tzinfo is None or dt.utcoffset() is None:
+        raise ValueError("Datetime must include a timezone.")
+    if (
+        not math.isfinite(observer_lat)
+        or not math.isfinite(observer_lon)
+        or not -90 <= observer_lat <= 90
+        or not -180 <= observer_lon <= 180
+    ):
+        raise ValueError("Latitude/longitude out of range.")
+    house_system = house_system.upper()
+    if house_system not in SUPPORTED_HOUSE_SYSTEMS:
+        raise ValueError(
+            "Unsupported house system. Choose one of: P, W, A, K, R, C."
+        )
+
+    dt = dt.astimezone(timezone.utc)
+    jd = swe.julday(
+        dt.year, dt.month, dt.day,
+        dt.hour + dt.minute / 60.0 + dt.second / 3600.0
+        + dt.microsecond / 3_600_000_000.0,
+    )
+    planets = []
+    exact_longitudes = []
+    for name, planet_id in PLANETS.items():
+        values, _ = swe.calc_ut(jd, planet_id, SIDEREAL_FLAG)
+        lon, lat, distance, speed = values[:4]
+        exact_longitudes.append(float(lon) % 360.0)
+        planets.append({
+            "name": name,
+            "longitude": round(lon % 360.0, 6),
+            "latitude": round(lat, 6),
+            "distance_au": round(distance, 8),
+            "speed_deg_per_day": round(speed, 8),
+            "zodiac_sign": _zodiac_sign(lon % 360.0),
+            "retrograde": speed < 0,
+        })
+
+    node = next((p for p in planets if p["name"] == "NNode"), None)
+    if node:
+        exact_longitudes.append((exact_longitudes[list(PLANETS).index("NNode")] + 180.0) % 360.0)
+        planets.append({
+            **node,
+            "name": "SNode",
+            "longitude": round((node["longitude"] + 180.0) % 360.0, 6),
+            "zodiac_sign": _zodiac_sign((node["longitude"] + 180.0) % 360.0),
+        })
+
+    try:
+        cusps, ascmc = swe.houses_ex(
+            jd, observer_lat, observer_lon, house_system.encode("ascii"),
+            swe.FLG_SIDEREAL,
+        )
+    except Exception as exc:
+        raise ValueError(
+            f"House system {house_system!r} cannot be calculated at this location/time: {exc}"
+        ) from exc
+
+    houses = [
+        {"number": index + 1, "cusp": round(cusp % 360.0, 6)}
+        for index, cusp in enumerate(cusps)
+    ]
+
+    # Assign against the unrounded Swiss Ephemeris cusps. Exact cusp
+    # positions belong to the house that starts at that cusp.
+    raw_cusps = [float(cusp) % 360.0 for cusp in cusps]
+    for body, exact_longitude in zip(planets, exact_longitudes):
+        body["house"] = _house_number(exact_longitude, raw_cusps)
+
+    asc = round(ascmc[0] % 360.0, 6)
+    mc = round(ascmc[1] % 360.0, 6)
+    angles = {
+        "asc": asc, "dsc": round((asc + 180.0) % 360.0, 6),
+        "mc": mc, "ic": round((mc + 180.0) % 360.0, 6),
+    }
+
+    return {
+        "timestamp_utc": dt.isoformat(),
+        "julian_day": round(jd, 8),
+        "observer": {"lat": observer_lat, "lon": observer_lon},
+        "meta": {
+            "zodiac": "sidereal",
+            "ayanamsha": AYANAMSHA_NAME,
+            "ayanamsha_value": round(swe.get_ayanamsa_ut(jd), 6),
+            "house_system": house_system,
+            "coordinate_frame": "geocentric",
+            "aspect_set": "major",
+        },
+        "planets": planets,
+        "angles": angles,
+        "houses": houses,
+        "aspects": _get_major_aspects([p for p in planets if p["name"] != "SNode"]),
+    }
+
 def get_star_field_data(jd, lat, lon):
     try:
         from star_field import get_star_field
@@ -148,7 +305,11 @@ def get_sky_snapshot(
         dist  = ecl[0][2]
         speed = ecl[0][3]
 
-        xaz = swe.azalt(jd, swe.ECL2HOR, geopos, 1013.25, 15.0, [lon, lat, dist])
+        # Horizontal coordinates use the tropical ecliptic of date.
+        # Keep sidereal longitude for the cosmogram, but never feed it to ECL2HOR.
+        tropical, _ = swe.calc_ut(jd, planet_id, swe.FLG_SWIEPH | swe.FLG_SPEED)
+        xaz = swe.azalt(jd, swe.ECL2HOR, geopos, 1013.25, 15.0,
+                        [tropical[0], tropical[1], tropical[2]])
         azimuth  = round(xaz[0], 2)
         altitude = round(xaz[1], 2)
         above_horizon = altitude > 0
@@ -190,7 +351,9 @@ def get_sky_snapshot(
     nnode = next((p for p in planets if p["name"] == "NNode"), None)
     if nnode:
         slon = (nnode["longitude"] + 180.0) % 360.0
-        sxaz = swe.azalt(jd, swe.ECL2HOR, geopos, 1013.25, 15.0, [slon, 0.0, 1.0])
+        tropical_slon = (slon + swe.get_ayanamsa_ut(jd)) % 360.0
+        sxaz = swe.azalt(jd, swe.ECL2HOR, geopos, 1013.25, 15.0,
+                         [tropical_slon, 0.0, 1.0])
         salt = round(sxaz[1], 2)
         planets.append({
             "name":                "SNode",
@@ -208,11 +371,14 @@ def get_sky_snapshot(
         })
 
     try:
-        _, ascmc = swe.houses(jd, observer_lat, observer_lon, b"P")
+        # Sidereal Placidus angles, consistent with the planet longitudes above.
+        cusps, ascmc = swe.houses_ex(
+            jd, observer_lat, observer_lon, b"P", swe.FLG_SIDEREAL
+        )
         asc = round(ascmc[0] % 360, 3)
         mc  = round(ascmc[1] % 360, 3)
-    except Exception:
-        asc, mc = 0.0, 0.0
+    except Exception as exc:
+        raise RuntimeError(f"Unable to calculate sidereal Placidus houses: {exc}")
 
     angles = {"asc": asc, "dsc": round((asc + 180) % 360, 3),
               "mc":  mc,  "ic":  round((mc  + 180) % 360, 3)}
@@ -220,7 +386,11 @@ def get_sky_snapshot(
     for key, lon in [("asc", asc), ("dsc", angles["dsc"]),
                      ("mc",  mc),  ("ic",  angles["ic"])]:
         try:
-            xaz = swe.azalt(jd, swe.ECL2HOR, geopos, 1013.25, 15.0, [lon, 0.0, 1.0])
+            # Convert the sidereal ecliptic longitude back to tropical-of-date
+            # before converting it to the local horizon system.
+            tropical_lon = (lon + swe.get_ayanamsa_ut(jd)) % 360.0
+            xaz = swe.azalt(jd, swe.ECL2HOR, geopos, 1013.25, 15.0,
+                            [tropical_lon, 0.0, 1.0])
             angles[key + "_az"]  = round(xaz[0], 2)
             angles[key + "_alt"] = round(xaz[1], 2)
         except Exception:

@@ -8,7 +8,7 @@ from typing import Optional
 from fastapi import FastAPI, Query, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 
-from sky_engine import get_sky_snapshot
+from sky_engine import get_sky_snapshot, get_cosmogram_snapshot
 
 app = FastAPI(
     title="Chronos Observatory",
@@ -41,7 +41,11 @@ def sky(
     parsed_dt = None
     if dt:
         try:
-            parsed_dt = datetime.fromisoformat(dt).replace(tzinfo=timezone.utc)
+            parsed_dt = datetime.fromisoformat(dt)
+            if parsed_dt.tzinfo is None:
+                parsed_dt = parsed_dt.replace(tzinfo=timezone.utc)
+            else:
+                parsed_dt = parsed_dt.astimezone(timezone.utc)
         except ValueError:
             raise HTTPException(
                 status_code=422,
@@ -49,6 +53,31 @@ def sky(
             )
 
     return get_sky_snapshot(parsed_dt, observer_lat=lat, observer_lon=lon)
+
+@app.get("/api/cosmogram")
+def cosmogram(
+    dt: str = Query(..., description="Birth/event datetime in ISO 8601. Include timezone when known."),
+    lat: float = Query(..., ge=-90, le=90, description="Latitude in decimal degrees."),
+    lon: float = Query(..., ge=-180, le=180, description="Longitude in decimal degrees."),
+    house_system: str = Query("P", min_length=1, max_length=1, description="Swiss Ephemeris house system, default Placidus (P)."),
+):
+    try:
+        parsed_dt = datetime.fromisoformat(dt)
+        if parsed_dt.tzinfo is None:
+            raise ValueError("Datetime must include a timezone offset.")
+        parsed_dt = parsed_dt.astimezone(timezone.utc)
+    except ValueError:
+        raise HTTPException(
+            status_code=422,
+            detail="Invalid datetime. Use ISO 8601 with timezone, e.g. 1990-05-20T14:30:00+02:00.",
+        )
+
+    try:
+        return get_cosmogram_snapshot(
+            parsed_dt, observer_lat=lat, observer_lon=lon, house_system=house_system.upper()
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
 
 # Serve frontend
 dist = os.path.join(os.path.dirname(__file__), 'frontend', 'dist')

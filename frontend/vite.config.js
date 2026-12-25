@@ -8,7 +8,7 @@ export default defineConfig({
     proxy: {
       '/api': {
         target: 'http://localhost:8000',
-        rewrite: path => path.replace(/^\/api/, ''),
+        // Preserve /api paths so the frontend and backend API routes stay aligned,
         changeOrigin: true,
       },
       '/sky': {

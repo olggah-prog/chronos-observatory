@@ -1,5 +1,11 @@
 {
   "buildCommand": "cd frontend && npm install && npm run build",
   "outputDirectory": "frontend/dist",
-  "framework": null
+  "framework": null,
+  "rewrites": [
+    {
+      "source": "/cosmogram",
+      "destination": "/index.html"
+    }
+  ]
 }
