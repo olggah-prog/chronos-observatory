@@ -8,7 +8,7 @@ from typing import Optional
 from fastapi import FastAPI, Query, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 
-from city_search import local_utc_offsets, search_cities
+from city_search import city_near, local_utc_offsets, main_city_of_timezone, search_cities
 from sky_engine import get_sky_snapshot, get_cosmogram_snapshot
 
 app = FastAPI(
@@ -86,6 +86,19 @@ def cities(
     q: str = Query(..., max_length=100, description="Start of a place name, in Latin or Cyrillic letters."),
 ):
     return {"cities": search_cities(q)}
+
+
+@app.get("/api/current-city")
+def current_city(
+    tz: Optional[str] = Query(None, description="IANA time zone; returns its largest city."),
+    lat: Optional[float] = Query(None, ge=-90, le=90),
+    lon: Optional[float] = Query(None, ge=-180, le=180),
+):
+    if lat is not None and lon is not None:
+        return {"city": city_near(lat, lon)}
+    if tz:
+        return {"city": main_city_of_timezone(tz)}
+    raise HTTPException(status_code=422, detail="Give either lat and lon, or tz.")
 
 
 @app.get("/api/local-offset")

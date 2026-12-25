@@ -90,6 +90,10 @@ GET /sky?dt=2026-05-20T12:00:00
 
 Places whose name starts with `q`, in Latin or Cyrillic letters, with coordinates and IANA time zone.
 
+### `GET /api/current-city?tz=Europe/Warsaw` or `?lat=54.35&lon=18.65`
+
+The city to start from: the largest in the time zone, or the one at the given point.
+
 ### `GET /api/local-offset?dt=1985-07-01T14:30&tz=Europe/Moscow`
 
 UTC offsets in force at that local time: one normally, two when clocks were put back over it, none when they skipped it.

@@ -1,7 +1,13 @@
 import unittest
 from datetime import datetime
 
-from city_search import local_utc_offsets, normalize_name, search_cities
+from city_search import (
+    city_near,
+    local_utc_offsets,
+    main_city_of_timezone,
+    normalize_name,
+    search_cities,
+)
 
 
 class CitySearchTests(unittest.TestCase):
@@ -37,6 +43,17 @@ class CitySearchTests(unittest.TestCase):
         for query in ("", "М", "--", "zzzzqqqq", "%", "м_"):
             with self.subTest(query=query):
                 self.assertEqual(search_cities(query), [])
+
+
+class CurrentCityTests(unittest.TestCase):
+    def test_largest_city_of_timezone(self):
+        self.assertEqual(main_city_of_timezone("Europe/Warsaw")["name"], "Warsaw")
+        self.assertEqual(main_city_of_timezone("Europe/Kiev")["name"], "Kyiv")
+        self.assertIsNone(main_city_of_timezone("UTC"))
+
+    def test_city_at_a_point(self):
+        self.assertEqual(city_near(54.40, 18.60)["name"], "Gdańsk")
+        self.assertIsNotNone(city_near(-60, -179.9))
 
 
 class LocalOffsetTests(unittest.TestCase):

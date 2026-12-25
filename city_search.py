@@ -3,6 +3,7 @@
 Place data: GeoNames (https://www.geonames.org/), CC BY 4.0.
 """
 import gzip
+import math
 import os
 import sqlite3
 import tempfile
@@ -22,6 +23,21 @@ _PLAIN_LETTERS = str.maketrans({
 })
 # How much a full-name match counts against the population of longer names.
 _EXACT_MATCH_WEIGHT = 50
+
+# Old time zone names that browsers still report, and the names GeoNames uses.
+_RENAMED_TIMEZONES = {
+    "America/Buenos_Aires": "America/Argentina/Buenos_Aires",
+    "America/Godthab": "America/Nuuk",
+    "America/Indianapolis": "America/Indiana/Indianapolis",
+    "Asia/Calcutta": "Asia/Kolkata",
+    "Asia/Katmandu": "Asia/Kathmandu",
+    "Asia/Rangoon": "Asia/Yangon",
+    "Asia/Saigon": "Asia/Ho_Chi_Minh",
+    "Atlantic/Faeroe": "Atlantic/Faroe",
+    "Europe/Kiev": "Europe/Kyiv",
+}
+# Within this distance the largest city is a better answer than its nearest suburb.
+_SAME_CITY_KM = 15
 
 _index_lock = threading.Lock()
 
@@ -87,6 +103,53 @@ def _connect():
     return db
 
 
+def _describe(row):
+    keys = ("id", "name", "region", "country", "latitude", "longitude", "timezone")
+    return {key: row[key] for key in keys}
+
+
+def main_city_of_timezone(timezone_name):
+    """The largest city in a time zone, or None when it has no cities."""
+    db = _connect()
+    try:
+        row = db.execute(
+            "SELECT * FROM city WHERE timezone = ? ORDER BY population DESC, id LIMIT 1",
+            (_RENAMED_TIMEZONES.get(timezone_name, timezone_name),),
+        ).fetchone()
+    finally:
+        db.close()
+    return _describe(row) if row else None
+
+
+def _distance_km(lat1, lon1, lat2, lon2):
+    lat1, lon1, lat2, lon2 = map(math.radians, (lat1, lon1, lat2, lon2))
+    half = (
+        math.sin((lat2 - lat1) / 2) ** 2
+        + math.cos(lat1) * math.cos(lat2) * math.sin((lon2 - lon1) / 2) ** 2
+    )
+    return 2 * 6371 * math.asin(min(1, math.sqrt(half)))
+
+
+def city_near(latitude, longitude):
+    """The city at a point: the largest within a few kilometres, else the nearest."""
+    db = _connect()
+    try:
+        db.create_function("distance_km", 4, _distance_km, deterministic=True)
+        row = db.execute(
+            """
+            SELECT city.*, distance_km(:lat, :lon, latitude, longitude) AS distance
+            FROM city
+            ORDER BY distance > :same_city,
+                     CASE WHEN distance <= :same_city THEN -population ELSE distance END
+            LIMIT 1
+            """,
+            {"lat": latitude, "lon": longitude, "same_city": _SAME_CITY_KM},
+        ).fetchone()
+    finally:
+        db.close()
+    return _describe(row)
+
+
 def search_cities(query, limit=8):
     """Places whose name in any known language starts with the query, best first.
 
@@ -118,10 +181,9 @@ def search_cities(query, limit=8):
         ).fetchall()
     finally:
         db.close()
-    keys = ("id", "name", "region", "country", "latitude", "longitude", "timezone")
     return [
         {
-            **{key: row[key] for key in keys},
+            **_describe(row),
             "matched_name": None
             if normalize_name(row["name"]).startswith(wanted)
             else row["shortest"][4:],
