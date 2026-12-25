@@ -1,6 +1,5 @@
 const BRIGHT_MAGNITUDE = 1.5 // the smaller the magnitude, the brighter the star
 const ROYAL_STARS = ['Aldebaran', 'Regulus', 'Antares', 'Fomalhaut']
-const STAR_CLUSTERS = ['Beehive']
 
 // B−V colour index from data/hyg.csv: below 0 for blue stars, about 0.8 for yellow, above 1.5 for red.
 // Betelgeuse varies and has 1.50 there; 1.85 is its usual value. The Beehive has the middle value
@@ -8,7 +7,6 @@ const STAR_CLUSTERS = ['Beehive']
 const COLOR_INDEX = {
   Achernar: -0.158,
   Acrab: -0.065,
-  Alcyone: -0.086,
   Aldebaran: 1.538,
   Algenib: -0.19,
   Algol: -0.003,
@@ -31,6 +29,7 @@ const COLOR_INDEX = {
   Markab: -0.002,
   Mirach: 1.576,
   Nunki: -0.134,
+  Pleiades: -0.086,
   Pollux: 0.991,
   Procyon: 0.432,
   Regulus: -0.087,
@@ -68,21 +67,38 @@ export function starColor(star) {
 }
 
 export const CIRCLE_R = 4.7 // around royal stars and star clusters
-// A star cluster is several small dots in a circle. Their places show a cluster, not a map of it.
-export const CLUSTER_DOT_R = 0.75
-export const CLUSTER_DOTS = [[0.1, 0.1], [-2.3, -1.3], [0.2, -2.7], [2.5, -1], [2, 1.9], [-0.5, 2.8], [-2.7, 1.2]]
+// A star cluster is drawn as several dots: x, y and radius of each.
+const STAR_CLUSTERS = {
+  // Seven dots in a circle. Their places show a cluster, not a map of it.
+  Beehive: {
+    circle: true,
+    dots: [[0.1, 0.1], [-2.3, -1.3], [0.2, -2.7], [2.5, -1], [2, 1.9], [-0.5, 2.8], [-2.7, 1.2]].map(([x, y]) => [x, y, 0.75]),
+  },
+  // As in the sky, north up and east left: Alcyone, Atlas, Electra, Maia, Merope, Taygeta, Celaeno.
+  Pleiades: {
+    dots: [[-1.3, 1.1, 1.3], [-5.9, 1.8, 0.95], [5.8, 1, 0.95], [3.2, -2, 0.9], [1.8, 3, 0.85], [4.9, -3.2, 0.8], [6, -1.1, 0.55]],
+  },
+}
+const PLEIADES_R = 6.9
 const UNITS_PER_DEGREE = 3.2 // along the middle of the star ring
 const GAP = 0.8
 
 export const isBright = star => star.magnitude < BRIGHT_MAGNITUDE
 export const isRoyal = star => ROYAL_STARS.includes(star.name)
-export const isCluster = star => STAR_CLUSTERS.includes(star.name)
-export const hasCircle = star => isRoyal(star) || isCluster(star)
+export const clusterDots = star => STAR_CLUSTERS[star.name]?.dots
+export const isCluster = star => star.name in STAR_CLUSTERS
+export const hasCircle = star => isRoyal(star) || Boolean(STAR_CLUSTERS[star.name]?.circle)
 
 // The dot grows smoothly with the brightness: about 4 for Sirius, 2.8 for Capella, 1.5 for the faintest.
 export const starDotRadius = star => 0.55 + 2.3 * 10 ** (-0.122 * star.magnitude)
 
-const outerRadius = star => hasCircle(star) ? CIRCLE_R : starDotRadius(star)
+// How far the mark of a star reaches from its middle.
+export function outerRadius(star) {
+  if (hasCircle(star)) return CIRCLE_R
+  return isCluster(star) ? PLEIADES_R : starDotRadius(star)
+}
+
+const isLarge = star => isRoyal(star) || isCluster(star)
 
 function wouldTouch(a, b) {
   const apart = Math.abs(((a.longitude - b.longitude + 540) % 360) - 180) * UNITS_PER_DEGREE
@@ -91,7 +107,7 @@ function wouldTouch(a, b) {
 
 /**
  * Stars lie along the middle of the ring. Neighbours that would touch are moved to its opposite
- * sides by `offset`, except one with a circle: the circle fits only in the middle, so the other
+ * sides by `offset`, except royal stars and clusters: their marks fit only in the middle, so the other
  * star moves further. The longitudes are not changed.
  */
 export function placeStars(stars) {
@@ -104,8 +120,8 @@ export function placeStars(stars) {
     const previous = i > 0 && wouldTouch(ordered[i - 1], star) ? ordered[i - 1] : null
     const next = i < ordered.length - 1 && wouldTouch(star, ordered[i + 1]) ? ordered[i + 1] : null
     side = previous ? -side : 1
-    if (hasCircle(star) || !(previous || next)) return { ...star, offset: 0 }
-    const besideCircle = [previous, next].some(other => other && hasCircle(other))
-    return { ...star, offset: side * (besideCircle ? 6.5 : 4.5) }
+    if (isLarge(star) || !(previous || next)) return { ...star, offset: 0 }
+    const besideLarge = [previous, next].some(other => other && isLarge(other))
+    return { ...star, offset: side * (besideLarge ? 6.5 : 4.5) }
   })
 }
