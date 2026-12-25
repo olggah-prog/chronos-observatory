@@ -37,11 +37,34 @@ export default function CosmogramWheel({ data, onSelectPlanet, selectedPlanet })
   const [showAspects, setShowAspects] = useState(true)
   const [showHouses, setShowHouses] = useState(true)
   const planets = data.planets
-  const positions = useMemo(() => planets.map(p => ({
-    ...p,
-    point: point(p.longitude, PLANET_R),
-    meta: PLANET_META[p.name],
-  })), [data.planets])
+  const positions = useMemo(() => {
+    // Nearby bodies share almost the same longitude. Keep their true longitude,
+    // but distribute their glyphs across concentric lanes so they remain legible.
+    const lanes = [PLANET_R, 132, 184, 106, 202]
+    const ordered = [...planets].sort((a, b) => a.longitude - b.longitude)
+    const placed = []
+
+    for (const planet of ordered) {
+      let radius = PLANET_R
+      for (const lane of lanes) {
+        const clear = placed
+          .filter(item => item.radius === lane)
+          .every(item => angleDistance(item.longitude, planet.longitude) >= 9)
+        if (clear) {
+          radius = lane
+          break
+        }
+      }
+      placed.push({
+        ...planet,
+        radius,
+        point: point(planet.longitude, radius),
+        meta: PLANET_META[planet.name],
+      })
+    }
+
+    return placed
+  }, [data.planets])
 
   const zodiac = useMemo(() => ZODIAC_META.map((sign, index) => {
     const longitude = index * 30 + 15
