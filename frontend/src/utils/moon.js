@@ -21,3 +21,17 @@ export function litMoonPath(elongation, radius) {
   return `M0,${-radius} A${radius},${radius} 0 0 ${limbSweep} 0,${radius}`
     + ` A${width},${radius} 0 0 ${terminatorSweep} 0,${-radius}Z`
 }
+
+const MAIN_PHASES = ['New moon', 'First quarter', 'Full moon', 'Last quarter']
+const PHASES_BETWEEN = ['Waxing crescent', 'Waxing gibbous', 'Waning gibbous', 'Waning crescent']
+const MAIN_PHASE_ORB = 6 // degrees, about half a day either side of the exact moment
+
+/** The name of the phase and the lit share of the disc in whole percent. */
+export function moonPhase(elongation) {
+  const nearest = Math.round(elongation / 90)
+  const isMain = Math.abs(elongation - nearest * 90) <= MAIN_PHASE_ORB
+  const name = isMain ? MAIN_PHASES[nearest % 4] : PHASES_BETWEEN[Math.floor(elongation / 90)]
+  const percent = Math.round((1 - Math.cos(elongation * Math.PI / 180)) * 50)
+  // Rounding must not call a crescent unlit, or a gibbous Moon full.
+  return { name, percent: isMain ? percent : Math.min(99, Math.max(1, percent)) }
+}
