@@ -1,8 +1,10 @@
 const BRIGHT_MAGNITUDE = 1.5 // the smaller the magnitude, the brighter the star
 const ROYAL_STARS = ['Aldebaran', 'Regulus', 'Antares', 'Fomalhaut']
+const STAR_CLUSTERS = ['Beehive']
 
 // B−V colour index from data/hyg.csv: below 0 for blue stars, about 0.8 for yellow, above 1.5 for red.
-// Betelgeuse varies and has 1.50 there; 1.85 is its usual value.
+// Betelgeuse varies and has 1.50 there; 1.85 is its usual value. The Beehive has the middle value
+// of its twelve brightest stars.
 const COLOR_INDEX = {
   Achernar: -0.158,
   Acrab: -0.065,
@@ -15,6 +17,7 @@ const COLOR_INDEX = {
   Altair: 0.221,
   Antares: 1.865,
   Arcturus: 1.239,
+  Beehive: 0.22,
   Betelgeuse: 1.85,
   Canopus: 0.164,
   Capella: 0.795,
@@ -64,17 +67,22 @@ export function starColor(star) {
   return `rgb(${lowColor.map((channel, i) => Math.round(channel + (highColor[i] - channel) * part)).join(',')})`
 }
 
-export const ROYAL_CIRCLE_R = 4.7
+export const CIRCLE_R = 4.7 // around royal stars and star clusters
+// A star cluster is several small dots in a circle. Their places show a cluster, not a map of it.
+export const CLUSTER_DOT_R = 0.75
+export const CLUSTER_DOTS = [[0.1, 0.1], [-2.3, -1.3], [0.2, -2.7], [2.5, -1], [2, 1.9], [-0.5, 2.8], [-2.7, 1.2]]
 const UNITS_PER_DEGREE = 3.2 // along the middle of the star ring
 const GAP = 0.8
 
 export const isBright = star => star.magnitude < BRIGHT_MAGNITUDE
 export const isRoyal = star => ROYAL_STARS.includes(star.name)
+export const isCluster = star => STAR_CLUSTERS.includes(star.name)
+export const hasCircle = star => isRoyal(star) || isCluster(star)
 
 // The dot grows smoothly with the brightness: about 4 for Sirius, 2.8 for Capella, 1.5 for the faintest.
 export const starDotRadius = star => 0.55 + 2.3 * 10 ** (-0.122 * star.magnitude)
 
-const outerRadius = star => isRoyal(star) ? ROYAL_CIRCLE_R : starDotRadius(star)
+const outerRadius = star => hasCircle(star) ? CIRCLE_R : starDotRadius(star)
 
 function wouldTouch(a, b) {
   const apart = Math.abs(((a.longitude - b.longitude + 540) % 360) - 180) * UNITS_PER_DEGREE
@@ -83,7 +91,7 @@ function wouldTouch(a, b) {
 
 /**
  * Stars lie along the middle of the ring. Neighbours that would touch are moved to its opposite
- * sides by `offset`, except a royal star: its circle fits only in the middle, so the other
+ * sides by `offset`, except one with a circle: the circle fits only in the middle, so the other
  * star moves further. The longitudes are not changed.
  */
 export function placeStars(stars) {
@@ -96,8 +104,8 @@ export function placeStars(stars) {
     const previous = i > 0 && wouldTouch(ordered[i - 1], star) ? ordered[i - 1] : null
     const next = i < ordered.length - 1 && wouldTouch(star, ordered[i + 1]) ? ordered[i + 1] : null
     side = previous ? -side : 1
-    if (isRoyal(star) || !(previous || next)) return { ...star, offset: 0 }
-    const besideRoyal = [previous, next].some(other => other && isRoyal(other))
-    return { ...star, offset: side * (besideRoyal ? 6.5 : 4.5) }
+    if (hasCircle(star) || !(previous || next)) return { ...star, offset: 0 }
+    const besideCircle = [previous, next].some(other => other && hasCircle(other))
+    return { ...star, offset: side * (besideCircle ? 6.5 : 4.5) }
   })
 }

@@ -2,7 +2,7 @@ import { useMemo, useRef, useState } from 'react'
 import { PLANET_META, ZODIAC_META } from '../utils/planets'
 import { ASPECT_TYPES, MAJOR_ASPECTS, MINOR_ASPECTS } from '../utils/aspects'
 import { placeSymbols } from '../utils/wheelLayout'
-import { isBright, isRoyal, placeStars, ROYAL_CIRCLE_R, starColor, starDotRadius } from '../utils/stars'
+import { CIRCLE_R, CLUSTER_DOT_R, CLUSTER_DOTS, hasCircle, isBright, isCluster, isRoyal, placeStars, starColor, starDotRadius } from '../utils/stars'
 import AstroGlyph, { GlyphPath } from './AstroGlyph'
 import Dropdown from './Dropdown'
 
@@ -195,13 +195,16 @@ function PlanetControls({ planets, angles, hidden, onChange }) {
 }
 
 // Every star is a dot of its own colour: the brighter the star, the larger. The four royal
-// stars have a circle around the dot. The selected star turns white and a little larger.
+// stars have a circle around the dot, and a star cluster is a circle with several small dots.
+// The selected star turns white and a little larger.
 function StarDot({ star, x, y, active }) {
   const color = active ? '#fff' : starColor(star)
   return (
     <>
-      <circle cx={x} cy={y} r={starDotRadius(star) + (active ? 1 : 0)} fill={color}/>
-      {isRoyal(star) && <circle data-royal="" cx={x} cy={y} r={ROYAL_CIRCLE_R} fill="none" stroke={color} strokeWidth="1"/>}
+      {isCluster(star)
+        ? CLUSTER_DOTS.map(([dx, dy]) => <circle key={dx} cx={x + dx} cy={y + dy} r={CLUSTER_DOT_R + (active ? 0.25 : 0)} fill={color}/>)
+        : <circle cx={x} cy={y} r={starDotRadius(star) + (active ? 1 : 0)} fill={color}/>}
+      {hasCircle(star) && <circle cx={x} cy={y} r={CIRCLE_R} fill="none" stroke={color} strokeWidth="1"/>}
     </>
   )
 }
@@ -249,7 +252,11 @@ function StarControls({ stars, hidden, onChange, onToggleAll }) {
         <div className="mt-2 border-t border-white/10"/>
         {group('Brightest', stars.filter(star => isBright(star) && !isRoyal(star)))}
         <div className="mt-2 border-t border-white/10"/>
-        {group('Fainter', stars.filter(star => !isBright(star)))}
+        {group('Fainter', stars.filter(star => !isBright(star) && !isCluster(star)))}
+        {stars.some(isCluster) && <>
+          <div className="mt-2 border-t border-white/10"/>
+          {group('Star cluster', stars.filter(isCluster))}
+        </>}
       </div>
       <button type="button" disabled={!hidden.length} onClick={() => onChange([])}
         className="mt-2 pt-2 pb-1 w-full border-t border-white/10 text-left text-[10px] text-slate-300 underline underline-offset-2 hover:text-slate-100 disabled:text-slate-600 disabled:no-underline">
@@ -430,7 +437,7 @@ export default function CosmogramWheel({ data, stars, starContacts, hiddenStars,
       {shownStars.length > 0 && (
         <div role="status" className="text-center mt-2 min-h-4 text-[11px] text-slate-300">
           {namedStar
-            ? [namedStar.name, `${namedStar.longitude.toFixed(2)}°`, namedStar.zodiac_sign, ...(isRoyal(namedStar) ? ['Royal star'] : []),
+            ? [namedStar.name, `${namedStar.longitude.toFixed(2)}°`, namedStar.zodiac_sign, ...(isRoyal(namedStar) ? ['Royal star'] : []), ...(isCluster(namedStar) ? ['Star cluster'] : []),
                 ...starContacts.filter(contact => contact.star === namedStar.name).map(contact => `${contact.body} ${contact.orb.toFixed(2)}°`)].join(' · ')
             : <span className="text-slate-500">Tap a star to see its name</span>}
         </div>
