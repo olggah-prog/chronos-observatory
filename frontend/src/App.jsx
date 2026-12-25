@@ -1,3 +1,4 @@
+import CosmogramPage from './CosmogramPage'
 import { useState, useEffect, useMemo, useRef, useDeferredValue } from 'react'
 import { useSkyData } from './hooks/useSkyData'
 import { getSkyMode, SKY_VARS } from './utils/atmosphere'
@@ -85,7 +86,7 @@ function LoadingBar() {
   )
 }
 
-export default function App() {
+function SkyApp() {
   const [selectedDt, setSelectedDt] = useState('')
   const [seekDt, setSeekDt] = useState('')
   const [playCheckpoint, setPlayCheckpoint] = useState('')
@@ -222,4 +223,11 @@ export default function App() {
       </main>
     </div>
   )
+}
+
+
+export default function App() {
+  return window.location.pathname === '/cosmogram'
+    ? <CosmogramPage />
+    : <SkyApp />
 }
