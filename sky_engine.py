@@ -125,6 +125,7 @@ MAJOR_ASPECTS = (
 )
 
 SUPPORTED_HOUSE_SYSTEMS = {"P", "W", "A", "K", "R", "C"}
+SUPPORTED_ZODIACS = {"sidereal", "tropical"}
 
 
 def _house_number(longitude: float, cusps: list) -> int:
@@ -176,8 +177,9 @@ def get_cosmogram_snapshot(
     observer_lat: float,
     observer_lon: float,
     house_system: str = "P",
+    zodiac: str = "sidereal",
 ) -> dict:
-    """Return a sidereal cosmogram snapshot, separate from the live-sky endpoint."""
+    """Return a cosmogram snapshot, separate from the live-sky endpoint."""
     if dt.tzinfo is None or dt.utcoffset() is None:
         raise ValueError("Datetime must include a timezone.")
     if (
@@ -192,6 +194,11 @@ def get_cosmogram_snapshot(
         raise ValueError(
             "Unsupported house system. Choose one of: P, W, A, K, R, C."
         )
+    if zodiac not in SUPPORTED_ZODIACS:
+        raise ValueError("Unsupported zodiac. Choose sidereal or tropical.")
+    sidereal = zodiac == "sidereal"
+    planet_flag = SIDEREAL_FLAG if sidereal else swe.FLG_SWIEPH | swe.FLG_SPEED
+    house_flag = swe.FLG_SIDEREAL if sidereal else 0
 
     dt = dt.astimezone(timezone.utc)
     jd = swe.julday(
@@ -202,7 +209,7 @@ def get_cosmogram_snapshot(
     planets = []
     exact_longitudes = []
     for name, planet_id in PLANETS.items():
-        values, _ = swe.calc_ut(jd, planet_id, SIDEREAL_FLAG)
+        values, _ = swe.calc_ut(jd, planet_id, planet_flag)
         lon, lat, distance, speed = values[:4]
         exact_longitudes.append(float(lon) % 360.0)
         planets.append({
@@ -228,7 +235,7 @@ def get_cosmogram_snapshot(
     try:
         cusps, ascmc = swe.houses_ex(
             jd, observer_lat, observer_lon, house_system.encode("ascii"),
-            swe.FLG_SIDEREAL,
+            house_flag,
         )
     except Exception as exc:
         if house_system in ("P", "K") and abs(observer_lat) > 66:
@@ -262,9 +269,9 @@ def get_cosmogram_snapshot(
         "julian_day": round(jd, 8),
         "observer": {"lat": observer_lat, "lon": observer_lon},
         "meta": {
-            "zodiac": "sidereal",
-            "ayanamsha": AYANAMSHA_NAME,
-            "ayanamsha_value": round(swe.get_ayanamsa_ut(jd), 6),
+            "zodiac": zodiac,
+            "ayanamsha": AYANAMSHA_NAME if sidereal else None,
+            "ayanamsha_value": round(swe.get_ayanamsa_ut(jd), 6) if sidereal else None,
             "house_system": house_system,
             "coordinate_frame": "geocentric",
             "aspect_set": "major",

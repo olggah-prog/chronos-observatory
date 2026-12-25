@@ -1,6 +1,8 @@
 import unittest
 from datetime import datetime, timedelta, timezone
 
+import swisseph as swe
+
 from sky_engine import (
     _get_major_aspects,
     _house_number,
@@ -164,6 +166,43 @@ class CosmogramSnapshotTests(unittest.TestCase):
                 observer_lon=18.65,
                 house_system="X",
             )
+
+
+class TropicalZodiacTests(unittest.TestCase):
+    MOMENT = datetime(1990, 5, 20, 12, 30, tzinfo=timezone.utc)
+
+    def snapshot(self, **options):
+        return get_cosmogram_snapshot(self.MOMENT, observer_lat=54.35, observer_lon=18.65, **options)
+
+    def test_matches_swiss_ephemeris_tropical_positions(self):
+        result = self.snapshot(zodiac="tropical")
+        jd = swe.julday(1990, 5, 20, 12.5)
+        bodies = {body["name"]: body for body in result["planets"]}
+        for name, planet_id in (("Sun", swe.SUN), ("Moon", swe.MOON), ("Pluto", swe.PLUTO)):
+            with self.subTest(body=name):
+                values, _ = swe.calc_ut(jd, planet_id, swe.FLG_SWIEPH | swe.FLG_SPEED)
+                self.assertAlmostEqual(bodies[name]["longitude"], values[0], places=5)
+        _, ascmc = swe.houses(jd, 54.35, 18.65, b"P")
+        self.assertAlmostEqual(result["angles"]["asc"], ascmc[0], places=5)
+        self.assertAlmostEqual(result["angles"]["mc"], ascmc[1], places=5)
+        self.assertEqual(bodies["Sun"]["zodiac_sign"], "Taurus")
+        self.assertEqual(result["meta"]["zodiac"], "tropical")
+        self.assertIsNone(result["meta"]["ayanamsha"])
+
+    def test_zodiac_does_not_change_houses_or_aspects(self):
+        sidereal, tropical = self.snapshot(), self.snapshot(zodiac="tropical")
+        self.assertEqual([body["house"] for body in sidereal["planets"]], [body["house"] for body in tropical["planets"]])
+        kinds = [{(a["planet1"], a["planet2"], a["type"]) for a in chart["aspects"]} for chart in (sidereal, tropical)]
+        self.assertEqual(kinds[0], kinds[1])
+
+    def test_whole_sign_houses_start_at_tropical_signs(self):
+        result = self.snapshot(zodiac="tropical", house_system="W")
+        for house in result["houses"]:
+            self.assertAlmostEqual(house["cusp"] % 30, 0, places=5)
+
+    def test_rejects_unknown_zodiac(self):
+        with self.assertRaisesRegex(ValueError, "Unsupported zodiac"):
+            self.snapshot(zodiac="draconic")
 
 
 class PolarHouseTests(unittest.TestCase):
