@@ -152,6 +152,7 @@ COSMOGRAM_STARS = {
     "Altair": "alAql",
     "Antares": "alSco",
     "Arcturus": "alBoo",
+    "Beehive": "M44",  # an open star cluster, also called Praesepe
     "Betelgeuse": "alOri",
     "Canopus": "alCar",
     "Capella": "alAur",
