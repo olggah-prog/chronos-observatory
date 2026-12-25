@@ -5,6 +5,7 @@ import swisseph as swe
 
 from sky_engine import (
     _get_major_aspects,
+    _get_point_conjunctions,
     _house_number,
     get_cosmogram_snapshot,
 )
@@ -59,6 +60,27 @@ class MajorAspectTests(unittest.TestCase):
             aspects,
             sorted(aspects, key=lambda item: (item["orb"], item["planet1"], item["planet2"])),
         )
+
+
+class PointConjunctionTests(unittest.TestCase):
+    ANGLES = {"asc": 100.0, "dsc": 280.0, "mc": 355.0, "ic": 175.0}
+
+    def test_finds_conjunctions_with_angles_and_south_node(self):
+        planets = [
+            {"name": "Sun", "longitude": 171.0},
+            {"name": "Moon", "longitude": 4.0},
+            {"name": "Mars", "longitude": 269.9},
+            {"name": "Jupiter", "longitude": 52.0},
+            {"name": "NNode", "longitude": 225.0},
+            {"name": "SNode", "longitude": 45.0},
+        ]
+        found = {(a["planet1"], a["planet2"], a["orb"]) for a in _get_point_conjunctions(planets, self.ANGLES)}
+        self.assertEqual(found, {("Sun", "IC", 4.0), ("Moon", "MC", 9.0), ("Jupiter", "SNode", 7.0)})
+
+    def test_nodes_are_not_paired_with_each_other(self):
+        planets = [{"name": "NNode", "longitude": 281.0}, {"name": "SNode", "longitude": 101.0}]
+        found = {(a["planet1"], a["planet2"]) for a in _get_point_conjunctions(planets, self.ANGLES)}
+        self.assertEqual(found, {("NNode", "DSC"), ("SNode", "ASC")})
 
 
 class HouseAssignmentTests(unittest.TestCase):

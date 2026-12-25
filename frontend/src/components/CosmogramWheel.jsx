@@ -179,7 +179,7 @@ function AspectControls({ aspects, shown, onToggleAll, onToggleType }) {
   )
 }
 
-export default function CosmogramWheel({ data, onSelectPlanet, selectedPlanet, view, onViewChange, zodiac, onZodiacChange }) {
+export default function CosmogramWheel({ data, aspects, onSelectPlanet, selectedPlanet, view, onViewChange, zodiac, onZodiacChange }) {
   const [aspectsOn, setAspectsOn] = useState(true)
   const [chosenAspects, setChosenAspects] = useState(ASPECT_TYPES)
   const shownAspects = aspectsOn ? chosenAspects : []
@@ -213,7 +213,7 @@ export default function CosmogramWheel({ data, onSelectPlanet, selectedPlanet, v
   }, [data.planets, angles])
 
   const houses = data.houses || []
-  const aspects = data.aspects || []
+  const longitudeOf = name => angles?.[name.toLowerCase()] ?? data.planets.find(p => p.name === name)?.longitude
   // Without the zodiac ring only its outer circle with the degrees stays, and the houses reach it.
   const innerRadius = showZodiac ? RING_INNER_R : RING_OUTER_R
   // Without houses, aspects take over their space.
@@ -270,14 +270,14 @@ export default function CosmogramWheel({ data, onSelectPlanet, selectedPlanet, v
 
           {aspects.map((aspect, index) => {
             if (!shownAspects.includes(aspect.type)) return null
-            const first = data.planets.find(p => p.name === aspect.planet1)
-            const second = data.planets.find(p => p.name === aspect.planet2)
-            if (!first || !second) return null
+            const first = longitudeOf(aspect.planet1)
+            const second = longitudeOf(aspect.planet2)
+            if (first === undefined || second === undefined) return null
             if (aspect.type === 'conjunction') {
-              return <ConjunctionArc key={index} first={turnOf(first.longitude)} second={turnOf(second.longitude)} radius={innerRadius}/>
+              return <ConjunctionArc key={index} first={turnOf(first)} second={turnOf(second)} radius={innerRadius}/>
             }
-            const from = point(turnOf(first.longitude), aspectRadius)
-            const to = point(turnOf(second.longitude), aspectRadius)
+            const from = point(turnOf(first), aspectRadius)
+            const to = point(turnOf(second), aspectRadius)
             return <line key={index} data-aspect={aspect.type} x1={from.x} y1={from.y} x2={to.x} y2={to.y}
               stroke={ASPECT_COLORS[aspect.type] || 'rgba(180,190,205,0.3)'}
               strokeWidth="1.1" opacity={Math.max(0.4, 1 - aspect.orb / 10)}/>

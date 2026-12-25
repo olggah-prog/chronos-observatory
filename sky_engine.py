@@ -169,7 +169,35 @@ def _get_major_aspects(planet_data: list) -> list:
                         "separation": round(separation, 4),
                         "orb": round(orb, 4),
                     })
+    return _sorted_aspects(aspects)
+
+
+def _sorted_aspects(aspects: list) -> list:
     return sorted(aspects, key=lambda item: (item["orb"], item["planet1"], item["planet2"]))
+
+
+def _get_point_conjunctions(planets: list, angles: dict) -> list:
+    """Conjunctions with the chart angles and the South Node, which take part in no other aspects."""
+    orb = next(aspect["orb"] for aspect in MAJOR_ASPECTS if aspect["name"] == "conjunction")
+    south_node = next(p for p in planets if p["name"] == "SNode")
+    pairs = [(body, south_node) for body in planets if body["name"] not in ("NNode", "SNode")]
+    pairs += [
+        (body, {"name": name.upper(), "longitude": longitude})
+        for body in planets for name, longitude in angles.items()
+    ]
+    conjunctions = []
+    for body, target in pairs:
+        separation = round(_angular_diff(body["longitude"], target["longitude"]), 4)
+        if separation <= orb:
+            conjunctions.append({
+                "planet1": body["name"],
+                "planet2": target["name"],
+                "type": "conjunction",
+                "angle": 0.0,
+                "separation": separation,
+                "orb": separation,
+            })
+    return conjunctions
 
 
 def get_cosmogram_snapshot(
@@ -279,7 +307,10 @@ def get_cosmogram_snapshot(
         "planets": planets,
         "angles": angles,
         "houses": houses,
-        "aspects": _get_major_aspects([p for p in planets if p["name"] != "SNode"]),
+        "aspects": _sorted_aspects(
+            _get_major_aspects([p for p in planets if p["name"] != "SNode"])
+            + _get_point_conjunctions(planets, angles)
+        ),
     }
 
 def get_star_field_data(jd, lat, lon):
