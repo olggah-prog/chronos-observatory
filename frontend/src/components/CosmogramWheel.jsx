@@ -1,8 +1,9 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { PLANET_META, ZODIAC_META } from '../utils/planets'
 import { ASPECT_TYPES, MAJOR_ASPECTS, MINOR_ASPECTS } from '../utils/aspects'
 import { placeSymbols } from '../utils/wheelLayout'
-import { GlyphPath } from './AstroGlyph'
+import AstroGlyph, { GlyphPath } from './AstroGlyph'
+import Dropdown from './Dropdown'
 
 const CX = 300
 const CY = 300
@@ -49,6 +50,8 @@ const ASPECT_COLORS = {
 }
 
 const CONJUNCTION_WIDTH = 5
+
+const ANGLES = ['ASC', 'DSC', 'MC', 'IC']
 
 const MINOR_DASH = '2 3' // tells minor aspects from major ones, whatever the colour
 
@@ -142,28 +145,6 @@ function ConjunctionArc({ first, second, radius }) {
 
 // One switch for all aspects, and a drop-down panel with a switch for each kind.
 function AspectControls({ aspects, minorOrb, shown, onToggleAll, onToggleType }) {
-  const [open, setOpen] = useState(false)
-  const root = useRef(null)
-  const opener = useRef(null)
-
-  useEffect(() => {
-    if (!open) return
-    const onPointerDown = event => {
-      if (!root.current.contains(event.target)) setOpen(false)
-    }
-    const onKeyDown = event => {
-      if (event.key !== 'Escape') return
-      setOpen(false)
-      opener.current.focus()
-    }
-    document.addEventListener('pointerdown', onPointerDown)
-    document.addEventListener('keydown', onKeyDown)
-    return () => {
-      document.removeEventListener('pointerdown', onPointerDown)
-      document.removeEventListener('keydown', onKeyDown)
-    }
-  }, [open])
-
   const row = type => (
     <div key={type} className="flex items-center gap-3">
       <Switch on={shown.includes(type)} onChange={() => onToggleType(type)}>{type}</Switch>
@@ -171,32 +152,45 @@ function AspectControls({ aspects, minorOrb, shown, onToggleAll, onToggleType })
       <AspectSample type={type}/>
     </div>
   )
-
-  // The panel is placed against the whole group of controls, so it cannot leave the screen.
   return (
-    <div ref={root} className="flex items-center gap-1">
-      <Switch on={shown.length > 0} onChange={onToggleAll}>Aspects</Switch>
-      <button ref={opener} type="button" aria-label="Choose aspects" aria-expanded={open} aria-controls="aspect-panel" onClick={() => setOpen(!open)}
-        className="p-2 text-slate-400 hover:text-slate-100">
-        <svg viewBox="0 0 10 6" aria-hidden="true" className={'w-2.5 h-1.5 transition-transform ' + (open ? 'rotate-180' : '')}>
-          <path d="M1 1l4 4 4-4" fill="none" stroke="currentColor" strokeWidth="1.3"/>
-        </svg>
-      </button>
-      {open && (
-        <div id="aspect-panel" role="group" aria-label="Aspects shown on the wheel"
-          className="absolute z-20 left-0 md:left-auto md:right-0 top-full mt-1 w-60 px-3 py-2 rounded border border-white/15 bg-[#0b1726] shadow-xl">
-          {MAJOR_ASPECTS.map(row)}
-          <div className="mt-2 pt-2 pb-1 border-t border-white/10 text-[9px] tracking-[0.2em] text-slate-500 uppercase">
-            Minor{minorOrb && ` · orb ${minorOrb}°`}
-          </div>
-          {MINOR_ASPECTS.map(row)}
-        </div>
-      )}
-    </div>
+    <Dropdown id="aspect-panel" buttonLabel="Choose aspects" panelLabel="Aspects shown on the wheel" panelClass="w-60"
+      before={<Switch on={shown.length > 0} onChange={onToggleAll}>Aspects</Switch>}>
+      {MAJOR_ASPECTS.map(row)}
+      <div className="mt-2 pt-2 pb-1 border-t border-white/10 text-[9px] tracking-[0.2em] text-slate-500 uppercase">
+        Minor{minorOrb && ` · orb ${minorOrb}°`}
+      </div>
+      {MINOR_ASPECTS.map(row)}
+    </Dropdown>
   )
 }
 
-export default function CosmogramWheel({ data, aspects, shownAspects, onShownAspectsChange, onSelectPlanet, selectedPlanet, view, onViewChange, zodiac, onZodiacChange }) {
+// A switch for every planet and node and, when there is a place, for every angle.
+function PlanetControls({ planets, angles, hidden, onChange }) {
+  const row = (name, glyph) => (
+    <Switch key={name} on={!hidden.includes(name)}
+      onChange={on => onChange(on ? hidden.filter(item => item !== name) : [...hidden, name])}>
+      {glyph}{name}
+    </Switch>
+  )
+  return (
+    <Dropdown id="planet-panel" text="Planets" buttonLabel="Choose planets" panelLabel="Planets and angles shown on the wheel" panelClass="w-72">
+      <div className="grid grid-cols-2 gap-x-2">
+        {planets.map(({ name }) => row(name, <AstroGlyph name={name} size={16} color={lighten(PLANET_META[name]?.color || '#cbd5e1')}/>))}
+      </div>
+      {angles && (
+        <div className="grid grid-cols-2 gap-x-2 mt-2 pt-2 border-t border-white/10">
+          {ANGLES.map(name => row(name))}
+        </div>
+      )}
+      <button type="button" disabled={!hidden.length} onClick={() => onChange([])}
+        className="mt-2 pt-2 pb-1 w-full border-t border-white/10 text-left text-[10px] text-slate-300 underline underline-offset-2 hover:text-slate-100 disabled:text-slate-600 disabled:no-underline">
+        Show all
+      </button>
+    </Dropdown>
+  )
+}
+
+export default function CosmogramWheel({ data, aspects, shownAspects, onShownAspectsChange, hidden, onHiddenChange, onSelectPlanet, selectedPlanet, view, onViewChange, zodiac, onZodiacChange }) {
   const lastShownAspects = useRef(shownAspects)
   const [housesOn, setHousesOn] = useState(true)
   const [showZodiac, setShowZodiac] = useState(true)
@@ -224,8 +218,8 @@ export default function CosmogramWheel({ data, aspects, shownAspects, onShownAsp
       { label: 'DSC', longitude: angles.dsc, fixed: true },
       { label: 'IC', longitude: angles.ic },
     ] : []
-    return placeSymbols([...data.planets, ...labels])
-  }, [data.planets, angles])
+    return placeSymbols([...data.planets, ...labels].filter(item => !hidden.includes(item.label || item.name)))
+  }, [data.planets, angles, hidden])
 
   const houses = data.houses || []
   const longitudeOf = name => angles?.[name.toLowerCase()] ?? data.planets.find(p => p.name === name)?.longitude
@@ -242,6 +236,7 @@ export default function CosmogramWheel({ data, aspects, shownAspects, onShownAsp
           <Choice name="Zodiac type" options={ZODIACS} value={zodiac} onChange={onZodiacChange}/>
           <Switch on={showZodiac} onChange={setShowZodiac}>Zodiac</Switch>
           {angles && <Switch on={housesOn} onChange={setHousesOn}>Houses</Switch>}
+          <PlanetControls planets={data.planets} angles={angles} hidden={hidden} onChange={onHiddenChange}/>
           <AspectControls aspects={aspects} minorOrb={data.meta.minor_aspect_orb} shown={shownAspects}
             onToggleAll={on => onShownAspectsChange(on ? lastShownAspects.current : [])} onToggleType={toggleAspectType}/>
         </div>
@@ -277,12 +272,10 @@ export default function CosmogramWheel({ data, aspects, shownAspects, onShownAsp
             )
           })}
 
-          {angles && [angles.asc, angles.mc].map((longitude, i) => {
-            const from = point(turnOf(longitude), aspectRadius)
-            const to = point(turnOf(longitude) + 180, aspectRadius)
-            return <line key={i} data-axis={i ? 'mc-ic' : 'asc-dsc'} x1={from.x} y1={from.y} x2={to.x} y2={to.y}
-              stroke={AXIS_THROUGH_LINE} strokeWidth="1" strokeDasharray="4 5"/>
-          })}
+          {angles && ANGLES.filter(name => !hidden.includes(name)).map(name => (
+            <RadialLine key={name} data-axis={name} turn={turnOf(angles[name.toLowerCase()])} from={0} to={aspectRadius}
+              stroke={AXIS_THROUGH_LINE} strokeWidth="1" strokeDasharray="4 5" strokeDashoffset="-2.5"/>
+          ))}
 
           {aspects.map((aspect, index) => {
             if (!shownAspects.includes(aspect.type)) return null

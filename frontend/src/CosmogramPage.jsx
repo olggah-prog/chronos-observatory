@@ -158,6 +158,7 @@ export default function CosmogramPage() {
   const [caption, setCaption] = useState({ time: '', place: '' })
   const [view, setView] = useState('local')
   const [shownAspects, setShownAspects] = useState(MAJOR_ASPECTS)
+  const [hidden, setHidden] = useState([]) // planets, nodes and angles switched off
   const [zodiac, setZodiac] = useState('sidereal')
   const [selectedPlanet, setSelectedPlanet] = useState('Sun')
   const [loading, setLoading] = useState(false)
@@ -174,17 +175,16 @@ export default function CosmogramPage() {
   const cityOffset = lookup.offsets.includes(repeatedHourOffset) ? repeatedHourOffset : lookup.offsets[0] || ''
   const ready = manual || !city || !datetime || Boolean(cityOffset)
 
-  const selected = useMemo(
-    () => data?.planets.find(p => p.name === selectedPlanet),
-    [data, selectedPlanet]
-  )
+  const planets = (data?.planets || []).filter(p => !hidden.includes(p.name))
+  const selected = planets.find(p => p.name === selectedPlanet) || planets[0]
 
   // Without a place there are no angles, so nothing can be in aspect to them.
   const aspects = useMemo(
     () => [...(data?.aspects || []), ...(data?.minor_aspects || [])]
       .filter(a => view === 'local' || !(a.planet2.toLowerCase() in data.angles))
+      .filter(a => !hidden.includes(a.planet1) && !hidden.includes(a.planet2))
       .sort((a, b) => a.orb - b.orb),
-    [data, view]
+    [data, view, hidden]
   )
   // The list always has the major aspects, and the minor ones that are switched on.
   const listedAspects = aspects.filter(a => MAJOR_ASPECTS.includes(a.type) || shownAspects.includes(a.type))
@@ -377,7 +377,8 @@ export default function CosmogramPage() {
         {data && (
           <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1.35fr)_minmax(300px,0.65fr)] gap-8 mt-6 items-start">
             <div className="rounded border border-white/10 bg-black/10 p-2 sm:p-4">
-              <CosmogramWheel data={data} aspects={aspects} shownAspects={shownAspects} onShownAspectsChange={setShownAspects} selectedPlanet={selectedPlanet} onSelectPlanet={setSelectedPlanet}
+              <CosmogramWheel data={data} aspects={aspects} shownAspects={shownAspects} onShownAspectsChange={setShownAspects}
+                hidden={hidden} onHiddenChange={setHidden} selectedPlanet={selected?.name} onSelectPlanet={setSelectedPlanet}
                 view={view} onViewChange={setView} zodiac={zodiac} onZodiacChange={changeZodiac}/>
               <div className="text-center mt-4 text-[8px] tracking-[0.18em] text-slate-600 uppercase">
                 {caption.time} · {view === 'local'
@@ -403,11 +404,11 @@ export default function CosmogramPage() {
               <section className="border border-white/10 rounded p-4 bg-white/[0.025]">
                 <div className="text-[9px] tracking-[0.25em] text-slate-500 uppercase mb-3">Planets</div>
                 <div className="grid grid-cols-2 gap-x-3 gap-y-2">
-                  {data.planets.map(p=>{
+                  {planets.map(p=>{
                     const meta=PLANET_META[p.name]
                     const sign=ZODIAC_META.find(s=>s.name===p.zodiac_sign)
                     return <button key={p.name} onClick={()=>setSelectedPlanet(p.name)}
-                      className={'text-left flex items-center gap-2 py-1 border-b border-white/[0.04] '+(selectedPlanet===p.name?'text-white':'text-slate-500 hover:text-slate-200')}>
+                      className={'text-left flex items-center gap-2 py-1 border-b border-white/[0.04] '+(selected.name===p.name?'text-white':'text-slate-500 hover:text-slate-200')}>
                       <AstroGlyph name={p.name} size={20} color={meta?.color}/>
                       <span className="text-[9px] tracking-wider truncate">{p.name}</span>
                       {view === 'local' && <span className="text-[8px] text-slate-600">H{p.house ?? '—'}</span>}
