@@ -3,6 +3,7 @@ from datetime import datetime, timedelta, timezone
 
 from sky_engine import (
     _get_major_aspects,
+    _house_number,
     get_cosmogram_snapshot,
 )
 
@@ -46,6 +47,30 @@ class MajorAspectTests(unittest.TestCase):
             aspects,
             sorted(aspects, key=lambda item: (item["orb"], item["planet1"], item["planet2"])),
         )
+
+
+class HouseAssignmentTests(unittest.TestCase):
+    CUSPS = [(350 + index * 30) % 360 for index in range(12)]
+
+    def test_assigns_longitudes_across_zero_degrees(self):
+        self.assertEqual(_house_number(355, self.CUSPS), 1)
+        self.assertEqual(_house_number(5, self.CUSPS), 1)
+        self.assertEqual(_house_number(349.999, self.CUSPS), 12)
+
+    def test_exact_cusp_belongs_to_house_that_starts_there(self):
+        self.assertEqual(_house_number(350, self.CUSPS), 1)
+        self.assertEqual(_house_number(20, self.CUSPS), 2)
+        self.assertEqual(_house_number(320, self.CUSPS), 12)
+
+    def test_rejects_invalid_cusp_order(self):
+        invalid = list(self.CUSPS)
+        invalid[4], invalid[5] = invalid[5], invalid[4]
+        with self.assertRaisesRegex(ValueError, "cyclic zodiac order"):
+            _house_number(42, invalid)
+
+    def test_requires_twelve_cusps(self):
+        with self.assertRaisesRegex(ValueError, "12 house cusps"):
+            _house_number(10, self.CUSPS[:-1])
 
 
 class CosmogramSnapshotTests(unittest.TestCase):
@@ -123,6 +148,15 @@ class CosmogramSnapshotTests(unittest.TestCase):
                 observer_lat=54.35,
                 observer_lon=18.65,
                 house_system="Ж",
+            )
+
+    def test_rejects_unsupported_house_system_code(self):
+        with self.assertRaisesRegex(ValueError, "Unsupported house system"):
+            get_cosmogram_snapshot(
+                self.UTC_TIME,
+                observer_lat=54.35,
+                observer_lon=18.65,
+                house_system="X",
             )
 
 
