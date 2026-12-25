@@ -200,9 +200,11 @@ def get_cosmogram_snapshot(
         + dt.microsecond / 3_600_000_000.0,
     )
     planets = []
+    exact_longitudes = []
     for name, planet_id in PLANETS.items():
         values, _ = swe.calc_ut(jd, planet_id, SIDEREAL_FLAG)
         lon, lat, distance, speed = values[:4]
+        exact_longitudes.append(float(lon) % 360.0)
         planets.append({
             "name": name,
             "longitude": round(lon % 360.0, 6),
@@ -215,6 +217,7 @@ def get_cosmogram_snapshot(
 
     node = next((p for p in planets if p["name"] == "NNode"), None)
     if node:
+        exact_longitudes.append((exact_longitudes[list(PLANETS).index("NNode")] + 180.0) % 360.0)
         planets.append({
             **node,
             "name": "SNode",
@@ -240,8 +243,8 @@ def get_cosmogram_snapshot(
     # Assign against the unrounded Swiss Ephemeris cusps. Exact cusp
     # positions belong to the house that starts at that cusp.
     raw_cusps = [float(cusp) % 360.0 for cusp in cusps]
-    for body in planets:
-        body["house"] = _house_number(body["longitude"], raw_cusps)
+    for body, exact_longitude in zip(planets, exact_longitudes):
+        body["house"] = _house_number(exact_longitude, raw_cusps)
 
     asc = round(ascmc[0] % 360.0, 6)
     mc = round(ascmc[1] % 360.0, 6)
