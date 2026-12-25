@@ -55,3 +55,32 @@ input[type='range']::-moz-range-thumb {
   cursor: pointer;
   border: 2px solid #020812;
 }
+
+/* The brightness slider of the cosmogram: a thin line and a plain dot, tall enough for a finger. */
+input[type='range'].quiet-range {
+  width: 112px;
+  height: 28px;
+}
+input[type='range'].quiet-range::-webkit-slider-runnable-track {
+  height: 1px;
+  background: rgba(148, 163, 184, 0.6);
+}
+input[type='range'].quiet-range::-webkit-slider-thumb {
+  width: 14px;
+  height: 14px;
+  margin-top: -6.5px;
+  background: #f1f5f9;
+  border: 0;
+  box-shadow: none;
+}
+input[type='range'].quiet-range::-moz-range-track {
+  height: 1px;
+  background: rgba(148, 163, 184, 0.6);
+}
+input[type='range'].quiet-range::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  background: #f1f5f9;
+  border: 0;
+  box-shadow: none;
+}

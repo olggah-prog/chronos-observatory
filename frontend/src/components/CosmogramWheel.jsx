@@ -1,6 +1,7 @@
 import { useMemo, useRef, useState } from 'react'
 import { PLANET_META, ZODIAC_META } from '../utils/planets'
 import { ASPECT_TYPES, MAJOR_ASPECTS, MINOR_ASPECTS } from '../utils/aspects'
+import { brightAngle, brightAspect, brightOpacity, brightPlanet, loadBrightness, saveBrightness } from '../utils/brightness'
 import { moonElongation } from '../utils/moon'
 import { placeSymbols } from '../utils/wheelLayout'
 import { CIRCLE_R, clusterDots, hasCircle, isBright, isCluster, isRoyal, isSirius, outerRadius, placeStars, siriusPoints, starColor, starDotRadius } from '../utils/stars'
@@ -97,6 +98,14 @@ function lighten(hex) {
   return `rgb(${channels.map(value => Math.round(value + (255 - value) * 0.3)).join(',')})`
 }
 
+function planetColor(name, brightness) {
+  return brightPlanet(name, lighten(PLANET_META[name]?.color || '#cbd5e1'), brightness)
+}
+
+function aspectColor(type, brightness) {
+  return brightAspect(type, ASPECT_COLORS[type] || 'rgba(180,190,205,0.3)', brightness)
+}
+
 function RadialLine({ turn, from, to, ...line }) {
   const a = point(turn, from)
   const b = point(turn, to)
@@ -126,10 +135,21 @@ function Choice({ name, options, value, onChange }) {
   )
 }
 
-function AspectSample({ type }) {
+// Makes the planet symbols and the aspects brighter. The left end is the usual look.
+function BrightnessSlider({ value, onChange }) {
+  return (
+    <label className="flex items-center gap-2 py-1.5 text-[11px] tracking-[0.12em] uppercase text-slate-100">
+      Brightness
+      <input type="range" min="0" max="100" value={value} onChange={event => onChange(Number(event.target.value))}
+        aria-valuetext={`${value}%`} className="quiet-range"/>
+    </label>
+  )
+}
+
+function AspectSample({ type, brightness }) {
   return (
     <svg viewBox="0 0 16 4" aria-hidden="true" className="w-4 h-1 shrink-0">
-      <line x1="0" y1="2" x2="16" y2="2" stroke={ASPECT_COLORS[type]} strokeWidth={type === 'conjunction' ? 4 : 2}
+      <line x1="0" y1="2" x2="16" y2="2" stroke={aspectColor(type, brightness)} strokeWidth={type === 'conjunction' ? 4 : 2}
         strokeDasharray={MINOR_ASPECTS.includes(type) ? MINOR_DASH : undefined}/>
     </svg>
   )
@@ -137,7 +157,7 @@ function AspectSample({ type }) {
 
 // A conjunction has no room for a line across the wheel, so it is a bold arc between
 // the two exact degrees, along the inside of the ring. Closer than about a degree it is widened enough to be seen.
-function ConjunctionArc({ first, second, radius }) {
+function ConjunctionArc({ first, second, radius, color }) {
   const apart = ((second - first + 540) % 360) - 180
   const middle = first + apart / 2
   const half = Math.max(Math.abs(apart) / 2, 0.6)
@@ -145,16 +165,16 @@ function ConjunctionArc({ first, second, radius }) {
   const from = point(middle - half, r)
   const to = point(middle + half, r)
   return <path data-aspect="conjunction" d={`M${from.x},${from.y} A${r},${r} 0 0 0 ${to.x},${to.y}`}
-    fill="none" stroke={ASPECT_COLORS.conjunction} strokeWidth={CONJUNCTION_WIDTH}/>
+    fill="none" stroke={color} strokeWidth={CONJUNCTION_WIDTH}/>
 }
 
 // One switch for all aspects, and a drop-down panel with a switch for each kind.
-function AspectControls({ aspects, minorOrb, shown, onToggleAll, onToggleType }) {
+function AspectControls({ aspects, brightness, minorOrb, shown, onToggleAll, onToggleType }) {
   const row = type => (
     <div key={type} className="flex items-center gap-3">
       <Switch on={shown.includes(type)} onChange={() => onToggleType(type)}>{type}</Switch>
       <span className="ml-auto text-[10px] text-slate-500">{aspects.filter(aspect => aspect.type === type).length}</span>
-      <AspectSample type={type}/>
+      <AspectSample type={type} brightness={brightness}/>
     </div>
   )
   return (
@@ -170,7 +190,7 @@ function AspectControls({ aspects, minorOrb, shown, onToggleAll, onToggleType })
 }
 
 // A switch for every planet and node and, when there is a place, for every angle.
-function PlanetControls({ planets, angles, hidden, onChange }) {
+function PlanetControls({ planets, brightness, angles, hidden, onChange }) {
   const row = (name, glyph) => (
     <Switch key={name} on={!hidden.includes(name)}
       onChange={on => onChange(on ? hidden.filter(item => item !== name) : [...hidden, name])}>
@@ -180,7 +200,7 @@ function PlanetControls({ planets, angles, hidden, onChange }) {
   return (
     <Dropdown id="planet-panel" text="Planets" buttonLabel="Choose planets" panelLabel="Planets and angles shown on the wheel" panelClass="w-72">
       <div className="grid grid-cols-2 gap-x-2">
-        {planets.map(({ name }) => row(name, <AstroGlyph name={name} size={16} color={lighten(PLANET_META[name]?.color || '#cbd5e1')} moonElongation={moonElongation(planets)}/>))}
+        {planets.map(({ name }) => row(name, <AstroGlyph name={name} size={16} color={planetColor(name, brightness)} moonElongation={moonElongation(planets)}/>))}
       </div>
       {angles && (
         <div className="grid grid-cols-2 gap-x-2 mt-2 pt-2 border-t border-white/10">
@@ -275,6 +295,8 @@ export default function CosmogramWheel({ data, stars, starContacts, hiddenStars,
   const [selectedStar, setSelectedStar] = useState(null)
   const [housesOn, setHousesOn] = useState(true)
   const [showZodiac, setShowZodiac] = useState(true)
+  const [brightnessPercent, setBrightnessPercent] = useState(loadBrightness)
+  const brightness = brightnessPercent / 100
   // The Ascendant, Midheaven and houses exist only for a particular place.
   const angles = view === 'local' ? data.angles : null
   const showHouses = housesOn && Boolean(angles)
@@ -282,6 +304,11 @@ export default function CosmogramWheel({ data, stars, starContacts, hiddenStars,
   // Without a place, 0° Aries is there.
   const leftLongitude = angles ? angles.asc : 0
   const turnOf = longitude => longitude - leftLongitude
+
+  function changeBrightness(next) {
+    setBrightnessPercent(next)
+    saveBrightness(next)
+  }
 
   function toggleAspectType(type) {
     const next = ASPECT_TYPES.filter(item => shownAspects.includes(item) !== (item === type))
@@ -344,11 +371,12 @@ export default function CosmogramWheel({ data, stars, starContacts, hiddenStars,
           <Choice name="Zodiac type" options={ZODIACS} value={zodiac} onChange={onZodiacChange}/>
           <Switch on={showZodiac} onChange={setShowZodiac}>Zodiac</Switch>
           {angles && <Switch on={housesOn} onChange={setHousesOn}>Houses</Switch>}
-          <PlanetControls planets={data.planets} angles={angles} hidden={hidden} onChange={onHiddenChange}/>
-          <AspectControls aspects={aspects} minorOrb={data.meta.minor_aspect_orb} shown={shownAspects}
+          <PlanetControls planets={data.planets} brightness={brightness} angles={angles} hidden={hidden} onChange={onHiddenChange}/>
+          <AspectControls aspects={aspects} brightness={brightness} minorOrb={data.meta.minor_aspect_orb} shown={shownAspects}
             onToggleAll={on => onShownAspectsChange(on ? lastShownAspects.current : [])} onToggleType={toggleAspectType}/>
           {stars.length > 0 && <StarControls stars={stars} hidden={hiddenStars} onChange={changeHiddenStars}
             onToggleAll={on => onHiddenStarsChange(on ? lastHiddenStars.current : stars.map(star => star.name))}/>}
+          <BrightnessSlider value={brightnessPercent} onChange={changeBrightness}/>
         </div>
       </div>
       <div className="w-full max-w-[650px] mx-auto">
@@ -395,15 +423,15 @@ export default function CosmogramWheel({ data, stars, starContacts, hiddenStars,
             const second = longitudeOf(aspect.planet2)
             if (first === undefined || second === undefined) return null
             if (aspect.type === 'conjunction') {
-              return <ConjunctionArc key={index} first={turnOf(first)} second={turnOf(second)} radius={contentRadius}/>
+              return <ConjunctionArc key={index} first={turnOf(first)} second={turnOf(second)} radius={contentRadius} color={aspectColor(aspect.type, brightness)}/>
             }
             const from = point(turnOf(first), aspectRadius)
             const to = point(turnOf(second), aspectRadius)
             return <line key={index} data-aspect={aspect.type} x1={from.x} y1={from.y} x2={to.x} y2={to.y}
-              stroke={ASPECT_COLORS[aspect.type] || 'rgba(180,190,205,0.3)'}
+              stroke={aspectColor(aspect.type, brightness)}
               strokeDasharray={MINOR_ASPECTS.includes(aspect.type) ? MINOR_DASH : undefined}
-              strokeOpacity={MINOR_ASPECTS.includes(aspect.type) ? 0.7 : undefined}
-              strokeWidth="1.1" opacity={Math.max(0.4, 1 - aspect.orb / 10)}/>
+              strokeOpacity={MINOR_ASPECTS.includes(aspect.type) ? brightOpacity(0.7, brightness) : undefined}
+              strokeWidth="1.1" opacity={brightOpacity(Math.max(0.4, 1 - aspect.orb / 10), brightness)}/>
           })}
 
           {shownStars.length > 0 && <g onClick={selectNearestStar} style={{cursor:'pointer'}}>
@@ -419,15 +447,14 @@ export default function CosmogramWheel({ data, stars, starContacts, hiddenStars,
             const pointer = pointerPoints(turnOf(item.longitude), turnOf(item.displayAngle), item.lane)
             if (item.label) {
               return <g key={item.label}>
-                {showHouses && <RadialLine turn={turnOf(item.longitude)} from={contentRadius} to={houseInner} stroke={AXIS_LINE} strokeWidth="1.6"/>}
-                <polyline points={pointer} fill="none" stroke={AXIS_LINE} strokeWidth="1.6"/>
+                {showHouses && <RadialLine turn={turnOf(item.longitude)} from={contentRadius} to={houseInner} stroke={brightAngle(AXIS_LINE, brightness)} strokeWidth="1.6"/>}
+                <polyline points={pointer} fill="none" stroke={brightAngle(AXIS_LINE, brightness)} strokeWidth="1.6"/>
                 <text x={at.x} y={at.y} textAnchor="middle" dominantBaseline="central" fontSize="13"
-                  fill="rgba(225,230,238,0.9)">{item.label}</text>
+                  fill={brightAngle('rgba(225,230,238,0.9)', brightness)}>{item.label}</text>
               </g>
             }
             const active = selectedPlanet === item.name
-            const meta = PLANET_META[item.name]
-            const color = active ? '#fff' : lighten(meta?.color || '#cbd5e1')
+            const color = active ? '#fff' : planetColor(item.name, brightness)
             return <g key={item.name} onClick={() => onSelectPlanet(item.name)} style={{cursor:'pointer'}}>
               <title>{item.name} · {item.longitude.toFixed(2)}° · {item.zodiac_sign}{angles && ` · House ${item.house ?? '—'}`}</title>
               <circle cx={at.x} cy={at.y} r="15" fill="transparent"/>
@@ -446,7 +473,7 @@ export default function CosmogramWheel({ data, stars, starContacts, hiddenStars,
         </div>
       )}
       <div className="flex flex-wrap justify-center gap-x-4 gap-y-1 mt-1 min-h-3 text-[8px] tracking-wider text-slate-500 uppercase">
-        {shownAspects.map(type => <span key={type} className="flex items-center gap-1"><AspectSample type={type}/>{type}</span>)}
+        {shownAspects.map(type => <span key={type} className="flex items-center gap-1"><AspectSample type={type} brightness={brightness}/>{type}</span>)}
       </div>
     </section>
   )
