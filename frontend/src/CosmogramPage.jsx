@@ -177,6 +177,12 @@ export default function CosmogramPage() {
     [data, selectedPlanet]
   )
 
+  // Without a place there are no angles, so nothing can be in aspect to them.
+  const aspects = useMemo(
+    () => (data?.aspects || []).filter(a => view === 'local' || !(a.planet2.toLowerCase() in data.angles)),
+    [data, view]
+  )
+
   function calculate(event) {
     event.preventDefault()
     if (manual) showMoment(datetime, utcOffset, latitude, longitude, `${latitude}, ${longitude}`)
@@ -365,7 +371,7 @@ export default function CosmogramPage() {
         {data && (
           <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1.35fr)_minmax(300px,0.65fr)] gap-8 mt-6 items-start">
             <div className="rounded border border-white/10 bg-black/10 p-2 sm:p-4">
-              <CosmogramWheel data={data} selectedPlanet={selectedPlanet} onSelectPlanet={setSelectedPlanet}
+              <CosmogramWheel data={data} aspects={aspects} selectedPlanet={selectedPlanet} onSelectPlanet={setSelectedPlanet}
                 view={view} onViewChange={setView} zodiac={zodiac} onZodiacChange={changeZodiac}/>
               <div className="text-center mt-4 text-[8px] tracking-[0.18em] text-slate-600 uppercase">
                 {caption.time} · {view === 'local'
@@ -406,14 +412,14 @@ export default function CosmogramPage() {
               </section>
 
               <section className="border border-white/10 rounded p-4 bg-white/[0.025]">
-                <div className="text-[9px] tracking-[0.25em] text-slate-500 uppercase mb-3">Aspects · {data.aspects.length}</div>
+                <div className="text-[9px] tracking-[0.25em] text-slate-500 uppercase mb-3">Aspects · {aspects.length}</div>
                 <div className="space-y-2 max-h-64 overflow-auto">
-                  {data.aspects.map((a,i)=><div key={i} className="flex items-center justify-between gap-2 text-[9px]">
+                  {aspects.map((a,i)=><div key={i} className="flex items-center justify-between gap-2 text-[9px]">
                     <span className="text-slate-400">{a.planet1} — {a.planet2}</span>
                     <span className="text-slate-300 uppercase tracking-wider">{a.type}</span>
                     <span className="text-slate-600">{a.orb.toFixed(2)}°</span>
                   </div>)}
-                  {!data.aspects.length && <div className="text-[9px] text-slate-600">No major aspects within selected orbs.</div>}
+                  {!aspects.length && <div className="text-[9px] text-slate-600">No major aspects within selected orbs.</div>}
                 </div>
               </section>
             </aside>
