@@ -4,6 +4,8 @@
 const MINUTE = 60000
 const HOUR = 60 * MINUTE
 const DAY = 24 * HOUR
+const WEEK = 7 * DAY
+const FIRST_MONDAY = 4 * DAY // 5 January 1970
 
 const pad = (value, length = 2) => String(value).padStart(length, '0')
 
@@ -62,19 +64,24 @@ function addMonths(local, count) {
   return date.setUTCDate(Math.min(day, lastDay.getUTCDate()))
 }
 
-// `count` steps away. Days, months and years keep the time on the clock, also over a clock change.
+// `count` steps away. Days, weeks, months and years keep the time on the clock, also over a clock change.
 export function moveTime(instant, unit, count, place) {
   if (!count) return instant
   if (unit === 'minute') return instant + count * MINUTE
   if (unit === 'hour') return instant + count * HOUR
   const local = localTime(instant, place)
-  return instantOf(unit === 'day' ? local + count * DAY : addMonths(local, unit === 'year' ? count * 12 : count), place)
+  if (unit === 'day' || unit === 'week') return instantOf(local + count * (unit === 'week' ? WEEK : DAY), place)
+  return instantOf(addMonths(local, unit === 'year' ? count * 12 : count), place)
 }
 
 export const inRange = instant => instant >= EARLIEST && instant <= LATEST
 
 // Where a local time is on a ruler of whole units: the start of its unit, and the part of the unit that has passed.
 export function unitStart(local, unit) {
+  if (unit === 'week') {
+    const start = Math.floor((local - FIRST_MONDAY) / WEEK) * WEEK + FIRST_MONDAY
+    return { start, passed: (local - start) / WEEK }
+  }
   if (unit === 'minute' || unit === 'hour' || unit === 'day') {
     const length = { minute: MINUTE, hour: HOUR, day: DAY }[unit]
     const start = Math.floor(local / length) * length
@@ -90,5 +97,5 @@ export function unitStart(local, unit) {
 
 export function addUnits(start, unit, count) {
   if (unit === 'month' || unit === 'year') return addMonths(start, unit === 'year' ? count * 12 : count)
-  return start + count * { minute: MINUTE, hour: HOUR, day: DAY }[unit]
+  return start + count * { minute: MINUTE, hour: HOUR, day: DAY, week: WEEK }[unit]
 }
