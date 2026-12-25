@@ -47,7 +47,7 @@ export default function CosmogramPage() {
         lon: longitude,
         house_system: houseSystem,
       })
-      const response = await fetch('/cosmogram?' + params.toString())
+      const response = await fetch('/api/cosmogram?' + params.toString())
       const payload = await response.json()
       if (!response.ok) throw new Error(payload.detail || 'Calculation failed')
       setData(payload)
