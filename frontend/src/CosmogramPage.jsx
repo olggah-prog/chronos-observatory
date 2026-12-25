@@ -13,6 +13,8 @@ const HOUSE_SYSTEMS = [
   {value:'C',label:'Campanus'},
 ]
 
+const HOUSE_SYSTEM_LABELS = Object.fromEntries(HOUSE_SYSTEMS.map(item => [item.value, item.label]))
+
 function formatOffset(minutes) {
   const sign = minutes >= 0 ? '+' : '-'
   const absolute = Math.abs(minutes)
@@ -131,7 +133,7 @@ export default function CosmogramPage() {
             <div className="rounded border border-white/10 bg-black/10 p-2 sm:p-4">
               <CosmogramWheel data={data} selectedPlanet={selectedPlanet} onSelectPlanet={setSelectedPlanet}/>
               <div className="text-center mt-4 text-[8px] tracking-[0.18em] text-slate-600 uppercase">
-                {new Date(data.timestamp_utc).toLocaleString()} · {data.meta.house_system} houses · {data.meta.zodiac}
+                {datetime.replace('T', ' ')} UTC{utcOffset} · {HOUSE_SYSTEM_LABELS[data.meta.house_system] || data.meta.house_system} · {data.meta.zodiac}
               </div>
             </div>
 
