@@ -16,6 +16,7 @@ RUN pip install --no-cache-dir -r requirements.txt
 RUN python -c "import swisseph; print('swisseph OK')"
 
 COPY . .
+RUN python city_search.py
 
 WORKDIR /app/frontend
 RUN npm install && npm run build

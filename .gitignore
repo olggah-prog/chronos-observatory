@@ -20,3 +20,7 @@ frontend/dist/
 .vscode/
 .idea/
 *.swp
+
+# Built from data/cities.tsv.gz
+data/cities.sqlite
+data/*.tmp

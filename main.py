@@ -8,6 +8,7 @@ from typing import Optional
 from fastapi import FastAPI, Query, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 
+from city_search import local_utc_offsets, search_cities
 from sky_engine import get_sky_snapshot, get_cosmogram_snapshot
 
 app = FastAPI(
@@ -78,6 +79,26 @@ def cosmogram(
         )
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc))
+
+
+@app.get("/api/cities")
+def cities(
+    q: str = Query(..., max_length=100, description="Start of a place name, in Latin or Cyrillic letters."),
+):
+    return {"cities": search_cities(q)}
+
+
+@app.get("/api/local-offset")
+def local_offset(
+    dt: str = Query(..., description="Local date and time without an offset, e.g. 1990-05-20T14:30."),
+    tz: str = Query(..., description="IANA time zone name, e.g. Europe/Warsaw."),
+):
+    try:
+        offsets = local_utc_offsets(datetime.fromisoformat(dt), tz)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
+    return {"timezone": tz, "offsets": offsets}
+
 
 # Serve frontend
 dist = os.path.join(os.path.dirname(__file__), 'frontend', 'dist')

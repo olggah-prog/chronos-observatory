@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
+import CitySearch, { cityLabel } from './components/CitySearch'
 import CosmogramWheel from './components/CosmogramWheel'
 import { PLANET_META, ZODIAC_META } from './utils/planets'
 
@@ -15,21 +16,76 @@ const HOUSE_SYSTEMS = [
 
 const HOUSE_SYSTEM_LABELS = Object.fromEntries(HOUSE_SYSTEMS.map(item => [item.value, item.label]))
 
+const INPUT_CLASS = 'w-full bg-[#091321] border border-white/15 rounded px-2 py-2 text-xs text-slate-200'
+const LABEL_CLASS = 'block text-[8px] tracking-[0.2em] text-slate-500 uppercase mb-1'
+
 function localIso(value, offset) {
   if (!value || !offset) return ''
   return value + ':00' + offset
 }
 
+// The UTC offsets a clock in the city could have had at that local time:
+// one normally, two in the hour repeated in autumn, none in the hour skipped in spring.
+function useCityOffsets(city, datetime) {
+  const [state, setState] = useState({ status: 'idle', offsets: [] })
+  const timezone = city?.timezone
+  useEffect(() => {
+    if (!timezone || !datetime) {
+      setState({ status: 'idle', offsets: [] })
+      return
+    }
+    const controller = new AbortController()
+    setState({ status: 'loading', offsets: [] })
+    const timer = setTimeout(async () => {
+      try {
+        const params = new URLSearchParams({ dt: datetime, tz: timezone })
+        const response = await fetch(API_BASE + '/api/local-offset?' + params, { signal: controller.signal })
+        if (!response.ok) throw new Error('Offset lookup failed')
+        const { offsets } = await response.json()
+        setState({ status: 'done', offsets })
+      } catch {
+        if (!controller.signal.aborted) setState({ status: 'failed', offsets: [] })
+      }
+    }, 200)
+    return () => {
+      clearTimeout(timer)
+      controller.abort()
+    }
+  }, [timezone, datetime])
+  return state
+}
+
+function CityTimeZone({ city, datetime, lookup, offset, onOffsetChange }) {
+  if (!city || !datetime) return <span className="text-slate-500">Found from city and date</span>
+  if (lookup.status === 'failed') return <span className="text-red-300">Could not find the time zone. Enter coordinates by hand or try again later.</span>
+  if (lookup.status !== 'done') return <span className="text-slate-500">Checking…</span>
+  if (!lookup.offsets.length) return <span className="text-amber-200">This time did not exist: clocks were moved forward. Check the birth time.</span>
+  if (lookup.offsets.length === 1) return <span className="text-slate-200">UTC{offset}</span>
+  return (
+    <select value={offset} onChange={e=>onOffsetChange(e.target.value)} aria-label="UTC offset" className={INPUT_CLASS}>
+      {lookup.offsets.map((item, i)=><option key={item} value={item}>UTC{item} ({i ? 'after' : 'before'} clock change)</option>)}
+    </select>
+  )
+}
+
 export default function CosmogramPage() {
   const [datetime, setDatetime] = useState('')
+  const [manual, setManual] = useState(false)
+  const [city, setCity] = useState(null)
+  const [repeatedHourOffset, setRepeatedHourOffset] = useState('')
   const [utcOffset, setUtcOffset] = useState('')
   const [latitude, setLatitude] = useState('')
   const [longitude, setLongitude] = useState('')
   const [houseSystem, setHouseSystem] = useState('P')
   const [data, setData] = useState(null)
+  const [caption, setCaption] = useState('')
   const [selectedPlanet, setSelectedPlanet] = useState('Sun')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
+
+  const lookup = useCityOffsets(manual ? null : city, datetime)
+  const cityOffset = lookup.offsets.includes(repeatedHourOffset) ? repeatedHourOffset : lookup.offsets[0] || ''
+  const ready = manual || !city || !datetime || Boolean(cityOffset)
 
   const selected = useMemo(
     () => data?.planets.find(p => p.name === selectedPlanet),
@@ -38,19 +94,22 @@ export default function CosmogramPage() {
 
   async function calculate(event) {
     event.preventDefault()
+    const offset = manual ? utcOffset : cityOffset
+    const place = manual ? `${latitude}, ${longitude}` : cityLabel(city)
     setLoading(true)
     setError('')
     try {
       const params = new URLSearchParams({
-        dt: localIso(datetime, utcOffset),
-        lat: latitude,
-        lon: longitude,
+        dt: localIso(datetime, offset),
+        lat: manual ? latitude : city.latitude,
+        lon: manual ? longitude : city.longitude,
         house_system: houseSystem,
       })
       const response = await fetch(API_BASE + '/api/cosmogram?' + params.toString())
       const payload = await response.json()
       if (!response.ok) throw new Error(payload.detail || 'Calculation failed')
       setData(payload)
+      setCaption(`${datetime.replace('T', ' ')} UTC${offset} · ${place}`)
       setSelectedPlanet('Sun')
     } catch (err) {
       setError(err.message || 'Unable to calculate cosmogram')
@@ -59,8 +118,14 @@ export default function CosmogramPage() {
     }
   }
 
-  function handleDatetimeChange(value) {
-    setDatetime(value)
+  // Manual entry starts from the chosen city, so it can be used to fine-tune it.
+  function switchMode() {
+    if (!manual && city) {
+      setLatitude(String(city.latitude))
+      setLongitude(String(city.longitude))
+      if (cityOffset) setUtcOffset(cityOffset)
+    }
+    setManual(!manual)
   }
 
   return (
@@ -77,45 +142,64 @@ export default function CosmogramPage() {
       <div className="max-w-7xl mx-auto px-5 py-5">
         <form onSubmit={calculate} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 items-end p-4 rounded border border-white/10 bg-white/[0.025]">
           <label className="block">
-            <span className="block text-[8px] tracking-[0.2em] text-slate-500 uppercase mb-1">Local birth date and time</span>
-            <input required type="datetime-local" value={datetime} onChange={e=>handleDatetimeChange(e.target.value)}
-              className="w-full bg-[#091321] border border-white/15 rounded px-2 py-2 text-xs text-slate-200"/>
+            <span className={LABEL_CLASS}>Local birth date and time</span>
+            <input required type="datetime-local" value={datetime} onChange={e=>setDatetime(e.target.value)}
+              className={INPUT_CLASS}/>
           </label>
+          {manual ? <>
+            <label className="block">
+              <span className={LABEL_CLASS}>UTC offset at birthplace</span>
+              <input required type="text" value={utcOffset} onChange={e=>setUtcOffset(e.target.value)}
+                pattern="[+\-](0[0-9]|1[0-3]):[0-5][0-9](:[0-5][0-9])?|[+\-]14:00" placeholder="e.g. +02:00"
+                title="Enter the UTC offset in force at the birthplace on that date, for example +02:00."
+                className={INPUT_CLASS}/>
+              <span className="block text-[8px] text-slate-600 mt-1">Enter the offset valid at the birthplace on that date. It is not necessarily your current computer's offset.</span>
+            </label>
+            <label className="block">
+              <span className={LABEL_CLASS}>Latitude</span>
+              <input required type="number" step="any" min="-90" max="90" value={latitude} onChange={e=>setLatitude(e.target.value)}
+                placeholder="e.g. 54.35" className={INPUT_CLASS}/>
+            </label>
+            <label className="block">
+              <span className={LABEL_CLASS}>Longitude</span>
+              <input required type="number" step="any" min="-180" max="180" value={longitude} onChange={e=>setLongitude(e.target.value)}
+                placeholder="e.g. 18.65" className={INPUT_CLASS}/>
+            </label>
+          </> : <>
+            <div className="lg:col-span-2">
+              <span className={LABEL_CLASS}>Birth city</span>
+              <CitySearch city={city} onSelect={setCity} className={INPUT_CLASS}/>
+            </div>
+            <div>
+              <span className={LABEL_CLASS}>Time zone on that date</span>
+              <div aria-live="polite" className="min-h-[34px] flex items-center text-xs">
+                <CityTimeZone city={city} datetime={datetime} lookup={lookup} offset={cityOffset} onOffsetChange={setRepeatedHourOffset}/>
+              </div>
+            </div>
+          </>}
           <label className="block">
-            <span className="block text-[8px] tracking-[0.2em] text-slate-500 uppercase mb-1">UTC offset at birthplace</span>
-            <input required type="text" value={utcOffset} onChange={e=>setUtcOffset(e.target.value)}
-              pattern="[+\-](0[0-9]|1[0-3]):[0-5][0-9]|[+\-]14:00" placeholder="e.g. +02:00"
-              title="Enter the UTC offset in force at the birthplace on that date, for example +02:00."
-              className="w-full bg-[#091321] border border-white/15 rounded px-2 py-2 text-xs text-slate-200"/>
-            <span className="block text-[8px] text-slate-600 mt-1">Enter the offset valid at the birthplace on that date. It is not necessarily your current computer's offset.</span>
-          </label>
-          <label className="block">
-            <span className="block text-[8px] tracking-[0.2em] text-slate-500 uppercase mb-1">Latitude</span>
-            <input required type="number" step="any" min="-90" max="90" value={latitude} onChange={e=>setLatitude(e.target.value)}
-              placeholder="e.g. 54.35" className="w-full bg-[#091321] border border-white/15 rounded px-2 py-2 text-xs text-slate-200"/>
-          </label>
-          <label className="block">
-            <span className="block text-[8px] tracking-[0.2em] text-slate-500 uppercase mb-1">Longitude</span>
-            <input required type="number" step="any" min="-180" max="180" value={longitude} onChange={e=>setLongitude(e.target.value)}
-              placeholder="e.g. 18.65" className="w-full bg-[#091321] border border-white/15 rounded px-2 py-2 text-xs text-slate-200"/>
-          </label>
-          <label className="block">
-            <span className="block text-[8px] tracking-[0.2em] text-slate-500 uppercase mb-1">House system</span>
+            <span className={LABEL_CLASS}>House system</span>
             <select value={houseSystem} onChange={e=>setHouseSystem(e.target.value)}
-              className="w-full bg-[#091321] border border-white/15 rounded px-2 py-2 text-xs text-slate-200">
+              className={INPUT_CLASS}>
               {HOUSE_SYSTEMS.map(item=><option key={item.value} value={item.value}>{item.label}</option>)}
             </select>
           </label>
-          <button disabled={loading} className="px-4 py-2 rounded text-[9px] tracking-[0.2em] uppercase border border-slate-400/30 text-slate-100 hover:bg-white/10 disabled:opacity-40">
+          <button disabled={loading || !ready} className="px-4 py-2 rounded text-[9px] tracking-[0.2em] uppercase border border-slate-400/30 text-slate-100 hover:bg-white/10 disabled:opacity-40">
             {loading?'Calculating…':'Calculate'}
           </button>
+          <div className="sm:col-span-2 lg:col-span-6 flex flex-wrap justify-between gap-2 text-[10px] text-slate-400">
+            <button type="button" onClick={switchMode} className="underline underline-offset-2 hover:text-slate-100">
+              {manual ? 'Choose a city instead' : 'Enter coordinates by hand'}
+            </button>
+            {!manual && <span>Cities: <a href="https://www.geonames.org/" target="_blank" rel="noreferrer" className="underline underline-offset-2 hover:text-slate-100">GeoNames</a>, CC BY 4.0</span>}
+          </div>
         </form>
 
         {error && <div className="mt-4 p-3 border border-red-400/20 bg-red-400/5 text-red-300 text-xs">{error}</div>}
 
         {!data && !error && (
           <div className="text-center py-24 text-slate-600 text-[10px] tracking-[0.25em] uppercase">
-            Enter birth time, birthplace UTC offset and coordinates
+            Enter birth date, time and city
           </div>
         )}
 
@@ -124,7 +208,7 @@ export default function CosmogramPage() {
             <div className="rounded border border-white/10 bg-black/10 p-2 sm:p-4">
               <CosmogramWheel data={data} selectedPlanet={selectedPlanet} onSelectPlanet={setSelectedPlanet}/>
               <div className="text-center mt-4 text-[8px] tracking-[0.18em] text-slate-600 uppercase">
-                {datetime.replace('T', ' ')} UTC{utcOffset} · {HOUSE_SYSTEM_LABELS[data.meta.house_system] || data.meta.house_system} · {data.meta.zodiac}
+                {caption} · {HOUSE_SYSTEM_LABELS[data.meta.house_system] || data.meta.house_system} · {data.meta.zodiac}
               </div>
             </div>
 
