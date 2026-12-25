@@ -62,6 +62,12 @@ class HouseAssignmentTests(unittest.TestCase):
         self.assertEqual(_house_number(20, self.CUSPS), 2)
         self.assertEqual(_house_number(320, self.CUSPS), 12)
 
+    def test_sub_microdegree_position_before_cusp_stays_in_previous_house(self):
+        cusp = self.CUSPS[3]
+        longitude = cusp - 0.0000001
+        self.assertEqual(round(longitude, 6), round(cusp, 6))
+        self.assertEqual(_house_number(longitude, self.CUSPS), 3)
+
     def test_rejects_invalid_cusp_order(self):
         invalid = list(self.CUSPS)
         invalid[4], invalid[5] = invalid[5], invalid[4]
