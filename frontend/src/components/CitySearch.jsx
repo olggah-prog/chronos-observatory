@@ -20,6 +20,10 @@ export default function CitySearch({ city, onSelect, className }) {
   const query = text.trim()
   const searching = !city && query.length >= 2
 
+  useEffect(() => {
+    if (city) setText(cityLabel(city))
+  }, [city])
+
   // Keeps the form from being submitted with text that is not a chosen city.
   useEffect(() => {
     inputRef.current.setCustomValidity(city || !query ? '' : 'Choose a city from the list.')
@@ -89,9 +93,9 @@ export default function CitySearch({ city, onSelect, className }) {
   return (
     <div className="relative">
       <input ref={inputRef} required type="text" value={text} autoComplete="off" spellCheck="false"
-        role="combobox" aria-label="Birth city" aria-autocomplete="list" aria-expanded={showList} aria-controls={listId}
+        role="combobox" aria-label="City" aria-autocomplete="list" aria-expanded={showList} aria-controls={listId}
         aria-activedescendant={showList && results[active] ? `${listId}-${active}` : undefined}
-        placeholder="Start typing: Москва, Gdańsk…"
+        placeholder="Type a city name"
         onChange={e=>handleChange(e.target.value)} onKeyDown={handleKeyDown}
         onFocus={()=>setOpen(true)} onBlur={()=>setOpen(false)} className={className}/>
       {showList && (

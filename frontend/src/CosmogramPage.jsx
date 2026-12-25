@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import CitySearch, { cityLabel } from './components/CitySearch'
 import CosmogramWheel from './components/CosmogramWheel'
 import { PLANET_META, ZODIAC_META } from './utils/planets'
@@ -22,6 +22,45 @@ const LABEL_CLASS = 'block text-[8px] tracking-[0.2em] text-slate-500 uppercase 
 function localIso(value, offset) {
   if (!value || !offset) return ''
   return value + ':00' + offset
+}
+
+// What a clock in the time zone (the computer's own by default) shows right now.
+function nowIn(timeZone) {
+  const now = new Date()
+  const parts = Object.fromEntries(new Intl.DateTimeFormat('en-US', {
+    timeZone, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit',
+  }).formatToParts(now).map(part => [part.type, part.value]))
+  const datetime = `${parts.year}-${parts.month}-${parts.day}T${parts.hour}:${parts.minute}`
+  const minutes = Math.round((Date.parse(datetime + 'Z') - Math.floor(now / 60000) * 60000) / 60000)
+  const pad = value => String(value).padStart(2, '0')
+  const offset = `${minutes < 0 ? '-' : '+'}${pad(Math.floor(Math.abs(minutes) / 60))}:${pad(Math.abs(minutes) % 60)}`
+  return { datetime, offset }
+}
+
+async function fetchCurrentCity(params) {
+  const response = await fetch(API_BASE + '/api/current-city?' + new URLSearchParams(params))
+  if (!response.ok) throw new Error('City lookup failed')
+  return (await response.json()).city
+}
+
+// Rounded to about a kilometre: enough for the chart, and no more is sent than needed.
+function locate() {
+  return new Promise((resolve, reject) => {
+    if (!navigator.geolocation) return reject(new Error('Geolocation is not supported'))
+    navigator.geolocation.getCurrentPosition(
+      ({ coords }) => resolve({ lat: coords.latitude.toFixed(2), lon: coords.longitude.toFixed(2) }),
+      reject,
+      { timeout: 10000, maximumAge: 600000 },
+    )
+  })
+}
+
+async function locationAlreadyAllowed() {
+  try {
+    return (await navigator.permissions.query({ name: 'geolocation' })).state === 'granted'
+  } catch {
+    return false
+  }
 }
 
 // The UTC offsets a clock in the city could have had at that local time:
@@ -59,7 +98,7 @@ function CityTimeZone({ city, datetime, lookup, offset, onOffsetChange }) {
   if (!city || !datetime) return <span className="text-slate-500">Found from city and date</span>
   if (lookup.status === 'failed') return <span className="text-red-300">Could not find the time zone. Enter coordinates by hand or try again later.</span>
   if (lookup.status !== 'done') return <span className="text-slate-500">Checking…</span>
-  if (!lookup.offsets.length) return <span className="text-amber-200">This time did not exist: clocks were moved forward. Check the birth time.</span>
+  if (!lookup.offsets.length) return <span className="text-amber-200">This time did not exist: clocks were moved forward. Check the time.</span>
   if (lookup.offsets.length === 1) return <span className="text-slate-200">UTC{offset}</span>
   return (
     <select value={offset} onChange={e=>onOffsetChange(e.target.value)} aria-label="UTC offset" className={INPUT_CLASS}>
@@ -69,7 +108,7 @@ function CityTimeZone({ city, datetime, lookup, offset, onOffsetChange }) {
 }
 
 export default function CosmogramPage() {
-  const [datetime, setDatetime] = useState('')
+  const [datetime, setDatetime] = useState(() => nowIn().datetime)
   const [manual, setManual] = useState(false)
   const [city, setCity] = useState(null)
   const [repeatedHourOffset, setRepeatedHourOffset] = useState('')
@@ -83,6 +122,10 @@ export default function CosmogramPage() {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
 
+  const [locating, setLocating] = useState(false)
+  const touched = useRef(false) // the person has started to use the form
+  const lastRun = useRef(0)
+
   const lookup = useCityOffsets(manual ? null : city, datetime)
   const cityOffset = lookup.offsets.includes(repeatedHourOffset) ? repeatedHourOffset : lookup.offsets[0] || ''
   const ready = manual || !city || !datetime || Boolean(cityOffset)
@@ -92,29 +135,69 @@ export default function CosmogramPage() {
     [data, selectedPlanet]
   )
 
-  async function calculate(event) {
+  function calculate(event) {
     event.preventDefault()
-    const offset = manual ? utcOffset : cityOffset
-    const place = manual ? `${latitude}, ${longitude}` : cityLabel(city)
+    if (manual) run(datetime, utcOffset, latitude, longitude, `${latitude}, ${longitude}`)
+    else run(datetime, cityOffset, city.latitude, city.longitude, cityLabel(city))
+  }
+
+  function showNow(place) {
+    const now = nowIn(place.timezone)
+    setManual(false)
+    setCity(place)
+    setDatetime(now.datetime)
+    setRepeatedHourOffset(now.offset)
+    run(now.datetime, now.offset, place.latitude, place.longitude, cityLabel(place))
+  }
+
+  // Open with the sky as it is now, in the person's own city as far as it is known.
+  useEffect(() => {
+    let closed = false
+    async function open() {
+      let place = null
+      if (await locationAlreadyAllowed()) place = await locate().then(fetchCurrentCity).catch(() => null)
+      if (!place) place = await fetchCurrentCity({ tz: Intl.DateTimeFormat().resolvedOptions().timeZone }).catch(() => null)
+      if (place && !closed && !touched.current) showNow(place)
+    }
+    open()
+    return () => { closed = true }
+  }, [])
+
+  async function showMyCity() {
+    touched.current = true
+    setLocating(true)
+    setError('')
+    try {
+      showNow(await fetchCurrentCity(await locate()))
+    } catch {
+      setError('Could not find your location. Allow location access in the browser, or type your city.')
+    } finally {
+      setLocating(false)
+    }
+  }
+
+  async function run(datetime, offset, lat, lon, place) {
+    const id = ++lastRun.current
     setLoading(true)
     setError('')
     try {
       const params = new URLSearchParams({
         dt: localIso(datetime, offset),
-        lat: manual ? latitude : city.latitude,
-        lon: manual ? longitude : city.longitude,
+        lat,
+        lon,
         house_system: houseSystem,
       })
       const response = await fetch(API_BASE + '/api/cosmogram?' + params.toString())
       const payload = await response.json()
+      if (id !== lastRun.current) return
       if (!response.ok) throw new Error(payload.detail || 'Calculation failed')
       setData(payload)
       setCaption(`${datetime.replace('T', ' ')} UTC${offset} · ${place}`)
       setSelectedPlanet('Sun')
     } catch (err) {
-      setError(err.message || 'Unable to calculate cosmogram')
+      if (id === lastRun.current) setError(err.message || 'Unable to calculate cosmogram')
     } finally {
-      setLoading(false)
+      if (id === lastRun.current) setLoading(false)
     }
   }
 
@@ -140,9 +223,9 @@ export default function CosmogramPage() {
       </header>
 
       <div className="max-w-7xl mx-auto px-5 py-5">
-        <form onSubmit={calculate} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 items-end p-4 rounded border border-white/10 bg-white/[0.025]">
+        <form onSubmit={calculate} onInput={()=>{touched.current = true}} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 items-end p-4 rounded border border-white/10 bg-white/[0.025]">
           <label className="block">
-            <span className={LABEL_CLASS}>Local birth date and time</span>
+            <span className={LABEL_CLASS}>Date and local time</span>
             <input required type="datetime-local" value={datetime} onChange={e=>setDatetime(e.target.value)}
               className={INPUT_CLASS}/>
           </label>
@@ -167,7 +250,7 @@ export default function CosmogramPage() {
             </label>
           </> : <>
             <div className="lg:col-span-2">
-              <span className={LABEL_CLASS}>Birth city</span>
+              <span className={LABEL_CLASS}>City</span>
               <CitySearch city={city} onSelect={setCity} className={INPUT_CLASS}/>
             </div>
             <div>
@@ -187,11 +270,15 @@ export default function CosmogramPage() {
           <button disabled={loading || !ready} className="px-4 py-2 rounded text-[9px] tracking-[0.2em] uppercase border border-slate-400/30 text-slate-100 hover:bg-white/10 disabled:opacity-40">
             {loading?'Calculating…':'Calculate'}
           </button>
-          <div className="sm:col-span-2 lg:col-span-6 flex flex-wrap justify-between gap-2 text-[10px] text-slate-400">
+          <div className="sm:col-span-2 lg:col-span-6 flex flex-wrap gap-x-5 gap-y-2 text-[10px] text-slate-400">
             <button type="button" onClick={switchMode} className="underline underline-offset-2 hover:text-slate-100">
               {manual ? 'Choose a city instead' : 'Enter coordinates by hand'}
             </button>
-            {!manual && <span>Cities: <a href="https://www.geonames.org/" target="_blank" rel="noreferrer" className="underline underline-offset-2 hover:text-slate-100">GeoNames</a>, CC BY 4.0</span>}
+            {!manual && city && <button type="button" onClick={()=>showNow(city)} className="underline underline-offset-2 hover:text-slate-100">Set to now</button>}
+            <button type="button" onClick={showMyCity} disabled={locating} className="underline underline-offset-2 hover:text-slate-100 disabled:opacity-40">
+              {locating ? 'Finding your city…' : 'Now in my city'}
+            </button>
+            {!manual && <span className="sm:ml-auto">Cities: <a href="https://www.geonames.org/" target="_blank" rel="noreferrer" className="underline underline-offset-2 hover:text-slate-100">GeoNames</a>, CC BY 4.0</span>}
           </div>
         </form>
 
@@ -199,7 +286,7 @@ export default function CosmogramPage() {
 
         {!data && !error && (
           <div className="text-center py-24 text-slate-600 text-[10px] tracking-[0.25em] uppercase">
-            Enter birth date, time and city
+            {loading ? 'Calculating…' : 'Choose a city to see the chart'}
           </div>
         )}
 
