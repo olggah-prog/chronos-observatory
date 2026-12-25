@@ -223,7 +223,7 @@ def get_cosmogram_snapshot(
         "planets": planets,
         "angles": angles,
         "houses": houses,
-        "aspects": _get_major_aspects(planets),
+        "aspects": _get_major_aspects([p for p in planets if p["name"] != "SNode"]),
     }
 
 def get_star_field_data(jd, lat, lon):
