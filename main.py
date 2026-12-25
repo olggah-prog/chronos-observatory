@@ -54,7 +54,7 @@ def sky(
 
     return get_sky_snapshot(parsed_dt, observer_lat=lat, observer_lon=lon)
 
-@app.get("/cosmogram")
+@app.get("/api/cosmogram")
 def cosmogram(
     dt: str = Query(..., description="Birth/event datetime in ISO 8601. Include timezone when known."),
     lat: float = Query(..., ge=-90, le=90, description="Latitude in decimal degrees."),
