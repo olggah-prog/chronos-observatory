@@ -2,7 +2,7 @@ import { useMemo, useRef, useState } from 'react'
 import { PLANET_META, ZODIAC_META } from '../utils/planets'
 import { ASPECT_TYPES, MAJOR_ASPECTS, MINOR_ASPECTS } from '../utils/aspects'
 import { placeSymbols } from '../utils/wheelLayout'
-import { isBright, isRoyal, levelStars, royalColor } from '../utils/stars'
+import { isBright, isRoyal, placeStars, ROYAL_CIRCLE_R, royalColor, starDotRadius } from '../utils/stars'
 import AstroGlyph, { GlyphPath } from './AstroGlyph'
 import Dropdown from './Dropdown'
 
@@ -197,14 +197,7 @@ function PlanetControls({ planets, angles, hidden, onChange }) {
   )
 }
 
-// Stars lie along the middle of their ring; only those that would touch are moved off it.
-const starRadius = (star, middle) => middle + [0, -6, 6][star.level]
-
-const ROYAL_CIRCLE_R = 4.7
-
-const starDotRadius = star => isBright(star) ? 2.6 : 1.5
-
-// Every star is a dot: larger for a bright one, gold for one in conjunction. The four royal
+// Every star is a dot: the brighter the star, the larger, gold for one in conjunction. The four royal
 // stars have a circle around the dot. It is the circle that turns gold, and the dot keeps its colour.
 function StarDot({ star, x, y, contact, active }) {
   const color = active ? '#fff' : contact ? STAR_CONTACT_COLOR : royalColor(star) || STAR_COLOR
@@ -217,7 +210,7 @@ function StarDot({ star, x, y, contact, active }) {
 }
 
 function StarMark({ star, turn, middle, contact, active }) {
-  const at = point(turn, starRadius(star, middle))
+  const at = point(turn, middle + star.offset)
   return (
     <g data-star={star.name} data-contact={contact || undefined}>
       <title>{star.name}</title>
@@ -315,7 +308,7 @@ export default function CosmogramWheel({ data, stars, starContacts, hiddenStars,
   const longitudeOf = name => angles?.[name.toLowerCase()] ?? data.planets.find(p => p.name === name)?.longitude
   // Without the zodiac ring only its outer circle with the degrees stays, and the houses reach it.
   const innerRadius = showZodiac ? RING_INNER_R : RING_OUTER_R
-  const shownStars = useMemo(() => levelStars(stars.filter(star => !hiddenStars.includes(star.name))), [stars, hiddenStars])
+  const shownStars = useMemo(() => placeStars(stars.filter(star => !hiddenStars.includes(star.name))), [stars, hiddenStars])
   const starOuter = showZodiac ? RING_INNER_R : DEGREES_INNER_R
   // The star ring takes its place from the houses and aspects, and gives it back when it is off.
   const contentRadius = shownStars.length ? starOuter - STAR_RING_WIDTH : innerRadius
@@ -331,7 +324,7 @@ export default function CosmogramWheel({ data, stars, starContacts, hiddenStars,
     const svg = event.currentTarget.ownerSVGElement
     const tap = new DOMPoint(event.clientX, event.clientY).matrixTransform(svg.getScreenCTM().inverse())
     const distance = star => {
-      const at = point(turnOf(star.longitude), starRadius(star, starMiddle))
+      const at = point(turnOf(star.longitude), starMiddle + star.offset)
       return Math.hypot(at.x - tap.x, at.y - tap.y)
     }
     const [nearest, second] = [...shownStars].sort((a, b) => distance(a) - distance(b))
