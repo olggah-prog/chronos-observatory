@@ -306,7 +306,9 @@ def get_sky_snapshot(
     nnode = next((p for p in planets if p["name"] == "NNode"), None)
     if nnode:
         slon = (nnode["longitude"] + 180.0) % 360.0
-        sxaz = swe.azalt(jd, swe.ECL2HOR, geopos, 1013.25, 15.0, [slon, 0.0, 1.0])
+        tropical_slon = (slon + swe.get_ayanamsa_ut(jd)) % 360.0
+        sxaz = swe.azalt(jd, swe.ECL2HOR, geopos, 1013.25, 15.0,
+                         [tropical_slon, 0.0, 1.0])
         salt = round(sxaz[1], 2)
         planets.append({
             "name":                "SNode",
