@@ -135,7 +135,7 @@ export default function CosmogramPage() {
                   <span className="text-3xl" style={{color:PLANET_META[selected.name]?.color,fontFamily:'serif'}}>{PLANET_META[selected.name]?.symbol}</span>
                   <div>
                     <div className="text-sm tracking-widest text-slate-100">{selected.name}</div>
-                    <div className="text-[10px] text-slate-500 mt-1">{selected.zodiac_sign} · {selected.longitude.toFixed(4)}°</div>
+                    <div className="text-[10px] text-slate-500 mt-1">{selected.zodiac_sign} · {selected.longitude.toFixed(4)}° · House {selected.house ?? '—'}</div>
                     <div className="text-[9px] text-slate-600 mt-1">{selected.retrograde?'Retrograde':'Direct'} · {selected.speed_deg_per_day.toFixed(4)}°/day</div>
                   </div>
                 </div>}
@@ -151,6 +151,7 @@ export default function CosmogramPage() {
                       className={'text-left flex items-center gap-2 py-1 border-b border-white/[0.04] '+(selectedPlanet===p.name?'text-white':'text-slate-500 hover:text-slate-200')}>
                       <span style={{color:meta?.color,fontFamily:'serif'}}>{meta?.symbol}</span>
                       <span className="text-[9px] tracking-wider truncate">{p.name}</span>
+                      <span className="text-[8px] text-slate-600">H{p.house ?? '—'}</span>
                       <span className="ml-auto text-[9px]" style={{color:sign?.color}}>{p.longitude.toFixed(1)}°</span>
                     </button>
                   })}
