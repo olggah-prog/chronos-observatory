@@ -173,7 +173,7 @@ export default function CosmogramWheel({ data, onSelectPlanet, selectedPlanet })
             return <g key={item.name} onClick={() => onSelectPlanet(item.name)} style={{cursor:'pointer'}}>
               <title>{item.name} · {item.longitude.toFixed(2)}° · {item.zodiac_sign} · House {item.house ?? '—'}</title>
               <circle cx={at.x} cy={at.y} r="18" fill="transparent"/>
-              <polyline points={pointer} fill="none" stroke={color} strokeWidth={active ? 1.8 : 1}/>
+              <polyline points={pointer} fill="none" stroke={color} strokeWidth={active ? 0.9 : 0.5} vectorEffect="non-scaling-stroke"/>
               <GlyphPath name={item.name} at={at} size={40} fill={color}/>
             </g>
           })}
