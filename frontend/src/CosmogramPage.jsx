@@ -55,6 +55,42 @@ function locate() {
   })
 }
 
+const TYPE_CITY_HINT = 'You can type your city above instead, then choose “Set to now” and “Remember this city”.'
+
+function locationErrorText(err) {
+  if (err.code === 1) return 'Your browser did not share your location. If it did not ask you, location may be turned off in the browser or computer settings. ' + TYPE_CITY_HINT
+  if (err.code === 2 || err.code === 3) return 'Your computer could not find its location. ' + TYPE_CITY_HINT
+  return 'Could not look up your city. ' + TYPE_CITY_HINT
+}
+
+// The person's own city, kept only in this browser. Storage can be turned off.
+const MY_CITY_KEY = 'chronos.myCity'
+
+function loadMyCity() {
+  try {
+    const city = JSON.parse(localStorage.getItem(MY_CITY_KEY))
+    const complete = city && city.name && city.timezone && Number.isFinite(city.latitude) && Number.isFinite(city.longitude)
+    if (!complete) return null
+    nowIn(city.timezone) // throws when this browser does not know the time zone
+    return city
+  } catch {
+    return null
+  }
+}
+
+function saveMyCity(city) {
+  try {
+    localStorage.setItem(MY_CITY_KEY, JSON.stringify(city))
+    return true
+  } catch {
+    return false
+  }
+}
+
+function isSameCity(a, b) {
+  return Boolean(a && b) && a.latitude === b.latitude && a.longitude === b.longitude
+}
+
 async function locationAlreadyAllowed() {
   try {
     return (await navigator.permissions.query({ name: 'geolocation' })).state === 'granted'
@@ -122,6 +158,7 @@ export default function CosmogramPage() {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
 
+  const [myCity, setMyCity] = useState(loadMyCity)
   const [locating, setLocating] = useState(false)
   const touched = useRef(false) // the person has started to use the form
   const lastRun = useRef(0)
@@ -154,8 +191,8 @@ export default function CosmogramPage() {
   useEffect(() => {
     let closed = false
     async function open() {
-      let place = null
-      if (await locationAlreadyAllowed()) place = await locate().then(fetchCurrentCity).catch(() => null)
+      let place = myCity
+      if (!place && await locationAlreadyAllowed()) place = await locate().then(fetchCurrentCity).catch(() => null)
       if (!place) place = await fetchCurrentCity({ tz: Intl.DateTimeFormat().resolvedOptions().timeZone }).catch(() => null)
       if (place && !closed && !touched.current) showNow(place)
     }
@@ -165,15 +202,21 @@ export default function CosmogramPage() {
 
   async function showMyCity() {
     touched.current = true
-    setLocating(true)
     setError('')
+    if (myCity) return showNow(myCity)
+    setLocating(true)
     try {
       showNow(await fetchCurrentCity(await locate()))
-    } catch {
-      setError('Could not find your location. Allow location access in the browser, or type your city.')
+    } catch (err) {
+      setError(locationErrorText(err))
     } finally {
       setLocating(false)
     }
+  }
+
+  function rememberCity() {
+    if (saveMyCity(city)) setMyCity(city)
+    else setError('This browser does not allow saving the city.')
   }
 
   async function run(datetime, offset, lat, lon, place) {
@@ -278,6 +321,9 @@ export default function CosmogramPage() {
             <button type="button" onClick={showMyCity} disabled={locating} className="underline underline-offset-2 hover:text-slate-100 disabled:opacity-40">
               {locating ? 'Finding your city…' : 'Now in my city'}
             </button>
+            {!manual && city && (isSameCity(city, myCity)
+              ? <span role="status" className="text-slate-300">✓ This is your city</span>
+              : <button type="button" onClick={rememberCity} className="underline underline-offset-2 hover:text-slate-100">Remember this city</button>)}
             {!manual && <span className="sm:ml-auto">Cities: <a href="https://www.geonames.org/" target="_blank" rel="noreferrer" className="underline underline-offset-2 hover:text-slate-100">GeoNames</a>, CC BY 4.0</span>}
           </div>
         </form>
