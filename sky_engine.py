@@ -5,7 +5,8 @@ import math
 import os
 import swisseph as swe
 
-swe.set_ephe_path(os.getenv("EPHE_PATH", os.path.join(os.path.dirname(os.path.abspath(__file__)), "ephe")))
+EPHE_PATH = os.getenv("EPHE_PATH", os.path.join(os.path.dirname(os.path.abspath(__file__)), "ephe"))
+swe.set_ephe_path(EPHE_PATH)
 swe.set_sid_mode(swe.SIDM_FAGAN_BRADLEY)
 AYANAMSHA_NAME = "fagan_bradley"
 SIDEREAL_FLAG = swe.FLG_SWIEPH | swe.FLG_SPEED | swe.FLG_SIDEREAL
@@ -137,6 +138,48 @@ MINOR_ASPECTS = tuple(
     )
 )
 
+# Stars shown on the cosmogram, by their designation in ephe/sefstars.txt: the brightest
+# ones and those near the ecliptic or long used in astrology.
+COSMOGRAM_STARS = {
+    "Achernar": "alEri",
+    "Acrab": "be-1Sco",
+    "Alcyone": "etTau",
+    "Aldebaran": "alTau",
+    "Algenib": "gaPeg",
+    "Algol": "bePer",
+    "Algorab": "deCrv",
+    "Alkaid": "etUMa",
+    "Altair": "alAql",
+    "Antares": "alSco",
+    "Arcturus": "alBoo",
+    "Betelgeuse": "alOri",
+    "Canopus": "alCar",
+    "Capella": "alAur",
+    "Castor": "alGem",
+    "Dabih": "beCap",
+    "Deneb": "alCyg",
+    "Deneb Algedi": "deCap",
+    "Denebola": "beLeo",
+    "Fomalhaut": "alPsA",
+    "Hamal": "alAri",
+    "Markab": "alPeg",
+    "Mirach": "beAnd",
+    "Nunki": "siSgr",
+    "Pollux": "beGem",
+    "Procyon": "alCMi",
+    "Regulus": "alLeo",
+    "Rigel": "beOri",
+    "Scheat": "bePeg",
+    "Shaula": "laSco",
+    "Sirius": "alCMa",
+    "Spica": "alVir",
+    "Vega": "alLyr",
+    "Vindemiatrix": "epVir",
+    "Zubenelgenubi": "al-2Lib",
+    "Zubeneshamali": "beLib",
+}
+STAR_ORB = 2.0  # the same as in _get_fixed_stars
+
 SUPPORTED_HOUSE_SYSTEMS = {"P", "W", "A", "K", "R", "C"}
 SUPPORTED_ZODIACS = {"sidereal", "tropical"}
 
@@ -219,6 +262,36 @@ def _get_point_conjunctions(planets: list, angles: dict) -> list:
                 "orb": separation,
             })
     return conjunctions
+
+
+def _get_cosmogram_stars(jd: float, flag: int) -> list:
+    # The path is kept per thread, and the server answers from worker threads.
+    swe.set_ephe_path(EPHE_PATH)
+    stars = []
+    for name, designation in COSMOGRAM_STARS.items():
+        values = swe.fixstar2_ut("," + designation, jd, flag)[0]
+        longitude = round(values[0] % 360.0, 6)
+        stars.append({
+            "name": name,
+            "longitude": longitude,
+            "latitude": round(values[1], 6),
+            "magnitude": round(swe.fixstar2_mag("," + designation)[0], 2),
+            "zodiac_sign": _zodiac_sign(longitude),
+        })
+    return stars
+
+
+def _get_star_conjunctions(stars: list, planets: list, angles: dict) -> list:
+    """Conjunctions in longitude of the stars with planets, nodes and chart angles."""
+    bodies = [(p["name"], p["longitude"]) for p in planets]
+    bodies += [(name.upper(), longitude) for name, longitude in angles.items()]
+    conjunctions = []
+    for star in stars:
+        for name, longitude in bodies:
+            orb = round(_angular_diff(star["longitude"], longitude), 4)
+            if orb <= STAR_ORB:
+                conjunctions.append({"star": star["name"], "body": name, "orb": orb})
+    return sorted(conjunctions, key=lambda item: (item["orb"], item["star"], item["body"]))
 
 
 def get_cosmogram_snapshot(
@@ -315,6 +388,7 @@ def get_cosmogram_snapshot(
 
     # The South Node mirrors the North Node, so it takes part only in conjunctions.
     aspect_bodies = [p for p in planets if p["name"] != "SNode"]
+    stars = _get_cosmogram_stars(jd, planet_flag)
 
     return {
         "timestamp_utc": dt.isoformat(),
@@ -328,6 +402,7 @@ def get_cosmogram_snapshot(
             "coordinate_frame": "geocentric",
             "aspect_set": "major",
             "minor_aspect_orb": MINOR_ASPECT_ORB,
+            "star_orb": STAR_ORB,
         },
         "planets": planets,
         "angles": angles,
@@ -336,6 +411,8 @@ def get_cosmogram_snapshot(
             _get_major_aspects(aspect_bodies) + _get_point_conjunctions(planets, angles)
         ),
         "minor_aspects": _get_minor_aspects(aspect_bodies),
+        "stars": stars,
+        "star_conjunctions": _get_star_conjunctions(stars, planets, angles),
     }
 
 def get_star_field_data(jd, lat, lon):

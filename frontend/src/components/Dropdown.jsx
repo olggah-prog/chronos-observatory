@@ -29,7 +29,7 @@ export default function Dropdown({ id, text, buttonLabel, panelLabel, panelClass
     <div ref={root} className="flex items-center gap-1">
       {before}
       <button ref={opener} type="button" aria-label={buttonLabel} aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)}
-        className={'flex items-center gap-2 text-[11px] tracking-[0.12em] uppercase hover:text-slate-100 ' + (text ? 'py-1.5 text-slate-100' : 'p-2 text-slate-400')}>
+        className={'flex items-center gap-2 text-[11px] tracking-[0.12em] uppercase hover:text-slate-100 ' + (text ? 'py-1.5 lg:pl-3 text-slate-100' : 'p-2 text-slate-400')}>
         {text}
         <svg viewBox="0 0 10 6" aria-hidden="true" className={'w-2.5 h-1.5 transition-transform ' + (open ? 'rotate-180' : '')}>
           <path d="M1 1l4 4 4-4" fill="none" stroke="currentColor" strokeWidth="1.3"/>

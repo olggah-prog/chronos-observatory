@@ -159,6 +159,7 @@ export default function CosmogramPage() {
   const [view, setView] = useState('local')
   const [shownAspects, setShownAspects] = useState(MAJOR_ASPECTS)
   const [hidden, setHidden] = useState([]) // planets, nodes and angles switched off
+  const [hiddenStars, setHiddenStars] = useState([])
   const [zodiac, setZodiac] = useState('sidereal')
   const [selectedPlanet, setSelectedPlanet] = useState('Sun')
   const [loading, setLoading] = useState(false)
@@ -186,6 +187,15 @@ export default function CosmogramPage() {
       .sort((a, b) => a.orb - b.orb),
     [data, view, hidden]
   )
+  const stars = useMemo(() => data?.stars || [], [data])
+  const starContacts = useMemo(
+    () => (data?.star_conjunctions || [])
+      .filter(c => view === 'local' || !(c.body.toLowerCase() in data.angles))
+      .filter(c => !hidden.includes(c.body)),
+    [data, view, hidden]
+  )
+  const listedStarContacts = starContacts.filter(c => !hiddenStars.includes(c.star))
+
   // The list always has the major aspects, and the minor ones that are switched on.
   const listedAspects = aspects.filter(a => MAJOR_ASPECTS.includes(a.type) || shownAspects.includes(a.type))
 
@@ -377,7 +387,8 @@ export default function CosmogramPage() {
         {data && (
           <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1.35fr)_minmax(300px,0.65fr)] gap-8 mt-6 items-start">
             <div className="rounded border border-white/10 bg-black/10 p-2 sm:p-4">
-              <CosmogramWheel data={data} aspects={aspects} shownAspects={shownAspects} onShownAspectsChange={setShownAspects}
+              <CosmogramWheel data={data} stars={stars} starContacts={starContacts} hiddenStars={hiddenStars} onHiddenStarsChange={setHiddenStars}
+                aspects={aspects} shownAspects={shownAspects} onShownAspectsChange={setShownAspects}
                 hidden={hidden} onHiddenChange={setHidden} selectedPlanet={selected?.name} onSelectPlanet={setSelectedPlanet}
                 view={view} onViewChange={setView} zodiac={zodiac} onZodiacChange={changeZodiac}/>
               <div className="text-center mt-4 text-[8px] tracking-[0.18em] text-slate-600 uppercase">
@@ -429,6 +440,17 @@ export default function CosmogramPage() {
                   {!listedAspects.length && <div className="text-[9px] text-slate-600">No major aspects within selected orbs.</div>}
                 </div>
               </section>
+
+              {hiddenStars.length < stars.length && <section className="border border-white/10 rounded p-4 bg-white/[0.025]">
+                <div className="text-[9px] tracking-[0.25em] text-slate-500 uppercase mb-3">Star conjunctions · {listedStarContacts.length}</div>
+                <div className="space-y-2">
+                  {listedStarContacts.map(c=><div key={c.star + c.body} className="flex items-center justify-between gap-2 text-[9px]">
+                    <span className="text-slate-400">{c.star} — {c.body}</span>
+                    <span className="text-slate-600">{c.orb.toFixed(2)}°</span>
+                  </div>)}
+                  {!listedStarContacts.length && <div className="text-[9px] text-slate-600">No stars within {data.meta.star_orb}° of a planet, node or angle.</div>}
+                </div>
+              </section>}
             </aside>
           </div>
         )}
