@@ -1,15 +1,15 @@
 import { useEffect, useRef, useState } from 'react'
 import { addUnits, inRange, localTime, moveTime, unitStart } from '../utils/time'
 
-// `speed`: steps a second while an arrow is held. It is even, and slow enough for the wheel to
-// go through every step. Only minutes may be skipped, because the wheel hardly moves in one.
+// `speed`: steps a second while an arrow is held. It is even, and slow enough to follow the
+// planets by eye: a day moves little but the Moon, the larger steps and hours move much more. Only minutes may be skipped, because the wheel hardly moves in one.
 const UNITS = {
   minute: { label: 'Minute', speed: 20, skip: true },
-  hour: { label: 'Hour', speed: 4 },
+  hour: { label: 'Hour', speed: 2 },
   day: { label: 'Day', speed: 4 },
-  week: { label: 'Week', speed: 3 },
-  month: { label: 'Month', speed: 2.5 },
-  year: { label: 'Year', speed: 3 },
+  week: { label: 'Week', speed: 1 },
+  month: { label: 'Month', speed: 1 },
+  year: { label: 'Year', speed: 1 },
 }
 const HOLD_AFTER = 350 // ms: a shorter press is a single step
 const TICK = 10 // pixels between two marks of the ruler
@@ -80,7 +80,8 @@ function Arrow({ direction, unit, disabled, onPress, onRelease, onStep }) {
 /**
  * Moves the chart through time. `start` ({ instant }) is where it stands; a new object puts the line there.
  * `isBehind()` says that the wheel has yet to begin the latest step.
- * `onMove(instant)` is called for every step on the way, `onStop(instant)` when the line has come to rest.
+ * `onMove(instant, stepTime)` is called for every step on the way, with the time a step takes in ms if an arrow is held;
+ * `onStop(instant)` when the line has come to rest.
  */
 export default function Timeline({ start, place, disabled, isBehind, onMove, onStop, onNow, onReturn }) {
   const [unit, setUnit] = useState('hour')
@@ -99,7 +100,7 @@ export default function Timeline({ start, place, disabled, isBehind, onMove, onS
     if (!inRange(instant)) return false
     live.current = { ...live.current, position }
     setState(live.current)
-    if (Math.round(position) !== before) onMove(instant)
+    if (Math.round(position) !== before) onMove(instant, motion.current?.direction && 1000 / UNITS[unit].speed)
     return true
   }
 
