@@ -15,14 +15,6 @@ const HOUSE_SYSTEMS = [
 
 const HOUSE_SYSTEM_LABELS = Object.fromEntries(HOUSE_SYSTEMS.map(item => [item.value, item.label]))
 
-function formatOffset(minutes) {
-  const sign = minutes >= 0 ? '+' : '-'
-  const absolute = Math.abs(minutes)
-  const hours = String(Math.floor(absolute / 60)).padStart(2, '0')
-  const remainder = String(absolute % 60).padStart(2, '0')
-  return sign + hours + ':' + remainder
-}
-
 function localIso(value, offset) {
   if (!value || !offset) return ''
   return value + ':00' + offset
