@@ -197,35 +197,27 @@ function PlanetControls({ planets, angles, hidden, onChange }) {
   )
 }
 
-function starHeadRadius(star, contact, outer, inner) {
-  const height = 13 - star.level * 4
-  return contact ? outer - height : inner + height
-}
+// Stars lie along the middle of their ring; only those that would touch are moved off it.
+const starRadius = (star, middle) => middle + [0, -5, 5][star.level]
 
-// A bright star is a pin and a fainter one a dot. A star in conjunction is a gold pin
-// that hangs from the ring outside, on the side of the planet; the others stand on the inner circle.
-function StarMark({ star, turn, ring, outer, inner, contact, active }) {
-  const headR = starHeadRadius(star, contact, outer, inner)
-  const head = point(turn, headR)
-  const color = active ? '#fff' : contact ? STAR_CONTACT_COLOR : STAR_COLOR
-  const bright = isBright(star)
+const starDotRadius = star => isBright(star) ? 2.6 : 1.5
+
+// Every star is a dot: larger for a bright one, gold for one in conjunction.
+function StarMark({ star, turn, middle, contact, active }) {
+  const at = point(turn, starRadius(star, middle))
   return (
     <g data-star={star.name} data-contact={contact || undefined}>
       <title>{star.name}</title>
-      <circle cx={head.x} cy={head.y} r="5" fill="transparent"/>
-      {(bright || contact) && <RadialLine turn={turn} from={contact ? ring : inner} to={headR} stroke={color} strokeWidth="0.9"/>}
-      <circle cx={head.x} cy={head.y} r={bright ? 2.4 : 1.5} fill={color}/>
+      <circle cx={at.x} cy={at.y} r="5" fill="transparent"/>
+      <circle cx={at.x} cy={at.y} r={starDotRadius(star)} fill={active ? '#fff' : contact ? STAR_CONTACT_COLOR : STAR_COLOR}/>
     </g>
   )
 }
 
 function StarSample({ star, contact }) {
-  const color = contact ? STAR_CONTACT_COLOR : STAR_COLOR
-  const bright = isBright(star)
   return (
-    <svg viewBox="0 0 6 14" aria-hidden="true" className="w-1.5 h-3.5 shrink-0">
-      {(bright || contact) && <line x1="3" x2="3" y1={contact ? 0 : 14} y2="7" stroke={color} strokeWidth="1"/>}
-      <circle cx="3" cy="7" r={bright ? 2.4 : 1.5} fill={color}/>
+    <svg viewBox="0 0 6 6" aria-hidden="true" className="w-1.5 h-1.5 shrink-0">
+      <circle cx="3" cy="3" r={starDotRadius(star)} fill={contact ? STAR_CONTACT_COLOR : STAR_COLOR}/>
     </svg>
   )
 }
@@ -315,6 +307,7 @@ export default function CosmogramWheel({ data, stars, starContacts, hiddenStars,
   const houseInner = shownStars.length ? Math.min(ASPECT_R, contentRadius - HOUSE_WIDTH) : ASPECT_R
   // Without houses, aspects take over their space.
   const aspectRadius = showHouses ? houseInner : contentRadius
+  const starMiddle = (starOuter + contentRadius) / 2
   const namedStar = shownStars.find(star => star.name === selectedStar)
   const inContact = star => starContacts.some(contact => contact.star === star.name)
 
@@ -323,8 +316,8 @@ export default function CosmogramWheel({ data, stars, starContacts, hiddenStars,
     const svg = event.currentTarget.ownerSVGElement
     const tap = new DOMPoint(event.clientX, event.clientY).matrixTransform(svg.getScreenCTM().inverse())
     const distance = star => {
-      const head = point(turnOf(star.longitude), starHeadRadius(star, inContact(star), starOuter, contentRadius))
-      return Math.hypot(head.x - tap.x, head.y - tap.y)
+      const at = point(turnOf(star.longitude), starRadius(star, starMiddle))
+      return Math.hypot(at.x - tap.x, at.y - tap.y)
     }
     const [nearest, second] = [...shownStars].sort((a, b) => distance(a) - distance(b))
     // Some stars almost coincide: a second tap in the same place gives the other one.
@@ -403,9 +396,9 @@ export default function CosmogramWheel({ data, stars, starContacts, hiddenStars,
           })}
 
           {shownStars.length > 0 && <g onClick={selectNearestStar} style={{cursor:'pointer'}}>
-            <circle cx={CX} cy={CY} r={(starOuter + contentRadius) / 2} fill="none" stroke="transparent" strokeWidth={STAR_RING_WIDTH + 6}/>
+            <circle cx={CX} cy={CY} r={starMiddle} fill="none" stroke="transparent" strokeWidth={STAR_RING_WIDTH + 6}/>
             {shownStars.map(star => (
-              <StarMark key={star.name} star={star} turn={turnOf(star.longitude)} ring={innerRadius} outer={starOuter} inner={contentRadius}
+              <StarMark key={star.name} star={star} turn={turnOf(star.longitude)} middle={starMiddle}
                 contact={inContact(star)} active={star === namedStar}/>
             ))}
           </g>}

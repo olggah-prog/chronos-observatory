@@ -1,10 +1,10 @@
 const BRIGHT_MAGNITUDE = 1.5 // the smaller the magnitude, the brighter the star
-const CLOSE = 1.8 // degrees: nearer than this, two marks at the same height would touch
+const CLOSE = 1.8 // degrees: nearer than this, two dots side by side would touch
 
 export const isBright = star => star.magnitude < BRIGHT_MAGNITUDE
 
 /**
- * Give neighbouring stars different heights (`level` 0, 1 or 2) in the ring, so that marks
+ * Give neighbouring stars different places (`level` 0, 1 or 2) across the ring, so that dots
  * at almost the same longitude stay apart. The longitudes are not changed.
  */
 export function levelStars(stars) {
