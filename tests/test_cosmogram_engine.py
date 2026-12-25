@@ -5,6 +5,7 @@ import swisseph as swe
 
 from sky_engine import (
     _get_major_aspects,
+    _get_minor_aspects,
     _get_point_conjunctions,
     _house_number,
     get_cosmogram_snapshot,
@@ -60,6 +61,29 @@ class MajorAspectTests(unittest.TestCase):
             aspects,
             sorted(aspects, key=lambda item: (item["orb"], item["planet1"], item["planet2"])),
         )
+
+
+class MinorAspectTests(unittest.TestCase):
+    def kinds(self, separation):
+        return [a["type"] for a in _get_minor_aspects([
+            {"name": "Sun", "longitude": 350.0},
+            {"name": "Moon", "longitude": (350.0 + separation) % 360},
+        ])]
+
+    def test_detects_each_minor_aspect_within_two_degrees(self):
+        for name, angle in (
+            ("semisextile", 30), ("semisquare", 45), ("quintile", 72),
+            ("sesquiquadrate", 135), ("biquintile", 144), ("quincunx", 150),
+        ):
+            with self.subTest(aspect=name):
+                self.assertEqual(self.kinds(angle), [name])
+                self.assertEqual(self.kinds(angle + 1.9), [name])
+                self.assertEqual(self.kinds(360 - angle), [name])
+                self.assertEqual(self.kinds(angle + 2.1), [])
+
+    def test_major_aspects_are_not_minor(self):
+        for angle in (0, 60, 90, 120, 180):
+            self.assertEqual(self.kinds(angle), [])
 
 
 class PointConjunctionTests(unittest.TestCase):

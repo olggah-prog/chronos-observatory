@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { PLANET_META, ZODIAC_META } from '../utils/planets'
+import { ASPECT_TYPES, MAJOR_ASPECTS, MINOR_ASPECTS } from '../utils/aspects'
 import { placeSymbols } from '../utils/wheelLayout'
 import { GlyphPath } from './AstroGlyph'
 
@@ -39,11 +40,17 @@ const ASPECT_COLORS = {
   trine: 'rgba(105,165,190,0.68)',
   square: 'rgba(190,130,105,0.68)',
   sextile: 'rgba(125,165,145,0.62)',
+  semisextile: '#7fb08a',
+  semisquare: '#cf9255',
+  quintile: '#d1be62',
+  sesquiquadrate: '#c46f7c',
+  biquintile: '#6fb6c4',
+  quincunx: '#a18bd6',
 }
 
 const CONJUNCTION_WIDTH = 5
 
-const ASPECT_TYPES = ['conjunction', 'sextile', 'square', 'trine', 'opposition']
+const MINOR_DASH = '2 3' // tells minor aspects from major ones, whatever the colour
 
 const DEGREES = Array.from({ length: 360 }, (_, deg) => deg)
 
@@ -112,8 +119,12 @@ function Choice({ name, options, value, onChange }) {
 }
 
 function AspectSample({ type }) {
-  const height = type === 'conjunction' ? 4 : 2
-  return <i className="inline-block w-4 shrink-0" style={{height, background: ASPECT_COLORS[type]}}/>
+  return (
+    <svg viewBox="0 0 16 4" aria-hidden="true" className="w-4 h-1 shrink-0">
+      <line x1="0" y1="2" x2="16" y2="2" stroke={ASPECT_COLORS[type]} strokeWidth={type === 'conjunction' ? 4 : 2}
+        strokeDasharray={MINOR_ASPECTS.includes(type) ? MINOR_DASH : undefined}/>
+    </svg>
+  )
 }
 
 // A conjunction has no room for a line across the wheel, so it is a bold arc between
@@ -130,7 +141,7 @@ function ConjunctionArc({ first, second, radius }) {
 }
 
 // One switch for all aspects, and a drop-down panel with a switch for each kind.
-function AspectControls({ aspects, shown, onToggleAll, onToggleType }) {
+function AspectControls({ aspects, minorOrb, shown, onToggleAll, onToggleType }) {
   const [open, setOpen] = useState(false)
   const root = useRef(null)
   const opener = useRef(null)
@@ -153,6 +164,14 @@ function AspectControls({ aspects, shown, onToggleAll, onToggleType }) {
     }
   }, [open])
 
+  const row = type => (
+    <div key={type} className="flex items-center gap-3">
+      <Switch on={shown.includes(type)} onChange={() => onToggleType(type)}>{type}</Switch>
+      <span className="ml-auto text-[10px] text-slate-500">{aspects.filter(aspect => aspect.type === type).length}</span>
+      <AspectSample type={type}/>
+    </div>
+  )
+
   // The panel is placed against the whole group of controls, so it cannot leave the screen.
   return (
     <div ref={root} className="flex items-center gap-1">
@@ -166,23 +185,19 @@ function AspectControls({ aspects, shown, onToggleAll, onToggleType }) {
       {open && (
         <div id="aspect-panel" role="group" aria-label="Aspects shown on the wheel"
           className="absolute z-20 left-0 md:left-auto md:right-0 top-full mt-1 w-60 px-3 py-2 rounded border border-white/15 bg-[#0b1726] shadow-xl">
-          {ASPECT_TYPES.map(type => (
-            <div key={type} className="flex items-center gap-3">
-              <Switch on={shown.includes(type)} onChange={() => onToggleType(type)}>{type}</Switch>
-              <span className="ml-auto text-[10px] text-slate-500">{aspects.filter(aspect => aspect.type === type).length}</span>
-              <AspectSample type={type}/>
-            </div>
-          ))}
+          {MAJOR_ASPECTS.map(row)}
+          <div className="mt-2 pt-2 pb-1 border-t border-white/10 text-[9px] tracking-[0.2em] text-slate-500 uppercase">
+            Minor{minorOrb && ` · orb ${minorOrb}°`}
+          </div>
+          {MINOR_ASPECTS.map(row)}
         </div>
       )}
     </div>
   )
 }
 
-export default function CosmogramWheel({ data, aspects, onSelectPlanet, selectedPlanet, view, onViewChange, zodiac, onZodiacChange }) {
-  const [aspectsOn, setAspectsOn] = useState(true)
-  const [chosenAspects, setChosenAspects] = useState(ASPECT_TYPES)
-  const shownAspects = aspectsOn ? chosenAspects : []
+export default function CosmogramWheel({ data, aspects, shownAspects, onShownAspectsChange, onSelectPlanet, selectedPlanet, view, onViewChange, zodiac, onZodiacChange }) {
+  const lastShownAspects = useRef(shownAspects)
   const [housesOn, setHousesOn] = useState(true)
   const [showZodiac, setShowZodiac] = useState(true)
   // The Ascendant, Midheaven and houses exist only for a particular place.
@@ -195,9 +210,9 @@ export default function CosmogramWheel({ data, aspects, onSelectPlanet, selected
 
   function toggleAspectType(type) {
     const next = ASPECT_TYPES.filter(item => shownAspects.includes(item) !== (item === type))
-    setAspectsOn(next.length > 0)
-    // With the last one gone, the common switch should bring all of them back.
-    setChosenAspects(next.length ? next : ASPECT_TYPES)
+    // With the last one gone, the common switch should bring the usual ones back.
+    lastShownAspects.current = next.length ? next : MAJOR_ASPECTS
+    onShownAspectsChange(next)
   }
 
   // Planets and axis labels share the space outside the ring, so they are spread
@@ -227,7 +242,8 @@ export default function CosmogramWheel({ data, aspects, onSelectPlanet, selected
           <Choice name="Zodiac type" options={ZODIACS} value={zodiac} onChange={onZodiacChange}/>
           <Switch on={showZodiac} onChange={setShowZodiac}>Zodiac</Switch>
           {angles && <Switch on={housesOn} onChange={setHousesOn}>Houses</Switch>}
-          <AspectControls aspects={aspects} shown={shownAspects} onToggleAll={setAspectsOn} onToggleType={toggleAspectType}/>
+          <AspectControls aspects={aspects} minorOrb={data.meta.minor_aspect_orb} shown={shownAspects}
+            onToggleAll={on => onShownAspectsChange(on ? lastShownAspects.current : [])} onToggleType={toggleAspectType}/>
         </div>
       </div>
       <div className="w-full max-w-[650px] mx-auto">
@@ -280,6 +296,8 @@ export default function CosmogramWheel({ data, aspects, onSelectPlanet, selected
             const to = point(turnOf(second), aspectRadius)
             return <line key={index} data-aspect={aspect.type} x1={from.x} y1={from.y} x2={to.x} y2={to.y}
               stroke={ASPECT_COLORS[aspect.type] || 'rgba(180,190,205,0.3)'}
+              strokeDasharray={MINOR_ASPECTS.includes(aspect.type) ? MINOR_DASH : undefined}
+              strokeOpacity={MINOR_ASPECTS.includes(aspect.type) ? 0.7 : undefined}
               strokeWidth="1.1" opacity={Math.max(0.4, 1 - aspect.orb / 10)}/>
           })}
 

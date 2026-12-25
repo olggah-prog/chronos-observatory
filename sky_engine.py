@@ -124,6 +124,19 @@ MAJOR_ASPECTS = (
     {"name": "sextile",     "angle": 60.0, "orb": 4.0},
 )
 
+MINOR_ASPECT_ORB = 2.0
+MINOR_ASPECTS = tuple(
+    {"name": name, "angle": angle, "orb": MINOR_ASPECT_ORB}
+    for name, angle in (
+        ("semisextile", 30.0),
+        ("semisquare", 45.0),
+        ("quintile", 72.0),
+        ("sesquiquadrate", 135.0),
+        ("biquintile", 144.0),
+        ("quincunx", 150.0),
+    )
+)
+
 SUPPORTED_HOUSE_SYSTEMS = {"P", "W", "A", "K", "R", "C"}
 SUPPORTED_ZODIACS = {"sidereal", "tropical"}
 
@@ -153,12 +166,12 @@ def _house_number(longitude: float, cusps: list) -> int:
     raise ValueError("Unable to assign longitude to a house.")
 
 
-def _get_major_aspects(planet_data: list) -> list:
+def _get_aspects(planet_data: list, definitions: tuple) -> list:
     aspects = []
     for index, first in enumerate(planet_data):
         for second in planet_data[index + 1:]:
             separation = _angular_diff(first["longitude"], second["longitude"])
-            for aspect in MAJOR_ASPECTS:
+            for aspect in definitions:
                 orb = abs(separation - aspect["angle"])
                 if orb <= aspect["orb"]:
                     aspects.append({
@@ -170,6 +183,14 @@ def _get_major_aspects(planet_data: list) -> list:
                         "orb": round(orb, 4),
                     })
     return _sorted_aspects(aspects)
+
+
+def _get_major_aspects(planet_data: list) -> list:
+    return _get_aspects(planet_data, MAJOR_ASPECTS)
+
+
+def _get_minor_aspects(planet_data: list) -> list:
+    return _get_aspects(planet_data, MINOR_ASPECTS)
 
 
 def _sorted_aspects(aspects: list) -> list:
@@ -292,6 +313,9 @@ def get_cosmogram_snapshot(
         "mc": mc, "ic": round((mc + 180.0) % 360.0, 6),
     }
 
+    # The South Node mirrors the North Node, so it takes part only in conjunctions.
+    aspect_bodies = [p for p in planets if p["name"] != "SNode"]
+
     return {
         "timestamp_utc": dt.isoformat(),
         "julian_day": round(jd, 8),
@@ -303,14 +327,15 @@ def get_cosmogram_snapshot(
             "house_system": house_system,
             "coordinate_frame": "geocentric",
             "aspect_set": "major",
+            "minor_aspect_orb": MINOR_ASPECT_ORB,
         },
         "planets": planets,
         "angles": angles,
         "houses": houses,
         "aspects": _sorted_aspects(
-            _get_major_aspects([p for p in planets if p["name"] != "SNode"])
-            + _get_point_conjunctions(planets, angles)
+            _get_major_aspects(aspect_bodies) + _get_point_conjunctions(planets, angles)
         ),
+        "minor_aspects": _get_minor_aspects(aspect_bodies),
     }
 
 def get_star_field_data(jd, lat, lon):
