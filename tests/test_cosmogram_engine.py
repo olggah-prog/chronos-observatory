@@ -33,7 +33,7 @@ class StarTests(unittest.TestCase):
         stars = {s["name"]: s for s in get_cosmogram_snapshot(moment, 54.35, 18.65, zodiac="tropical")["stars"]}
         for name, longitude, latitude in (
             ("Regulus", 149.83, 0.46), ("Spica", 203.84, -2.05), ("Aldebaran", 69.79, -5.47), ("Sirius", 104.08, -39.6),
-            ("Beehive", 127.2, 1.56), ("Pleiades", 59.99, 4.05),
+            ("Beehive", 127.2, 1.56), ("Pleiades", 59.99, 4.05), ("Sargas", 265.6, -19.65),
         ):
             self.assertAlmostEqual(stars[name]["longitude"], longitude, delta=0.02)
             self.assertAlmostEqual(stars[name]["latitude"], latitude, delta=0.02)

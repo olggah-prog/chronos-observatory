@@ -33,6 +33,7 @@ const COLOR_INDEX = {
   Procyon: 0.432,
   Regulus: -0.087,
   Rigel: -0.03,
+  Sargas: 0.406,
   Scheat: 1.655,
   Shaula: -0.231,
   Sirius: 0.009,

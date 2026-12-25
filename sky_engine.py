@@ -170,6 +170,7 @@ COSMOGRAM_STARS = {
     "Procyon": "alCMi",
     "Regulus": "alLeo",
     "Rigel": "beOri",
+    "Sargas": "thSco",
     "Scheat": "bePeg",
     "Shaula": "laSco",
     "Sirius": "alCMa",
