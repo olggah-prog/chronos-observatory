@@ -84,7 +84,7 @@ export default function CosmogramPage() {
           <label className="block">
             <span className="block text-[8px] tracking-[0.2em] text-slate-500 uppercase mb-1">UTC offset at birthplace</span>
             <input required type="text" value={utcOffset} onChange={e=>setUtcOffset(e.target.value)}
-              pattern="^([+-](0[0-9]|1[0-3]):[0-5][0-9]|[+-]14:00)$" placeholder="e.g. +02:00"
+              pattern="[+\-](0[0-9]|1[0-3]):[0-5][0-9]|[+\-]14:00" placeholder="e.g. +02:00"
               title="Enter the UTC offset in force at the birthplace on that date, for example +02:00."
               className="w-full bg-[#091321] border border-white/15 rounded px-2 py-2 text-xs text-slate-200"/>
             <span className="block text-[8px] text-slate-600 mt-1">Enter the offset valid at the birthplace on that date. It is not necessarily your current computer's offset.</span>
