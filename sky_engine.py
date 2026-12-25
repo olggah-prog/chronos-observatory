@@ -117,7 +117,7 @@ def _get_fixed_stars(jd: float, planet_data: list, orb: float = 2.0) -> dict:
 
 
 MAJOR_ASPECTS = (
-    {"name": "conjunction", "angle": 0.0, "orb": 8.0},
+    {"name": "conjunction", "angle": 0.0, "orb": 10.0},
     {"name": "opposition",  "angle": 180.0, "orb": 8.0},
     {"name": "trine",       "angle": 120.0, "orb": 6.0},
     {"name": "square",      "angle": 90.0, "orb": 6.0},

@@ -34,12 +34,14 @@ function midAngle(a, b) {
 }
 
 const ASPECT_COLORS = {
-  conjunction: 'rgba(220,220,220,0.22)',
+  conjunction: '#d8453f',
   opposition: 'rgba(190,120,125,0.72)',
   trine: 'rgba(105,165,190,0.68)',
   square: 'rgba(190,130,105,0.68)',
   sextile: 'rgba(125,165,145,0.62)',
 }
+
+const CONJUNCTION_WIDTH = 5
 
 const ASPECT_TYPES = ['conjunction', 'sextile', 'square', 'trine', 'opposition']
 
@@ -110,7 +112,21 @@ function Choice({ name, options, value, onChange }) {
 }
 
 function AspectSample({ type }) {
-  return <i className="inline-block w-4 h-[2px] shrink-0" style={{background: ASPECT_COLORS[type]}}/>
+  const height = type === 'conjunction' ? 4 : 2
+  return <i className="inline-block w-4 shrink-0" style={{height, background: ASPECT_COLORS[type]}}/>
+}
+
+// A conjunction has no room for a line across the wheel, so it is a bold arc between
+// the two exact degrees, along the inside of the ring. Closer than about a degree it is widened enough to be seen.
+function ConjunctionArc({ first, second, radius }) {
+  const apart = ((second - first + 540) % 360) - 180
+  const middle = first + apart / 2
+  const half = Math.max(Math.abs(apart) / 2, 0.6)
+  const r = radius - CONJUNCTION_WIDTH / 2
+  const from = point(middle - half, r)
+  const to = point(middle + half, r)
+  return <path data-aspect="conjunction" d={`M${from.x},${from.y} A${r},${r} 0 0 0 ${to.x},${to.y}`}
+    fill="none" stroke={ASPECT_COLORS.conjunction} strokeWidth={CONJUNCTION_WIDTH}/>
 }
 
 // One switch for all aspects, and a drop-down panel with a switch for each kind.
@@ -205,7 +221,7 @@ export default function CosmogramWheel({ data, onSelectPlanet, selectedPlanet, v
 
   return (
     <section className="w-full">
-      <div className="flex items-center justify-between flex-wrap gap-3 mb-3">
+      <div className="flex mb-3">
         <div className="relative flex items-center flex-wrap gap-x-5 gap-y-2">
           <Choice name="View" options={VIEWS} value={view} onChange={onViewChange}/>
           <Choice name="Zodiac type" options={ZODIACS} value={zodiac} onChange={onZodiacChange}/>
@@ -213,9 +229,6 @@ export default function CosmogramWheel({ data, onSelectPlanet, selectedPlanet, v
           {angles && <Switch on={housesOn} onChange={setHousesOn}>Houses</Switch>}
           <AspectControls aspects={aspects} shown={shownAspects} onToggleAll={setAspectsOn} onToggleType={toggleAspectType}/>
         </div>
-        {data.meta.ayanamsha && <span className="text-[8px] tracking-[0.18em] text-slate-600 uppercase">
-          {data.meta.ayanamsha.replace('_', ' ')} · {data.meta.ayanamsha_value.toFixed(4)}°
-        </span>}
       </div>
       <div className="w-full max-w-[650px] mx-auto">
         <svg viewBox="6 6 588 588" role="img" aria-label={`${data.meta.zodiac === 'tropical' ? 'Tropical' : 'Sidereal'} cosmogram${angles ? ', Ascendant on the left' : ', without a place'}`} className="w-full h-auto overflow-visible">
@@ -260,6 +273,9 @@ export default function CosmogramWheel({ data, onSelectPlanet, selectedPlanet, v
             const first = data.planets.find(p => p.name === aspect.planet1)
             const second = data.planets.find(p => p.name === aspect.planet2)
             if (!first || !second) return null
+            if (aspect.type === 'conjunction') {
+              return <ConjunctionArc key={index} first={turnOf(first.longitude)} second={turnOf(second.longitude)} radius={innerRadius}/>
+            }
             const from = point(turnOf(first.longitude), aspectRadius)
             const to = point(turnOf(second.longitude), aspectRadius)
             return <line key={index} data-aspect={aspect.type} x1={from.x} y1={from.y} x2={to.x} y2={to.y}

@@ -371,6 +371,7 @@ export default function CosmogramPage() {
                 {caption.time} · {view === 'local'
                   ? `${caption.place} · ${HOUSE_SYSTEM_LABELS[data.meta.house_system] || data.meta.house_system}`
                   : 'World'} · {data.meta.zodiac}
+                {data.meta.ayanamsha && ` · ${data.meta.ayanamsha.replace('_', ' ')} ${data.meta.ayanamsha_value.toFixed(4)}°`}
               </div>
             </div>
 
