@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { PLANET_META, ZODIAC_META } from '../utils/planets'
 import { placeSymbols } from '../utils/wheelLayout'
+import { GlyphPath } from './AstroGlyph'
 
 const CX = 300
 const CY = 300
@@ -9,6 +10,7 @@ const SYMBOL_LANES = [260, 293] // the second one is used only where symbols cro
 const POINTER_BEND_R = 242
 const RING_OUTER_R = 216
 const RING_INNER_R = 170
+const SIGN_R = 190 // a little inside the middle of the ring, clear of the degree marks
 const HOUSE_NUMBER_R = 152
 const ASPECT_R = 134
 
@@ -81,11 +83,6 @@ function RadialLine({ longitude, from, to, ...line }) {
   return <line x1={a.x} y1={a.y} x2={b.x} y2={b.y} {...line}/>
 }
 
-function Glyph({ at, size, fill, children }) {
-  return <text x={at.x} y={at.y} textAnchor="middle" dominantBaseline="central" fontSize={size} fill={fill}
-    style={{fontFamily:'serif',pointerEvents:'none'}}>{children}</text>
-}
-
 export default function CosmogramWheel({ data, onSelectPlanet, selectedPlanet }) {
   const [showAspects, setShowAspects] = useState(true)
   const [showHouses, setShowHouses] = useState(true)
@@ -123,11 +120,11 @@ export default function CosmogramWheel({ data, onSelectPlanet, selectedPlanet })
           <circle cx={CX} cy={CY} r={RING_INNER_R} fill="none" stroke={LINE} strokeWidth="1"/>
 
           {ZODIAC_META.map((sign, i) => {
-            const center = point(i * 30 + 15, (RING_OUTER_R + RING_INNER_R) / 2)
+            const center = point(i * 30 + 15, SIGN_R)
             return (
               <g key={sign.name}>
                 <RadialLine longitude={i * 30} from={RING_INNER_R} to={RING_OUTER_R} stroke={LINE} strokeWidth="1"/>
-                <Glyph at={center} size={30} fill="rgba(214,223,236,0.9)">{sign.symbol}</Glyph>
+                <GlyphPath name={sign.name} at={center} size={36} fill="rgba(214,223,236,0.9)"/>
               </g>
             )
           })}
@@ -177,7 +174,7 @@ export default function CosmogramWheel({ data, onSelectPlanet, selectedPlanet })
               <title>{item.name} · {item.longitude.toFixed(2)}° · {item.zodiac_sign} · House {item.house ?? '—'}</title>
               <circle cx={at.x} cy={at.y} r="18" fill="transparent"/>
               <polyline points={pointer} fill="none" stroke={color} strokeWidth={active ? 1.8 : 1}/>
-              <Glyph at={at} size={30} fill={color}>{meta?.symbol || '•'}</Glyph>
+              <GlyphPath name={item.name} at={at} size={40} fill={color}/>
             </g>
           })}
         </svg>

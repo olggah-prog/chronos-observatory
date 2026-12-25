@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import AstroGlyph from './components/AstroGlyph'
 import CitySearch, { cityLabel } from './components/CitySearch'
 import CosmogramWheel from './components/CosmogramWheel'
 import { PLANET_META, ZODIAC_META } from './utils/planets'
@@ -325,6 +326,7 @@ export default function CosmogramPage() {
               ? <span role="status" className="text-slate-300">✓ This is your city</span>
               : <button type="button" onClick={rememberCity} className="underline underline-offset-2 hover:text-slate-100">Remember this city</button>)}
             {!manual && <span className="sm:ml-auto">Cities: <a href="https://www.geonames.org/" target="_blank" rel="noreferrer" className="underline underline-offset-2 hover:text-slate-100">GeoNames</a>, CC BY 4.0</span>}
+            <span className={manual ? 'sm:ml-auto' : ''}>Symbols: <a href="/licenses/astronomicon-OFL.txt" target="_blank" rel="noreferrer" className="underline underline-offset-2 hover:text-slate-100">Astronomicon</a>, OFL</span>
           </div>
         </form>
 
@@ -349,7 +351,7 @@ export default function CosmogramPage() {
               <section className="border border-white/10 rounded p-4 bg-white/[0.025]">
                 <div className="text-[9px] tracking-[0.25em] text-slate-500 uppercase mb-3">Selected body</div>
                 {selected && <div className="flex items-center gap-3">
-                  <span className="text-3xl" style={{color:PLANET_META[selected.name]?.color,fontFamily:'serif'}}>{PLANET_META[selected.name]?.symbol}</span>
+                  <AstroGlyph name={selected.name} size={40} color={PLANET_META[selected.name]?.color}/>
                   <div>
                     <div className="text-sm tracking-widest text-slate-100">{selected.name}</div>
                     <div className="text-[10px] text-slate-500 mt-1">{selected.zodiac_sign} · {selected.longitude.toFixed(4)}° · House {selected.house ?? '—'}</div>
@@ -366,7 +368,7 @@ export default function CosmogramPage() {
                     const sign=ZODIAC_META.find(s=>s.name===p.zodiac_sign)
                     return <button key={p.name} onClick={()=>setSelectedPlanet(p.name)}
                       className={'text-left flex items-center gap-2 py-1 border-b border-white/[0.04] '+(selectedPlanet===p.name?'text-white':'text-slate-500 hover:text-slate-200')}>
-                      <span style={{color:meta?.color,fontFamily:'serif'}}>{meta?.symbol}</span>
+                      <AstroGlyph name={p.name} size={20} color={meta?.color}/>
                       <span className="text-[9px] tracking-wider truncate">{p.name}</span>
                       <span className="text-[8px] text-slate-600">H{p.house ?? '—'}</span>
                       <span className="ml-auto text-[9px]" style={{color:sign?.color}}>{p.longitude.toFixed(1)}°</span>
