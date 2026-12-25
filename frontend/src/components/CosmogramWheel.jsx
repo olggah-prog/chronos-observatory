@@ -2,7 +2,7 @@ import { useMemo, useRef, useState } from 'react'
 import { PLANET_META, ZODIAC_META } from '../utils/planets'
 import { ASPECT_TYPES, MAJOR_ASPECTS, MINOR_ASPECTS } from '../utils/aspects'
 import { placeSymbols } from '../utils/wheelLayout'
-import { isBright, levelStars } from '../utils/stars'
+import { isBright, isRoyal, levelStars } from '../utils/stars'
 import AstroGlyph, { GlyphPath } from './AstroGlyph'
 import Dropdown from './Dropdown'
 
@@ -198,26 +198,33 @@ function PlanetControls({ planets, angles, hidden, onChange }) {
 }
 
 // Stars lie along the middle of their ring; only those that would touch are moved off it.
-const starRadius = (star, middle) => middle + [0, -5, 5][star.level]
+const starRadius = (star, middle) => middle + [0, -6, 6][star.level]
+
+const ROYAL_CIRCLE_R = 4.7
 
 const starDotRadius = star => isBright(star) ? 2.6 : 1.5
 
 // Every star is a dot: larger for a bright one, gold for one in conjunction.
+// The four royal stars have a thin circle around the dot.
 function StarMark({ star, turn, middle, contact, active }) {
   const at = point(turn, starRadius(star, middle))
+  const color = active ? '#fff' : contact ? STAR_CONTACT_COLOR : STAR_COLOR
   return (
     <g data-star={star.name} data-contact={contact || undefined}>
       <title>{star.name}</title>
       <circle cx={at.x} cy={at.y} r="5" fill="transparent"/>
-      <circle cx={at.x} cy={at.y} r={starDotRadius(star)} fill={active ? '#fff' : contact ? STAR_CONTACT_COLOR : STAR_COLOR}/>
+      <circle cx={at.x} cy={at.y} r={starDotRadius(star)} fill={color}/>
+      {isRoyal(star) && <circle data-royal="" cx={at.x} cy={at.y} r={ROYAL_CIRCLE_R} fill="none" stroke={color} strokeWidth="0.9"/>}
     </g>
   )
 }
 
 function StarSample({ star, contact }) {
+  const color = contact ? STAR_CONTACT_COLOR : STAR_COLOR
   return (
-    <svg viewBox="0 0 6 6" aria-hidden="true" className="w-1.5 h-1.5 shrink-0">
-      <circle cx="3" cy="3" r={starDotRadius(star)} fill={contact ? STAR_CONTACT_COLOR : STAR_COLOR}/>
+    <svg viewBox="0 0 12 12" aria-hidden="true" className="w-3 h-3 shrink-0">
+      <circle cx="6" cy="6" r={starDotRadius(star)} fill={color}/>
+      {isRoyal(star) && <circle cx="6" cy="6" r={ROYAL_CIRCLE_R} fill="none" stroke={color} strokeWidth="0.9"/>}
     </svg>
   )
 }
@@ -242,7 +249,9 @@ function StarControls({ stars, contacts, orb, hidden, onChange, onToggleAll }) {
     <Dropdown id="star-panel" buttonLabel="Choose stars" panelLabel="Stars shown on the wheel" panelClass="w-80 max-w-full sm:w-[30rem]"
       before={<Switch on={hidden.length < stars.length} onChange={onToggleAll}>Stars</Switch>}>
       <div className="max-h-[60vh] overflow-y-auto">
-        {group('Brightest', stars.filter(isBright))}
+        {group('Royal', stars.filter(isRoyal))}
+        <div className="mt-2 border-t border-white/10"/>
+        {group('Brightest', stars.filter(star => isBright(star) && !isRoyal(star)))}
         <div className="mt-2 border-t border-white/10"/>
         {group('Fainter', stars.filter(star => !isBright(star)))}
       </div>
@@ -429,7 +438,7 @@ export default function CosmogramWheel({ data, stars, starContacts, hiddenStars,
       {shownStars.length > 0 && (
         <div role="status" className="text-center mt-2 min-h-4 text-[11px] text-slate-300">
           {namedStar
-            ? [namedStar.name, `${namedStar.longitude.toFixed(2)}°`, namedStar.zodiac_sign,
+            ? [namedStar.name, `${namedStar.longitude.toFixed(2)}°`, namedStar.zodiac_sign, ...(isRoyal(namedStar) ? ['Royal star'] : []),
                 ...starContacts.filter(contact => contact.star === namedStar.name).map(contact => `${contact.body} ${contact.orb.toFixed(2)}°`)].join(' · ')
             : <span className="text-slate-500">Tap a star to see its name</span>}
         </div>
