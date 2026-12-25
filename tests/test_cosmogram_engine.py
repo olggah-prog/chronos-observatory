@@ -1,15 +1,60 @@
 import unittest
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 
 import swisseph as swe
 
 from sky_engine import (
+    COSMOGRAM_STARS,
     _get_major_aspects,
     _get_minor_aspects,
     _get_point_conjunctions,
+    _get_star_conjunctions,
     _house_number,
     get_cosmogram_snapshot,
 )
+
+
+class StarTests(unittest.TestCase):
+    MOMENT = datetime(2026, 12, 25, 16, 8, tzinfo=timezone.utc)
+
+    def test_every_star_is_found_in_the_catalogue(self):
+        stars = get_cosmogram_snapshot(self.MOMENT, 54.35, 18.65)["stars"]
+        self.assertEqual([star["name"] for star in stars], list(COSMOGRAM_STARS))
+
+    def test_same_result_in_a_worker_thread(self):
+        # Swiss Ephemeris keeps its settings per thread, and the server uses worker threads.
+        with ThreadPoolExecutor(1) as pool:
+            result = pool.submit(get_cosmogram_snapshot, self.MOMENT, 54.35, 18.65).result()
+        self.assertEqual(result, get_cosmogram_snapshot(self.MOMENT, 54.35, 18.65))
+
+    def test_known_tropical_positions_at_j2000(self):
+        moment = datetime(2000, 1, 1, 12, tzinfo=timezone.utc)
+        stars = {s["name"]: s for s in get_cosmogram_snapshot(moment, 54.35, 18.65, zodiac="tropical")["stars"]}
+        for name, longitude, latitude in (
+            ("Regulus", 149.83, 0.46), ("Spica", 203.84, -2.05), ("Aldebaran", 69.79, -5.47), ("Sirius", 104.08, -39.6),
+        ):
+            self.assertAlmostEqual(stars[name]["longitude"], longitude, delta=0.02)
+            self.assertAlmostEqual(stars[name]["latitude"], latitude, delta=0.02)
+
+    def test_zodiac_does_not_change_star_conjunctions(self):
+        found = [
+            {(c["star"], c["body"]): c["orb"] for c in
+             get_cosmogram_snapshot(self.MOMENT, 54.35, 18.65, zodiac=zodiac)["star_conjunctions"]}
+            for zodiac in ("sidereal", "tropical")
+        ]
+        self.assertIn(("Procyon", "Moon"), found[0])
+        self.assertEqual(found[0].keys(), found[1].keys())
+        for pair, orb in found[0].items():
+            self.assertAlmostEqual(orb, found[1][pair], delta=0.001)
+
+    def test_conjunctions_reach_two_degrees_across_aries(self):
+        stars = [{"name": "Star", "longitude": 359.0}]
+        planets = [{"name": "Sun", "longitude": 0.9}, {"name": "Moon", "longitude": 1.1}]
+        self.assertEqual(_get_star_conjunctions(stars, planets, {"asc": 358.5}), [
+            {"star": "Star", "body": "ASC", "orb": 0.5},
+            {"star": "Star", "body": "Sun", "orb": 1.9},
+        ])
 
 
 class MajorAspectTests(unittest.TestCase):

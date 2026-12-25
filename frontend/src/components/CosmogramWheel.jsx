@@ -2,24 +2,31 @@ import { useMemo, useRef, useState } from 'react'
 import { PLANET_META, ZODIAC_META } from '../utils/planets'
 import { ASPECT_TYPES, MAJOR_ASPECTS, MINOR_ASPECTS } from '../utils/aspects'
 import { placeSymbols } from '../utils/wheelLayout'
+import { isBright, levelStars } from '../utils/stars'
 import AstroGlyph, { GlyphPath } from './AstroGlyph'
 import Dropdown from './Dropdown'
 
 const CX = 300
 const CY = 300
-// From the outside in: symbols, zodiac ring, houses, aspects.
+// From the outside in: symbols, zodiac ring, stars, houses, aspects.
 const SYMBOL_LANES = [250, 275] // the second one is used only where symbols crowd
 const POINTER_BEND_R = 236
 const RING_OUTER_R = 216
 const RING_INNER_R = 193
 const SIGN_R = 203 // a little inside the middle of the ring, clear of the degree marks
 const ASPECT_R = 157
+const DEGREES_INNER_R = 206 // where the degree marks end when there is no zodiac ring
+const STAR_RING_WIDTH = 21
+const HOUSE_WIDTH = 28 // with the stars shown; without them the houses reach ASPECT_R
 
 const LINE = 'rgba(210,220,235,0.34)'
 const DEGREE_LINE = 'rgba(210,220,235,0.5)'
 const AXIS_LINE = 'rgba(225,230,238,0.7)'
 const AXIS_THROUGH_LINE = 'rgba(225,230,238,0.38)' // quiet enough to leave the aspects in front
 const HOUSE_LINE = 'rgba(190,203,222,0.3)'
+
+const STAR_COLOR = '#8fc7dc'
+const STAR_CONTACT_COLOR = '#ecc65a'
 
 // `turn` is counted in degrees from the left end of the horizon, counterclockwise,
 // the way longitudes grow. The horizon itself is the horizontal diameter.
@@ -113,7 +120,7 @@ function Choice({ name, options, value, onChange }) {
     <div role="group" aria-label={name} className="flex rounded-full border border-slate-500/60 p-0.5">
       {options.map(option => (
         <button key={option.value} type="button" title={option.hint} aria-pressed={value === option.value} onClick={() => onChange(option.value)}
-          className={'px-3 py-1 rounded-full text-[11px] tracking-[0.12em] uppercase transition-colors ' + (value === option.value ? 'bg-slate-300/30 text-slate-100' : 'text-slate-400 hover:text-slate-200')}>
+          className={'px-3 lg:px-2 py-1 rounded-full text-[11px] tracking-[0.12em] uppercase transition-colors ' + (value === option.value ? 'bg-slate-300/30 text-slate-100' : 'text-slate-400 hover:text-slate-200')}>
           {option.label}
         </button>
       ))}
@@ -190,8 +197,78 @@ function PlanetControls({ planets, angles, hidden, onChange }) {
   )
 }
 
-export default function CosmogramWheel({ data, aspects, shownAspects, onShownAspectsChange, hidden, onHiddenChange, onSelectPlanet, selectedPlanet, view, onViewChange, zodiac, onZodiacChange }) {
+function starHeadRadius(star, contact, outer, inner) {
+  const height = 13 - star.level * 4
+  return contact ? outer - height : inner + height
+}
+
+// A bright star is a pin and a fainter one a dot. A star in conjunction is a gold pin
+// that hangs from the ring outside, on the side of the planet; the others stand on the inner circle.
+function StarMark({ star, turn, ring, outer, inner, contact, active }) {
+  const headR = starHeadRadius(star, contact, outer, inner)
+  const head = point(turn, headR)
+  const color = active ? '#fff' : contact ? STAR_CONTACT_COLOR : STAR_COLOR
+  const bright = isBright(star)
+  return (
+    <g data-star={star.name} data-contact={contact || undefined}>
+      <title>{star.name}</title>
+      <circle cx={head.x} cy={head.y} r="5" fill="transparent"/>
+      {(bright || contact) && <RadialLine turn={turn} from={contact ? ring : inner} to={headR} stroke={color} strokeWidth="0.9"/>}
+      <circle cx={head.x} cy={head.y} r={bright ? 2.4 : 1.5} fill={color}/>
+    </g>
+  )
+}
+
+function StarSample({ star, contact }) {
+  const color = contact ? STAR_CONTACT_COLOR : STAR_COLOR
+  const bright = isBright(star)
+  return (
+    <svg viewBox="0 0 6 14" aria-hidden="true" className="w-1.5 h-3.5 shrink-0">
+      {(bright || contact) && <line x1="3" x2="3" y1={contact ? 0 : 14} y2="7" stroke={color} strokeWidth="1"/>}
+      <circle cx="3" cy="7" r={bright ? 2.4 : 1.5} fill={color}/>
+    </svg>
+  )
+}
+
+// One switch for the whole star ring, and a drop-down panel with a switch for each star.
+function StarControls({ stars, contacts, orb, hidden, onChange, onToggleAll }) {
+  const group = (title, list) => (
+    <>
+      <div className="pt-1 pb-1 text-[9px] tracking-[0.2em] text-slate-500 uppercase">{title}</div>
+      <div className="grid grid-cols-2 sm:grid-cols-3 gap-x-3">
+        {list.map(star => (
+          <Switch key={star.name} on={!hidden.includes(star.name)}
+            onChange={on => onChange(on ? hidden.filter(name => name !== star.name) : [...hidden, star.name])}>
+            <StarSample star={star} contact={contacts.some(contact => contact.star === star.name)}/>
+            <span className="text-left tracking-[0.04em] normal-case">{star.name}</span>
+          </Switch>
+        ))}
+      </div>
+    </>
+  )
+  return (
+    <Dropdown id="star-panel" buttonLabel="Choose stars" panelLabel="Stars shown on the wheel" panelClass="w-80 max-w-full sm:w-[30rem]"
+      before={<Switch on={hidden.length < stars.length} onChange={onToggleAll}>Stars</Switch>}>
+      <div className="max-h-[60vh] overflow-y-auto">
+        {group('Brightest', stars.filter(isBright))}
+        <div className="mt-2 border-t border-white/10"/>
+        {group('Fainter', stars.filter(star => !isBright(star)))}
+      </div>
+      <div className="mt-2 pt-2 pb-1 flex items-center justify-between gap-3 border-t border-white/10 text-[10px] text-slate-400">
+        <span><span style={{color: STAR_CONTACT_COLOR}}>Gold</span>: within {orb}° of a planet, node or angle</span>
+        <button type="button" disabled={!hidden.length} onClick={() => onChange([])}
+          className="shrink-0 text-slate-300 underline underline-offset-2 hover:text-slate-100 disabled:text-slate-600 disabled:no-underline">
+          Show all
+        </button>
+      </div>
+    </Dropdown>
+  )
+}
+
+export default function CosmogramWheel({ data, stars, starContacts, hiddenStars, onHiddenStarsChange, aspects, shownAspects, onShownAspectsChange, hidden, onHiddenChange, onSelectPlanet, selectedPlanet, view, onViewChange, zodiac, onZodiacChange }) {
   const lastShownAspects = useRef(shownAspects)
+  const lastHiddenStars = useRef([])
+  const [selectedStar, setSelectedStar] = useState(null)
   const [housesOn, setHousesOn] = useState(true)
   const [showZodiac, setShowZodiac] = useState(true)
   // The Ascendant, Midheaven and houses exist only for a particular place.
@@ -207,6 +284,12 @@ export default function CosmogramWheel({ data, aspects, shownAspects, onShownAsp
     // With the last one gone, the common switch should bring the usual ones back.
     lastShownAspects.current = next.length ? next : MAJOR_ASPECTS
     onShownAspectsChange(next)
+  }
+
+  function changeHiddenStars(next) {
+    // With the last star gone, the common switch should bring all of them back.
+    lastHiddenStars.current = next.length < stars.length ? next : []
+    onHiddenStarsChange(next)
   }
 
   // Planets and axis labels share the space outside the ring, so they are spread
@@ -225,13 +308,34 @@ export default function CosmogramWheel({ data, aspects, shownAspects, onShownAsp
   const longitudeOf = name => angles?.[name.toLowerCase()] ?? data.planets.find(p => p.name === name)?.longitude
   // Without the zodiac ring only its outer circle with the degrees stays, and the houses reach it.
   const innerRadius = showZodiac ? RING_INNER_R : RING_OUTER_R
+  const shownStars = useMemo(() => levelStars(stars.filter(star => !hiddenStars.includes(star.name))), [stars, hiddenStars])
+  const starOuter = showZodiac ? RING_INNER_R : DEGREES_INNER_R
+  // The star ring takes its place from the houses and aspects, and gives it back when it is off.
+  const contentRadius = shownStars.length ? starOuter - STAR_RING_WIDTH : innerRadius
+  const houseInner = shownStars.length ? Math.min(ASPECT_R, contentRadius - HOUSE_WIDTH) : ASPECT_R
   // Without houses, aspects take over their space.
-  const aspectRadius = showHouses ? ASPECT_R : innerRadius
+  const aspectRadius = showHouses ? houseInner : contentRadius
+  const namedStar = shownStars.find(star => star.name === selectedStar)
+  const inContact = star => starContacts.some(contact => contact.star === star.name)
+
+  // The marks are too small for a finger, so a tap anywhere in the ring finds the nearest one.
+  function selectNearestStar(event) {
+    const svg = event.currentTarget.ownerSVGElement
+    const tap = new DOMPoint(event.clientX, event.clientY).matrixTransform(svg.getScreenCTM().inverse())
+    const distance = star => {
+      const head = point(turnOf(star.longitude), starHeadRadius(star, inContact(star), starOuter, contentRadius))
+      return Math.hypot(head.x - tap.x, head.y - tap.y)
+    }
+    const [nearest, second] = [...shownStars].sort((a, b) => distance(a) - distance(b))
+    // Some stars almost coincide: a second tap in the same place gives the other one.
+    if (nearest === namedStar) setSelectedStar(second && distance(second) < 10 ? second.name : null)
+    else setSelectedStar(distance(nearest) > 25 ? null : nearest.name)
+  }
 
   return (
     <section className="w-full">
       <div className="flex mb-3">
-        <div className="relative flex items-center flex-wrap gap-x-5 gap-y-2">
+        <div className="relative flex items-center flex-wrap gap-x-5 lg:gap-x-2 gap-y-2">
           <Choice name="View" options={VIEWS} value={view} onChange={onViewChange}/>
           <Choice name="Zodiac type" options={ZODIACS} value={zodiac} onChange={onZodiacChange}/>
           <Switch on={showZodiac} onChange={setShowZodiac}>Zodiac</Switch>
@@ -239,6 +343,8 @@ export default function CosmogramWheel({ data, aspects, shownAspects, onShownAsp
           <PlanetControls planets={data.planets} angles={angles} hidden={hidden} onChange={onHiddenChange}/>
           <AspectControls aspects={aspects} minorOrb={data.meta.minor_aspect_orb} shown={shownAspects}
             onToggleAll={on => onShownAspectsChange(on ? lastShownAspects.current : [])} onToggleType={toggleAspectType}/>
+          {stars.length > 0 && <StarControls stars={stars} contacts={starContacts} orb={data.meta.star_orb} hidden={hiddenStars} onChange={changeHiddenStars}
+            onToggleAll={on => onHiddenStarsChange(on ? lastHiddenStars.current : stars.map(star => star.name))}/>}
         </div>
       </div>
       <div className="w-full max-w-[650px] mx-auto">
@@ -260,12 +366,14 @@ export default function CosmogramWheel({ data, aspects, shownAspects, onShownAsp
             <RadialLine key={deg} data-degree={deg} turn={turnOf(deg)} from={RING_OUTER_R} to={RING_OUTER_R - degreeMarkLength(deg)} stroke={DEGREE_LINE} strokeWidth="0.7"/>
           ))}
 
+          {shownStars.length > 0 && <circle cx={CX} cy={CY} r={contentRadius} fill="none" stroke={LINE} strokeWidth="1"/>}
+
           {showHouses && houses.map((house, index) => {
             const next = houses[(index + 1) % houses.length]
-            const label = point(turnOf(midAngle(house.cusp, next.cusp)), (innerRadius + ASPECT_R) / 2)
+            const label = point(turnOf(midAngle(house.cusp, next.cusp)), (contentRadius + houseInner) / 2)
             return (
               <g key={house.number}>
-                <RadialLine turn={turnOf(house.cusp)} from={innerRadius} to={ASPECT_R} stroke={HOUSE_LINE} strokeWidth="1"/>
+                <RadialLine turn={turnOf(house.cusp)} from={contentRadius} to={houseInner} stroke={HOUSE_LINE} strokeWidth="1"/>
                 <text x={label.x} y={label.y} textAnchor="middle" dominantBaseline="central"
                   fontSize="13" fill="rgba(170,184,204,0.85)">{house.number}</text>
               </g>
@@ -283,7 +391,7 @@ export default function CosmogramWheel({ data, aspects, shownAspects, onShownAsp
             const second = longitudeOf(aspect.planet2)
             if (first === undefined || second === undefined) return null
             if (aspect.type === 'conjunction') {
-              return <ConjunctionArc key={index} first={turnOf(first)} second={turnOf(second)} radius={innerRadius}/>
+              return <ConjunctionArc key={index} first={turnOf(first)} second={turnOf(second)} radius={contentRadius}/>
             }
             const from = point(turnOf(first), aspectRadius)
             const to = point(turnOf(second), aspectRadius)
@@ -294,12 +402,20 @@ export default function CosmogramWheel({ data, aspects, shownAspects, onShownAsp
               strokeWidth="1.1" opacity={Math.max(0.4, 1 - aspect.orb / 10)}/>
           })}
 
+          {shownStars.length > 0 && <g onClick={selectNearestStar} style={{cursor:'pointer'}}>
+            <circle cx={CX} cy={CY} r={(starOuter + contentRadius) / 2} fill="none" stroke="transparent" strokeWidth={STAR_RING_WIDTH + 6}/>
+            {shownStars.map(star => (
+              <StarMark key={star.name} star={star} turn={turnOf(star.longitude)} ring={innerRadius} outer={starOuter} inner={contentRadius}
+                contact={inContact(star)} active={star === namedStar}/>
+            ))}
+          </g>}
+
           {symbols.map(item => {
             const at = point(turnOf(item.displayAngle), SYMBOL_LANES[item.lane])
             const pointer = pointerPoints(turnOf(item.longitude), turnOf(item.displayAngle), item.lane)
             if (item.label) {
               return <g key={item.label}>
-                {showHouses && <RadialLine turn={turnOf(item.longitude)} from={innerRadius} to={ASPECT_R} stroke={AXIS_LINE} strokeWidth="1.6"/>}
+                {showHouses && <RadialLine turn={turnOf(item.longitude)} from={contentRadius} to={houseInner} stroke={AXIS_LINE} strokeWidth="1.6"/>}
                 <polyline points={pointer} fill="none" stroke={AXIS_LINE} strokeWidth="1.6"/>
                 <text x={at.x} y={at.y} textAnchor="middle" dominantBaseline="central" fontSize="13"
                   fill="rgba(225,230,238,0.9)">{item.label}</text>
@@ -317,6 +433,14 @@ export default function CosmogramWheel({ data, aspects, shownAspects, onShownAsp
           })}
         </svg>
       </div>
+      {shownStars.length > 0 && (
+        <div role="status" className="text-center mt-2 min-h-4 text-[11px] text-slate-300">
+          {namedStar
+            ? [namedStar.name, `${namedStar.longitude.toFixed(2)}°`, namedStar.zodiac_sign,
+                ...starContacts.filter(contact => contact.star === namedStar.name).map(contact => `${contact.body} ${contact.orb.toFixed(2)}°`)].join(' · ')
+            : <span className="text-slate-500">Tap a star to see its name</span>}
+        </div>
+      )}
       <div className="flex flex-wrap justify-center gap-x-4 gap-y-1 mt-1 min-h-3 text-[8px] tracking-wider text-slate-500 uppercase">
         {shownAspects.map(type => <span key={type} className="flex items-center gap-1"><AspectSample type={type}/>{type}</span>)}
       </div>
