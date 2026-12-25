@@ -1,20 +1,43 @@
 import GLYPHS from '../data/astro_glyphs.json'
+import { litMoonPath } from '../utils/moon'
 
 // Planet and sign symbols, drawn as outlines so they look the same on every device.
 // Outlines: Astronomicon by Roberto Corona, SIL Open Font License 1.1
 // (public/licenses/astronomicon-OFL.txt), built by tools/build_glyphs.py.
 
-/** A symbol inside an SVG drawing, centred on `at`. `size` is the font size. */
-export function GlyphPath({ name, at, size, fill }) {
-  return <path d={GLYPHS[name]} fill={fill} style={{pointerEvents:'none'}}
-    transform={`translate(${at.x} ${at.y}) scale(${size / 1000})`}/>
+const MOON_R = 320 // a little smaller than the circle of the Sun symbol
+const MOON_LINE = 36
+
+// The Moon as it looks at the moment of the chart: the lit part is solid, and a quieter
+// thin circle completes the disc, so that a new moon is still there to be seen.
+function MoonShape({ elongation, fill }) {
+  return (
+    <>
+      <circle r={MOON_R - MOON_LINE / 2} fill="none" stroke={fill} strokeWidth={MOON_LINE} strokeOpacity="0.6"/>
+      <path d={litMoonPath(elongation, MOON_R)} fill={fill}/>
+    </>
+  )
+}
+
+function GlyphShape({ name, fill, moonElongation }) {
+  if (name === 'Moon' && moonElongation != null) return <MoonShape elongation={moonElongation} fill={fill}/>
+  return <path d={GLYPHS[name]} fill={fill}/>
+}
+
+/** A symbol inside an SVG drawing, centred on `at`. `size` is the font size. With `moonElongation` the Moon shows its phase. */
+export function GlyphPath({ name, at, size, fill, moonElongation }) {
+  return (
+    <g style={{pointerEvents:'none'}} transform={`translate(${at.x} ${at.y}) scale(${size / 1000})`}>
+      <GlyphShape name={name} fill={fill} moonElongation={moonElongation}/>
+    </g>
+  )
 }
 
 /** A symbol in running HTML, in a square box of `size` pixels. */
-export default function AstroGlyph({ name, size, color }) {
+export default function AstroGlyph({ name, size, color, moonElongation }) {
   return (
     <svg viewBox="-440 -440 880 880" width={size} height={size} aria-hidden="true" className="inline-block shrink-0">
-      <path d={GLYPHS[name]} fill={color}/>
+      <GlyphShape name={name} fill={color} moonElongation={moonElongation}/>
     </svg>
   )
 }
