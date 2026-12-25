@@ -2,7 +2,7 @@ import { useMemo, useRef, useState } from 'react'
 import { PLANET_META, ZODIAC_META } from '../utils/planets'
 import { ASPECT_TYPES, MAJOR_ASPECTS, MINOR_ASPECTS } from '../utils/aspects'
 import { placeSymbols } from '../utils/wheelLayout'
-import { isBright, isRoyal, placeStars, ROYAL_CIRCLE_R, royalColor, starDotRadius } from '../utils/stars'
+import { isBright, isRoyal, placeStars, ROYAL_CIRCLE_R, starColor, starDotRadius } from '../utils/stars'
 import AstroGlyph, { GlyphPath } from './AstroGlyph'
 import Dropdown from './Dropdown'
 
@@ -24,9 +24,6 @@ const DEGREE_LINE = 'rgba(210,220,235,0.5)'
 const AXIS_LINE = 'rgba(225,230,238,0.7)'
 const AXIS_THROUGH_LINE = 'rgba(225,230,238,0.38)' // quiet enough to leave the aspects in front
 const HOUSE_LINE = 'rgba(190,203,222,0.3)'
-
-const STAR_COLOR = '#8fc7dc'
-const STAR_CONTACT_COLOR = '#ecc65a'
 
 // `turn` is counted in degrees from the left end of the horizon, counterclockwise,
 // the way longitudes grow. The horizon itself is the horizontal diameter.
@@ -197,39 +194,39 @@ function PlanetControls({ planets, angles, hidden, onChange }) {
   )
 }
 
-// Every star is a dot: the brighter the star, the larger, gold for one in conjunction. The four royal
-// stars have a circle around the dot. It is the circle that turns gold, and the dot keeps its colour.
-function StarDot({ star, x, y, contact, active }) {
-  const color = active ? '#fff' : contact ? STAR_CONTACT_COLOR : royalColor(star) || STAR_COLOR
+// Every star is a dot of its own colour: the brighter the star, the larger. The four royal
+// stars have a circle around the dot. The selected star turns white and a little larger.
+function StarDot({ star, x, y, active }) {
+  const color = active ? '#fff' : starColor(star)
   return (
     <>
-      <circle cx={x} cy={y} r={starDotRadius(star)} fill={active ? '#fff' : royalColor(star) || color}/>
+      <circle cx={x} cy={y} r={starDotRadius(star) + (active ? 1 : 0)} fill={color}/>
       {isRoyal(star) && <circle data-royal="" cx={x} cy={y} r={ROYAL_CIRCLE_R} fill="none" stroke={color} strokeWidth="1"/>}
     </>
   )
 }
 
-function StarMark({ star, turn, middle, contact, active }) {
+function StarMark({ star, turn, middle, active }) {
   const at = point(turn, middle + star.offset)
   return (
-    <g data-star={star.name} data-contact={contact || undefined}>
+    <g data-star={star.name}>
       <title>{star.name}</title>
       <circle cx={at.x} cy={at.y} r="5" fill="transparent"/>
-      <StarDot star={star} x={at.x} y={at.y} contact={contact} active={active}/>
+      <StarDot star={star} x={at.x} y={at.y} active={active}/>
     </g>
   )
 }
 
-function StarSample({ star, contact }) {
+function StarSample({ star }) {
   return (
     <svg viewBox="0 0 12 12" aria-hidden="true" className="w-3 h-3 shrink-0">
-      <StarDot star={star} x={6} y={6} contact={contact}/>
+      <StarDot star={star} x={6} y={6}/>
     </svg>
   )
 }
 
 // One switch for the whole star ring, and a drop-down panel with a switch for each star.
-function StarControls({ stars, contacts, orb, hidden, onChange, onToggleAll }) {
+function StarControls({ stars, hidden, onChange, onToggleAll }) {
   const group = (title, list) => (
     <>
       <div className="pt-1 pb-1 text-[9px] tracking-[0.2em] text-slate-500 uppercase">{title}</div>
@@ -237,7 +234,7 @@ function StarControls({ stars, contacts, orb, hidden, onChange, onToggleAll }) {
         {list.map(star => (
           <Switch key={star.name} on={!hidden.includes(star.name)}
             onChange={on => onChange(on ? hidden.filter(name => name !== star.name) : [...hidden, star.name])}>
-            <StarSample star={star} contact={contacts.some(contact => contact.star === star.name)}/>
+            <StarSample star={star}/>
             <span className="text-left tracking-[0.04em] normal-case">{star.name}</span>
           </Switch>
         ))}
@@ -254,13 +251,10 @@ function StarControls({ stars, contacts, orb, hidden, onChange, onToggleAll }) {
         <div className="mt-2 border-t border-white/10"/>
         {group('Fainter', stars.filter(star => !isBright(star)))}
       </div>
-      <div className="mt-2 pt-2 pb-1 flex items-center justify-between gap-3 border-t border-white/10 text-[10px] text-slate-400">
-        <span><span style={{color: STAR_CONTACT_COLOR}}>Gold</span>: within {orb}° of a planet, node or angle</span>
-        <button type="button" disabled={!hidden.length} onClick={() => onChange([])}
-          className="shrink-0 text-slate-300 underline underline-offset-2 hover:text-slate-100 disabled:text-slate-600 disabled:no-underline">
-          Show all
-        </button>
-      </div>
+      <button type="button" disabled={!hidden.length} onClick={() => onChange([])}
+        className="mt-2 pt-2 pb-1 w-full border-t border-white/10 text-left text-[10px] text-slate-300 underline underline-offset-2 hover:text-slate-100 disabled:text-slate-600 disabled:no-underline">
+        Show all
+      </button>
     </Dropdown>
   )
 }
@@ -317,7 +311,6 @@ export default function CosmogramWheel({ data, stars, starContacts, hiddenStars,
   const aspectRadius = showHouses ? houseInner : contentRadius
   const starMiddle = (starOuter + contentRadius) / 2
   const namedStar = shownStars.find(star => star.name === selectedStar)
-  const inContact = star => starContacts.some(contact => contact.star === star.name)
 
   // The marks are too small for a finger, so a tap anywhere in the ring finds the nearest one.
   function selectNearestStar(event) {
@@ -344,7 +337,7 @@ export default function CosmogramWheel({ data, stars, starContacts, hiddenStars,
           <PlanetControls planets={data.planets} angles={angles} hidden={hidden} onChange={onHiddenChange}/>
           <AspectControls aspects={aspects} minorOrb={data.meta.minor_aspect_orb} shown={shownAspects}
             onToggleAll={on => onShownAspectsChange(on ? lastShownAspects.current : [])} onToggleType={toggleAspectType}/>
-          {stars.length > 0 && <StarControls stars={stars} contacts={starContacts} orb={data.meta.star_orb} hidden={hiddenStars} onChange={changeHiddenStars}
+          {stars.length > 0 && <StarControls stars={stars} hidden={hiddenStars} onChange={changeHiddenStars}
             onToggleAll={on => onHiddenStarsChange(on ? lastHiddenStars.current : stars.map(star => star.name))}/>}
         </div>
       </div>
@@ -407,7 +400,7 @@ export default function CosmogramWheel({ data, stars, starContacts, hiddenStars,
             <circle cx={CX} cy={CY} r={starMiddle} fill="none" stroke="transparent" strokeWidth={STAR_RING_WIDTH + 6}/>
             {shownStars.map(star => (
               <StarMark key={star.name} star={star} turn={turnOf(star.longitude)} middle={starMiddle}
-                contact={inContact(star)} active={star === namedStar}/>
+                active={star === namedStar}/>
             ))}
           </g>}
 
