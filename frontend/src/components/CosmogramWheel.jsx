@@ -10,7 +10,7 @@ const SYMBOL_LANES = [250, 275] // the second one is used only where symbols cro
 const POINTER_BEND_R = 236
 const RING_OUTER_R = 216
 const RING_INNER_R = 193
-const SIGN_R = 203.5 // a little inside the middle of the ring, clear of the degree marks
+const SIGN_R = 203 // a little inside the middle of the ring, clear of the degree marks
 const HOUSE_NUMBER_R = 175
 const ASPECT_R = 157
 
@@ -19,8 +19,10 @@ const DEGREE_LINE = 'rgba(210,220,235,0.5)'
 const AXIS_LINE = 'rgba(225,230,238,0.7)'
 const HOUSE_LINE = 'rgba(190,203,222,0.3)'
 
-function point(longitude, radius) {
-  const angle = (270 - longitude) * Math.PI / 180
+// `turn` is counted in degrees from the left end of the horizon, counterclockwise,
+// the way longitudes grow. The horizon itself is the horizontal diameter.
+function point(turn, radius) {
+  const angle = (180 - turn) * Math.PI / 180
   return {
     x: CX + radius * Math.cos(angle),
     y: CY + radius * Math.sin(angle),
@@ -28,8 +30,7 @@ function point(longitude, radius) {
 }
 
 function midAngle(a, b) {
-  const delta = ((b - a + 540) % 360) - 180
-  return (a + delta / 2 + 360) % 360
+  return a + ((b - a + 360) % 360) / 2
 }
 
 const ASPECT_COLORS = {
@@ -62,12 +63,12 @@ function Switch({ on, onChange, children }) {
 }
 
 // Leaves the ring exactly at the true longitude, then bends to the symbol if it was moved.
-function pointerPoints({ longitude, displayAngle, lane }) {
+function pointerPoints(trueTurn, symbolTurn, lane) {
   return [
-    point(longitude, RING_OUTER_R),
-    point(longitude, RING_OUTER_R + 6),
-    point(displayAngle, POINTER_BEND_R),
-    point(displayAngle, SYMBOL_LANES[lane] - 14),
+    point(trueTurn, RING_OUTER_R),
+    point(trueTurn, RING_OUTER_R + 6),
+    point(symbolTurn, POINTER_BEND_R),
+    point(symbolTurn, SYMBOL_LANES[lane] - 14),
   ].map(({ x, y }) => `${x},${y}`).join(' ')
 }
 
@@ -77,26 +78,52 @@ function lighten(hex) {
   return `rgb(${channels.map(value => Math.round(value + (255 - value) * 0.3)).join(',')})`
 }
 
-function RadialLine({ longitude, from, to, ...line }) {
-  const a = point(longitude, from)
-  const b = point(longitude, to)
+function RadialLine({ turn, from, to, ...line }) {
+  const a = point(turn, from)
+  const b = point(turn, to)
   return <line x1={a.x} y1={a.y} x2={b.x} y2={b.y} {...line}/>
 }
 
-export default function CosmogramWheel({ data, onSelectPlanet, selectedPlanet }) {
+const VIEWS = [
+  { value: 'local', label: 'Local', hint: 'The sky from the chosen city, with the Ascendant and houses' },
+  { value: 'world', label: 'World', hint: 'The same moment without a place: no Ascendant, Midheaven or houses' },
+]
+
+function ViewSwitch({ view, onChange }) {
+  return (
+    <div role="group" aria-label="View" className="flex rounded-full border border-slate-500/60 p-0.5">
+      {VIEWS.map(({ value, label, hint }) => (
+        <button key={value} type="button" title={hint} aria-pressed={view === value} onClick={() => onChange(value)}
+          className={'px-3 py-1 rounded-full text-[11px] tracking-[0.12em] uppercase transition-colors ' + (view === value ? 'bg-slate-300/30 text-slate-100' : 'text-slate-400 hover:text-slate-200')}>
+          {label}
+        </button>
+      ))}
+    </div>
+  )
+}
+
+export default function CosmogramWheel({ data, onSelectPlanet, selectedPlanet, view, onViewChange }) {
   const [showAspects, setShowAspects] = useState(true)
-  const [showHouses, setShowHouses] = useState(true)
+  const [housesOn, setHousesOn] = useState(true)
+  // The Ascendant, Midheaven and houses exist only for a particular place.
+  const angles = view === 'local' ? data.angles : null
+  const showHouses = housesOn && Boolean(angles)
+  // The ring turns so that the Ascendant is always the left end of the horizon.
+  // Without a place, 0° Aries is there.
+  const leftLongitude = angles ? angles.asc : 0
+  const turnOf = longitude => longitude - leftLongitude
+
   // Planets and axis labels share the space outside the ring, so they are spread
   // together. Only the symbols move; every line is drawn at the true longitude.
   const symbols = useMemo(() => {
-    const angles = data.angles ? [
-      { label: 'ASC', longitude: data.angles.asc },
-      { label: 'MC', longitude: data.angles.mc },
-      { label: 'DSC', longitude: data.angles.dsc },
-      { label: 'IC', longitude: data.angles.ic },
+    const labels = angles ? [
+      { label: 'ASC', longitude: angles.asc, fixed: true },
+      { label: 'MC', longitude: angles.mc },
+      { label: 'DSC', longitude: angles.dsc, fixed: true },
+      { label: 'IC', longitude: angles.ic },
     ] : []
-    return placeSymbols([...data.planets, ...angles])
-  }, [data.planets, data.angles])
+    return placeSymbols([...data.planets, ...labels])
+  }, [data.planets, angles])
 
   const houses = data.houses || []
   const aspects = data.aspects || []
@@ -106,8 +133,9 @@ export default function CosmogramWheel({ data, onSelectPlanet, selectedPlanet })
   return (
     <section className="w-full">
       <div className="flex items-center justify-between flex-wrap gap-3 mb-3">
-        <div className="flex items-center gap-5">
-          <Switch on={showHouses} onChange={setShowHouses}>Houses</Switch>
+        <div className="flex items-center flex-wrap gap-x-5 gap-y-2">
+          <ViewSwitch view={view} onChange={onViewChange}/>
+          {angles && <Switch on={housesOn} onChange={setHousesOn}>Houses</Switch>}
           <Switch on={showAspects} onChange={setShowAspects}>Aspects</Switch>
         </div>
         <span className="text-[8px] tracking-[0.18em] text-slate-600 uppercase">
@@ -115,30 +143,30 @@ export default function CosmogramWheel({ data, onSelectPlanet, selectedPlanet })
         </span>
       </div>
       <div className="w-full max-w-[650px] mx-auto">
-        <svg viewBox="6 6 588 588" role="img" aria-label="Sidereal cosmogram with zodiac, houses, planets and aspects" className="w-full h-auto overflow-visible">
+        <svg viewBox="6 6 588 588" role="img" aria-label={`Sidereal cosmogram with zodiac, planets and aspects${angles ? ', Ascendant on the left' : ', without a place'}`} className="w-full h-auto overflow-visible">
           <circle cx={CX} cy={CY} r={RING_OUTER_R} fill="none" stroke={LINE} strokeWidth="1"/>
           <circle cx={CX} cy={CY} r={RING_INNER_R} fill="none" stroke={LINE} strokeWidth="1"/>
 
           {ZODIAC_META.map((sign, i) => {
-            const center = point(i * 30 + 15, SIGN_R)
+            const center = point(turnOf(i * 30 + 15), SIGN_R)
             return (
               <g key={sign.name}>
-                <RadialLine longitude={i * 30} from={RING_INNER_R} to={RING_OUTER_R} stroke={LINE} strokeWidth="1"/>
-                <GlyphPath name={sign.name} at={center} size={19} fill="rgba(214,223,236,0.6)"/>
+                <RadialLine turn={turnOf(i * 30)} from={RING_INNER_R} to={RING_OUTER_R} stroke={LINE} strokeWidth="1"/>
+                <GlyphPath name={sign.name} at={center} size={18} fill="rgba(214,223,236,0.6)"/>
               </g>
             )
           })}
 
           {DEGREE_MARKS.map(deg => (
-            <RadialLine key={deg} longitude={deg} from={RING_OUTER_R} to={RING_OUTER_R - degreeMarkLength(deg)} stroke={DEGREE_LINE} strokeWidth="0.7"/>
+            <RadialLine key={deg} turn={turnOf(deg)} from={RING_OUTER_R} to={RING_OUTER_R - degreeMarkLength(deg)} stroke={DEGREE_LINE} strokeWidth="0.7"/>
           ))}
 
           {showHouses && houses.map((house, index) => {
             const next = houses[(index + 1) % houses.length]
-            const label = point(midAngle(house.cusp, next.cusp), HOUSE_NUMBER_R)
+            const label = point(turnOf(midAngle(house.cusp, next.cusp)), HOUSE_NUMBER_R)
             return (
               <g key={house.number}>
-                <RadialLine longitude={house.cusp} from={RING_INNER_R} to={ASPECT_R} stroke={HOUSE_LINE} strokeWidth="1"/>
+                <RadialLine turn={turnOf(house.cusp)} from={RING_INNER_R} to={ASPECT_R} stroke={HOUSE_LINE} strokeWidth="1"/>
                 <text x={label.x} y={label.y} textAnchor="middle" dominantBaseline="central"
                   fontSize="13" fill="rgba(170,184,204,0.85)">{house.number}</text>
               </g>
@@ -149,19 +177,19 @@ export default function CosmogramWheel({ data, onSelectPlanet, selectedPlanet })
             const first = data.planets.find(p => p.name === aspect.planet1)
             const second = data.planets.find(p => p.name === aspect.planet2)
             if (!first || !second) return null
-            const from = point(first.longitude, aspectRadius)
-            const to = point(second.longitude, aspectRadius)
+            const from = point(turnOf(first.longitude), aspectRadius)
+            const to = point(turnOf(second.longitude), aspectRadius)
             return <line key={index} x1={from.x} y1={from.y} x2={to.x} y2={to.y}
               stroke={ASPECT_COLORS[aspect.type] || 'rgba(180,190,205,0.3)'}
               strokeWidth="1.1" opacity={Math.max(0.4, 1 - aspect.orb / 10)}/>
           })}
 
           {symbols.map(item => {
-            const at = point(item.displayAngle, SYMBOL_LANES[item.lane])
-            const pointer = pointerPoints(item)
+            const at = point(turnOf(item.displayAngle), SYMBOL_LANES[item.lane])
+            const pointer = pointerPoints(turnOf(item.longitude), turnOf(item.displayAngle), item.lane)
             if (item.label) {
               return <g key={item.label}>
-                {showHouses && <RadialLine longitude={item.longitude} from={RING_INNER_R} to={ASPECT_R} stroke={AXIS_LINE} strokeWidth="1.6"/>}
+                {showHouses && <RadialLine turn={turnOf(item.longitude)} from={RING_INNER_R} to={ASPECT_R} stroke={AXIS_LINE} strokeWidth="1.6"/>}
                 <polyline points={pointer} fill="none" stroke={AXIS_LINE} strokeWidth="1.6"/>
                 <text x={at.x} y={at.y} textAnchor="middle" dominantBaseline="central" fontSize="13"
                   fill="rgba(225,230,238,0.9)">{item.label}</text>
@@ -171,7 +199,7 @@ export default function CosmogramWheel({ data, onSelectPlanet, selectedPlanet })
             const meta = PLANET_META[item.name]
             const color = active ? '#fff' : lighten(meta?.color || '#cbd5e1')
             return <g key={item.name} onClick={() => onSelectPlanet(item.name)} style={{cursor:'pointer'}}>
-              <title>{item.name} · {item.longitude.toFixed(2)}° · {item.zodiac_sign} · House {item.house ?? '—'}</title>
+              <title>{item.name} · {item.longitude.toFixed(2)}° · {item.zodiac_sign}{angles && ` · House ${item.house ?? '—'}`}</title>
               <circle cx={at.x} cy={at.y} r="15" fill="transparent"/>
               <polyline points={pointer} fill="none" stroke={color} strokeWidth={active ? 0.9 : 0.5} vectorEffect="non-scaling-stroke"/>
               <GlyphPath name={item.name} at={at} size={28} fill={color}/>

@@ -1,6 +1,8 @@
 const POINTER_GAP = 4.2 // degrees: room for a pointer to pass beside a symbol
 const SYMBOL_GAP = 6.4 // degrees: room for two symbols side by side
 
+const FIXED_WEIGHT = 1e6 // a fixed symbol keeps its place and its neighbours move aside
+
 const norm = angle => ((angle % 360) + 360) % 360
 
 /**
@@ -8,7 +10,8 @@ const norm = angle => ((angle % 360) + 360) % 360
  * apart, moving each as little as possible and keeping their order.
  *
  * Only the place where a symbol is drawn changes: `longitude` is returned
- * untouched, and the drawing angle is added as `displayAngle`.
+ * untouched, and the drawing angle is added as `displayAngle`. Items marked
+ * `fixed` stay at their own longitude.
  */
 function spreadAroundCircle(items, gap) {
   if (items.length < 2) return items.map(item => ({ ...item, displayAngle: norm(item.longitude) }))
@@ -29,18 +32,20 @@ function spreadAroundCircle(items, gap) {
   const ordered = [...sorted.slice(start), ...sorted.slice(0, start)]
   const origin = ordered[0].longitude
 
-  // Symbols that would touch join a group, centred on its members' true places.
+  // Symbols that would touch join a group, centred on its members' true places
+  // (or on the fixed one among them).
   const groups = []
   ordered.forEach((item, i) => {
-    let group = { sum: norm(item.longitude - origin) - i * step, count: 1 }
-    while (groups.length && groups.at(-1).sum / groups.at(-1).count > group.sum / group.count) {
+    const weight = item.fixed ? FIXED_WEIGHT : 1
+    let group = { sum: (norm(item.longitude - origin) - i * step) * weight, weight, count: 1 }
+    while (groups.length && groups.at(-1).sum / groups.at(-1).weight > group.sum / group.weight) {
       const previous = groups.pop()
-      group = { sum: previous.sum + group.sum, count: previous.count + group.count }
+      group = { sum: previous.sum + group.sum, weight: previous.weight + group.weight, count: previous.count + group.count }
     }
     groups.push(group)
   })
 
-  const shifts = groups.flatMap(group => Array(group.count).fill(group.sum / group.count))
+  const shifts = groups.flatMap(group => Array(group.count).fill(group.sum / group.weight))
   return ordered.map((item, i) => ({ ...item, displayAngle: norm(origin + shifts[i] + i * step) }))
 }
 
