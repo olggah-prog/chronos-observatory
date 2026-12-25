@@ -2,7 +2,7 @@ import { useMemo, useRef, useState } from 'react'
 import { PLANET_META, ZODIAC_META } from '../utils/planets'
 import { ASPECT_TYPES, MAJOR_ASPECTS, MINOR_ASPECTS } from '../utils/aspects'
 import { placeSymbols } from '../utils/wheelLayout'
-import { isBright, isRoyal, levelStars } from '../utils/stars'
+import { isBright, isRoyal, levelStars, royalColor } from '../utils/stars'
 import AstroGlyph, { GlyphPath } from './AstroGlyph'
 import Dropdown from './Dropdown'
 
@@ -204,27 +204,33 @@ const ROYAL_CIRCLE_R = 4.7
 
 const starDotRadius = star => isBright(star) ? 2.6 : 1.5
 
-// Every star is a dot: larger for a bright one, gold for one in conjunction.
-// The four royal stars have a thin circle around the dot.
+// Every star is a dot: larger for a bright one, gold for one in conjunction. The four royal
+// stars have a circle around the dot. It is the circle that turns gold, and the dot keeps its colour.
+function StarDot({ star, x, y, contact, active }) {
+  const color = active ? '#fff' : contact ? STAR_CONTACT_COLOR : royalColor(star) || STAR_COLOR
+  return (
+    <>
+      <circle cx={x} cy={y} r={starDotRadius(star)} fill={active ? '#fff' : royalColor(star) || color}/>
+      {isRoyal(star) && <circle data-royal="" cx={x} cy={y} r={ROYAL_CIRCLE_R} fill="none" stroke={color} strokeWidth="1"/>}
+    </>
+  )
+}
+
 function StarMark({ star, turn, middle, contact, active }) {
   const at = point(turn, starRadius(star, middle))
-  const color = active ? '#fff' : contact ? STAR_CONTACT_COLOR : STAR_COLOR
   return (
     <g data-star={star.name} data-contact={contact || undefined}>
       <title>{star.name}</title>
       <circle cx={at.x} cy={at.y} r="5" fill="transparent"/>
-      <circle cx={at.x} cy={at.y} r={starDotRadius(star)} fill={color}/>
-      {isRoyal(star) && <circle data-royal="" cx={at.x} cy={at.y} r={ROYAL_CIRCLE_R} fill="none" stroke={color} strokeWidth="0.9"/>}
+      <StarDot star={star} x={at.x} y={at.y} contact={contact} active={active}/>
     </g>
   )
 }
 
 function StarSample({ star, contact }) {
-  const color = contact ? STAR_CONTACT_COLOR : STAR_COLOR
   return (
     <svg viewBox="0 0 12 12" aria-hidden="true" className="w-3 h-3 shrink-0">
-      <circle cx="6" cy="6" r={starDotRadius(star)} fill={color}/>
-      {isRoyal(star) && <circle cx="6" cy="6" r={ROYAL_CIRCLE_R} fill="none" stroke={color} strokeWidth="0.9"/>}
+      <StarDot star={star} x={6} y={6} contact={contact}/>
     </svg>
   )
 }

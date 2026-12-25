@@ -1,11 +1,18 @@
 const BRIGHT_MAGNITUDE = 1.5 // the smaller the magnitude, the brighter the star
-const ROYAL_STARS = ['Aldebaran', 'Regulus', 'Antares', 'Fomalhaut']
+// The royal stars, in the colours they really have in the sky, made stronger.
+const ROYAL_COLORS = {
+  Aldebaran: '#ff6b57',
+  Antares: '#ff6b57',
+  Fomalhaut: '#5cc8ff',
+  Regulus: '#5cc8ff',
+}
 // Degrees: nearer than this, two marks side by side would touch.
 const CLOSE = 1.8
 const CLOSE_TO_ROYAL = 2.4 // a royal star has a circle around it
 
 export const isBright = star => star.magnitude < BRIGHT_MAGNITUDE
-export const isRoyal = star => ROYAL_STARS.includes(star.name)
+export const royalColor = star => ROYAL_COLORS[star.name]
+export const isRoyal = star => star.name in ROYAL_COLORS
 
 const apart = (a, b) => Math.abs(((a.longitude - b.longitude + 540) % 360) - 180)
 
