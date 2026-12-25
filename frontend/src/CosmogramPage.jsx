@@ -442,7 +442,7 @@ export default function CosmogramPage() {
               </section>
 
               {hiddenStars.length < stars.length && <section className="border border-white/10 rounded p-4 bg-white/[0.025]">
-                <div className="text-[9px] tracking-[0.25em] text-slate-500 uppercase mb-3">Star conjunctions · {listedStarContacts.length}</div>
+                <div className="text-[9px] tracking-[0.25em] text-slate-500 uppercase mb-3">Star conjunctions · orb {data.meta.star_orb}° · {listedStarContacts.length}</div>
                 <div className="space-y-2">
                   {listedStarContacts.map(c=><div key={c.star + c.body} className="flex items-center justify-between gap-2 text-[9px]">
                     <span className="text-slate-400">{c.star} — {c.body}</span>

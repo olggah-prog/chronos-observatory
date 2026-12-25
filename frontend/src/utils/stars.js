@@ -1,18 +1,75 @@
 const BRIGHT_MAGNITUDE = 1.5 // the smaller the magnitude, the brighter the star
-// The royal stars, in the colours they really have in the sky, made stronger.
-const ROYAL_COLORS = {
-  Aldebaran: '#ff8a3c',
-  Antares: '#ff4f45',
-  Fomalhaut: '#f5f7ff',
-  Regulus: '#5cc8ff',
+const ROYAL_STARS = ['Aldebaran', 'Regulus', 'Antares', 'Fomalhaut']
+
+// B−V colour index from data/hyg.csv: below 0 for blue stars, about 0.8 for yellow, above 1.5 for red.
+// Betelgeuse varies and has 1.50 there; 1.85 is its usual value.
+const COLOR_INDEX = {
+  Achernar: -0.158,
+  Acrab: -0.065,
+  Alcyone: -0.086,
+  Aldebaran: 1.538,
+  Algenib: -0.19,
+  Algol: -0.003,
+  Algorab: -0.012,
+  Alkaid: -0.099,
+  Altair: 0.221,
+  Antares: 1.865,
+  Arcturus: 1.239,
+  Betelgeuse: 1.85,
+  Canopus: 0.164,
+  Capella: 0.795,
+  Castor: 0.034,
+  Dabih: 0.79,
+  Deneb: 0.092,
+  'Deneb Algedi': 0.18,
+  Denebola: 0.09,
+  Fomalhaut: 0.145,
+  Hamal: 1.151,
+  Markab: -0.002,
+  Mirach: 1.576,
+  Nunki: -0.134,
+  Pollux: 0.991,
+  Procyon: 0.432,
+  Regulus: -0.087,
+  Rigel: -0.03,
+  Scheat: 1.655,
+  Shaula: -0.231,
+  Sirius: 0.009,
+  Spica: -0.235,
+  Vega: -0.001,
+  Vindemiatrix: 0.934,
+  Zubenelgenubi: 0.147,
+  Zubeneshamali: -0.071,
 }
+
+// The colour for a colour index, with the real hues made stronger so that they show in small dots.
+const COLOR_SCALE = [
+  [-0.24, [72, 168, 255]],
+  [-0.087, [92, 200, 255]],
+  [0, [172, 222, 255]],
+  [0.145, [245, 247, 255]],
+  [0.43, [255, 243, 200]],
+  [0.8, [255, 218, 104]],
+  [1.2, [255, 174, 74]],
+  [1.538, [255, 138, 60]],
+  [1.865, [255, 79, 69]],
+]
+
+export function starColor(star) {
+  const index = COLOR_INDEX[star.name] ?? 0.145 // white when the colour is not known
+  const above = Math.max(1, COLOR_SCALE.findIndex(([value]) => value >= index))
+  const [low, lowColor] = COLOR_SCALE[above - 1]
+  const [high, highColor] = COLOR_SCALE[above]
+  const part = (index - low) / (high - low)
+  return `rgb(${lowColor.map((channel, i) => Math.round(channel + (highColor[i] - channel) * part)).join(',')})`
+}
+
 export const ROYAL_CIRCLE_R = 4.7
 const UNITS_PER_DEGREE = 3.2 // along the middle of the star ring
 const GAP = 0.8
 
 export const isBright = star => star.magnitude < BRIGHT_MAGNITUDE
-export const royalColor = star => ROYAL_COLORS[star.name]
-export const isRoyal = star => star.name in ROYAL_COLORS
+export const isRoyal = star => ROYAL_STARS.includes(star.name)
 
 // The dot grows smoothly with the brightness: about 4 for Sirius, 2.8 for Capella, 1.5 for the faintest.
 export const starDotRadius = star => 0.55 + 2.3 * 10 ** (-0.122 * star.magnitude)
