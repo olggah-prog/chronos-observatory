@@ -211,7 +211,7 @@ def get_cosmogram_snapshot(
             next_house = houses[(index + 1) % len(houses)]
             arc = (next_house["cusp"] - house["cusp"]) % 360.0
             offset = (longitude - house["cusp"]) % 360.0
-            if offset < arc or abs(offset - arc) < 1e-8:
+            if offset < arc:
                 body_house = house["number"]
                 break
         body["house"] = body_house
