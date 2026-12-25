@@ -142,7 +142,7 @@ class CosmogramSnapshotTests(unittest.TestCase):
                     )
 
     def test_rejects_non_ascii_house_system_code(self):
-        with self.assertRaisesRegex(ValueError, "ASCII"):
+        with self.assertRaisesRegex(ValueError, "Unsupported house system"):
             get_cosmogram_snapshot(
                 self.UTC_TIME,
                 observer_lat=54.35,
