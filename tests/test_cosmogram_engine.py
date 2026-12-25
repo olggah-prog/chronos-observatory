@@ -69,6 +69,7 @@ class CosmogramSnapshotTests(unittest.TestCase):
             self.UTC_TIME, observer_lat=54.35, observer_lon=18.65
         )
         self.assertEqual(len(result["houses"]), 12)
+        self.assertTrue(all(1 <= body["house"] <= 12 for body in result["planets"]))
         self.assertEqual(
             set(result["angles"]),
             {"asc", "dsc", "mc", "ic"},
