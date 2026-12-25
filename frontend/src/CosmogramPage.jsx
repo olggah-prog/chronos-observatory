@@ -3,6 +3,7 @@ import AstroGlyph from './components/AstroGlyph'
 import CitySearch, { cityLabel } from './components/CitySearch'
 import CosmogramWheel from './components/CosmogramWheel'
 import { MAJOR_ASPECTS } from './utils/aspects'
+import { moonElongation } from './utils/moon'
 import { PLANET_META, ZODIAC_META } from './utils/planets'
 
 const API_BASE = import.meta.env.VITE_API_URL || ''
@@ -177,6 +178,7 @@ export default function CosmogramPage() {
   const ready = manual || !city || !datetime || Boolean(cityOffset)
 
   const planets = (data?.planets || []).filter(p => !hidden.includes(p.name))
+  const elongation = moonElongation(data?.planets || []) // also when the Sun is switched off
   const selected = planets.find(p => p.name === selectedPlanet) || planets[0]
 
   // Without a place there are no angles, so nothing can be in aspect to them.
@@ -403,7 +405,7 @@ export default function CosmogramPage() {
               <section className="border border-white/10 rounded p-4 bg-white/[0.025]">
                 <div className="text-[9px] tracking-[0.25em] text-slate-500 uppercase mb-3">Selected body</div>
                 {selected && <div className="flex items-center gap-3">
-                  <AstroGlyph name={selected.name} size={40} color={PLANET_META[selected.name]?.color}/>
+                  <AstroGlyph name={selected.name} size={40} color={PLANET_META[selected.name]?.color} moonElongation={elongation}/>
                   <div>
                     <div className="text-sm tracking-widest text-slate-100">{selected.name}</div>
                     <div className="text-[10px] text-slate-500 mt-1">{selected.zodiac_sign} · {selected.longitude.toFixed(4)}°{view === 'local' && ` · House ${selected.house ?? '—'}`}</div>
@@ -420,7 +422,7 @@ export default function CosmogramPage() {
                     const sign=ZODIAC_META.find(s=>s.name===p.zodiac_sign)
                     return <button key={p.name} onClick={()=>setSelectedPlanet(p.name)}
                       className={'text-left flex items-center gap-2 py-1 border-b border-white/[0.04] '+(selected.name===p.name?'text-white':'text-slate-500 hover:text-slate-200')}>
-                      <AstroGlyph name={p.name} size={20} color={meta?.color}/>
+                      <AstroGlyph name={p.name} size={20} color={meta?.color} moonElongation={elongation}/>
                       <span className="text-[9px] tracking-wider truncate">{p.name}</span>
                       {view === 'local' && <span className="text-[8px] text-slate-600">H{p.house ?? '—'}</span>}
                       <span className="ml-auto text-[9px]" style={{color:sign?.color}}>{p.longitude.toFixed(1)}°</span>

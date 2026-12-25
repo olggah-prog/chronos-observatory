@@ -1,6 +1,7 @@
 import { useMemo, useRef, useState } from 'react'
 import { PLANET_META, ZODIAC_META } from '../utils/planets'
 import { ASPECT_TYPES, MAJOR_ASPECTS, MINOR_ASPECTS } from '../utils/aspects'
+import { moonElongation } from '../utils/moon'
 import { placeSymbols } from '../utils/wheelLayout'
 import { CIRCLE_R, clusterDots, hasCircle, isBright, isCluster, isRoyal, isSirius, outerRadius, placeStars, siriusPoints, starColor, starDotRadius } from '../utils/stars'
 import AstroGlyph, { GlyphPath } from './AstroGlyph'
@@ -179,7 +180,7 @@ function PlanetControls({ planets, angles, hidden, onChange }) {
   return (
     <Dropdown id="planet-panel" text="Planets" buttonLabel="Choose planets" panelLabel="Planets and angles shown on the wheel" panelClass="w-72">
       <div className="grid grid-cols-2 gap-x-2">
-        {planets.map(({ name }) => row(name, <AstroGlyph name={name} size={16} color={lighten(PLANET_META[name]?.color || '#cbd5e1')}/>))}
+        {planets.map(({ name }) => row(name, <AstroGlyph name={name} size={16} color={lighten(PLANET_META[name]?.color || '#cbd5e1')} moonElongation={moonElongation(planets)}/>))}
       </div>
       {angles && (
         <div className="grid grid-cols-2 gap-x-2 mt-2 pt-2 border-t border-white/10">
@@ -431,7 +432,7 @@ export default function CosmogramWheel({ data, stars, starContacts, hiddenStars,
               <title>{item.name} · {item.longitude.toFixed(2)}° · {item.zodiac_sign}{angles && ` · House ${item.house ?? '—'}`}</title>
               <circle cx={at.x} cy={at.y} r="15" fill="transparent"/>
               <polyline points={pointer} fill="none" stroke={color} strokeWidth={active ? 0.9 : 0.5} vectorEffect="non-scaling-stroke"/>
-              <GlyphPath name={item.name} at={at} size={28} fill={color}/>
+              <GlyphPath name={item.name} at={at} size={28} fill={color} moonElongation={moonElongation(data.planets)}/>
             </g>
           })}
         </svg>
