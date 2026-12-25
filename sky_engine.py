@@ -231,6 +231,10 @@ def get_cosmogram_snapshot(
             swe.FLG_SIDEREAL,
         )
     except Exception as exc:
+        if house_system in ("P", "K") and abs(observer_lat) > 66:
+            raise ValueError(
+                "This house system does not work near the poles. Choose Whole Sign and calculate again."
+            ) from exc
         raise ValueError(
             f"House system {house_system!r} cannot be calculated at this location/time: {exc}"
         ) from exc

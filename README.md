@@ -86,6 +86,17 @@ GET /sky?dt=2026-05-20T12:00:00
 }
 ```
 
+### `GET /api/cities?q=Моск`
+
+Places whose name starts with `q`, in Latin or Cyrillic letters, with coordinates and IANA time zone.
+
+### `GET /api/local-offset?dt=1985-07-01T14:30&tz=Europe/Moscow`
+
+UTC offsets in force at that local time: one normally, two when clocks were put back over it, none when they skipped it.
+
+City data comes from [GeoNames](https://www.geonames.org/) (CC BY 4.0). `data/cities.tsv.gz` is regenerated with
+`tools/build_city_data.py`; the search index `data/cities.sqlite` is built from it automatically.
+
 ## Interactive Docs
 
 FastAPI auto-generates docs at `http://localhost:8000/docs`.

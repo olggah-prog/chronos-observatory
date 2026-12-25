@@ -166,5 +166,13 @@ class CosmogramSnapshotTests(unittest.TestCase):
             )
 
 
+class PolarHouseTests(unittest.TestCase):
+    def test_polar_birthplace_suggests_whole_sign(self):
+        moment = datetime(1990, 5, 1, 10, tzinfo=timezone.utc)
+        with self.assertRaisesRegex(ValueError, "Choose Whole Sign"):
+            get_cosmogram_snapshot(moment, observer_lat=69.65, observer_lon=18.96, house_system="P")
+        get_cosmogram_snapshot(moment, observer_lat=69.65, observer_lon=18.96, house_system="W")
+
+
 if __name__ == "__main__":
     unittest.main()

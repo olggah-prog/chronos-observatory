@@ -3,3 +3,4 @@
 README.md
 vercel.json
 Procfile
+data/cities.sqlite
