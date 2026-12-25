@@ -143,7 +143,6 @@ MINOR_ASPECTS = tuple(
 COSMOGRAM_STARS = {
     "Achernar": "alEri",
     "Acrab": "be-1Sco",
-    "Alcyone": "etTau",
     "Aldebaran": "alTau",
     "Algenib": "gaPeg",
     "Algol": "bePer",
@@ -166,6 +165,7 @@ COSMOGRAM_STARS = {
     "Markab": "alPeg",
     "Mirach": "beAnd",
     "Nunki": "siSgr",
+    "Pleiades": "etTau",  # the cluster stands at Alcyone, its brightest star
     "Pollux": "beGem",
     "Procyon": "alCMi",
     "Regulus": "alLeo",

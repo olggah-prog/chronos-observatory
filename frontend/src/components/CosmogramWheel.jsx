@@ -2,7 +2,7 @@ import { useMemo, useRef, useState } from 'react'
 import { PLANET_META, ZODIAC_META } from '../utils/planets'
 import { ASPECT_TYPES, MAJOR_ASPECTS, MINOR_ASPECTS } from '../utils/aspects'
 import { placeSymbols } from '../utils/wheelLayout'
-import { CIRCLE_R, CLUSTER_DOT_R, CLUSTER_DOTS, hasCircle, isBright, isCluster, isRoyal, placeStars, starColor, starDotRadius } from '../utils/stars'
+import { CIRCLE_R, clusterDots, hasCircle, isBright, isCluster, isRoyal, outerRadius, placeStars, starColor, starDotRadius } from '../utils/stars'
 import AstroGlyph, { GlyphPath } from './AstroGlyph'
 import Dropdown from './Dropdown'
 
@@ -195,14 +195,14 @@ function PlanetControls({ planets, angles, hidden, onChange }) {
 }
 
 // Every star is a dot of its own colour: the brighter the star, the larger. The four royal
-// stars have a circle around the dot, and a star cluster is a circle with several small dots.
+// stars have a circle around the dot, and a star cluster is a group of small dots.
 // The selected star turns white and a little larger.
 function StarDot({ star, x, y, active }) {
   const color = active ? '#fff' : starColor(star)
   return (
     <>
       {isCluster(star)
-        ? CLUSTER_DOTS.map(([dx, dy]) => <circle key={dx} cx={x + dx} cy={y + dy} r={CLUSTER_DOT_R + (active ? 0.25 : 0)} fill={color}/>)
+        ? clusterDots(star).map(([dx, dy, r]) => <circle key={dx} cx={x + dx} cy={y + dy} r={r + (active ? 0.25 : 0)} fill={color}/>)
         : <circle cx={x} cy={y} r={starDotRadius(star) + (active ? 1 : 0)} fill={color}/>}
       {hasCircle(star) && <circle cx={x} cy={y} r={CIRCLE_R} fill="none" stroke={color} strokeWidth="1"/>}
     </>
@@ -221,9 +221,10 @@ function StarMark({ star, turn, middle, active }) {
 }
 
 function StarSample({ star }) {
+  const half = Math.max(6, outerRadius(star) + 0.1)
   return (
-    <svg viewBox="0 0 12 12" aria-hidden="true" className="w-3 h-3 shrink-0">
-      <StarDot star={star} x={6} y={6}/>
+    <svg viewBox={`${-half} ${-half} ${2 * half} ${2 * half}`} aria-hidden="true" className="w-3 h-3 shrink-0">
+      <StarDot star={star} x={0} y={0}/>
     </svg>
   )
 }
@@ -255,7 +256,7 @@ function StarControls({ stars, hidden, onChange, onToggleAll }) {
         {group('Fainter', stars.filter(star => !isBright(star) && !isCluster(star)))}
         {stars.some(isCluster) && <>
           <div className="mt-2 border-t border-white/10"/>
-          {group('Star cluster', stars.filter(isCluster))}
+          {group('Star clusters', stars.filter(isCluster))}
         </>}
       </div>
       <button type="button" disabled={!hidden.length} onClick={() => onChange([])}
