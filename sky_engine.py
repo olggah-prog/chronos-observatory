@@ -124,6 +124,33 @@ MAJOR_ASPECTS = (
     {"name": "sextile",     "angle": 60.0, "orb": 4.0},
 )
 
+SUPPORTED_HOUSE_SYSTEMS = {"P", "W", "A", "K", "R", "C"}
+
+
+def _house_number(longitude: float, cusps: list) -> int:
+    """Return the house containing a longitude, using Swiss Ephemeris cusp order."""
+    if len(cusps) != 12:
+        raise ValueError("Exactly 12 house cusps are required.")
+
+    normalized = [float(cusp) % 360.0 for cusp in cusps]
+    arcs = [
+        (normalized[(index + 1) % 12] - cusp) % 360.0
+        for index, cusp in enumerate(normalized)
+    ]
+    if any(arc <= 1e-10 for arc in arcs) or not math.isclose(
+        sum(arcs), 360.0, rel_tol=0.0, abs_tol=1e-6
+    ):
+        raise ValueError("House cusps are not in valid cyclic zodiac order.")
+
+    longitude %= 360.0
+    for index, cusp in enumerate(normalized):
+        offset = (longitude - cusp) % 360.0
+        if offset < arcs[index]:
+            return index + 1
+
+    # Valid cyclic cusps cover the full circle; this is a defensive guard.
+    raise ValueError("Unable to assign longitude to a house.")
+
 
 def _get_major_aspects(planet_data: list) -> list:
     aspects = []
@@ -161,8 +188,10 @@ def get_cosmogram_snapshot(
     ):
         raise ValueError("Latitude/longitude out of range.")
     house_system = house_system.upper()
-    if len(house_system) != 1 or not house_system.isascii() or not house_system.isalpha():
-        raise ValueError("House system must be a single ASCII Swiss Ephemeris code.")
+    if house_system not in SUPPORTED_HOUSE_SYSTEMS:
+        raise ValueError(
+            "Unsupported house system. Choose one of: P, W, A, K, R, C."
+        )
 
     dt = dt.astimezone(timezone.utc)
     jd = swe.julday(
@@ -208,19 +237,11 @@ def get_cosmogram_snapshot(
         for index, cusp in enumerate(cusps)
     ]
 
-    # Assign each body to the house whose cusp-to-next-cusp arc contains it.
-    # Modular distances make the 0° Aries wraparound behave like every other arc.
+    # Assign against the unrounded Swiss Ephemeris cusps. Exact cusp
+    # positions belong to the house that starts at that cusp.
+    raw_cusps = [float(cusp) % 360.0 for cusp in cusps]
     for body in planets:
-        longitude = body["longitude"] % 360.0
-        body_house = None
-        for index, house in enumerate(houses):
-            next_house = houses[(index + 1) % len(houses)]
-            arc = (next_house["cusp"] - house["cusp"]) % 360.0
-            offset = (longitude - house["cusp"]) % 360.0
-            if offset < arc:
-                body_house = house["number"]
-                break
-        body["house"] = body_house
+        body["house"] = _house_number(body["longitude"], raw_cusps)
 
     asc = round(ascmc[0] % 360.0, 6)
     mc = round(ascmc[1] % 360.0, 6)
