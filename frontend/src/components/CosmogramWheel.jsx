@@ -13,6 +13,7 @@ const HOUSE_NUMBER_R = 152
 const ASPECT_R = 134
 
 const LINE = 'rgba(210,220,235,0.34)'
+const DEGREE_LINE = 'rgba(210,220,235,0.5)'
 const AXIS_LINE = 'rgba(225,230,238,0.7)'
 const HOUSE_LINE = 'rgba(190,203,222,0.3)'
 
@@ -37,8 +38,26 @@ const ASPECT_COLORS = {
   sextile: 'rgba(125,165,145,0.62)',
 }
 
-// Every 5 degrees, except where a sign boundary is already drawn.
-const DEGREE_MARKS = Array.from({ length: 72 }, (_, i) => i * 5).filter(deg => deg % 30)
+// Every degree, except where a sign boundary is already drawn.
+const DEGREE_MARKS = Array.from({ length: 360 }, (_, deg) => deg).filter(deg => deg % 30)
+
+// Longer marks at 5 and 10 degrees make single degrees easy to count.
+function degreeMarkLength(deg) {
+  if (deg % 10 === 0) return 9
+  return deg % 5 === 0 ? 6.5 : 3.5
+}
+
+function Switch({ on, onChange, children }) {
+  return (
+    <button type="button" role="switch" aria-checked={on} onClick={() => onChange(!on)}
+      className={'flex items-center gap-2 py-1.5 text-[11px] tracking-[0.12em] uppercase ' + (on ? 'text-slate-100' : 'text-slate-400')}>
+      <span className={'relative w-7 h-4 rounded-full border transition-colors ' + (on ? 'bg-slate-300/30 border-slate-300/60' : 'border-slate-500/60')}>
+        <span className={'absolute top-[2px] left-[2px] w-2.5 h-2.5 rounded-full transition-transform ' + (on ? 'translate-x-3 bg-slate-100' : 'bg-slate-500')}/>
+      </span>
+      {children}
+    </button>
+  )
+}
 
 // Leaves the ring exactly at the true longitude, then bends to the symbol if it was moved.
 function pointerPoints({ longitude, displayAngle, lane }) {
@@ -84,17 +103,15 @@ export default function CosmogramWheel({ data, onSelectPlanet, selectedPlanet })
 
   const houses = data.houses || []
   const aspects = data.aspects || []
+  // Without houses, aspects take over their space and reach the ring.
+  const aspectRadius = showHouses ? ASPECT_R : RING_INNER_R
 
   return (
     <section className="w-full">
       <div className="flex items-center justify-between flex-wrap gap-3 mb-3">
-        <div className="flex items-center gap-4 text-[9px] tracking-[0.18em] text-slate-500 uppercase">
-          <button onClick={() => setShowHouses(v => !v)} className={showHouses ? 'text-slate-200' : 'text-slate-600'}>
-            Houses {showHouses ? 'ON' : 'OFF'}
-          </button>
-          <button onClick={() => setShowAspects(v => !v)} className={showAspects ? 'text-slate-200' : 'text-slate-600'}>
-            Aspects {showAspects ? 'ON' : 'OFF'}
-          </button>
+        <div className="flex items-center gap-5">
+          <Switch on={showHouses} onChange={setShowHouses}>Houses</Switch>
+          <Switch on={showAspects} onChange={setShowAspects}>Aspects</Switch>
         </div>
         <span className="text-[8px] tracking-[0.18em] text-slate-600 uppercase">
           {data.meta.ayanamsha.replace('_', ' ')} · {data.meta.ayanamsha_value.toFixed(4)}°
@@ -116,7 +133,7 @@ export default function CosmogramWheel({ data, onSelectPlanet, selectedPlanet })
           })}
 
           {DEGREE_MARKS.map(deg => (
-            <RadialLine key={deg} longitude={deg} from={RING_OUTER_R} to={RING_OUTER_R - (deg % 10 ? 3 : 6)} stroke={LINE} strokeWidth="0.8"/>
+            <RadialLine key={deg} longitude={deg} from={RING_OUTER_R} to={RING_OUTER_R - degreeMarkLength(deg)} stroke={DEGREE_LINE} strokeWidth="0.7"/>
           ))}
 
           {showHouses && houses.map((house, index) => {
@@ -135,8 +152,8 @@ export default function CosmogramWheel({ data, onSelectPlanet, selectedPlanet })
             const first = data.planets.find(p => p.name === aspect.planet1)
             const second = data.planets.find(p => p.name === aspect.planet2)
             if (!first || !second) return null
-            const from = point(first.longitude, ASPECT_R)
-            const to = point(second.longitude, ASPECT_R)
+            const from = point(first.longitude, aspectRadius)
+            const to = point(second.longitude, aspectRadius)
             return <line key={index} x1={from.x} y1={from.y} x2={to.x} y2={to.y}
               stroke={ASPECT_COLORS[aspect.type] || 'rgba(180,190,205,0.3)'}
               strokeWidth="1.1" opacity={Math.max(0.4, 1 - aspect.orb / 10)}/>
@@ -147,7 +164,7 @@ export default function CosmogramWheel({ data, onSelectPlanet, selectedPlanet })
             const pointer = pointerPoints(item)
             if (item.label) {
               return <g key={item.label}>
-                <RadialLine longitude={item.longitude} from={RING_INNER_R} to={ASPECT_R} stroke={AXIS_LINE} strokeWidth="1.6"/>
+                {showHouses && <RadialLine longitude={item.longitude} from={RING_INNER_R} to={ASPECT_R} stroke={AXIS_LINE} strokeWidth="1.6"/>}
                 <polyline points={pointer} fill="none" stroke={AXIS_LINE} strokeWidth="1.6"/>
                 <text x={at.x} y={at.y} textAnchor="middle" dominantBaseline="central" fontSize="16"
                   fill="rgba(225,230,238,0.9)">{item.label}</text>
