@@ -43,11 +43,11 @@ const ASPECT_COLORS = {
 
 const ASPECT_TYPES = ['conjunction', 'sextile', 'square', 'trine', 'opposition']
 
-// Every degree, except where a sign boundary is already drawn.
-const DEGREE_MARKS = Array.from({ length: 360 }, (_, deg) => deg).filter(deg => deg % 30)
+const DEGREES = Array.from({ length: 360 }, (_, deg) => deg)
 
-// Longer marks at 5 and 10 degrees make single degrees easy to count.
+// Longer marks at 5, 10 and 30 degrees make single degrees easy to count.
 function degreeMarkLength(deg) {
+  if (deg % 30 === 0) return 9
   if (deg % 10 === 0) return 6
   return deg % 5 === 0 ? 4.5 : 2.5
 }
@@ -198,7 +198,7 @@ export default function CosmogramWheel({ data, onSelectPlanet, selectedPlanet, v
 
   const houses = data.houses || []
   const aspects = data.aspects || []
-  // Without the zodiac ring only its outer circle stays, and the houses reach it.
+  // Without the zodiac ring only its outer circle with the degrees stays, and the houses reach it.
   const innerRadius = showZodiac ? RING_INNER_R : RING_OUTER_R
   // Without houses, aspects take over their space.
   const aspectRadius = showHouses ? ASPECT_R : innerRadius
@@ -232,8 +232,8 @@ export default function CosmogramWheel({ data, onSelectPlanet, selectedPlanet, v
             )
           })}
 
-          {showZodiac && DEGREE_MARKS.map(deg => (
-            <RadialLine key={deg} turn={turnOf(deg)} from={RING_OUTER_R} to={RING_OUTER_R - degreeMarkLength(deg)} stroke={DEGREE_LINE} strokeWidth="0.7"/>
+          {DEGREES.filter(deg => !showZodiac || deg % 30).map(deg => ( // sign boundaries are already drawn
+            <RadialLine key={deg} data-degree={deg} turn={turnOf(deg)} from={RING_OUTER_R} to={RING_OUTER_R - degreeMarkLength(deg)} stroke={DEGREE_LINE} strokeWidth="0.7"/>
           ))}
 
           {showHouses && houses.map((house, index) => {
