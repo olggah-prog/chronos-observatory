@@ -1,6 +1,7 @@
 from datetime import datetime, timezone
 from typing import Optional
 
+import math
 import os
 import swisseph as swe
 
@@ -152,11 +153,16 @@ def get_cosmogram_snapshot(
     """Return a sidereal cosmogram snapshot, separate from the live-sky endpoint."""
     if dt.tzinfo is None or dt.utcoffset() is None:
         raise ValueError("Datetime must include a timezone.")
-    if not -90 <= observer_lat <= 90 or not -180 <= observer_lon <= 180:
+    if (
+        not math.isfinite(observer_lat)
+        or not math.isfinite(observer_lon)
+        or not -90 <= observer_lat <= 90
+        or not -180 <= observer_lon <= 180
+    ):
         raise ValueError("Latitude/longitude out of range.")
     house_system = house_system.upper()
-    if len(house_system) != 1 or not house_system.isalpha():
-        raise ValueError("House system must be a single Swiss Ephemeris code.")
+    if len(house_system) != 1 or not house_system.isascii() or not house_system.isalpha():
+        raise ValueError("House system must be a single ASCII Swiss Ephemeris code.")
 
     dt = dt.astimezone(timezone.utc)
     jd = swe.julday(
