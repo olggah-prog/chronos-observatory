@@ -13,18 +13,22 @@ const HOUSE_SYSTEMS = [
   {value:'C',label:'Campanus'},
 ]
 
-function localIso(value) {
-  if (!value) return ''
-  const date = new Date(value)
-  const offset = -date.getTimezoneOffset()
-  const sign = offset >= 0 ? '+' : '-'
-  const hours = String(Math.floor(Math.abs(offset) / 60)).padStart(2, '0')
-  const minutes = String(Math.abs(offset) % 60).padStart(2, '0')
-  return value + ':00' + sign + hours + ':' + minutes
+function formatOffset(minutes) {
+  const sign = minutes >= 0 ? '+' : '-'
+  const absolute = Math.abs(minutes)
+  const hours = String(Math.floor(absolute / 60)).padStart(2, '0')
+  const remainder = String(absolute % 60).padStart(2, '0')
+  return sign + hours + ':' + remainder
+}
+
+function localIso(value, offset) {
+  if (!value || !offset) return ''
+  return value + ':00' + offset
 }
 
 export default function CosmogramPage() {
   const [datetime, setDatetime] = useState('')
+  const [utcOffset, setUtcOffset] = useState(() => formatOffset(-new Date().getTimezoneOffset()))
   const [latitude, setLatitude] = useState('')
   const [longitude, setLongitude] = useState('')
   const [houseSystem, setHouseSystem] = useState('P')
@@ -44,7 +48,7 @@ export default function CosmogramPage() {
     setError('')
     try {
       const params = new URLSearchParams({
-        dt: localIso(datetime),
+        dt: localIso(datetime, utcOffset),
         lat: latitude,
         lon: longitude,
         house_system: houseSystem,
@@ -61,6 +65,11 @@ export default function CosmogramPage() {
     }
   }
 
+  function handleDatetimeChange(value) {
+    setDatetime(value)
+    if (value) setUtcOffset(formatOffset(-new Date(value).getTimezoneOffset()))
+  }
+
   return (
     <main className="min-h-screen text-slate-100" style={{background:'radial-gradient(ellipse at 50% 30%, #101b29 0%, #070e18 54%, #03070d 100%)'}}>
       <header className="max-w-7xl mx-auto px-5 py-5 flex items-center justify-between border-b border-white/10">
@@ -73,11 +82,19 @@ export default function CosmogramPage() {
       </header>
 
       <div className="max-w-7xl mx-auto px-5 py-5">
-        <form onSubmit={calculate} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 items-end p-4 rounded border border-white/10 bg-white/[0.025]">
+        <form onSubmit={calculate} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 items-end p-4 rounded border border-white/10 bg-white/[0.025]">
           <label className="block">
-            <span className="block text-[8px] tracking-[0.2em] text-slate-500 uppercase mb-1">Date and local time</span>
-            <input required type="datetime-local" value={datetime} onChange={e=>setDatetime(e.target.value)}
+            <span className="block text-[8px] tracking-[0.2em] text-slate-500 uppercase mb-1">Local birth date and time</span>
+            <input required type="datetime-local" value={datetime} onChange={e=>handleDatetimeChange(e.target.value)}
               className="w-full bg-[#091321] border border-white/15 rounded px-2 py-2 text-xs text-slate-200"/>
+          </label>
+          <label className="block">
+            <span className="block text-[8px] tracking-[0.2em] text-slate-500 uppercase mb-1">UTC offset at birthplace</span>
+            <input required type="text" value={utcOffset} onChange={e=>setUtcOffset(e.target.value)}
+              pattern="^([+-](0[0-9]|1[0-3]):[0-5][0-9]|[+-]14:00)$" placeholder="+01:00"
+              title="Enter the UTC offset in force at the birthplace on that date, for example +02:00."
+              className="w-full bg-[#091321] border border-white/15 rounded px-2 py-2 text-xs text-slate-200"/>
+            <span className="block text-[8px] text-slate-600 mt-1">Use the offset valid on that date.</span>
           </label>
           <label className="block">
             <span className="block text-[8px] tracking-[0.2em] text-slate-500 uppercase mb-1">Latitude</span>
@@ -105,7 +122,7 @@ export default function CosmogramPage() {
 
         {!data && !error && (
           <div className="text-center py-24 text-slate-600 text-[10px] tracking-[0.25em] uppercase">
-            Enter date, time and birthplace coordinates to calculate the cosmogram
+            Enter local birth time, UTC offset and birthplace coordinates
           </div>
         )}
 
