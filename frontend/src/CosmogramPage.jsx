@@ -156,6 +156,7 @@ export default function CosmogramPage() {
   const [data, setData] = useState(null)
   const [caption, setCaption] = useState({ time: '', place: '' })
   const [view, setView] = useState('local')
+  const [zodiac, setZodiac] = useState('sidereal')
   const [selectedPlanet, setSelectedPlanet] = useState('Sun')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
@@ -164,6 +165,8 @@ export default function CosmogramPage() {
   const [locating, setLocating] = useState(false)
   const touched = useRef(false) // the person has started to use the form
   const lastRun = useRef(0)
+  const lastMoment = useRef(null) // what the latest calculation was asked for
+  const shownMoment = useRef(null) // what the chart on the screen was calculated for
 
   const lookup = useCityOffsets(manual ? null : city, datetime)
   const cityOffset = lookup.offsets.includes(repeatedHourOffset) ? repeatedHourOffset : lookup.offsets[0] || ''
@@ -176,8 +179,8 @@ export default function CosmogramPage() {
 
   function calculate(event) {
     event.preventDefault()
-    if (manual) run(datetime, utcOffset, latitude, longitude, `${latitude}, ${longitude}`)
-    else run(datetime, cityOffset, city.latitude, city.longitude, cityLabel(city))
+    if (manual) showMoment(datetime, utcOffset, latitude, longitude, `${latitude}, ${longitude}`)
+    else showMoment(datetime, cityOffset, city.latitude, city.longitude, cityLabel(city))
   }
 
   function showNow(place) {
@@ -186,7 +189,7 @@ export default function CosmogramPage() {
     setCity(place)
     setDatetime(now.datetime)
     setRepeatedHourOffset(now.offset)
-    run(now.datetime, now.offset, place.latitude, place.longitude, cityLabel(place))
+    showMoment(now.datetime, now.offset, place.latitude, place.longitude, cityLabel(place))
   }
 
   // Open with the sky as it is now, in the person's own city as far as it is known.
@@ -221,7 +224,21 @@ export default function CosmogramPage() {
     else setError('This browser does not allow saving the city.')
   }
 
-  async function run(datetime, offset, lat, lon, place) {
+  function showMoment(datetime, offset, lat, lon, place) {
+    lastMoment.current = { datetime, offset, lat, lon, place, houseSystem }
+    setSelectedPlanet('Sun')
+    run(zodiac)
+  }
+
+  // The same moment again, not whatever has been typed into the form since.
+  function changeZodiac(next) {
+    if (next === zodiac) return
+    setZodiac(next)
+    run(next)
+  }
+
+  async function run(zodiac) {
+    const { datetime, offset, lat, lon, place, houseSystem } = lastMoment.current
     const id = ++lastRun.current
     setLoading(true)
     setError('')
@@ -231,16 +248,22 @@ export default function CosmogramPage() {
         lat,
         lon,
         house_system: houseSystem,
+        zodiac,
       })
       const response = await fetch(API_BASE + '/api/cosmogram?' + params.toString())
       const payload = await response.json()
       if (id !== lastRun.current) return
       if (!response.ok) throw new Error(payload.detail || 'Calculation failed')
+      shownMoment.current = lastMoment.current
       setData(payload)
+      setZodiac(payload.meta.zodiac)
       setCaption({ time: `${datetime.replace('T', ' ')} UTC${offset}`, place })
-      setSelectedPlanet('Sun')
     } catch (err) {
-      if (id === lastRun.current) setError(err.message || 'Unable to calculate cosmogram')
+      if (id !== lastRun.current) return
+      setError(err.message || 'Unable to calculate cosmogram')
+      // The chart on the screen has not changed, so the zodiac choice goes back to it.
+      lastMoment.current = shownMoment.current
+      if (data) setZodiac(data.meta.zodiac)
     } finally {
       if (id === lastRun.current) setLoading(false)
     }
@@ -262,7 +285,7 @@ export default function CosmogramPage() {
         <div>
           <div className="text-[10px] tracking-[0.38em] text-slate-300 uppercase">Chronos Observatory</div>
           <h1 className="text-xl sm:text-2xl tracking-[0.18em] text-white mt-1">COSMOGRAM</h1>
-          <p className="text-[9px] tracking-[0.2em] text-slate-500 uppercase mt-1">Sidereal · Fagan / Bradley · Swiss Ephemeris</p>
+          <p className="text-[9px] tracking-[0.2em] text-slate-500 uppercase mt-1">{zodiac === 'tropical' ? 'Tropical' : 'Sidereal · Fagan / Bradley'} · Swiss Ephemeris</p>
         </div>
         <a href="/" className="text-[9px] tracking-[0.18em] text-slate-500 hover:text-slate-200 uppercase">← Real Sky</a>
       </header>
@@ -343,7 +366,7 @@ export default function CosmogramPage() {
           <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1.35fr)_minmax(300px,0.65fr)] gap-8 mt-6 items-start">
             <div className="rounded border border-white/10 bg-black/10 p-2 sm:p-4">
               <CosmogramWheel data={data} selectedPlanet={selectedPlanet} onSelectPlanet={setSelectedPlanet}
-                view={view} onViewChange={setView}/>
+                view={view} onViewChange={setView} zodiac={zodiac} onZodiacChange={changeZodiac}/>
               <div className="text-center mt-4 text-[8px] tracking-[0.18em] text-slate-600 uppercase">
                 {caption.time} · {view === 'local'
                   ? `${caption.place} · ${HOUSE_SYSTEM_LABELS[data.meta.house_system] || data.meta.house_system}`

@@ -61,6 +61,7 @@ def cosmogram(
     lat: float = Query(..., ge=-90, le=90, description="Latitude in decimal degrees."),
     lon: float = Query(..., ge=-180, le=180, description="Longitude in decimal degrees."),
     house_system: str = Query("P", min_length=1, max_length=1, description="Swiss Ephemeris house system, default Placidus (P)."),
+    zodiac: str = Query("sidereal", description="Zodiac: sidereal (Fagan/Bradley) or tropical."),
 ):
     try:
         parsed_dt = datetime.fromisoformat(dt)
@@ -75,7 +76,8 @@ def cosmogram(
 
     try:
         return get_cosmogram_snapshot(
-            parsed_dt, observer_lat=lat, observer_lon=lon, house_system=house_system.upper()
+            parsed_dt, observer_lat=lat, observer_lon=lon, house_system=house_system.upper(),
+            zodiac=zodiac,
         )
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc))

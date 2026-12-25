@@ -11,7 +11,6 @@ const POINTER_BEND_R = 236
 const RING_OUTER_R = 216
 const RING_INNER_R = 193
 const SIGN_R = 203 // a little inside the middle of the ring, clear of the degree marks
-const HOUSE_NUMBER_R = 175
 const ASPECT_R = 157
 
 const LINE = 'rgba(210,220,235,0.34)'
@@ -92,13 +91,18 @@ const VIEWS = [
   { value: 'world', label: 'World', hint: 'The same moment without a place: no Ascendant, Midheaven or houses' },
 ]
 
-function ViewSwitch({ view, onChange }) {
+const ZODIACS = [
+  { value: 'sidereal', label: 'Sidereal', hint: 'Signs measured from the stars (Fagan / Bradley)' },
+  { value: 'tropical', label: 'Tropical', hint: 'Signs measured from the spring equinox' },
+]
+
+function Choice({ name, options, value, onChange }) {
   return (
-    <div role="group" aria-label="View" className="flex rounded-full border border-slate-500/60 p-0.5">
-      {VIEWS.map(({ value, label, hint }) => (
-        <button key={value} type="button" title={hint} aria-pressed={view === value} onClick={() => onChange(value)}
-          className={'px-3 py-1 rounded-full text-[11px] tracking-[0.12em] uppercase transition-colors ' + (view === value ? 'bg-slate-300/30 text-slate-100' : 'text-slate-400 hover:text-slate-200')}>
-          {label}
+    <div role="group" aria-label={name} className="flex rounded-full border border-slate-500/60 p-0.5">
+      {options.map(option => (
+        <button key={option.value} type="button" title={option.hint} aria-pressed={value === option.value} onClick={() => onChange(option.value)}
+          className={'px-3 py-1 rounded-full text-[11px] tracking-[0.12em] uppercase transition-colors ' + (value === option.value ? 'bg-slate-300/30 text-slate-100' : 'text-slate-400 hover:text-slate-200')}>
+          {option.label}
         </button>
       ))}
     </div>
@@ -133,9 +137,9 @@ function AspectControls({ aspects, shown, onToggleAll, onToggleType }) {
     }
   }, [open])
 
-  // On a phone the panel is placed against the whole toolbar, so it cannot leave the screen.
+  // The panel is placed against the whole group of controls, so it cannot leave the screen.
   return (
-    <div ref={root} className="sm:relative flex items-center gap-1">
+    <div ref={root} className="flex items-center gap-1">
       <Switch on={shown.length > 0} onChange={onToggleAll}>Aspects</Switch>
       <button ref={opener} type="button" aria-label="Choose aspects" aria-expanded={open} aria-controls="aspect-panel" onClick={() => setOpen(!open)}
         className="p-2 text-slate-400 hover:text-slate-100">
@@ -145,7 +149,7 @@ function AspectControls({ aspects, shown, onToggleAll, onToggleType }) {
       </button>
       {open && (
         <div id="aspect-panel" role="group" aria-label="Aspects shown on the wheel"
-          className="absolute z-20 left-0 top-full mt-1 w-60 px-3 py-2 rounded border border-white/15 bg-[#0b1726] shadow-xl">
+          className="absolute z-20 left-0 md:left-auto md:right-0 top-full mt-1 w-60 px-3 py-2 rounded border border-white/15 bg-[#0b1726] shadow-xl">
           {ASPECT_TYPES.map(type => (
             <div key={type} className="flex items-center gap-3">
               <Switch on={shown.includes(type)} onChange={() => onToggleType(type)}>{type}</Switch>
@@ -159,11 +163,12 @@ function AspectControls({ aspects, shown, onToggleAll, onToggleType }) {
   )
 }
 
-export default function CosmogramWheel({ data, onSelectPlanet, selectedPlanet, view, onViewChange }) {
+export default function CosmogramWheel({ data, onSelectPlanet, selectedPlanet, view, onViewChange, zodiac, onZodiacChange }) {
   const [aspectsOn, setAspectsOn] = useState(true)
   const [chosenAspects, setChosenAspects] = useState(ASPECT_TYPES)
   const shownAspects = aspectsOn ? chosenAspects : []
   const [housesOn, setHousesOn] = useState(true)
+  const [showZodiac, setShowZodiac] = useState(true)
   // The Ascendant, Midheaven and houses exist only for a particular place.
   const angles = view === 'local' ? data.angles : null
   const showHouses = housesOn && Boolean(angles)
@@ -193,27 +198,31 @@ export default function CosmogramWheel({ data, onSelectPlanet, selectedPlanet, v
 
   const houses = data.houses || []
   const aspects = data.aspects || []
-  // Without houses, aspects take over their space and reach the ring.
-  const aspectRadius = showHouses ? ASPECT_R : RING_INNER_R
+  // Without the zodiac ring only its outer circle stays, and the houses reach it.
+  const innerRadius = showZodiac ? RING_INNER_R : RING_OUTER_R
+  // Without houses, aspects take over their space.
+  const aspectRadius = showHouses ? ASPECT_R : innerRadius
 
   return (
     <section className="w-full">
-      <div className="relative flex items-center justify-between flex-wrap gap-3 mb-3">
-        <div className="flex items-center flex-wrap gap-x-5 gap-y-2">
-          <ViewSwitch view={view} onChange={onViewChange}/>
+      <div className="flex items-center justify-between flex-wrap gap-3 mb-3">
+        <div className="relative flex items-center flex-wrap gap-x-5 gap-y-2">
+          <Choice name="View" options={VIEWS} value={view} onChange={onViewChange}/>
+          <Choice name="Zodiac type" options={ZODIACS} value={zodiac} onChange={onZodiacChange}/>
+          <Switch on={showZodiac} onChange={setShowZodiac}>Zodiac</Switch>
           {angles && <Switch on={housesOn} onChange={setHousesOn}>Houses</Switch>}
           <AspectControls aspects={aspects} shown={shownAspects} onToggleAll={setAspectsOn} onToggleType={toggleAspectType}/>
         </div>
-        <span className="text-[8px] tracking-[0.18em] text-slate-600 uppercase">
+        {data.meta.ayanamsha && <span className="text-[8px] tracking-[0.18em] text-slate-600 uppercase">
           {data.meta.ayanamsha.replace('_', ' ')} · {data.meta.ayanamsha_value.toFixed(4)}°
-        </span>
+        </span>}
       </div>
       <div className="w-full max-w-[650px] mx-auto">
-        <svg viewBox="6 6 588 588" role="img" aria-label={`Sidereal cosmogram with zodiac, planets and aspects${angles ? ', Ascendant on the left' : ', without a place'}`} className="w-full h-auto overflow-visible">
+        <svg viewBox="6 6 588 588" role="img" aria-label={`${data.meta.zodiac === 'tropical' ? 'Tropical' : 'Sidereal'} cosmogram${angles ? ', Ascendant on the left' : ', without a place'}`} className="w-full h-auto overflow-visible">
           <circle cx={CX} cy={CY} r={RING_OUTER_R} fill="none" stroke={LINE} strokeWidth="1"/>
-          <circle cx={CX} cy={CY} r={RING_INNER_R} fill="none" stroke={LINE} strokeWidth="1"/>
+          {showZodiac && <circle cx={CX} cy={CY} r={RING_INNER_R} fill="none" stroke={LINE} strokeWidth="1"/>}
 
-          {ZODIAC_META.map((sign, i) => {
+          {showZodiac && ZODIAC_META.map((sign, i) => {
             const center = point(turnOf(i * 30 + 15), SIGN_R)
             return (
               <g key={sign.name}>
@@ -223,16 +232,16 @@ export default function CosmogramWheel({ data, onSelectPlanet, selectedPlanet, v
             )
           })}
 
-          {DEGREE_MARKS.map(deg => (
+          {showZodiac && DEGREE_MARKS.map(deg => (
             <RadialLine key={deg} turn={turnOf(deg)} from={RING_OUTER_R} to={RING_OUTER_R - degreeMarkLength(deg)} stroke={DEGREE_LINE} strokeWidth="0.7"/>
           ))}
 
           {showHouses && houses.map((house, index) => {
             const next = houses[(index + 1) % houses.length]
-            const label = point(turnOf(midAngle(house.cusp, next.cusp)), HOUSE_NUMBER_R)
+            const label = point(turnOf(midAngle(house.cusp, next.cusp)), (innerRadius + ASPECT_R) / 2)
             return (
               <g key={house.number}>
-                <RadialLine turn={turnOf(house.cusp)} from={RING_INNER_R} to={ASPECT_R} stroke={HOUSE_LINE} strokeWidth="1"/>
+                <RadialLine turn={turnOf(house.cusp)} from={innerRadius} to={ASPECT_R} stroke={HOUSE_LINE} strokeWidth="1"/>
                 <text x={label.x} y={label.y} textAnchor="middle" dominantBaseline="central"
                   fontSize="13" fill="rgba(170,184,204,0.85)">{house.number}</text>
               </g>
@@ -263,7 +272,7 @@ export default function CosmogramWheel({ data, onSelectPlanet, selectedPlanet, v
             const pointer = pointerPoints(turnOf(item.longitude), turnOf(item.displayAngle), item.lane)
             if (item.label) {
               return <g key={item.label}>
-                {showHouses && <RadialLine turn={turnOf(item.longitude)} from={RING_INNER_R} to={ASPECT_R} stroke={AXIS_LINE} strokeWidth="1.6"/>}
+                {showHouses && <RadialLine turn={turnOf(item.longitude)} from={innerRadius} to={ASPECT_R} stroke={AXIS_LINE} strokeWidth="1.6"/>}
                 <polyline points={pointer} fill="none" stroke={AXIS_LINE} strokeWidth="1.6"/>
                 <text x={at.x} y={at.y} textAnchor="middle" dominantBaseline="central" fontSize="13"
                   fill="rgba(225,230,238,0.9)">{item.label}</text>
