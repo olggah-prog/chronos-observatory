@@ -1,9 +1,9 @@
 const BRIGHT_MAGNITUDE = 1.5 // the smaller the magnitude, the brighter the star
 // The royal stars, in the colours they really have in the sky, made stronger.
 const ROYAL_COLORS = {
-  Aldebaran: '#ff6b57',
-  Antares: '#ff6b57',
-  Fomalhaut: '#5cc8ff',
+  Aldebaran: '#ff8a3c',
+  Antares: '#ff4f45',
+  Fomalhaut: '#f5f7ff',
   Regulus: '#5cc8ff',
 }
 // Degrees: nearer than this, two marks side by side would touch.
