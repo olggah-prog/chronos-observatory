@@ -2,9 +2,11 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import AstroGlyph from './components/AstroGlyph'
 import CitySearch, { cityLabel } from './components/CitySearch'
 import CosmogramWheel from './components/CosmogramWheel'
+import Timeline from './components/Timeline'
 import { MAJOR_ASPECTS } from './utils/aspects'
 import { moonElongation, moonPhase } from './utils/moon'
 import { PLANET_META, ZODIAC_META } from './utils/planets'
+import { clockAt } from './utils/time'
 
 const API_BASE = import.meta.env.VITE_API_URL || ''
 
@@ -22,22 +24,21 @@ const HOUSE_SYSTEM_LABELS = Object.fromEntries(HOUSE_SYSTEMS.map(item => [item.v
 const INPUT_CLASS = 'w-full bg-[#091321] border border-white/15 rounded px-2 py-2 text-xs text-slate-200'
 const LABEL_CLASS = 'block text-[8px] tracking-[0.2em] text-slate-500 uppercase mb-1'
 
+// While time moves, the next chart is asked for only after the previous one has come,
+// and not sooner than this many milliseconds after it was asked for.
+const TRAVEL_PAUSE = 150
+const TRAVEL_TIMEOUT = 15000
+
+const wait = ms => new Promise(resolve => setTimeout(resolve, ms))
+
 function localIso(value, offset) {
   if (!value || !offset) return ''
   return value + ':00' + offset
 }
 
 // What a clock in the time zone (the computer's own by default) shows right now.
-function nowIn(timeZone) {
-  const now = new Date()
-  const parts = Object.fromEntries(new Intl.DateTimeFormat('en-US', {
-    timeZone, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit',
-  }).formatToParts(now).map(part => [part.type, part.value]))
-  const datetime = `${parts.year}-${parts.month}-${parts.day}T${parts.hour}:${parts.minute}`
-  const minutes = Math.round((Date.parse(datetime + 'Z') - Math.floor(now / 60000) * 60000) / 60000)
-  const pad = value => String(value).padStart(2, '0')
-  const offset = `${minutes < 0 ? '-' : '+'}${pad(Math.floor(Math.abs(minutes) / 60))}:${pad(Math.abs(minutes) % 60)}`
-  return { datetime, offset }
+function nowIn(timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone) {
+  return clockAt(Date.now(), { timeZone })
 }
 
 async function fetchCurrentCity(params) {
@@ -157,6 +158,9 @@ export default function CosmogramPage() {
   const [houseSystem, setHouseSystem] = useState('P')
   const [data, setData] = useState(null)
   const [caption, setCaption] = useState({ time: '', place: '' })
+  const [motion, setMotion] = useState(null) // how the wheel moves to the chart in `data`; at once when null
+  const [line, setLine] = useState(null) // where the timeline stands: { instant, clock }
+  const [origin, setOrigin] = useState(null) // the moment the chart was first calculated for
   const [view, setView] = useState('local')
   const [shownAspects, setShownAspects] = useState(MAJOR_ASPECTS)
   const [hidden, setHidden] = useState([]) // planets, nodes and angles switched off
@@ -173,6 +177,9 @@ export default function CosmogramPage() {
   const lastRun = useRef(0)
   const lastMoment = useRef(null) // what the latest calculation was asked for
   const shownMoment = useRef(null) // what the chart on the screen was calculated for
+  const nextMoment = useRef(null) // where the timeline has gone since the latest calculation began
+  const travelling = useRef(false)
+  const wantedZodiac = useRef(zodiac)
 
   const lookup = useCityOffsets(manual ? null : city, datetime)
   const cityOffset = lookup.offsets.includes(repeatedHourOffset) ? repeatedHourOffset : lookup.offsets[0] || ''
@@ -191,7 +198,7 @@ export default function CosmogramPage() {
       .sort((a, b) => a.orb - b.orb),
     [data, view, hidden]
   )
-  const stars = useMemo(() => data?.stars || [], [data])
+  const stars = data?.stars || []
   const starContacts = useMemo(
     () => (data?.star_conjunctions || [])
       .filter(c => view === 'local' || !(c.body.toLowerCase() in data.angles))
@@ -205,8 +212,8 @@ export default function CosmogramPage() {
 
   function calculate(event) {
     event.preventDefault()
-    if (manual) showMoment(datetime, utcOffset, latitude, longitude, `${latitude}, ${longitude}`)
-    else showMoment(datetime, cityOffset, city.latitude, city.longitude, cityLabel(city))
+    if (manual) showMoment(datetime, utcOffset, latitude, longitude, `${latitude}, ${longitude}`, { offset: utcOffset })
+    else showMoment(datetime, cityOffset, city.latitude, city.longitude, cityLabel(city), { timeZone: city.timezone })
   }
 
   function showNow(place) {
@@ -215,7 +222,7 @@ export default function CosmogramPage() {
     setCity(place)
     setDatetime(now.datetime)
     setRepeatedHourOffset(now.offset)
-    showMoment(now.datetime, now.offset, place.latitude, place.longitude, cityLabel(place))
+    showMoment(now.datetime, now.offset, place.latitude, place.longitude, cityLabel(place), { timeZone: place.timezone })
   }
 
   // Open with the sky as it is now, in the person's own city as far as it is known.
@@ -250,23 +257,70 @@ export default function CosmogramPage() {
     else setError('This browser does not allow saving the city.')
   }
 
-  function showMoment(datetime, offset, lat, lon, place) {
-    lastMoment.current = { datetime, offset, lat, lon, place, houseSystem }
+  function showMoment(datetime, offset, lat, lon, place, clock) {
+    // `chart` stays the same when the timeline moves the moment.
+    lastMoment.current = { chart: {}, datetime, offset, lat, lon, place, clock, houseSystem }
+    nextMoment.current = null
     setSelectedPlanet('Sun')
-    run(zodiac)
+    run()
   }
 
   // The same moment again, not whatever has been typed into the form since.
   function changeZodiac(next) {
     if (next === zodiac) return
+    if (nextMoment.current) lastMoment.current = nextMoment.current
+    nextMoment.current = null
+    wantedZodiac.current = next
     setZodiac(next)
-    run(next)
+    run()
   }
 
-  async function run(zodiac) {
-    const { datetime, offset, lat, lon, place, houseSystem } = lastMoment.current
+  const momentAt = instant => ({ ...shownMoment.current, ...clockAt(instant, shownMoment.current.clock) })
+
+  // The timeline can pass many moments a second. Only the newest one is kept, and one chart
+  // is asked for at a time, so the server is not flooded and charts cannot come out of order.
+  async function travelTo(instant) {
+    touched.current = true
+    nextMoment.current = momentAt(instant)
+    if (travelling.current) return
+    travelling.current = true
+    let shownAt = 0
+    while (nextMoment.current) {
+      lastMoment.current = nextMoment.current
+      nextMoment.current = null
+      const pause = wait(TRAVEL_PAUSE)
+      // The wheel moves for about as long as the next chart takes to come, so it does not stop in between.
+      await run(() => {
+        const now = performance.now()
+        const ms = Math.min(500, Math.max(220, (now - shownAt) * 1.15))
+        shownAt = now
+        return ms
+      })
+      await pause
+    }
+    travelling.current = false
+  }
+
+  // The form follows, so that “Calculate” does not jump back.
+  function settleAt(instant) {
+    const { datetime, offset } = momentAt(instant)
+    setDatetime(datetime)
+    if (manual) setUtcOffset(offset)
+    else setRepeatedHourOffset(offset)
+  }
+
+  function jumpTo(instant) {
+    setLine({ instant, clock: shownMoment.current.clock })
+    settleAt(instant)
+    travelTo(instant)
+  }
+
+  // `glideTime` is given when the timeline moves: it says for how long the wheel glides to the new chart.
+  async function run(glideTime) {
+    const moment = lastMoment.current
+    const { datetime, offset, lat, lon, place, houseSystem } = moment
     const id = ++lastRun.current
-    setLoading(true)
+    if (!glideTime) setLoading(true)
     setError('')
     try {
       const params = new URLSearchParams({
@@ -274,24 +328,37 @@ export default function CosmogramPage() {
         lat,
         lon,
         house_system: houseSystem,
-        zodiac,
+        zodiac: wantedZodiac.current,
       })
-      const response = await fetch(API_BASE + '/api/cosmogram?' + params.toString())
+      const response = await fetch(API_BASE + '/api/cosmogram?' + params.toString(), glideTime && { signal: AbortSignal.timeout(TRAVEL_TIMEOUT) })
       const payload = await response.json()
       if (id !== lastRun.current) return
       if (!response.ok) throw new Error(payload.detail || 'Calculation failed')
-      // A new chart starts without highlights; another zodiac is still the same chart.
-      if (shownMoment.current !== lastMoment.current) setHighlighted([])
-      shownMoment.current = lastMoment.current
+      const previous = shownMoment.current
+      const instant = Date.parse(payload.timestamp_utc)
+      // A new chart starts without highlights; another zodiac or time is still the same chart.
+      if (previous?.chart !== moment.chart) {
+        setHighlighted([])
+        setOrigin(instant)
+        setLine({ instant, clock: moment.clock })
+      }
+      shownMoment.current = { ...moment, instant, zodiac: payload.meta.zodiac }
+      setMotion(glideTime ? { days: (instant - previous.instant) / 86400000, ms: glideTime() } : null)
       setData(payload)
       setZodiac(payload.meta.zodiac)
       setCaption({ time: `${datetime.replace('T', ' ')} UTC${offset}`, place })
     } catch (err) {
       if (id !== lastRun.current) return
-      setError(err.message || 'Unable to calculate cosmogram')
-      // The chart on the screen has not changed, so the zodiac choice goes back to it.
+      setError(err.name === 'TimeoutError' ? 'The server did not answer in time. Try again.' : err.message || 'Unable to calculate cosmogram')
+      // The chart on the screen has not changed, so the zodiac choice and the timeline go back to it.
+      nextMoment.current = null
       lastMoment.current = shownMoment.current
-      if (data) setZodiac(data.meta.zodiac)
+      if (shownMoment.current) {
+        wantedZodiac.current = shownMoment.current.zodiac
+        setZodiac(wantedZodiac.current)
+        setLine({ instant: shownMoment.current.instant, clock: shownMoment.current.clock })
+        if (glideTime) settleAt(shownMoment.current.instant)
+      }
     } finally {
       if (id === lastRun.current) setLoading(false)
     }
@@ -393,11 +460,13 @@ export default function CosmogramPage() {
         {data && (
           <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1.35fr)_minmax(300px,0.65fr)] gap-8 mt-6 items-start">
             <div className="rounded border border-white/10 bg-black/10 p-2 sm:p-4">
-              <CosmogramWheel data={data} stars={stars} starContacts={starContacts} hiddenStars={hiddenStars} onHiddenStarsChange={setHiddenStars}
+              <CosmogramWheel data={data} motion={motion} stars={stars} starContacts={starContacts} hiddenStars={hiddenStars} onHiddenStarsChange={setHiddenStars}
                 aspects={aspects} shownAspects={shownAspects} onShownAspectsChange={setShownAspects}
                 hidden={hidden} onHiddenChange={setHidden} selectedPlanet={selected?.name} onSelectPlanet={setSelectedPlanet}
                 highlighted={highlighted} onHighlightedChange={setHighlighted}
-                view={view} onViewChange={setView} zodiac={zodiac} onZodiacChange={changeZodiac}/>
+                view={view} onViewChange={setView} zodiac={zodiac} onZodiacChange={changeZodiac}
+                timeline={<Timeline start={line} place={line.clock} disabled={loading} onMove={travelTo} onStop={settleAt}
+                  onNow={() => jumpTo(Math.floor(Date.now() / 60000) * 60000)} onReturn={() => jumpTo(origin)}/>}/>
               <div className="text-center mt-4 text-[8px] tracking-[0.18em] text-slate-600 uppercase">
                 {caption.time} · {view === 'local'
                   ? `${caption.place} · ${HOUSE_SYSTEM_LABELS[data.meta.house_system] || data.meta.house_system}`

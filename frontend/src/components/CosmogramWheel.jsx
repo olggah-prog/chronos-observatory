@@ -4,6 +4,7 @@ import { ASPECT_TYPES, MAJOR_ASPECTS, MINOR_ASPECTS } from '../utils/aspects'
 import { brightAngle, brightAspect, brightOpacity, brightPlanet, loadBrightness, saveBrightness } from '../utils/brightness'
 import { GLOW, aspectKey, bodyKey, cycle, distanceToLine, nearestFirst, signKey, starKey, toggle } from '../utils/highlight'
 import { moonElongation } from '../utils/moon'
+import { useGlide } from '../hooks/useGlide'
 import { placeSymbols } from '../utils/wheelLayout'
 import { CIRCLE_R, clusterDots, hasCircle, isBright, isCluster, isRoyal, isSirius, outerRadius, placeStars, siriusPoints, starColor, starDotRadius } from '../utils/stars'
 import AstroGlyph, { GlyphPath } from './AstroGlyph'
@@ -38,10 +39,14 @@ function point(turn, radius) {
   }
 }
 
+const symbolRadius = lane => SYMBOL_LANES[0] + lane * (SYMBOL_LANES[1] - SYMBOL_LANES[0])
+
 // The opposite of point().
 function turnAt({ x, y }) {
   return 180 - Math.atan2(y - CY, x - CX) * 180 / Math.PI
 }
+
+const SKY_TURN = 360.9856 // degrees a day: how fast the angles and houses go round
 
 const signedArc = degrees => ((degrees % 360) + 540) % 360 - 180
 
@@ -51,7 +56,7 @@ const MOUSE = { reach: 12, unclear: 1.5 }
 const FINGER = { reach: 22, unclear: 6 }
 
 function midAngle(a, b) {
-  return a + ((b - a + 360) % 360) / 2
+  return a + (((b - a) % 360 + 360) % 360) / 2
 }
 
 const ASPECT_COLORS = {
@@ -101,7 +106,7 @@ function pointerPoints(trueTurn, symbolTurn, lane) {
     point(trueTurn, RING_OUTER_R),
     point(trueTurn, RING_OUTER_R + 6),
     point(symbolTurn, POINTER_BEND_R),
-    point(symbolTurn, SYMBOL_LANES[lane] - 14),
+    point(symbolTurn, symbolRadius(lane) - 14),
   ]
 }
 
@@ -133,6 +138,13 @@ function RadialLine({ turn, from, to, ...line }) {
   const b = point(turn, to)
   return <line x1={a.x} y1={a.y} x2={b.x} y2={b.y} {...line}/>
 }
+
+// Drawn once for 0° Aries on the left and then turned as a whole, because there are so many.
+const degreeMarks = degrees => degrees.map(deg => (
+  <RadialLine key={deg} data-degree={deg} turn={deg} from={RING_OUTER_R} to={RING_OUTER_R - degreeMarkLength(deg)} stroke={DEGREE_LINE} strokeWidth="0.7"/>
+))
+const DEGREE_MARKS = degreeMarks(DEGREES)
+const DEGREE_MARKS_BETWEEN_SIGNS = degreeMarks(DEGREES.filter(deg => deg % 30)) // the ring already draws sign boundaries
 
 const VIEWS = [
   { value: 'local', label: 'Local', hint: 'The sky from the chosen city, with the Ascendant and houses' },
@@ -327,7 +339,7 @@ function StarControls({ stars, hidden, onChange, onToggleAll }) {
   )
 }
 
-export default function CosmogramWheel({ data, stars, starContacts, hiddenStars, onHiddenStarsChange, aspects, shownAspects, onShownAspectsChange, hidden, onHiddenChange, onSelectPlanet, selectedPlanet, highlighted, onHighlightedChange, view, onViewChange, zodiac, onZodiacChange }) {
+export default function CosmogramWheel({ data, motion, timeline, stars, starContacts, hiddenStars, onHiddenStarsChange, aspects, shownAspects, onShownAspectsChange, hidden, onHiddenChange, onSelectPlanet, selectedPlanet, highlighted, onHighlightedChange, view, onViewChange, zodiac, onZodiacChange }) {
   const lastShownAspects = useRef(shownAspects)
   const lastHiddenStars = useRef([])
   const [housesOn, setHousesOn] = useState(true)
@@ -337,10 +349,6 @@ export default function CosmogramWheel({ data, stars, starContacts, hiddenStars,
   // The Ascendant, Midheaven and houses exist only for a particular place.
   const angles = view === 'local' ? data.angles : null
   const showHouses = housesOn && Boolean(angles)
-  // The ring turns so that the Ascendant is always the left end of the horizon.
-  // Without a place, 0° Aries is there.
-  const leftLongitude = angles ? angles.asc : 0
-  const turnOf = longitude => longitude - leftLongitude
 
   function changeBrightness(next) {
     setBrightnessPercent(next)
@@ -373,7 +381,32 @@ export default function CosmogramWheel({ data, stars, starContacts, hiddenStars,
   }, [data.planets, angles, hidden])
 
   const houses = data.houses || []
-  const longitudeOf = name => angles?.[name.toLowerCase()] ?? data.planets.find(p => p.name === name)?.longitude
+
+  // Where things are in the calculated chart, and where they are drawn on the way to it.
+  const target = useMemo(() => {
+    const still = { speed: 0, shift: 0, lane: 0 }
+    return Object.fromEntries([
+      ...data.planets.map(p => [bodyKey(p.name), { ...still, longitude: p.longitude, speed: p.speed_deg_per_day }]),
+      ...Object.entries(data.angles).map(([name, longitude]) => [bodyKey(name.toUpperCase()), { ...still, longitude, speed: SKY_TURN }]),
+      ...symbols.map(item => [bodyKey(item.label || item.name), {
+        longitude: item.longitude,
+        speed: item.label ? SKY_TURN : item.speed_deg_per_day,
+        shift: signedArc(item.displayAngle - item.longitude),
+        lane: item.lane,
+      }]),
+      ...houses.map(house => [`house:${house.number}`, { ...still, longitude: house.cusp, speed: SKY_TURN }]),
+      ...stars.map(star => [starKey(star.name), { ...still, longitude: star.longitude }]),
+    ])
+  }, [data, symbols])
+  const positions = useGlide(target, motion)
+  const drawn = key => positions[key] || target[key]
+
+  // The ring turns so that the Ascendant is always the left end of the horizon.
+  // Without a place, 0° Aries is there.
+  const leftLongitude = angles ? drawn(bodyKey('ASC')).longitude : 0
+  const turnOf = longitude => longitude - leftLongitude
+  const longitudeOf = name => angles || !ANGLES.includes(name) ? drawn(bodyKey(name))?.longitude : undefined
+  const cuspOf = house => drawn(`house:${house.number}`).longitude
   // Without the zodiac ring only its outer circle with the degrees stays, and the houses reach it.
   const innerRadius = showZodiac ? RING_INNER_R : RING_OUTER_R
   const shownStars = useMemo(() => placeStars(stars.filter(star => !hiddenStars.includes(star.name))), [stars, hiddenStars])
@@ -397,12 +430,18 @@ export default function CosmogramWheel({ data, stars, starContacts, hiddenStars,
     return [{ key, aspect, from: point(turnOf(first), aspectRadius), to: point(turnOf(second), aspectRadius) }]
   })
 
-  const drawnSymbols = symbols.map(item => ({
-    ...item,
-    name: item.label || item.name,
-    at: point(turnOf(item.displayAngle), SYMBOL_LANES[item.lane]),
-    pointer: pointerPoints(turnOf(item.longitude), turnOf(item.displayAngle), item.lane),
-  }))
+  const drawnSymbols = symbols.map(item => {
+    const name = item.label || item.name
+    const { longitude, shift, lane } = drawn(bodyKey(name))
+    return {
+      ...item,
+      name,
+      turn: turnOf(longitude),
+      at: point(turnOf(longitude + shift), symbolRadius(lane)),
+      pointer: pointerPoints(turnOf(longitude), turnOf(longitude + shift), lane),
+    }
+  })
+  const starTurn = star => turnOf(drawn(starKey(star.name)).longitude)
 
   function distanceToSymbol(p, { at, pointer }) {
     return Math.min(Math.hypot(p.x - at.x, p.y - at.y), ...pointer.slice(1).map((corner, i) => distanceToLine(p, pointer[i], corner)))
@@ -427,7 +466,7 @@ export default function CosmogramWheel({ data, stars, starContacts, hiddenStars,
     }
     if (shownStars.length && radius > contentRadius + 2) {
       const [nearest, second] = nearestFirst(shownStars, star => {
-        const at = point(turnOf(star.longitude), starMiddle + star.offset)
+        const at = point(starTurn(star), starMiddle + star.offset)
         return Math.hypot(p.x - at.x, p.y - at.y)
       })
       if (nearest.distance > Math.max(reach, 15)) return []
@@ -502,18 +541,16 @@ export default function CosmogramWheel({ data, stars, starContacts, hiddenStars,
             )
           })}
 
-          {DEGREES.filter(deg => !showZodiac || deg % 30).map(deg => ( // sign boundaries are already drawn
-            <RadialLine key={deg} data-degree={deg} turn={turnOf(deg)} from={RING_OUTER_R} to={RING_OUTER_R - degreeMarkLength(deg)} stroke={DEGREE_LINE} strokeWidth="0.7"/>
-          ))}
+          <g transform={`rotate(${leftLongitude} ${CX} ${CY})`}>{showZodiac ? DEGREE_MARKS_BETWEEN_SIGNS : DEGREE_MARKS}</g>
 
           {shownStars.length > 0 && <circle cx={CX} cy={CY} r={contentRadius} fill="none" stroke={LINE} strokeWidth="1"/>}
 
           {showHouses && houses.map((house, index) => {
             const next = houses[(index + 1) % houses.length]
-            const label = point(turnOf(midAngle(house.cusp, next.cusp)), (contentRadius + houseInner) / 2)
+            const label = point(turnOf(midAngle(cuspOf(house), cuspOf(next))), (contentRadius + houseInner) / 2)
             return (
               <g key={house.number}>
-                <RadialLine turn={turnOf(house.cusp)} from={contentRadius} to={houseInner} stroke={HOUSE_LINE} strokeWidth="1"/>
+                <RadialLine turn={turnOf(cuspOf(house))} from={contentRadius} to={houseInner} stroke={HOUSE_LINE} strokeWidth="1"/>
                 <text x={label.x} y={label.y} textAnchor="middle" dominantBaseline="central"
                   fontSize="13" fill="rgba(170,184,204,0.85)">{house.number}</text>
               </g>
@@ -521,7 +558,7 @@ export default function CosmogramWheel({ data, stars, starContacts, hiddenStars,
           })}
 
           {angles && ANGLES.filter(name => !hidden.includes(name)).map(name => (
-            <RadialLine key={name} data-axis={name} turn={turnOf(angles[name.toLowerCase()])} from={0} to={aspectRadius}
+            <RadialLine key={name} data-axis={name} turn={turnOf(longitudeOf(name))} from={0} to={aspectRadius}
               stroke={isLit(bodyKey(name)) ? '#fff' : AXIS_THROUGH_LINE} strokeWidth={isLit(bodyKey(name)) ? 1.6 : 1} strokeDasharray="4 5" strokeDashoffset="-2.5"/>
           ))}
 
@@ -542,7 +579,7 @@ export default function CosmogramWheel({ data, stars, starContacts, hiddenStars,
           })}
 
           {shownStars.map(star => (
-            <StarMark key={star.name} star={star} turn={turnOf(star.longitude)} middle={starMiddle}
+            <StarMark key={star.name} star={star} turn={starTurn(star)} middle={starMiddle}
               active={isLit(starKey(star.name))}/>
           ))}
 
@@ -553,7 +590,7 @@ export default function CosmogramWheel({ data, stars, starContacts, hiddenStars,
             if (item.label) {
               const line = lit ? '#fff' : brightAngle(AXIS_LINE, brightness)
               return <g key={name}>
-                {showHouses && <RadialLine turn={turnOf(item.longitude)} from={contentRadius} to={houseInner} stroke={line} strokeWidth="1.6"/>}
+                {showHouses && <RadialLine turn={item.turn} from={contentRadius} to={houseInner} stroke={line} strokeWidth="1.6"/>}
                 {lit && <Glow as="polyline" points={pointer} color={line}/>}
                 <polyline points={pointer} fill="none" stroke={line} strokeWidth={lit ? 2.4 : 1.6}/>
                 <text x={at.x} y={at.y} textAnchor="middle" dominantBaseline="central" fontSize="13" fontWeight={lit ? 700 : undefined}
@@ -570,6 +607,7 @@ export default function CosmogramWheel({ data, stars, starContacts, hiddenStars,
             </g>
           })}
         </svg>
+        {timeline}
       </div>
       <div className="flex flex-wrap items-center justify-center gap-x-4 mt-2 min-h-7 text-[11px] text-slate-300">
         <span role="status" className="text-center">
