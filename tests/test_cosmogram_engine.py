@@ -103,6 +103,28 @@ class CosmogramSnapshotTests(unittest.TestCase):
                 self.UTC_TIME, observer_lat=91, observer_lon=18.65
             )
 
+    def test_rejects_non_finite_coordinates(self):
+        for latitude, longitude in (
+            (float("nan"), 18.65),
+            (54.35, float("inf")),
+        ):
+            with self.subTest(latitude=latitude, longitude=longitude):
+                with self.assertRaisesRegex(ValueError, "Latitude/longitude"):
+                    get_cosmogram_snapshot(
+                        self.UTC_TIME,
+                        observer_lat=latitude,
+                        observer_lon=longitude,
+                    )
+
+    def test_rejects_non_ascii_house_system_code(self):
+        with self.assertRaisesRegex(ValueError, "ASCII"):
+            get_cosmogram_snapshot(
+                self.UTC_TIME,
+                observer_lat=54.35,
+                observer_lon=18.65,
+                house_system="Ж",
+            )
+
 
 if __name__ == "__main__":
     unittest.main()
