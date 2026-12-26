@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { PLANET_META, ZODIAC_META } from '../utils/planets'
 import { ASPECT_TYPES, MAJOR_ASPECTS, MINOR_ASPECTS } from '../utils/aspects'
 import { brightAspect, brightOpacity, brightPlanet, neutral, neutralPart } from '../utils/brightness'
@@ -55,6 +55,12 @@ const signedArc = degrees => ((degrees % 360) + 540) % 360 - 180
 const MOUSE = { reach: 12, unclear: 1.5 }
 const FINGER = { reach: 22, unclear: 6 }
 
+// A planet is pulled by its symbol. A press that moves less than `slack` pixels is a click.
+const MOUSE_GRAB = { reach: 13, slack: 4 }
+const FINGER_GRAB = { reach: 20, slack: 7 }
+const NO_ANGLE_R = 40 // this near the centre the direction of the pointer means nothing
+const MAX_TURN = 1080 // the most the server moves a planet at once
+
 function midAngle(a, b) {
   return a + (((b - a) % 360 + 360) % 360) / 2
 }
@@ -74,6 +80,7 @@ const ASPECT_COLORS = {
 }
 
 const CONJUNCTION_WIDTH = 5
+const WIDEST_CONJUNCTION = 11 // degrees: a little more than the server's orb
 
 const ANGLES = ['ASC', 'DSC', 'MC', 'IC']
 
@@ -351,14 +358,25 @@ function StarControls({ stars, brightness, hidden, onChange, onToggleAll }) {
   )
 }
 
-export default function CosmogramWheel({ data, motion, wheel, timeline, stars, starContacts, hiddenStars, onHiddenStarsChange, aspects, shownAspects, onShownAspectsChange, hidden, onHiddenChange, onSelectPlanet, selectedPlanet, highlighted, onHighlightedChange, brightness, onBrightnessChange, view, onViewChange, zodiac, onZodiacChange }) {
+/**
+ * A planet can be pulled around the wheel by its symbol: `onPull(name, turn, last)` is called with the
+ * degrees it has been moved by, `last` when it is let go. Until its chart has come, `pulled` holds
+ * { name, longitude }, where it is drawn. `pulled.still`, if any, is the chart that the wheel and
+ * houses keep standing by meanwhile; the houses and angles are then not shown, as they are not true.
+ */
+export default function CosmogramWheel({ data, motion, wheel, pulled, onPull, timeline, stars, starContacts, hiddenStars, onHiddenStarsChange, aspects, shownAspects, onShownAspectsChange, hidden, onHiddenChange, onSelectPlanet, selectedPlanet, highlighted, onHighlightedChange, brightness, onBrightnessChange, view, onViewChange, zodiac, onZodiacChange }) {
   const lastShownAspects = useRef(shownAspects)
   const lastHiddenStars = useRef([])
+  const svg = useRef(null)
+  const pull = useRef(null) // the planet under the pressed pointer, and how far it has been moved
+  const wasPulled = useRef(false)
   const [housesOn, setHousesOn] = useState(true)
   const [showZodiac, setShowZodiac] = useState(true)
   const line = neutral(LINE, brightness)
   // The Ascendant, Midheaven and houses exist only for a particular place.
-  const angles = view === 'local' ? data.angles : null
+  const frame = pulled?.still || data
+  const angles = view === 'local' ? frame.angles : null
+  const showAngles = Boolean(angles) && !pulled?.still
   const showHouses = housesOn && Boolean(angles)
 
   function toggleAspectType(type) {
@@ -377,23 +395,23 @@ export default function CosmogramWheel({ data, motion, wheel, timeline, stars, s
   // Planets and axis labels share the space outside the ring, so they are spread
   // together. Only the symbols move; every line is drawn at the true longitude.
   const symbols = useMemo(() => {
-    const labels = angles ? [
+    const labels = showAngles ? [
       { label: 'ASC', longitude: angles.asc, fixed: true },
       { label: 'MC', longitude: angles.mc },
       { label: 'DSC', longitude: angles.dsc, fixed: true },
       { label: 'IC', longitude: angles.ic },
     ] : []
     return placeSymbols([...data.planets, ...labels].filter(item => !hidden.includes(item.label || item.name)))
-  }, [data.planets, angles, hidden])
+  }, [data.planets, angles, showAngles, hidden])
 
-  const houses = data.houses || []
+  const houses = frame.houses || []
 
   // Where things are in the calculated chart, and where they are drawn on the way to it.
   const target = useMemo(() => {
     const still = { shift: 0, lane: 0 }
     return Object.fromEntries([
       ...data.planets.map(p => [bodyKey(p.name), { ...still, longitude: p.longitude }]),
-      ...Object.entries(data.angles).map(([name, longitude]) => [bodyKey(name.toUpperCase()), { ...still, longitude }]),
+      ...Object.entries(frame.angles).map(([name, longitude]) => [bodyKey(name.toUpperCase()), { ...still, longitude }]),
       ...symbols.map(item => [bodyKey(item.label || item.name), {
         longitude: item.longitude,
         shift: signedArc(item.displayAngle - item.longitude),
@@ -402,15 +420,21 @@ export default function CosmogramWheel({ data, motion, wheel, timeline, stars, s
       ...houses.map(house => [`house:${house.number}`, { ...still, longitude: house.cusp }]),
       ...stars.map(star => [starKey(star.name), { ...still, longitude: star.longitude }]),
     ])
-  }, [data, symbols])
-  const positions = useGlide(target, Date.parse(data.timestamp_utc), motion, wheel)
+  }, [data, frame, symbols])
+  // The nodes are always opposite each other, so they move together.
+  const held = pulled && {
+    [bodyKey(pulled.name)]: pulled.longitude,
+    ...(pulled.name === 'NNode' && { [bodyKey('SNode')]: pulled.longitude + 180 }),
+    ...(pulled.name === 'SNode' && { [bodyKey('NNode')]: pulled.longitude + 180 }),
+  }
+  const positions = useGlide(target, Date.parse(data.timestamp_utc), motion, wheel, held)
   const drawn = key => positions[key] || target[key]
 
   // The ring turns so that the Ascendant is always the left end of the horizon.
   // Without a place, 0° Aries is there.
   const leftLongitude = angles ? drawn(bodyKey('ASC')).longitude : 0
   const turnOf = longitude => longitude - leftLongitude
-  const longitudeOf = name => angles || !ANGLES.includes(name) ? drawn(bodyKey(name))?.longitude : undefined
+  const longitudeOf = name => showAngles || !ANGLES.includes(name) ? drawn(bodyKey(name))?.longitude : undefined
   const cuspOf = house => drawn(`house:${house.number}`).longitude
   // Without the zodiac ring only its outer circle with the degrees stays, and the houses reach it.
   const innerRadius = showZodiac ? RING_INNER_R : RING_OUTER_R
@@ -431,7 +455,11 @@ export default function CosmogramWheel({ data, motion, wheel, timeline, stars, s
     const second = longitudeOf(aspect.planet2)
     if (first === undefined || second === undefined) return []
     const key = aspectKey(aspect)
-    if (aspect.type === 'conjunction') return [{ key, aspect, arc: conjunctionArc(turnOf(first), turnOf(second), contentRadius) }]
+    if (aspect.type === 'conjunction') {
+      // On the way between two charts a fast body can be far from its conjunction; there is none then.
+      if (Math.abs(signedArc(second - first)) > WIDEST_CONJUNCTION) return []
+      return [{ key, aspect, arc: conjunctionArc(turnOf(first), turnOf(second), contentRadius) }]
+    }
     return [{ key, aspect, from: point(turnOf(first), aspectRadius), to: point(turnOf(second), aspectRadius) }]
   })
 
@@ -452,11 +480,15 @@ export default function CosmogramWheel({ data, motion, wheel, timeline, stars, s
     return Math.min(Math.hypot(p.x - at.x, p.y - at.y), ...pointer.slice(1).map((corner, i) => distanceToLine(p, pointer[i], corner)))
   }
 
+  function pointOf(event) {
+    const matrix = svg.current.getScreenCTM()
+    return { p: new DOMPoint(event.clientX, event.clientY).matrixTransform(matrix.inverse()), matrix }
+  }
+
   // Lines and stars are too thin to be hit exactly, so a click takes the nearest mark
   // of the ring it falls into. Gives one key, several for marks that cannot be told apart, or none.
   function keysAt(event) {
-    const matrix = event.currentTarget.getScreenCTM()
-    const p = new DOMPoint(event.clientX, event.clientY).matrixTransform(matrix.inverse())
+    const { p, matrix } = pointOf(event)
     const pointer = window.matchMedia('(pointer: coarse)').matches ? FINGER : MOUSE
     const reach = pointer.reach / matrix.a
     const radius = Math.hypot(p.x - CX, p.y - CY)
@@ -485,7 +517,64 @@ export default function CosmogramWheel({ data, motion, wheel, timeline, stars, s
     return [near[0], ...covered].map(({ item }) => item.key)
   }
 
+  // The planet whose symbol is under the pointer.
+  function planetAt(event) {
+    const { p, matrix } = pointOf(event)
+    const { reach } = event.pointerType === 'touch' ? FINGER_GRAB : MOUSE_GRAB
+    const [nearest] = nearestFirst(drawnSymbols.filter(item => !item.label), ({ at }) => Math.hypot(p.x - at.x, p.y - at.y))
+    return nearest?.distance * matrix.a <= Math.max(reach, 13 * matrix.a) ? nearest.item.name : null
+  }
+
+  function press(event) {
+    wasPulled.current = false
+    if (event.button || !event.isPrimary || pull.current) return
+    const name = planetAt(event)
+    if (!name) return
+    pull.current = { name, id: event.pointerId, x: event.clientX, y: event.clientY, direction: turnAt(pointOf(event).p), turn: 0, moving: false }
+  }
+
+  function movePointer(event) {
+    const now = pull.current
+    if (!now) return showCursor(event)
+    if (event.pointerId !== now.id) return
+    if (!now.moving) {
+      const { slack } = event.pointerType === 'touch' ? FINGER_GRAB : MOUSE_GRAB
+      if (Math.hypot(event.clientX - now.x, event.clientY - now.y) < slack) return
+      now.moving = true
+      wasPulled.current = true
+      svg.current.setPointerCapture(event.pointerId)
+      svg.current.style.cursor = 'grabbing'
+      onSelectPlanet(now.name)
+    }
+    const { p } = pointOf(event)
+    if (Math.hypot(p.x - CX, p.y - CY) < NO_ANGLE_R) return
+    const direction = turnAt(p)
+    now.turn = Math.min(MAX_TURN, Math.max(-MAX_TURN, now.turn + signedArc(direction - now.direction)))
+    now.direction = direction
+    onPull(now.name, now.turn, false)
+  }
+
+  function letGo(event) {
+    const now = pull.current
+    if (!now || event.pointerId !== now.id) return
+    // A finger is captured by the symbol first, and loses it when the wheel takes over.
+    if (event.type === 'lostpointercapture' && event.target !== svg.current) return
+    pull.current = null
+    if (!now.moving) return
+    svg.current.style.cursor = ''
+    onPull(now.name, now.turn, true)
+  }
+
+  // A finger that has taken a planet must not scroll the page. React cannot listen in this way.
+  useEffect(() => {
+    const keepPage = event => { if (pull.current && event.cancelable) event.preventDefault() }
+    const element = svg.current
+    element.addEventListener('touchmove', keepPage, { passive: false })
+    return () => element.removeEventListener('touchmove', keepPage)
+  }, [])
+
   function highlightAt(event) {
+    if (wasPulled.current) return // the end of a pull, not a click
     const keys = keysAt(event)
     if (!keys.length) return
     const next = keys.length > 1 ? cycle(highlighted, keys) : toggle(highlighted, keys[0])
@@ -495,7 +584,7 @@ export default function CosmogramWheel({ data, motion, wheel, timeline, stars, s
   }
 
   function showCursor(event) {
-    event.currentTarget.style.cursor = keysAt(event).length ? 'pointer' : ''
+    event.currentTarget.style.cursor = planetAt(event) ? 'grab' : keysAt(event).length ? 'pointer' : ''
   }
 
   // What the line under the wheel says about a highlighted item; nothing if it is not on the wheel now.
@@ -529,8 +618,8 @@ export default function CosmogramWheel({ data, motion, wheel, timeline, stars, s
         </div>
       </div>
       <div className="w-full max-w-[650px] mx-auto">
-        <svg viewBox="6 6 588 588" role="img" aria-label={`${data.meta.zodiac === 'tropical' ? 'Tropical' : 'Sidereal'} cosmogram${angles ? ', Ascendant on the left' : ', without a place'}`} className="w-full h-auto overflow-visible"
-          onClick={highlightAt} onMouseMove={showCursor}>
+        <svg ref={svg} viewBox="6 6 588 588" role="img" aria-label={`${data.meta.zodiac === 'tropical' ? 'Tropical' : 'Sidereal'} cosmogram${angles ? ', Ascendant on the left' : ', without a place'}`} className="w-full h-auto overflow-visible select-none" style={{ WebkitTouchCallout: 'none' }}
+          onClick={highlightAt} onPointerDown={press} onPointerMove={movePointer} onPointerUp={letGo} onPointerCancel={letGo} onLostPointerCapture={letGo}>
           <circle cx={CX} cy={CY} r={RING_OUTER_R} fill="none" stroke={line} strokeWidth="1"/>
           {showZodiac && <circle cx={CX} cy={CY} r={RING_INNER_R} fill="none" stroke={line} strokeWidth="1"/>}
 
@@ -553,7 +642,7 @@ export default function CosmogramWheel({ data, motion, wheel, timeline, stars, s
             const next = houses[(index + 1) % houses.length]
             const label = point(turnOf(midAngle(cuspOf(house), cuspOf(next))), (contentRadius + houseInner) / 2)
             return (
-              <g key={house.number}>
+              <g key={house.number} className="transition-opacity duration-300" opacity={showAngles ? 1 : 0}>
                 <RadialLine turn={turnOf(cuspOf(house))} from={contentRadius} to={houseInner} stroke={neutral(HOUSE_LINE, brightness)} strokeWidth="1"/>
                 <text x={label.x} y={label.y} textAnchor="middle" dominantBaseline="central"
                   fontSize="13" fill={neutral('rgba(170,184,204,0.85)', brightness)}>{house.number}</text>
@@ -561,7 +650,7 @@ export default function CosmogramWheel({ data, motion, wheel, timeline, stars, s
             )
           })}
 
-          {angles && ANGLES.filter(name => !hidden.includes(name)).map(name => (
+          {showAngles && ANGLES.filter(name => !hidden.includes(name)).map(name => (
             <RadialLine key={name} data-axis={name} turn={turnOf(longitudeOf(name))} from={0} to={aspectRadius}
               stroke={isLit(bodyKey(name)) ? '#fff' : neutral(AXIS_THROUGH_LINE, brightness)} strokeWidth={isLit(bodyKey(name)) ? 1.6 : 1} strokeDasharray="4 5" strokeDashoffset="-2.5"/>
           ))}
@@ -605,7 +694,7 @@ export default function CosmogramWheel({ data, motion, wheel, timeline, stars, s
             const color = planetColor(name, lit ? 1 : brightness)
             return <g key={name}>
               <title>{name} · {item.longitude.toFixed(2)}° · {item.zodiac_sign}{angles && ` · House ${item.house ?? '—'}`}</title>
-              <circle cx={at.x} cy={at.y} r="15" fill="transparent"/>
+              <circle cx={at.x} cy={at.y} r="15" fill="transparent" style={{ touchAction: 'none' }}/>
               <polyline points={pointer} fill="none" stroke={color} strokeWidth={lit ? 1.6 : active ? 0.9 : 0.5} vectorEffect="non-scaling-stroke"/>
               <GlyphPath name={name} at={at} size={28} fill={color} lit={lit} moonElongation={moonElongation(data.planets)}/>
             </g>
@@ -615,7 +704,7 @@ export default function CosmogramWheel({ data, motion, wheel, timeline, stars, s
       </div>
       <div className="flex flex-wrap items-center justify-center gap-x-4 mt-2 min-h-7 text-[11px] text-slate-300" style={neutralPart(brightness)}>
         <span role="status" className="text-center">
-          {latest || <span className="text-slate-500">Click a planet, aspect, star or sign to highlight it</span>}
+          {latest || <span className="text-slate-500">Drag a planet to move through time. Click a planet, aspect, star or sign to highlight it.</span>}
         </span>
         {latest && <button type="button" onClick={() => onHighlightedChange([])}
           className="py-1.5 underline underline-offset-2 hover:text-slate-100">Clear highlights</button>}

@@ -1,4 +1,4 @@
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from typing import Optional
 
 import math
@@ -294,6 +294,90 @@ def _get_star_conjunctions(stars: list, planets: list, angles: dict) -> list:
             if orb <= STAR_ORB:
                 conjunctions.append({"star": star["name"], "body": name, "orb": orb})
     return sorted(conjunctions, key=lambda item: (item["orb"], item["star"], item["body"]))
+
+
+# For the search in moment_when_moved: the greatest daily motion of a body in degrees, a little
+# rounded up, and the shortest step in days, small next to the time the body stands still.
+BODY_MOTION = {
+    "Sun": (1.05, 0.25), "Moon": (15.6, 0.02), "Mercury": (2.3, 0.25), "Venus": (1.3, 0.5),
+    "Mars": (0.85, 0.5), "Jupiter": (0.26, 1.0), "Saturn": (0.15, 1.0), "Uranus": (0.08, 1.0),
+    "Neptune": (0.05, 1.0), "Pluto": (0.06, 1.0), "NNode": (0.06, 1.0),
+}
+SIDEREAL_DAY = 0.99726957  # days; after it the same degrees rise and culminate
+FIRST_MOMENT = datetime(1, 1, 3, tzinfo=timezone.utc)
+LAST_MOMENT = datetime(2999, 12, 29, tzinfo=timezone.utc)
+MAX_TURN = 1080.0
+
+
+def moment_when_moved(
+    dt: datetime, body: str, turn: float, zodiac: str = "sidereal", keep_horizon: bool = False,
+) -> datetime:
+    """Return the moment when a body stands `turn` degrees of longitude away from its place at `dt`.
+
+    Forward through the zodiac is forward in time (for the nodes, backward). A retrograde
+    planet first moves along its present path; where that path turns round, the search goes on
+    in the usual direction, so a retrograde loop that the body cannot follow is passed over.
+
+    With `keep_horizon` the result is a whole number of sidereal days away, so that the
+    Ascendant and houses stay, and the body is within half a day's motion of the asked place.
+    The result is always a whole number of minutes away from `dt`.
+    """
+    body = "NNode" if body == "SNode" else body
+    if body not in PLANETS:
+        raise ValueError("Unknown body.")
+    if zodiac not in SUPPORTED_ZODIACS:
+        raise ValueError("Unsupported zodiac. Choose sidereal or tropical.")
+    if not math.isfinite(turn) or abs(turn) > MAX_TURN:
+        raise ValueError("The body cannot be moved that far at once.")
+    dt = dt.astimezone(timezone.utc)
+    first = (FIRST_MOMENT - dt) / timedelta(days=1)
+    last = (LAST_MOMENT - dt) / timedelta(days=1)
+    start = swe.julday(dt.year, dt.month, dt.day, dt.hour + dt.minute / 60.0 + dt.second / 3600.0)
+    flag = SIDEREAL_FLAG if zodiac == "sidereal" else swe.FLG_SWIEPH | swe.FLG_SPEED
+    fastest, shortest_step = BODY_MOTION[body]
+    usual = -1 if body == "NNode" else 1
+    wanted = 1 if turn >= 0 else -1
+    goal = abs(turn)
+
+    def place(days):
+        values, _ = swe.calc_ut(start + days, PLANETS[body], flag)
+        return values[0], values[3]
+
+    def search(direction, only_unusual):
+        """Days to the first moment the goal is reached; None if the unusual motion ends before."""
+        days, passed = 0.0, 0.0
+        longitude, _ = place(0.0)
+        while passed < goal:
+            # The body cannot pass the goal within a step, unless it is the shortest one.
+            step = min(max((goal - passed) / fastest, shortest_step), 90.0 / fastest)
+            next_days = days + direction * step
+            if not first <= next_days <= last:
+                raise ValueError("The calendar of this page covers the years 1 to 2999.")
+            next_longitude, speed = place(next_days)
+            next_passed = passed + wanted * ((next_longitude - longitude + 180.0) % 360.0 - 180.0)
+            if next_passed >= goal:
+                near, far = days, next_days
+                while abs(far - near) > 1e-5:
+                    middle = (near + far) / 2
+                    moved = wanted * ((place(middle)[0] - longitude + 180.0) % 360.0 - 180.0)
+                    if passed + moved < goal:
+                        near = middle
+                    else:
+                        far = middle
+                return far
+            if only_unusual and speed * usual >= 0:
+                return None
+            days, passed, longitude = next_days, next_passed, next_longitude
+        return days
+
+    days = None
+    if place(0.0)[1] * usual < 0:
+        days = search(-wanted * usual, only_unusual=True)
+    if days is None:
+        days = search(wanted * usual, only_unusual=False)
+    if keep_horizon:
+        days = round(days / SIDEREAL_DAY) * SIDEREAL_DAY
+    return dt + timedelta(minutes=round(days * 1440))
 
 
 def get_cosmogram_snapshot(

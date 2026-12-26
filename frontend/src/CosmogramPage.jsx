@@ -32,6 +32,8 @@ const LABEL_CLASS = 'block text-[8px] tracking-[0.2em] text-slate-500 uppercase 
 const TRAVEL_PAUSE = 150
 const TRAVEL_TIMEOUT = 15000
 const RECENT_CHARTS = 6
+const LET_GO_TIME = 250 // ms: the wheel comes to rest after a planet is let go
+const TURN_BACK_TIME = 700 // ms: the same when it has to turn to the new Ascendant
 
 const wait = ms => new Promise(resolve => setTimeout(resolve, ms))
 
@@ -164,6 +166,7 @@ export default function CosmogramPage() {
   const [data, setData] = useState(null)
   const [caption, setCaption] = useState({ time: '', place: '' })
   const [motion, setMotion] = useState(null) // how the wheel moves to the chart in `data`; at once when null
+  const [pulled, setPulled] = useState(null) // the planet that is being moved by hand
   const [line, setLine] = useState(null) // where the timeline stands: { instant, clock }
   const [origin, setOrigin] = useState(null) // the moment the chart was first calculated for
   const [view, setView] = useState('local')
@@ -185,6 +188,7 @@ export default function CosmogramPage() {
   const lastMoment = useRef(null) // what the latest calculation was asked for
   const shownMoment = useRef(null) // what the chart on the screen was calculated for
   const nextMoment = useRef(null) // where the timeline has gone since the latest calculation began
+  const pull = useRef(null) // where the pull began: { name, moment, longitude, still, stopped }
   const travelling = useRef(false)
   const travelRequest = useRef(null)
   const recentCharts = useRef(new Map()) // so that the wheel can come to rest at once
@@ -278,6 +282,7 @@ export default function CosmogramPage() {
     // `chart` stays the same when the timeline moves the moment.
     lastMoment.current = { chart: {}, datetime, offset, lat, lon, place, clock, houseSystem }
     nextMoment.current = null
+    dropPull()
     setSelectedPlanet('Sun')
     run()
   }
@@ -297,9 +302,14 @@ export default function CosmogramPage() {
   // The timeline can pass many moments a second. Only the newest one is kept, and one chart
   // is asked for at a time, so the server is not flooded and charts cannot come out of order.
   // The wheel glides for at least `stepTime`, or for exactly `glideTime` when that is given.
-  async function travelTo(instant, { stepTime = 0, glideTime } = {}) {
+  function travelTo(instant, { stepTime = 0, glideTime } = {}) {
+    dropPull()
+    return travel({ ...momentAt(instant), stepTime, glideTime })
+  }
+
+  async function travel(moment) {
     touched.current = true
-    nextMoment.current = { ...momentAt(instant), stepTime, glideTime }
+    nextMoment.current = moment
     if (travelling.current) return
     travelling.current = true
     let shownAt = 0
@@ -318,6 +328,38 @@ export default function CosmogramPage() {
       await pause
     }
     travelling.current = false
+  }
+
+  // Moves time by moving a planet: the server finds when it stands `turn` degrees from where it was
+  // taken. The planet stays under the finger, and the others follow with their charts.
+  // With a place, the Ascendant and houses stay where they are, which puts the planet up to half a day's
+  // motion off. That is too much for the Moon, so for it the wheel turns to the new Ascendant at the end.
+  function pullPlanet(name, turn, last) {
+    if (!pull.current || pull.current.released) {
+      if (last || loading) return
+      haltWheel()
+      const moment = shownMoment.current
+      pull.current = {
+        name, moment, longitude: data.planets.find(planet => planet.name === name).longitude,
+        still: view === 'local' && name === 'Moon' ? data : null,
+      }
+      setLine({ instant: moment.instant, clock: moment.clock }) // stops the timeline
+    }
+    const { moment, longitude, still, stopped } = pull.current
+    if (last) pull.current.released = true
+    if (stopped) return
+    setPulled({ name, longitude: longitude + turn, still })
+    travel({
+      ...moment,
+      pull: { body: name, turn: turn.toFixed(3), keep_horizon: view === 'local' && !still, last },
+      glideTime: last ? (still ? TURN_BACK_TIME : LET_GO_TIME) : undefined,
+    })
+  }
+
+  // Something else has set the time. A pointer that is still down does not take it back.
+  function dropPull() {
+    if (pull.current) pull.current.stopped = true
+    setPulled(null)
   }
 
   // Stops the wheel where it is and forgets the charts it was going to.
@@ -361,23 +403,34 @@ export default function CosmogramPage() {
 
   // `glideTime` is given when the timeline moves: it says for how long the wheel glides to the new chart.
   async function run(glideTime) {
-    const moment = lastMoment.current
-    const { datetime, offset, lat, lon, place, houseSystem } = moment
+    let moment = lastMoment.current
+    const { lat, lon, houseSystem } = moment
     const id = ++lastRun.current
     if (!glideTime) setLoading(true)
     setError('')
     try {
       const params = new URLSearchParams({
-        dt: localIso(datetime, offset),
+        dt: localIso(moment.datetime, moment.offset),
         lat,
         lon,
         house_system: houseSystem,
         zodiac: wantedZodiac.current,
       })
+      if (moment.pull) {
+        params.set('body', moment.pull.body)
+        params.set('turn', moment.pull.turn)
+        params.set('keep_horizon', moment.pull.keep_horizon)
+      }
       const payload = (glideTime && recentCharts.current.get(params.toString())) || await fetchChart(params, glideTime)
       if (id !== lastRun.current) return
       const previous = shownMoment.current
       const instant = Date.parse(payload.timestamp_utc)
+      const lastPull = moment.pull?.last
+      if (moment.pull) {
+        moment = { ...moment, ...clockAt(instant, moment.clock), pull: undefined }
+        lastMoment.current = moment
+        setLine({ instant, clock: moment.clock })
+      }
       // A new chart starts without highlights; another zodiac or time is still the same chart.
       if (previous?.chart !== moment.chart) {
         setHighlighted([])
@@ -388,9 +441,14 @@ export default function CosmogramPage() {
       setMotion(glideTime ? { ms: glideTime() } : null)
       setData(payload)
       setZodiac(payload.meta.zodiac)
-      setCaption({ time: `${datetime.replace('T', ' ')} UTC${offset}`, place })
+      setCaption({ time: `${moment.datetime.replace('T', ' ')} UTC${moment.offset}`, place: moment.place })
+      if (lastPull) {
+        setPulled(null)
+        settleAt(instant)
+      }
     } catch (err) {
       if (id !== lastRun.current) return
+      dropPull()
       setError(err.name === 'TimeoutError' ? 'The server did not answer in time. Try again.' : err.message || 'Unable to calculate cosmogram')
       // The chart on the screen has not changed, so the zodiac choice and the timeline go back to it.
       nextMoment.current = null
@@ -504,7 +562,7 @@ export default function CosmogramPage() {
         {data && (
           <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1.35fr)_minmax(300px,0.65fr)] gap-8 mt-6 items-start">
             <div className="rounded border border-white/10 bg-black/10 p-2 sm:p-4">
-              <CosmogramWheel brightness={brightness} onBrightnessChange={changeBrightness} data={data} motion={motion} wheel={wheel} stars={stars} starContacts={starContacts} hiddenStars={hiddenStars} onHiddenStarsChange={setHiddenStars}
+              <CosmogramWheel brightness={brightness} onBrightnessChange={changeBrightness} data={data} motion={motion} wheel={wheel} pulled={pulled} onPull={pullPlanet} stars={stars} starContacts={starContacts} hiddenStars={hiddenStars} onHiddenStarsChange={setHiddenStars}
                 aspects={aspects} shownAspects={shownAspects} onShownAspectsChange={setShownAspects}
                 hidden={hidden} onHiddenChange={setHidden} selectedPlanet={selected?.name} onSelectPlanet={setSelectedPlanet}
                 highlighted={highlighted} onHighlightedChange={setHighlighted}

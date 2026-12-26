@@ -5,6 +5,7 @@ from datetime import datetime, timedelta, timezone
 import swisseph as swe
 
 from sky_engine import (
+    BODY_MOTION,
     COSMOGRAM_STARS,
     _get_major_aspects,
     _get_minor_aspects,
@@ -12,6 +13,7 @@ from sky_engine import (
     _get_star_conjunctions,
     _house_number,
     get_cosmogram_snapshot,
+    moment_when_moved,
 )
 
 
@@ -305,6 +307,63 @@ class TropicalZodiacTests(unittest.TestCase):
     def test_rejects_unknown_zodiac(self):
         with self.assertRaisesRegex(ValueError, "Unsupported zodiac"):
             self.snapshot(zodiac="draconic")
+
+
+class MovedBodyTests(unittest.TestCase):
+    MOMENT = datetime(2026, 12, 26, 9, 46, tzinfo=timezone.utc)
+
+    def body(self, moment, name, zodiac="sidereal"):
+        chart = get_cosmogram_snapshot(moment, observer_lat=54.35, observer_lon=18.65, zodiac=zodiac)
+        return next(p for p in chart["planets"] if p["name"] == name)
+
+    def moved(self, moment, name, later, zodiac="sidereal"):
+        difference = self.body(later, name, zodiac)["longitude"] - self.body(moment, name, zodiac)["longitude"]
+        return (difference + 180) % 360 - 180
+
+    def test_every_body_comes_to_the_asked_place(self):
+        for zodiac in ("sidereal", "tropical"):
+            for name in [*BODY_MOTION, "SNode"]:
+                for turn in (-400, -170, -33, -2.5, 0, 0.4, 12, 95, 365):
+                    with self.subTest(body=name, turn=turn, zodiac=zodiac):
+                        later = moment_when_moved(self.MOMENT, name, turn, zodiac=zodiac)
+                        error = (self.moved(self.MOMENT, name, later, zodiac) - turn + 180) % 360 - 180
+                        self.assertAlmostEqual(error, 0, delta=0.01)
+
+    def test_whole_turns_take_as_long_as_they_should(self):
+        for name, turn, days in (("Moon", 360, 27.3), ("Moon", -720, -54.6), ("Sun", 360, 365.3), ("Saturn", 360, 10759), ("NNode", 360, -6798)):
+            with self.subTest(body=name, turn=turn):
+                passed = (moment_when_moved(self.MOMENT, name, turn) - self.MOMENT).total_seconds() / 86400
+                self.assertAlmostEqual(passed / days, 1, delta=0.04)
+
+    def test_retrograde_planet_follows_its_path_and_then_leaves_it(self):
+        # Mercury was retrograde from 15 March to 7 April 2025.
+        start = datetime(2025, 3, 25, tzinfo=timezone.utc)
+        self.assertTrue(self.body(start, "Mercury")["retrograde"])
+        on_path = moment_when_moved(start, "Mercury", -2)
+        self.assertTrue(start < on_path < datetime(2025, 4, 7, tzinfo=timezone.utc))
+        self.assertLess(moment_when_moved(start, "Mercury", -30), start)
+        self.assertGreater(moment_when_moved(start, "Mercury", 30), datetime(2025, 4, 7, tzinfo=timezone.utc))
+
+    def test_time_never_turns_back_while_a_direct_planet_is_pulled_forward(self):
+        start = datetime(2025, 2, 25, tzinfo=timezone.utc)
+        moments = [moment_when_moved(start, "Mercury", turn / 2) for turn in range(0, 120)]
+        self.assertEqual(moments, sorted(moments))
+
+    def test_kept_horizon(self):
+        for name in ("Sun", "Mercury", "Saturn"):
+            with self.subTest(body=name):
+                later = moment_when_moved(self.MOMENT, name, 40, keep_horizon=True)
+                angles = [get_cosmogram_snapshot(m, 54.35, 18.65, zodiac="tropical")["angles"]["asc"] for m in (self.MOMENT, later)]
+                self.assertAlmostEqual((angles[1] - angles[0] + 180) % 360 - 180, 0, delta=0.7)
+                self.assertAlmostEqual(self.moved(self.MOMENT, name, later), 40, delta=1.2)
+
+    def test_stays_within_the_calendar(self):
+        with self.assertRaisesRegex(ValueError, "calendar"):
+            moment_when_moved(datetime(2990, 1, 1, tzinfo=timezone.utc), "Saturn", 300)
+
+    def test_rejects_unknown_body(self):
+        with self.assertRaisesRegex(ValueError, "Unknown body"):
+            moment_when_moved(self.MOMENT, "Vulcan", 3)
 
 
 class PolarHouseTests(unittest.TestCase):
