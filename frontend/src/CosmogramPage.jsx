@@ -321,7 +321,7 @@ export default function CosmogramPage() {
   const aspects = useMemo(
     () => (natal
       ? transitAspects(data.planets, [...natal.data.planets, ...points], natal.data.angles, transitOrb)
-      : [...(data?.aspects || []), ...(data?.minor_aspects || []), ...pointConjunctions(points, data?.planets || [], data?.angles)])
+      : [...(data?.aspects || []), ...(data?.minor_aspects || []), ...(data?.declination_aspects || []), ...pointConjunctions(points, data?.planets || [], data?.angles)])
       .filter(a => view === 'local' || !(a.planet2.toLowerCase() in data.angles))
       .filter(a => !hidden.includes(a.planet1) && !hidden.includes(a.planet2))
       .filter(a => a.planet1 !== uncertainMoon && a.planet2 !== uncertainMoon)

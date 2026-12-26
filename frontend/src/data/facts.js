@@ -111,6 +111,8 @@ export const ASPECT_MEANINGS = {
   sesquiquadrate: 'slight friction',
   biquintile: 'talent, creativity',
   quincunx: 'an awkward fit, adjustment',
+  parallel: 'works like a conjunction',
+  contraparallel: 'works like an opposition',
 }
 
 export const SEASON_FACTS = {

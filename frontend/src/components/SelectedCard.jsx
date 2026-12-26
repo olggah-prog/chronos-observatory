@@ -1,5 +1,5 @@
 import { ANGLE_FACTS, ASPECT_MEANINGS, BODY_FACTS, POINT_FACTS, SEASON_FACTS, SIGN_FACTS, SPECTRUM_COLOR, STAR_FACTS } from '../data/facts'
-import { aspectColor } from '../utils/aspects'
+import { aspectColor, isByDeclination } from '../utils/aspects'
 import { brightPlanet, brightRetrograde, neutral } from '../utils/brightness'
 import { QUALITY, cometColor, utcDate, whyUnseen } from '../utils/comets'
 import { eclipseName } from '../utils/eclipse'
@@ -21,6 +21,7 @@ const KM_PER_AU = 149597870.7
 const SIGN_COLOR = 'rgba(214,223,236,0.85)' // as on the wheel, a little stronger
 
 const capital = text => text[0].toUpperCase() + text.slice(1)
+const declinationText = degrees => `${Math.abs(degrees).toFixed(2)}° ${degrees < 0 ? 'south' : 'north'}`
 const place = longitude => `${signAt(longitude)} · ${longitude.toFixed(4)}°`
 
 // Without the hour of birth: the signs that the body can be in, and how far it can be from the middle.
@@ -58,6 +59,7 @@ function bodyCard({ body, name, natal }, { chart, natalChart, dayOnly, angles, s
       ['Distance', !isNode && (body.name === 'Moon'
         ? `${(Math.round(body.distance_au * KM_PER_AU / 1000) * 1000).toLocaleString('en-US')} km`
         : `${body.distance_au.toFixed(2)} × Earth to Sun`)],
+      ['Declination', !(unsure && body.name === 'Moon') && body.declination !== undefined && `${declinationText(body.declination)} of the celestial equator`],
       ['Full circle', facts.circle],
       ['Near stars', contacts.map(contact => `${contact.star} ${contact.orb.toFixed(2)}°`).join(', ')],
       ['Rules', Object.entries(SIGN_FACTS).filter(([, sign]) => [sign.ruler, sign.modernRuler].includes(body.name)).map(([sign]) => sign).join(', ')],
@@ -170,7 +172,11 @@ function aspectCard({ type, planet1, planet2, aspect }, { brightness }) {
     symbol: <AstroGlyph name={type} size={40} reach={420} color={aspectColor(type, brightness)}/>,
     title: capital(type),
     lines: [`${planet1} — ${spokenName(planet2)}`],
-    rows: [
+    rows: isByDeclination(type) ? [
+      ['What it is', `Equally far from the celestial equator, on ${type === 'parallel' ? 'the same side' : 'opposite sides'} of it`],
+      ['Now', aspect ? `${declinationText(aspect.declination1)} and ${declinationText(aspect.declination2)}, orb ${aspect.orb.toFixed(2)}°` : 'Not in aspect at this moment'],
+      ['In astrology', capital(ASPECT_MEANINGS[type])],
+    ] : [
       ['Exact at', `${ANGLE_OF[type]}°`],
       ['Now', aspect ? `${aspect.separation.toFixed(2)}° apart, orb ${aspect.orb.toFixed(2)}°` : 'Not in aspect at this moment'],
       ['In astrology', capital(ASPECT_MEANINGS[type])],

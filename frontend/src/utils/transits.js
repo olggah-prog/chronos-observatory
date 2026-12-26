@@ -25,12 +25,21 @@ export const spokenName = name => isNatal(name) ? `birth ${plainName(name)}` : n
 
 export const minorOrb = orb => Math.min(orb, WIDEST_MINOR_ORB)
 
+// Parallels and contraparallels, as on the server. The South Node mirrors the North Node, so it has none.
+function declinationAspect(planet, target, orb) {
+  if ([planet.name, target.name].includes('SNode') || target.declination === undefined) return []
+  const distance = Math.abs(Math.abs(planet.declination) - Math.abs(target.declination))
+  if (!(distance <= minorOrb(orb))) return []
+  const type = planet.declination < 0 === target.declination < 0 ? 'parallel' : 'contraparallel'
+  return [{ planet1: planet.name, planet2: target.key, type, declination1: planet.declination, declination2: target.declination, orb: distance }]
+}
+
 const apart = (a, b) => Math.abs(((a - b) % 360 + 540) % 360 - 180)
 
 /** Aspects from moving planets (`planet1`) to birth planets and angles (`planet2`), like those of the server. */
 export function transitAspects(planets, natalPlanets, angles, orb) {
   const targets = [
-    ...natalPlanets.map(({ name, longitude }) => ({ name, key: natalName(name), longitude })),
+    ...natalPlanets.map(({ name, longitude, declination }) => ({ name, key: natalName(name), longitude, declination })),
     ...Object.entries(angles).map(([name, longitude]) => ({ name: name.toUpperCase(), key: name.toUpperCase(), longitude })),
   ]
   return planets.flatMap(planet => targets.flatMap(target => {
@@ -38,7 +47,7 @@ export function transitAspects(planets, natalPlanets, angles, orb) {
     if (NODES.includes(planet.name) && NODES.includes(target.name) && (planet.name !== 'NNode' || target.name !== 'NNode')) return []
     const onlyConjunction = [planet.name, target.name].some(name => CONJUNCTION_ONLY.includes(name))
     const separation = apart(planet.longitude, target.longitude)
-    return Object.entries(ANGLE_OF).flatMap(([type, angle]) => {
+    const byLongitude = Object.entries(ANGLE_OF).flatMap(([type, angle]) => {
       if (onlyConjunction && type !== 'conjunction') return []
       // Opposite one node is on the other one, and that conjunction is shown already.
       if (type === 'opposition' && NODES.includes(planet.name) !== NODES.includes(target.name)) return []
@@ -46,6 +55,7 @@ export function transitAspects(planets, natalPlanets, angles, orb) {
       if (distance > (MAJOR.includes(type) ? orb : minorOrb(orb))) return []
       return [{ planet1: planet.name, planet2: target.key, type, angle, separation, orb: distance }]
     })
+    return [...byLongitude, ...declinationAspect(planet, target, orb)]
   }))
 }
 

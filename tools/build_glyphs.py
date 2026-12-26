@@ -24,7 +24,7 @@ CHARACTERS = {
     'Saturn': 'W', 'Uranus': 'X', 'Neptune': 'Y', 'Pluto': '_', 'NNode': 'g', 'SNode': 'i',
     'conjunction': '!', 'opposition': '"', 'square': '#', 'trine': '$', 'sextile': '%',
     'quincunx': '&', 'semisextile': "'", 'semisquare': '(', 'sesquiquadrate': ')',
-    'biquintile': '*', 'quintile': '+',
+    'biquintile': '*', 'quintile': '+', 'parallel': '/', 'contraparallel': '-',
     'Lilith': 'z', 'Fortune': '?', 'Spirit': '@', 'Vertex': 'k',
 }
 OUTPUT = Path(__file__).parent.parent / 'frontend/src/data/astro_glyphs.json'
