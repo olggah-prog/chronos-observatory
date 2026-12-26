@@ -1,6 +1,5 @@
 import { neutralPart } from '../utils/brightness'
 import { clockOf, dateName, localOf } from '../utils/calendar'
-import { localTime } from '../utils/time'
 
 const MODES = [
   { value: false, label: 'One chart', hint: 'The chart of one moment' },
@@ -19,13 +18,12 @@ function Rings({ outer }) {
   )
 }
 
-/** Switches transits on and off, and says whose date is which while they are on. */
-export default function TransitBar({ natal, transit, disabled, onChange, brightness }) {
+/** Switches transits on and off, and says whose date is which while they are on. `transitTime` is the local time of the transits on the wheel. */
+export default function TransitBar({ natal, transitTime, disabled, onChange, brightness }) {
   const on = Boolean(natal)
   // Someone who switches transits on before entering a birth date sees the same sky twice.
   const sameSky = on && Math.abs(Date.parse(natal.data.timestamp_utc) - Date.now()) < DAY
   const birth = on && localOf(natal.moment.datetime)
-  const now = on && localTime(transit.instant, transit.clock)
   return (
     <div style={neutralPart(brightness)} className="flex flex-wrap items-center gap-x-5 gap-y-2 mb-3 pb-3 border-b border-white/10">
       <div role="group" aria-label="Kind of chart" className="flex rounded-full border border-slate-500/60 p-0.5">
@@ -39,7 +37,7 @@ export default function TransitBar({ natal, transit, disabled, onChange, brightn
       {on && <>
         <span className="flex items-center gap-2 text-[11px] text-slate-300"><Rings/>
           {sameSky ? 'Enter the birth date and place above, then press Calculate' : `Birth · ${dateName(birth)} ${clockOf(birth)} · ${natal.moment.place}`}</span>
-        <span className="flex items-center gap-2 text-[11px] text-slate-300"><Rings outer/>Transits · {dateName(now)} {clockOf(now)}</span>
+        <span className="flex items-center gap-2 text-[11px] text-slate-300"><Rings outer/>Transits · {dateName(transitTime)} {clockOf(transitTime)}</span>
       </>}
     </div>
   )

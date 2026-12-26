@@ -732,7 +732,7 @@ export default function CosmogramPage() {
           <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1.35fr)_minmax(300px,0.65fr)] gap-8 mt-6 items-start">
             <div className="rounded border border-white/10 bg-black/10 p-2 sm:p-4">
               <CosmogramWheel natal={natal?.data} transitOrb={transitOrb} onTransitOrbChange={setTransitOrb}
-                header={<TransitBar natal={natal} transit={line} disabled={loading || !ready} onChange={changeMode} brightness={brightness}/>}
+                header={<TransitBar natal={natal} transitTime={caption.local} disabled={loading || !ready} onChange={changeMode} brightness={brightness}/>}
                 brightness={brightness} onBrightnessChange={changeBrightness} data={data} motion={motion} wheel={wheel} pulled={pulled} onPull={pullPlanet} stars={stars} starContacts={starContacts} hiddenStars={hiddenStars} onHiddenStarsChange={setHiddenStars}
                 aspects={aspects} shownAspects={shownAspects} onShownAspectsChange={setShownAspects}
                 hidden={hidden} onHiddenChange={setHidden} selectedPlanet={selected && (selectedNatal ? natalName(selected.name) : selected.name)} onSelectPlanet={setSelectedPlanet}
