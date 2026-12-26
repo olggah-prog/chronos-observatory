@@ -1,7 +1,7 @@
 // Transits: the planets of a chosen moment around a birth chart that stands still.
 // Only longitudes that the server has calculated are compared here.
 
-export const TRANSIT_ORBS = [1, 2, 3] // degrees; the person chooses one, the first is the usual
+export const TRANSIT_ORBS = [1, 2, 3, 5] // degrees; the person chooses one, the first is the usual
 const WIDEST_MINOR_ORB = 1
 
 const ANGLE_OF = {

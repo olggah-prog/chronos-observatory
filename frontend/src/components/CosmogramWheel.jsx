@@ -9,9 +9,10 @@ import { useGlide } from '../hooks/useGlide'
 import { MARK_SIZE, isMarkedRetrograde, placeMarks } from '../utils/retrograde'
 import { isEquinox } from '../utils/seasons'
 import { placeInnerSymbols, placeSymbols } from '../utils/wheelLayout'
-import { TRANSIT_ORBS, houseOf, isNatal, minorOrb, natalName, plainName, spokenName } from '../utils/transits'
+import { houseOf, isNatal, minorOrb, natalName, plainName, spokenName } from '../utils/transits'
 import { CIRCLE_R, clusterDots, hasCircle, isBright, isCluster, isRoyal, isSirius, outerRadius, placeStars, siriusPoints, starColor, starDotRadius } from '../utils/stars'
 import AstroGlyph, { GlyphPath } from './AstroGlyph'
+import Choice from './Choice'
 import Dropdown from './Dropdown'
 
 const CX = 300
@@ -170,19 +171,6 @@ const ZODIACS = [
   { value: 'tropical', label: 'Tropical', hint: 'Signs measured from the spring equinox' },
 ]
 
-function Choice({ name, options, value, onChange }) {
-  return (
-    <div role="group" aria-label={name} className="flex rounded-full border border-slate-500/60 p-0.5">
-      {options.map(option => (
-        <button key={option.value} type="button" title={option.hint} aria-pressed={value === option.value} onClick={() => onChange(option.value)}
-          className={'px-3 lg:px-2 py-1 rounded-full text-[11px] tracking-[0.12em] uppercase transition-colors ' + (value === option.value ? 'bg-slate-300/30 text-slate-100' : 'text-slate-400 hover:text-slate-200')}>
-          {option.label}
-        </button>
-      ))}
-    </div>
-  )
-}
-
 // From black and white on the left, through the usual look in the middle, to bright colours.
 function BrightnessSlider({ value, onChange }) {
   return (
@@ -210,8 +198,8 @@ function conjunctionArc(first, second, radius, least = 0.6) {
   return { middle: first + apart / 2, half: Math.max(Math.abs(apart) / 2, least), r: radius - CONJUNCTION_WIDTH / 2 }
 }
 
-// A transit is much closer than that, and the arc has to be found among two rows of planets.
-const TRANSIT_ARC_HALF = 1.6
+// A transit is measured against the degree marks: the arc has its true length, or one degree if it is shorter.
+const TRANSIT_ARC_HALF = 0.5
 
 function ConjunctionArc({ arc: { middle, half, r }, color, lit }) {
   const from = point(middle - half, r)
@@ -246,7 +234,7 @@ function ZodiacControls({ shown, onShownChange, seasonsShown, onSeasonsShownChan
 }
 
 // One switch for all aspects, and a drop-down panel with a switch for each kind.
-function AspectControls({ aspects, brightness, minorOrb: orbOfMinor, transitOrb, onTransitOrbChange, shown, onToggleAll, onToggleType }) {
+function AspectControls({ aspects, brightness, minorOrb, shown, onToggleAll, onToggleType }) {
   const row = type => (
     <div key={type} className="flex items-center gap-3">
       <Switch on={shown.includes(type)} onChange={() => onToggleType(type)}>{type}</Switch>
@@ -257,16 +245,9 @@ function AspectControls({ aspects, brightness, minorOrb: orbOfMinor, transitOrb,
   return (
     <Dropdown id="aspect-panel" buttonLabel="Choose aspects" panelLabel="Aspects shown on the wheel" panelClass="w-60"
       before={<Switch on={shown.length > 0} onChange={onToggleAll}>Aspects</Switch>}>
-      {transitOrb && (
-        <div className="flex items-center gap-3 pb-2 mb-1 border-b border-white/10 text-[9px] tracking-[0.2em] text-slate-500 uppercase">
-          Transit orb
-          <Choice name="Transit orb" value={transitOrb} onChange={onTransitOrbChange}
-            options={TRANSIT_ORBS.map(orb => ({ value: orb, label: `${orb}°`, hint: `Show transits up to ${orb}° from exact` }))}/>
-        </div>
-      )}
       {MAJOR_ASPECTS.map(row)}
       <div className="mt-2 pt-2 pb-1 border-t border-white/10 text-[9px] tracking-[0.2em] text-slate-500 uppercase">
-        Minor{orbOfMinor && ` · orb ${orbOfMinor}°`}
+        Minor{minorOrb && ` · orb ${minorOrb}°`}
       </div>
       {MINOR_ASPECTS.map(row)}
     </Dropdown>
@@ -407,7 +388,7 @@ function StarControls({ stars, brightness, hidden, onChange, onToggleAll }) {
  * angles are then those of the birth chart, and `aspects` go from the moving planets to the birth ones.
  * `skyNote` is the line under the wheel when there is an eclipse, solstice or equinox and nothing is highlighted.
  */
-export default function CosmogramWheel({ data, natal, transitOrb, onTransitOrbChange, header, motion, wheel, pulled, onPull, timeline, skyNote, seasons, stars, starContacts, hiddenStars, onHiddenStarsChange, aspects, shownAspects, onShownAspectsChange, hidden, onHiddenChange, onSelectPlanet, selectedPlanet, highlighted, onHighlightedChange, brightness, onBrightnessChange, view, onViewChange, zodiac, onZodiacChange }) {
+export default function CosmogramWheel({ data, natal, transitOrb, header, motion, wheel, pulled, onPull, timeline, skyNote, seasons, stars, starContacts, hiddenStars, onHiddenStarsChange, aspects, shownAspects, onShownAspectsChange, hidden, onHiddenChange, onSelectPlanet, selectedPlanet, highlighted, onHighlightedChange, brightness, onBrightnessChange, view, onViewChange, zodiac, onZodiacChange }) {
   const lastShownAspects = useRef(shownAspects)
   const lastHiddenStars = useRef([])
   const svg = useRef(null)
@@ -690,7 +671,7 @@ export default function CosmogramWheel({ data, natal, transitOrb, onTransitOrbCh
           <ZodiacControls shown={showZodiac} onShownChange={setShowZodiac} seasonsShown={showSeasons} onSeasonsShownChange={setShowSeasons} zodiac={zodiac} onZodiacChange={onZodiacChange}/>
           {angles && <Switch on={housesOn} onChange={setHousesOn}>Houses</Switch>}
           <PlanetControls natal={natal} planets={data.planets} eclipse={data.eclipse} brightness={brightness} angles={angles} hidden={hidden} onChange={onHiddenChange}/>
-          <AspectControls aspects={aspects} brightness={brightness} minorOrb={natal ? minorOrb(transitOrb) : data.meta.minor_aspect_orb} transitOrb={natal && transitOrb} onTransitOrbChange={onTransitOrbChange} shown={shownAspects}
+          <AspectControls aspects={aspects} brightness={brightness} minorOrb={natal ? minorOrb(transitOrb) : data.meta.minor_aspect_orb} shown={shownAspects}
             onToggleAll={on => onShownAspectsChange(on ? lastShownAspects.current : [])} onToggleType={toggleAspectType}/>
           {stars.length > 0 && <StarControls stars={stars} brightness={brightness} hidden={hiddenStars} onChange={changeHiddenStars}
             onToggleAll={on => onHiddenStarsChange(on ? lastHiddenStars.current : stars.map(star => star.name))}/>}
