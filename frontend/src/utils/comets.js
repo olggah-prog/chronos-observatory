@@ -12,9 +12,23 @@ export const cometColor = brightness => brightComet(brightness)
 /** Which way along the zodiac the tail points: 1 the way longitudes grow, -1 the other. It is always away from the Sun. */
 export const tailSide = (comet, sun) => signedArc(comet.longitude - sun.longitude) < 0 ? -1 : 1
 
-/** The comets to be drawn: those bright enough for the naked eye, if wanted, and those the person has chosen. */
-export function shownComets(comets, { bright, chosen }) {
-  return comets.filter(comet => (bright && comet.bright) || chosen.includes(comet.id))
+const VISIT = 30 * 86400000
+
+/**
+ * The comets to be drawn at `instant`: those bright enough for the naked eye, if wanted; those that are always shown;
+ * and the one `visited` by a link, an arrow or the list, { id, instant }. That one stays while it is bright, and for
+ * a month around the moment of the visit, because near the Sun it may be lost in the glare or be too faint.
+ */
+export function shownComets(comets, { bright, chosen, visited }, instant) {
+  const isVisited = comet => comet.id === visited?.id && (comet.bright || Math.abs(instant - visited.instant) <= VISIT)
+  return comets.filter(comet => (bright && comet.bright) || chosen.includes(comet.id) || isVisited(comet))
+}
+
+/** Why the comet cannot be seen with the naked eye now, or null if it can be. */
+export function whyUnseen({ bright, magnitude }) {
+  if (bright) return null
+  if (magnitude === null) return 'Too far away to be seen now'
+  return magnitude > 6 ? 'Too faint for the naked eye now' : 'Lost in the glare of the Sun now'
 }
 
 export const CATEGORIES = {
