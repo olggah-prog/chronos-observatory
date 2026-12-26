@@ -1,9 +1,12 @@
 import gzip
+import json
 import unittest
+
+import swisseph as swe
 
 from city_search import normalize_name
 from moments import Moment
-from people_search import COLUMNS, FIELDS, MOST_AT_ONCE, PEOPLE_PATH, TIMES_PATH, find_people, person_details
+from people_search import COLUMNS, FIELDS, MOST_AT_ONCE, PEOPLE_PATH, PROPOSED_PATH, TIMES_PATH, find_people, person_details
 
 
 def first(query, **choice):
@@ -80,6 +83,42 @@ class BirthTests(unittest.TestCase):
                 self.assertIsNone(person_details(person))
 
 
+class ProposedDatesTests(unittest.TestCase):
+    def test_found_in_two_languages(self):
+        for query, person in {"Jesus Christ": "Q302", "Иисус": "Q302", "Христос": "Q302", "Muhammad": "Q9458", "Мухаммед": "Q9458"}.items():
+            with self.subTest(query=query):
+                self.assertEqual(first(query)["id"], person)
+
+    def test_no_chart_without_a_choice(self):
+        for person in ("Q302", "Q9458"):
+            with self.subTest(person=person):
+                details = person_details(person)
+                self.assertEqual((details["birth"], details["precision"], details["local"]), (None, "proposed", None))
+
+    def test_dates_are_those_of_the_sources(self):
+        # As the sources write them, in the Julian calendar; year 0 is 1 BC.
+        written = {
+            "Q302.tradition": (0, 12, 25), "Q302.epiphanius": (-1, 1, 6), "Q302.clement": (-2, 11, 18),
+            "Q302.martin": (-2, 9, 11), "Q302.molnar": (-5, 4, 17), "Q302.hughes": (-6, 9, 15),
+            "Q9458.falaki": (571, 4, 20), "Q9458.tradition": (570, 8, 20), "Q9458.hijri": (570, 5, 5),
+        }
+        self.assertEqual({date["id"] for person in ("Q302", "Q9458") for date in person_details(person)["proposed"]}, set(written))
+        for person, date in written.items():
+            with self.subTest(person=person):
+                details = person_details(person)
+                year, month, day = details["birth"].rsplit("-", 2)
+                in_file = swe.julday(int(year), int(month), int(day), 12, swe.GREG_CAL)
+                self.assertEqual(in_file, swe.julday(*date, 12, swe.JUL_CAL))
+                self.assertIsNone(details["time"])
+                self.assertEqual((details["local"], details["precision"]), (details["birth"] + "T12:00", "day"))
+                Moment.parse(details["local"] + ":00" + details["offset"])
+
+    def test_unknown_choice(self):
+        for person in ("Q302.nobody", "Q302.", "Q937.molnar"):
+            with self.subTest(person=person):
+                self.assertIsNone(person_details(person))
+
+
 class DataTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -95,6 +134,12 @@ class DataTests(unittest.TestCase):
             self.assertEqual(bool(person["latitude"]), bool(person["timezone"]), person["id"])
             if person["precision"] == "day":
                 Moment.parse(person["birth"] + "T12:00:00+00:00")
+
+    def test_people_with_proposed_dates_are_described_once(self):
+        listed = {person["id"] for person in self.people}
+        with open(PROPOSED_PATH, encoding="utf-8") as source:
+            for person in json.load(source):
+                self.assertEqual("name" in person, person["id"] not in listed, person["id"])
 
     def test_no_children(self):
         self.assertFalse([person["id"] for person in self.people if not person["death"] and person["birth"] > "2009"])

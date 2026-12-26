@@ -6,8 +6,12 @@ People: Wikidata (https://www.wikidata.org/), CC0. Birth times: Open Gauquelin D
 Dates in the files are Gregorian at all times, as everywhere on the server; `calendar` says in
 which one the source gives them, or "doubtful" where the source calls a day Gregorian before that
 calendar began: such a day is read as a Julian one. A date of birth known only to the month or year stays that way.
+
+proposed_births.json is written by hand: people whose date of birth is not known, with the dates that
+others have proposed. Each of these dates has a chart of its own, under an id such as "Q302.molnar".
 """
 import gzip
+import json
 import os
 import re
 import sqlite3
@@ -21,6 +25,7 @@ from moments import parse_local
 _ROOT = os.path.dirname(os.path.abspath(__file__))
 PEOPLE_PATH = os.path.join(_ROOT, "data", "people", "people.tsv.gz")
 TIMES_PATH = os.path.join(_ROOT, "data", "people", "birth_times.tsv")
+PROPOSED_PATH = os.path.join(_ROOT, "data", "people", "proposed_births.json")
 INDEX_PATH = os.path.join(_ROOT, "data", "people.sqlite")
 
 # Columns of people.tsv.gz, the best known people first.
@@ -36,6 +41,30 @@ MOST_AT_ONCE = 50
 _LONGEST_QUERY_WORDS = 8
 
 _index_lock = threading.Lock()
+
+
+def _people():
+    """Rows for the index, the best known people first.
+
+    Proposed dates take the place of the date in the list. Whoever is not in the list has all the
+    columns in the file of proposed dates, and comes first.
+    """
+    with open(PROPOSED_PATH, encoding="utf-8") as source:
+        proposed = {person["id"]: person for person in json.load(source)}
+
+    def with_dates(row):
+        person = proposed.get(row["id"])
+        if not person:
+            return list(row.values()), None, None
+        row.update(birth="", precision="proposed", calendar="", other_births="", description=person["description"])
+        return list(row.values()), person["life"], json.dumps(person["proposed"])
+
+    for person in proposed.values():
+        if "name" in person:
+            yield with_dates({column: person.get(column, "") for column in COLUMNS})
+    with gzip.open(PEOPLE_PATH, "rt", encoding="utf-8", newline="\n") as source:
+        for line in source:
+            yield with_dates(dict(zip(COLUMNS, line.rstrip("\n").split("\t"))))
 
 
 def build_index(path=INDEX_PATH):
@@ -55,24 +84,22 @@ def build_index(path=INDEX_PATH):
             f"""
             CREATE TABLE person (
                 number INTEGER PRIMARY KEY, {', '.join(COLUMNS)},
-                time, utc_offset, time_source
+                life, proposed, time, utc_offset, time_source
             );
             CREATE VIRTUAL TABLE person_name USING fts5(names, content='', prefix='2 3');
             """
         )
-        with gzip.open(PEOPLE_PATH, "rt", encoding="utf-8", newline="\n") as source:
-            for number, line in enumerate(source, start=1):
-                row = line.rstrip("\n").split("\t")
-                place = ",".join("?" * (len(COLUMNS) + 4))
-                db.execute(
-                    f"INSERT INTO person VALUES ({place})",
-                    (number, *(value or None for value in row), *times.get(row[0], (None,) * 3)),
-                )
-                names = [row[1], *row[-1].split("|")]
-                db.execute(
-                    "INSERT INTO person_name (rowid, names) VALUES (?, ?)",
-                    (number, " ".join(normalize_name(name) for name in names)),
-                )
+        place = ",".join("?" * (len(COLUMNS) + 6))
+        for number, (row, life, proposed) in enumerate(_people(), start=1):
+            db.execute(
+                f"INSERT INTO person VALUES ({place})",
+                (number, *(value or None for value in row), life, proposed, *times.get(row[0], (None,) * 3)),
+            )
+            names = [row[1], *row[-1].split("|")]
+            db.execute(
+                "INSERT INTO person_name (rowid, names) VALUES (?, ?)",
+                (number, " ".join(normalize_name(name) for name in names)),
+            )
         db.executescript(
             """
             CREATE UNIQUE INDEX person_id ON person (id);
@@ -91,7 +118,7 @@ def build_index(path=INDEX_PATH):
 
 def _connect():
     with _index_lock:
-        newest = max(os.path.getmtime(PEOPLE_PATH), os.path.getmtime(TIMES_PATH))
+        newest = max(map(os.path.getmtime, (PEOPLE_PATH, TIMES_PATH, PROPOSED_PATH)))
         if not os.path.exists(INDEX_PATH) or os.path.getmtime(INDEX_PATH) < newest:
             build_index()
     db = sqlite3.connect(f"file:{INDEX_PATH}?mode=ro", uri=True)
@@ -120,6 +147,11 @@ def _in_short(row, wanted=()):
         "birth": row["birth"],
         "precision": row["precision"],
         "death": row["death"],
+        "life": row["life"],
+        "proposed": [
+            {"id": f"{row['id']}.{date['key']}", "birth": date["birth"], "by": date["by"], "why": date["why"], "source": date["source"]}
+            for date in json.loads(row["proposed"] or "[]")
+        ],
         "time_known": row["time"] is not None,
     }
 
@@ -160,13 +192,15 @@ def person_details(person: str):
 
     `local` is the local time of birth. Without a known hour it is the middle of the day, which
     is where the possible places of the planets have their middle; `time` is then None. A place
-    that is not known leaves the day in UTC.
+    that is not known leaves the day in UTC. An id such as "Q302.molnar" chooses one of the proposed
+    dates, which is then the `birth`; without a choice such a person has no `local`.
     """
-    if not re.fullmatch(r"Q\d+", person):
+    if not re.fullmatch(r"Q\d+(\.[a-z]+)?", person):
         return None
+    wikidata_id, _, chosen = person.partition(".")
     db = _connect()
     try:
-        row = db.execute("SELECT * FROM person WHERE id = ?", (person,)).fetchone()
+        row = db.execute("SELECT * FROM person WHERE id = ?", (wikidata_id,)).fetchone()
     finally:
         db.close()
     if not row:
@@ -181,6 +215,11 @@ def person_details(person: str):
         "offset": None,
         "sources": [{"title": "Wikidata", "url": f"https://www.wikidata.org/wiki/{row['id']}"}],
     }
+    if chosen:
+        date = next((date for date in details["proposed"] if date["id"] == person), None)
+        if not date:
+            return None
+        details.update(id=person, birth=date["birth"], precision="day", calendar="julian")
     if row["latitude"] is not None:
         details["place"] = {
             "name": row["place"],
@@ -195,8 +234,8 @@ def person_details(person: str):
             "url": f"https://opengauquelin.org/person/{row['time_source']}",
             "for": "time",
         })
-    if row["precision"] == "day":
-        details["local"] = f"{row['birth']}T{row['time'] or '12:00'}"
+    if details["precision"] == "day":
+        details["local"] = f"{details['birth']}T{row['time'] or '12:00'}"
         details["offset"] = row["utc_offset"] or "+00:00"
         if not row["utc_offset"] and details["place"]:
             details["offset"] = local_utc_offsets(parse_local(details["local"]), row["timezone"])[0]

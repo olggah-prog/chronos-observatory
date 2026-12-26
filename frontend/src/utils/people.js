@@ -21,8 +21,8 @@ const yearOf = iso => {
   return yearName(day ? dateOf(Date.parse(iso + 'T00:00:00Z')).year : +year)
 }
 
-/** "1879 – 1955", or "born 1961" */
-export const lifeYears = ({ birth, death }) => death ? `${yearOf(birth)} – ${yearOf(death)}` : `born ${yearOf(birth)}`
+/** "1879 – 1955", or "born 1961". `life` is there where the years are not known. */
+export const lifeYears = ({ birth, death, life }) => life ? life : death ? `${yearOf(birth)} – ${yearOf(death)}` : `born ${yearOf(birth)}`
 
 export const chartAddress = (id, transits) => '/cosmogram?' + new URLSearchParams({ person: id, ...(transits && { transits: 1 }) })
 
