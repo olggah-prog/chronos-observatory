@@ -79,15 +79,35 @@ function Arrow({ direction, unit, disabled, onPress, onRelease, onStep }) {
   )
 }
 
+// A word between two small arrows, to the previous and the next event of that kind.
+function EventJump({ label, what, disabled, onJump }) {
+  return (
+    <div role="group" aria-label={label} className="flex items-center text-slate-300">
+      {[-1, 1].map(direction => {
+        const name = `${direction < 0 ? 'Previous' : 'Next'} ${what}`
+        return (
+          <button key={direction} type="button" disabled={disabled} onClick={() => onJump(direction)} aria-label={name} title={name}
+            className={'px-2 py-1.5 hover:text-slate-100 disabled:opacity-40 ' + (direction < 0 ? 'order-first' : 'order-last')}>
+            <svg viewBox="0 0 12 20" aria-hidden="true" className="w-1.5 h-2.5">
+              <path d={direction < 0 ? 'M10 2L2 10l8 8' : 'M2 2l8 8-8 8'} fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/>
+            </svg>
+          </button>
+        )
+      })}
+      <span>{label}</span>
+    </div>
+  )
+}
+
 /**
  * Moves the chart through time. `start` ({ instant }) is where it stands; a new object puts the line there.
  * `isBehind()` says that the wheel has yet to begin the latest step.
  * `onMove(instant, { stepTime })` is called for every step on the way, with the time in ms for the wheel to get there.
  * `wheelAt()` gives the moment the wheel has reached, `haltWheel()` stops it there.
  * `onStop(instant)` is called when the line has come to rest.
- * `onEclipse(direction)` goes to the nearest eclipse, which is short enough to be stepped over.
+ * `onEvent(kind, direction)` goes to the nearest 'eclipse' or 'season' (a solstice or equinox), which are short enough to be stepped over.
  */
-export default function Timeline({ start, place, disabled, isBehind, wheelAt, haltWheel, onMove, onStop, onNow, onReturn, onEclipse, eclipseBusy }) {
+export default function Timeline({ start, place, disabled, isBehind, wheelAt, haltWheel, onMove, onStop, onNow, onReturn, onEvent, searching }) {
   const [unit, setUnit] = useState('hour')
   // The line is `position` steps away from the anchor; it is a whole number when at rest.
   // While an arrow is held, the wheel follows a little later, and the moment it has `reached` is shown.
@@ -311,19 +331,9 @@ export default function Timeline({ start, place, disabled, isBehind, wheelAt, ha
             </button>
           ))}
         </div>
-        <div className="flex gap-x-4">
-          <div role="group" aria-label="Eclipses" className="flex items-center text-slate-300">
-            {[-1, 1].map(direction => (
-              <button key={direction} type="button" disabled={disabled || eclipseBusy} onClick={() => onEclipse(direction)}
-                aria-label={direction < 0 ? 'Previous eclipse' : 'Next eclipse'} title={direction < 0 ? 'Previous eclipse' : 'Next eclipse'}
-                className={'px-2 py-1.5 hover:text-slate-100 disabled:opacity-40 ' + (direction < 0 ? 'order-first' : 'order-last')}>
-                <svg viewBox="0 0 12 20" aria-hidden="true" className="w-1.5 h-2.5">
-                  <path d={direction < 0 ? 'M10 2L2 10l8 8' : 'M2 2l8 8-8 8'} fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/>
-                </svg>
-              </button>
-            ))}
-            <span>Eclipse</span>
-          </div>
+        <div className="flex flex-wrap justify-center gap-x-4">
+          <EventJump label="Eclipse" what="eclipse" disabled={disabled || searching} onJump={direction => onEvent('eclipse', direction)}/>
+          <EventJump label="Season" what="solstice or equinox" disabled={disabled || searching} onJump={direction => onEvent('season', direction)}/>
           <button type="button" disabled={disabled} onClick={onNow} className={link}>Now</button>
           <button type="button" disabled={disabled || !onReturn} onClick={onReturn} className={link} title="Back to the moment the chart was calculated for">Back to start</button>
         </div>

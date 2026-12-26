@@ -6,6 +6,7 @@ export const GLOW = [[13, 0.05], [10.5, 0.06], [8, 0.08], [6, 0.1], [4, 0.14]].m
 export const bodyKey = name => `body:${name}`
 export const signKey = name => `sign:${name}`
 export const starKey = name => `star:${name}`
+export const seasonKey = name => `season:${name}`
 export const aspectKey = ({ type, planet1, planet2 }) => `aspect:${type}:${planet1}:${planet2}`
 
 export const toggle = (keys, key) => keys.includes(key) ? keys.filter(item => item !== key) : [...keys, key]
