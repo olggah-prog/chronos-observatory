@@ -12,16 +12,28 @@ export const cometColor = brightness => brightComet(brightness)
 /** Which way along the zodiac the tail points: 1 the way longitudes grow, -1 the other. It is always away from the Sun. */
 export const tailSide = (comet, sun) => signedArc(comet.longitude - sun.longitude) < 0 ? -1 : 1
 
+const returnOf = ({ id, perihelion_utc }) => `${id} ${perihelion_utc}`
 const VISIT = 30 * 86400000
 
 /**
- * The comets to be drawn at `instant`: those bright enough for the naked eye, if wanted; those that are always shown;
- * and the one `visited` by a link, an arrow or the list, { id, instant }. That one stays while it is bright, and for
- * a month around the moment of the visit, because near the Sun it may be lost in the glare or be too faint.
+ * The comets to be drawn at `instant`: bright ones for a year before and after they pass the Sun, if `bright` is on;
+ * those the person has switched on; and the one `visited` by a link, an arrow or the list, { id, instant }, for a
+ * month around the moment of the visit, because some were never bright. `off` has the returns, see returnOf(), that
+ * the person has switched off: Halley switched off today still appears in 1986.
  */
-export function shownComets(comets, { bright, chosen, visited }, instant) {
-  const isVisited = comet => comet.id === visited?.id && (comet.bright || Math.abs(instant - visited.instant) <= VISIT)
-  return comets.filter(comet => (bright && comet.bright) || chosen.includes(comet.id) || isVisited(comet))
+export function shownComets(comets, { bright, chosen, off, visited }, instant) {
+  const isVisited = id => id === visited?.id && Math.abs(instant - visited.instant) <= VISIT
+  return comets.filter(comet => !off.includes(returnOf(comet))
+    && ((bright && (comet.bright || comet.returning)) || chosen.includes(comet.id) || isVisited(comet.id)))
+}
+
+/** The choice after the comet is switched on, or off for this return. */
+export function switchComet(choice, comet, on) {
+  const chosen = choice.chosen.filter(id => id !== comet.id)
+  const off = choice.off.filter(item => item !== returnOf(comet))
+  return on
+    ? { ...choice, chosen: [...chosen, comet.id], off }
+    : { ...choice, chosen, off: [...off, returnOf(comet)] }
 }
 
 /** Why the comet cannot be seen with the naked eye now, or null if it can be. */

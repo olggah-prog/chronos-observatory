@@ -251,7 +251,7 @@ export default function CosmogramPage() {
   const [hiddenStars, setHiddenStars] = useState([])
   const [cometChoice, setCometChoice] = useState(() => {
     const { instant, comet } = askedInAddress()
-    return { bright: true, chosen: [], visited: comet && { id: comet, instant: instant ?? Date.now() } }
+    return { bright: true, chosen: [], off: [], visited: comet && { id: comet, instant: instant ?? Date.now() } }
   })
   const [brightnessPosition, setBrightnessPosition] = useState(loadBrightness)
   const brightness = brightnessPosition / 100
@@ -564,7 +564,7 @@ export default function CosmogramPage() {
   // The comet is put on the wheel for this visit, even where it was too faint for the naked eye.
   function goToComet(id, perihelion) {
     setError('')
-    setCometChoice(choice => ({ ...choice, visited: { id, instant: Date.parse(perihelion) } }))
+    setCometChoice(choice => ({ ...choice, off: [], visited: { id, instant: Date.parse(perihelion) } }))
     jumpTo(Date.parse(perihelion))
     setSelectedKey(bodyKey(cometName(id)))
   }
