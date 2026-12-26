@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { clockOf, dateName, dateOf, monthName, yearName } from '../utils/calendar'
 import { addUnits, inRange, localTime, moveTime, unitStart } from '../utils/time'
+import Dropdown from './Dropdown'
+import EclipseList from './EclipseList'
 
 // `speed`: steps a second while an arrow is held. It is even, and slow enough to follow the
 // planets by eye: a day moves little but the Moon, the larger steps and hours move much more. Only minutes may be skipped, because the wheel hardly moves in one.
@@ -80,7 +82,8 @@ function Arrow({ direction, unit, disabled, onPress, onRelease, onStep }) {
 }
 
 // A word between two small arrows, to the previous and the next event of that kind.
-function EventJump({ label, what, disabled, onJump }) {
+// Instead of the word there can be a drop-down list, as `children`.
+function EventJump({ label, what, disabled, onJump, children }) {
   return (
     <div role="group" aria-label={label} className="flex items-center text-slate-300">
       {[-1, 1].map(direction => {
@@ -94,7 +97,7 @@ function EventJump({ label, what, disabled, onJump }) {
           </button>
         )
       })}
-      <span>{label}</span>
+      {children || <span>{label}</span>}
     </div>
   )
 }
@@ -106,8 +109,9 @@ function EventJump({ label, what, disabled, onJump }) {
  * `wheelAt()` gives the moment the wheel has reached, `haltWheel()` stops it there.
  * `onStop(instant)` is called when the line has come to rest.
  * `onEvent(kind, direction)` goes to the nearest 'eclipse' or 'season' (a solstice or equinox), which are short enough to be stepped over.
+ * `loadEclipses` and `onPickEclipse` are for the list of eclipses, see there.
  */
-export default function Timeline({ start, place, disabled, isBehind, wheelAt, haltWheel, onMove, onStop, onNow, onReturn, onEvent, searching }) {
+export default function Timeline({ start, place, disabled, isBehind, wheelAt, haltWheel, onMove, onStop, onNow, onReturn, onEvent, searching, loadEclipses, onPickEclipse, brightness }) {
   const [unit, setUnit] = useState('hour')
   // The line is `position` steps away from the anchor; it is a whole number when at rest.
   // While an arrow is held, the wheel follows a little later, and the moment it has `reached` is shown.
@@ -322,7 +326,7 @@ export default function Timeline({ start, place, disabled, isBehind, wheelAt, ha
         </div>
         <Arrow direction={1} {...arrow}/>
       </div>
-      <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-1 mt-1 text-[11px]">
+      <div className="relative sm:static flex flex-wrap items-center justify-center gap-x-5 gap-y-1 mt-1 text-[11px]">
         <div role="group" aria-label="Size of one step" className="flex rounded-full border border-slate-500/60 p-0.5">
           {Object.entries(UNITS).map(([value, { label }]) => (
             <button key={value} type="button" aria-pressed={unit === value} onClick={() => changeUnit(value)}
@@ -332,7 +336,12 @@ export default function Timeline({ start, place, disabled, isBehind, wheelAt, ha
           ))}
         </div>
         <div className="flex flex-wrap justify-center gap-x-4">
-          <EventJump label="Eclipse" what="eclipse" disabled={disabled || searching} onJump={direction => onEvent('eclipse', direction)}/>
+          <EventJump label="Eclipse" what="eclipse" disabled={disabled || searching} onJump={direction => onEvent('eclipse', direction)}>
+            <Dropdown center id="eclipse-panel" text="Eclipse" buttonLabel="Choose an eclipse by year" panelLabel="Eclipses of a year" panelClass="w-[19rem]" disabled={disabled}>
+              {close => <EclipseList instant={shown} place={place} brightness={brightness} disabled={disabled} load={loadEclipses}
+                onPick={eclipse => { close(); onPickEclipse(eclipse) }}/>}
+            </Dropdown>
+          </EventJump>
           <EventJump label="Season" what="solstice or equinox" disabled={disabled || searching} onJump={direction => onEvent('season', direction)}/>
           <button type="button" disabled={disabled} onClick={onNow} className={link}>Now</button>
           <button type="button" disabled={disabled || !onReturn} onClick={onReturn} className={link} title="Back to the moment the chart was calculated for">Back to start</button>

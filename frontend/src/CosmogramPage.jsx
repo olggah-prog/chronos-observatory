@@ -436,6 +436,19 @@ export default function CosmogramPage() {
     }
   }
 
+  async function loadEclipses(from, to, signal) {
+    const iso = instant => new Date(instant).toISOString().replace('Z', '+00:00')
+    const response = await fetch(`${API_BASE}/api/eclipses?${new URLSearchParams({ start: iso(from), end: iso(to) })}`, { signal })
+    if (!response.ok) throw new Error('Eclipses not found')
+    return (await response.json()).eclipses
+  }
+
+  function goToEclipse({ body, greatest_utc }) {
+    setError('')
+    jumpTo(Date.parse(greatest_utc))
+    setSelectedPlanet(body)
+  }
+
   async function fetchChart(params, travels) {
     const request = new AbortController()
     if (travels) travelRequest.current = request
@@ -622,7 +635,8 @@ export default function CosmogramPage() {
                 view={view} onViewChange={setView} zodiac={zodiac} onZodiacChange={changeZodiac}
                 seasons={seasons} skyNote={[eclipseNote, seasonNote].filter(Boolean).join(' · ')}
                 timeline={<Timeline start={line} place={line.clock} disabled={loading} isBehind={() => Boolean(nextMoment.current)} onMove={travelTo} onStop={settleAt} wheelAt={() => wheel.current.instant} haltWheel={haltWheel}
-                  onNow={() => jumpTo(Math.floor(Date.now() / 60000) * 60000)} onReturn={() => jumpTo(origin)} onEvent={goToEvent} searching={searching}/>}/>
+                  onNow={() => jumpTo(Math.floor(Date.now() / 60000) * 60000)} onReturn={() => jumpTo(origin)} onEvent={goToEvent} searching={searching}
+                  loadEclipses={loadEclipses} onPickEclipse={goToEclipse} brightness={brightness}/>}/>
               <div style={neutralPart(brightness)}><OldDateNote local={caption.local}/></div>
               <div style={neutralPart(brightness)} className="text-center mt-4 text-[8px] tracking-[0.18em] text-slate-600 uppercase">
                 {dateName(caption.local)} {clockOf(caption.local)} UTC{caption.offset} · {view === 'local'

@@ -16,6 +16,7 @@ from sky_engine import (
     find_eclipse,
     find_season,
     get_cosmogram_snapshot,
+    list_eclipses,
     moment_when_moved,
 )
 
@@ -145,6 +146,42 @@ class EclipseTests(unittest.TestCase):
         for expected in reversed(times[:-1]):
             moment = datetime.fromisoformat(find_eclipse(moment, backwards=True)["greatest_utc"])
             self.assertEqual(moment, expected)
+
+    def test_eclipses_of_a_year(self):
+        def of_year(year):
+            return [(e["body"], e["type"], e["greatest_utc"][5:10]) for e in list_eclipses(
+                datetime(year, 1, 1, tzinfo=timezone.utc), datetime(year + 1, 1, 1, tzinfo=timezone.utc))]
+        # From NASA's catalogues; 1982 had seven, the most there can be.
+        self.assertEqual(of_year(2026), [
+            ("Sun", "annular", "02-17"), ("Moon", "total", "03-03"), ("Sun", "total", "08-12"), ("Moon", "partial", "08-28"),
+        ])
+        self.assertEqual(of_year(1982), [
+            ("Moon", "total", "01-09"), ("Sun", "partial", "01-25"), ("Sun", "partial", "06-21"), ("Moon", "total", "07-06"),
+            ("Sun", "partial", "07-20"), ("Sun", "partial", "12-15"), ("Moon", "total", "12-30"),
+        ])
+
+    def test_list_agrees_with_the_search_one_by_one(self):
+        for year in (-3998, -430, 1, 1999):
+            start, end = julian(year, 1, 1), julian(year + 1, 1, 1)
+            found, moment = [], start
+            while True:
+                eclipse = find_eclipse(moment)
+                moment = Moment.parse(eclipse["greatest_utc"])
+                if moment >= end:
+                    break
+                found.append(eclipse)
+            self.assertGreaterEqual(len(found), 4)
+            self.assertEqual(list_eclipses(start, end), found)
+
+    def test_list_of_an_eclipse_at_the_very_start_and_end(self):
+        first, second = (Moment.of(datetime(*time, tzinfo=timezone.utc)) for time in ((2026, 2, 17, 12, 12), (2026, 3, 3, 11, 34)))
+        self.assertEqual([e["body"] for e in list_eclipses(first, second)], ["Sun"])
+
+    def test_list_stays_within_the_calendar_and_a_year(self):
+        self.assertTrue(list_eclipses(julian(-3999, 1, 1), julian(-3998, 1, 1)))
+        self.assertTrue(list_eclipses(datetime(2999, 1, 1, tzinfo=timezone.utc), datetime(2999, 12, 31, tzinfo=timezone.utc)))
+        with self.assertRaises(ValueError):
+            list_eclipses(datetime(2000, 1, 1, tzinfo=timezone.utc), datetime(2002, 1, 1, tzinfo=timezone.utc))
 
     def test_search_stays_within_the_calendar(self):
         with self.assertRaises(ValueError):
