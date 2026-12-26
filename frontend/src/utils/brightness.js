@@ -58,6 +58,8 @@ function mix(quiet, bright, amount, lift = 0.35) {
 export const brightPlanet = (name, quiet, amount) => mix(quiet, PLANETS[name], amount)
 // The letter R of a retrograde planet.
 export const brightRetrograde = amount => mix('#e2564f', '#ff3b34', amount)
+// The Earth's shadow on the Moon. In black and white it stays darker than the Moon itself.
+export const brightEclipse = amount => mix('#c23a2b', '#ff3a22', amount, 0)
 export const brightAspect = (type, quiet, amount) => mix(quiet, ASPECTS[type], amount)
 
 // Lines, signs, angles and the background have almost no colour. They lose it on the way to

@@ -3,6 +3,7 @@ import { PLANET_META, ZODIAC_META } from '../utils/planets'
 import { ASPECT_TYPES, MAJOR_ASPECTS, MINOR_ASPECTS, aspectColor } from '../utils/aspects'
 import { brightOpacity, brightPlanet, brightRetrograde, neutral, neutralPart } from '../utils/brightness'
 import { GLOW, aspectKey, bodyKey, cycle, distanceToLine, nearestFirst, signKey, starKey, toggle } from '../utils/highlight'
+import { eclipseName } from '../utils/eclipse'
 import { moonElongation } from '../utils/moon'
 import { useGlide } from '../hooks/useGlide'
 import { MARK_SIZE, isMarkedRetrograde, placeMarks } from '../utils/retrograde'
@@ -249,7 +250,7 @@ function AspectControls({ aspects, brightness, minorOrb, shown, onToggleAll, onT
 }
 
 // A switch for every planet and node and, when there is a place, for every angle.
-function PlanetControls({ planets, brightness, angles, hidden, onChange }) {
+function PlanetControls({ planets, eclipse, brightness, angles, hidden, onChange }) {
   const row = (name, glyph) => (
     <Switch key={name} on={!hidden.includes(name)}
       onChange={on => onChange(on ? hidden.filter(item => item !== name) : [...hidden, name])}>
@@ -259,7 +260,7 @@ function PlanetControls({ planets, brightness, angles, hidden, onChange }) {
   return (
     <Dropdown id="planet-panel" text="Planets" buttonLabel="Choose planets" panelLabel="Planets and angles shown on the wheel" panelClass="w-72">
       <div className="grid grid-cols-2 gap-x-2">
-        {planets.map(({ name }) => row(name, <AstroGlyph name={name} size={16} color={planetColor(name, brightness)} moonElongation={moonElongation(planets)}/>))}
+        {planets.map(({ name }) => row(name, <AstroGlyph name={name} size={16} color={planetColor(name, brightness)} moonElongation={moonElongation(planets)} eclipse={eclipse} brightness={brightness}/>))}
       </div>
       {angles && (
         <div className="grid grid-cols-2 gap-x-2 mt-2 pt-2 border-t border-white/10">
@@ -356,8 +357,9 @@ function StarControls({ stars, brightness, hidden, onChange, onToggleAll }) {
  * degrees it has been moved by, `last` when it is let go. Until its chart has come, `pulled` holds
  * { name, longitude }, where it is drawn. `pulled.still`, if any, is the chart that the wheel and
  * houses keep standing by meanwhile; the houses and angles are then not shown, as they are not true.
+ * `eclipseNote` is the line under the wheel while an eclipse goes on and nothing is highlighted.
  */
-export default function CosmogramWheel({ data, motion, wheel, pulled, onPull, timeline, stars, starContacts, hiddenStars, onHiddenStarsChange, aspects, shownAspects, onShownAspectsChange, hidden, onHiddenChange, onSelectPlanet, selectedPlanet, highlighted, onHighlightedChange, brightness, onBrightnessChange, view, onViewChange, zodiac, onZodiacChange }) {
+export default function CosmogramWheel({ data, motion, wheel, pulled, onPull, timeline, eclipseNote, stars, starContacts, hiddenStars, onHiddenStarsChange, aspects, shownAspects, onShownAspectsChange, hidden, onHiddenChange, onSelectPlanet, selectedPlanet, highlighted, onHighlightedChange, brightness, onBrightnessChange, view, onViewChange, zodiac, onZodiacChange }) {
   const lastShownAspects = useRef(shownAspects)
   const lastHiddenStars = useRef([])
   const svg = useRef(null)
@@ -586,7 +588,7 @@ export default function CosmogramWheel({ data, motion, wheel, pulled, onPull, ti
     const sign = showZodiac && ZODIAC_META.find(({ name }) => signKey(name) === key)
     if (sign) return sign.name
     const body = drawnSymbols.find(({ name }) => bodyKey(name) === key)
-    if (body) return [body.name, `${body.longitude.toFixed(2)}°`, ...(body.zodiac_sign ? [body.zodiac_sign] : []), ...(isMarkedRetrograde(body) ? ['Retrograde'] : [])].join(' · ')
+    if (body) return [body.name, `${body.longitude.toFixed(2)}°`, ...(body.zodiac_sign ? [body.zodiac_sign] : []), ...(isMarkedRetrograde(body) ? ['Retrograde'] : []), ...(data.eclipse?.body === body.name ? [eclipseName(data.eclipse)] : [])].join(' · ')
     const drawn = drawnAspects.find(item => item.key === key)
     if (drawn) return `${drawn.aspect.planet1} — ${drawn.aspect.planet2} · ${drawn.aspect.type} · ${drawn.aspect.orb.toFixed(2)}°`
     const star = shownStars.find(({ name }) => starKey(name) === key)
@@ -603,7 +605,7 @@ export default function CosmogramWheel({ data, motion, wheel, pulled, onPull, ti
           <Choice name="View" options={VIEWS} value={view} onChange={onViewChange}/>
           <ZodiacControls shown={showZodiac} onShownChange={setShowZodiac} zodiac={zodiac} onZodiacChange={onZodiacChange}/>
           {angles && <Switch on={housesOn} onChange={setHousesOn}>Houses</Switch>}
-          <PlanetControls planets={data.planets} brightness={brightness} angles={angles} hidden={hidden} onChange={onHiddenChange}/>
+          <PlanetControls planets={data.planets} eclipse={data.eclipse} brightness={brightness} angles={angles} hidden={hidden} onChange={onHiddenChange}/>
           <AspectControls aspects={aspects} brightness={brightness} minorOrb={data.meta.minor_aspect_orb} shown={shownAspects}
             onToggleAll={on => onShownAspectsChange(on ? lastShownAspects.current : [])} onToggleType={toggleAspectType}/>
           {stars.length > 0 && <StarControls stars={stars} brightness={brightness} hidden={hiddenStars} onChange={changeHiddenStars}
@@ -687,10 +689,10 @@ export default function CosmogramWheel({ data, motion, wheel, pulled, onPull, ti
             const active = selectedPlanet === name
             const color = planetColor(name, lit ? 1 : brightness)
             return <g key={name}>
-              <title>{name} · {item.longitude.toFixed(2)}° · {item.zodiac_sign}{angles && ` · House ${item.house ?? '—'}`}{isMarkedRetrograde(item) && ' · Retrograde'}</title>
+              <title>{name} · {item.longitude.toFixed(2)}° · {item.zodiac_sign}{angles && ` · House ${item.house ?? '—'}`}{isMarkedRetrograde(item) && ' · Retrograde'}{data.eclipse?.body === name && ` · ${eclipseName(data.eclipse)}`}</title>
               <circle cx={at.x} cy={at.y} r="15" fill="transparent" style={{ touchAction: 'none' }}/>
               <polyline points={pointer} fill="none" stroke={color} strokeWidth={lit ? 1.6 : active ? 0.9 : 0.5} vectorEffect="non-scaling-stroke"/>
-              <GlyphPath name={name} at={at} size={28} fill={color} lit={lit} moonElongation={moonElongation(data.planets)}/>
+              <GlyphPath name={name} at={at} size={28} fill={color} lit={lit} moonElongation={moonElongation(data.planets)} eclipse={data.eclipse} brightness={lit ? 1 : brightness}/>
               {retrogradeMarks[name] && <RetrogradeMark at={at} offset={retrogradeMarks[name]} color={brightRetrograde(lit ? 1 : brightness)}/>}
             </g>
           })}
@@ -699,7 +701,7 @@ export default function CosmogramWheel({ data, motion, wheel, pulled, onPull, ti
       </div>
       <div className="flex flex-wrap items-center justify-center gap-x-4 mt-2 min-h-7 text-[11px] text-slate-300" style={neutralPart(brightness)}>
         <span role="status" className="text-center">
-          {latest || <span className="text-slate-500">Drag a planet to move through time. Click a planet, aspect, star or sign to highlight it.</span>}
+          {latest || eclipseNote || <span className="text-slate-500">Drag a planet to move through time. Click a planet, aspect, star or sign to highlight it.</span>}
         </span>
         {latest && <button type="button" onClick={() => onHighlightedChange([])}
           className="py-1.5 underline underline-offset-2 hover:text-slate-100">Clear highlights</button>}

@@ -12,9 +12,77 @@ from sky_engine import (
     _get_point_conjunctions,
     _get_star_conjunctions,
     _house_number,
+    find_eclipse,
     get_cosmogram_snapshot,
     moment_when_moved,
 )
+
+
+class EclipseTests(unittest.TestCase):
+    # Greatest eclipse in UT, from NASA's eclipse catalogues.
+    KNOWN = (
+        ("Moon", "total", datetime(2026, 3, 3, 11, 34)),
+        ("Moon", "partial", datetime(2026, 8, 28, 4, 13)),
+        ("Moon", "penumbral", datetime(2027, 2, 20, 23, 13)),
+        ("Sun", "total", datetime(2026, 8, 12, 17, 46)),
+        ("Sun", "annular", datetime(2026, 2, 17, 12, 12)),
+        ("Sun", "partial", datetime(2025, 9, 21, 19, 42)),
+        ("Sun", "hybrid", datetime(2023, 4, 20, 4, 17)),
+    )
+
+    @staticmethod
+    def at(moment):
+        return get_cosmogram_snapshot(moment.replace(tzinfo=timezone.utc), 54.35, 18.65)["eclipse"]
+
+    def test_known_eclipses_are_shown_and_found_both_ways(self):
+        for body, name, greatest in self.KNOWN:
+            with self.subTest(body=body, name=name):
+                shown = self.at(greatest)
+                self.assertEqual((shown["body"], shown["type"]), (body, name))
+                self.assertEqual(shown["now"], "total" if name == "hybrid" else name)
+                known = greatest.replace(tzinfo=timezone.utc)
+                self.assertLess(abs(datetime.fromisoformat(shown["greatest_utc"]) - known), timedelta(minutes=2))
+                for days, backwards in ((-5, False), (5, True)):
+                    found = find_eclipse(known + timedelta(days=days), backwards)
+                    self.assertEqual((found["body"], found["type"]), (body, name))
+                    self.assertLess(abs(datetime.fromisoformat(found["greatest_utc"]) - known), timedelta(minutes=2))
+
+    def test_no_eclipse_at_an_ordinary_full_or_new_moon(self):
+        for moment in (datetime(2026, 5, 1, 17, 23), datetime(2026, 5, 16, 20, 1), datetime(2026, 5, 9, 12)):
+            self.assertIsNone(self.at(moment))
+
+    def test_lunar_eclipse_goes_through_its_stages(self):
+        # 3 March 2026: penumbra from 8:44, umbra from 9:50, total 11:04 to 12:03, umbra to 13:17, penumbra to 14:23.
+        day = datetime(2026, 3, 3)
+        stages = [self.at(day + timedelta(hours=h, minutes=m)) for h, m in
+                  ((8, 35), (9, 0), (10, 30), (11, 30), (12, 30), (14, 0), (14, 35))]
+        self.assertEqual([stage and stage["now"] for stage in stages],
+                         [None, "penumbral", "partial", "total", "partial", "penumbral", None])
+        self.assertLess(stages[2]["cover"]["x"], 0)  # the eastern edge, on the left, darkens first
+        self.assertGreater(stages[4]["cover"]["x"], 0)
+        for stage in stages[2:5]:
+            self.assertAlmostEqual(stage["cover"]["radius"], 2.65, delta=0.15)
+
+    def test_solar_eclipse_begins_in_the_west(self):
+        before, after = (self.at(datetime(2026, 8, 12, *time))["cover"] for time in ((16, 10), (19, 25)))
+        self.assertGreater(before["x"], 0)
+        self.assertLess(after["x"], 0)
+
+    def test_search_goes_on_from_the_eclipse_found(self):
+        moment, times = datetime(2026, 1, 1, tzinfo=timezone.utc), []
+        for _ in range(5):
+            moment = datetime.fromisoformat(find_eclipse(moment)["greatest_utc"])
+            times.append(moment)
+        self.assertEqual([(t.month, t.day) for t in times], [(2, 17), (3, 3), (8, 12), (8, 28), (2, 6)])
+        for expected in reversed(times[:-1]):
+            moment = datetime.fromisoformat(find_eclipse(moment, backwards=True)["greatest_utc"])
+            self.assertEqual(moment, expected)
+
+    def test_search_stays_within_the_calendar(self):
+        with self.assertRaises(ValueError):
+            find_eclipse(datetime(2999, 12, 28, tzinfo=timezone.utc))
+        with self.assertRaises(ValueError):
+            find_eclipse(datetime(1, 1, 4, tzinfo=timezone.utc), backwards=True)
 
 
 class StarTests(unittest.TestCase):

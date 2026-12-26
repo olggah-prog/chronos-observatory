@@ -7,6 +7,7 @@ import DateTimeFields from './components/DateTimeFields'
 import Timeline from './components/Timeline'
 import { MAJOR_ASPECTS, aspectColor } from './utils/aspects'
 import { brightPlanet, brightRetrograde, loadBrightness, neutral, neutralPart, saveBrightness } from './utils/brightness'
+import { eclipseName } from './utils/eclipse'
 import { moonElongation, moonPhase } from './utils/moon'
 import { PLANET_META, ZODIAC_META } from './utils/planets'
 import { isMarkedRetrograde } from './utils/retrograde'
@@ -185,6 +186,7 @@ export default function CosmogramPage() {
   const [selectedPlanet, setSelectedPlanet] = useState('Sun')
   const [highlighted, setHighlighted] = useState([]) // what the person has clicked on the wheel
   const [loading, setLoading] = useState(false)
+  const [eclipseBusy, setEclipseBusy] = useState(false) // looking for the nearest eclipse
   const [error, setError] = useState('')
 
   const [myCity, setMyCity] = useState(loadMyCity)
@@ -193,6 +195,7 @@ export default function CosmogramPage() {
   const lastRun = useRef(0)
   const lastMoment = useRef(null) // what the latest calculation was asked for
   const shownMoment = useRef(null) // what the chart on the screen was calculated for
+  const restingAt = useRef(null) // the instant where time was last set or stopped
   const nextMoment = useRef(null) // where the timeline has gone since the latest calculation began
   const pull = useRef(null) // where the pull began: { name, moment, longitude, still, stopped }
   const travelling = useRef(false)
@@ -208,6 +211,8 @@ export default function CosmogramPage() {
   const planets = (data?.planets || []).filter(p => !hidden.includes(p.name))
   const elongation = moonElongation(data?.planets || []) // also when the Sun is switched off
   const phase = elongation === null ? null : moonPhase(elongation)
+  const eclipse = data?.eclipse
+  const eclipseNote = eclipse && line && `${eclipseName(eclipse)} · greatest at ${clockAt(Date.parse(eclipse.greatest_utc), line.clock).datetime.slice(11, 16)}`
   const selected = planets.find(p => p.name === selectedPlanet) || planets[0]
 
   // Without a place there are no angles, so nothing can be in aspect to them.
@@ -378,6 +383,7 @@ export default function CosmogramPage() {
 
   // The form follows, so that “Calculate” does not jump back.
   function settleAt(instant) {
+    restingAt.current = instant
     const { datetime, offset } = momentAt(instant)
     setDatetime(datetime)
     if (manual) setUtcOffset(offset)
@@ -388,6 +394,26 @@ export default function CosmogramPage() {
     setLine({ instant, clock: shownMoment.current.clock })
     settleAt(instant)
     travelTo(instant)
+  }
+
+  // An eclipse lasts a few hours, so with steps of a day or more it is easily passed by.
+  async function goToEclipse(direction) {
+    const from = restingAt.current
+    setEclipseBusy(true)
+    setError('')
+    try {
+      const params = new URLSearchParams({ dt: new Date(from).toISOString().replace('Z', '+00:00'), backwards: direction < 0 })
+      const response = await fetch(API_BASE + '/api/eclipse?' + params, { signal: AbortSignal.timeout(TRAVEL_TIMEOUT) })
+      const found = await response.json()
+      if (!response.ok) throw new Error(typeof found.detail === 'string' ? found.detail : 'Could not find an eclipse')
+      if (restingAt.current !== from) return // the person has gone elsewhere meanwhile
+      jumpTo(Date.parse(found.greatest_utc))
+      setSelectedPlanet(found.body)
+    } catch (err) {
+      setError(err.name === 'TimeoutError' ? 'The server did not answer in time. Try again.' : err.message || 'Could not find an eclipse')
+    } finally {
+      setEclipseBusy(false)
+    }
   }
 
   async function fetchChart(params, travels) {
@@ -441,6 +467,7 @@ export default function CosmogramPage() {
       if (previous?.chart !== moment.chart) {
         setHighlighted([])
         setOrigin(instant)
+        restingAt.current = instant
         setLine({ instant, clock: moment.clock })
       }
       shownMoment.current = { ...moment, instant, zodiac: payload.meta.zodiac }
@@ -573,8 +600,9 @@ export default function CosmogramPage() {
                 hidden={hidden} onHiddenChange={setHidden} selectedPlanet={selected?.name} onSelectPlanet={setSelectedPlanet}
                 highlighted={highlighted} onHighlightedChange={setHighlighted}
                 view={view} onViewChange={setView} zodiac={zodiac} onZodiacChange={changeZodiac}
+                eclipseNote={eclipseNote}
                 timeline={<Timeline start={line} place={line.clock} disabled={loading} isBehind={() => Boolean(nextMoment.current)} onMove={travelTo} onStop={settleAt} wheelAt={() => wheel.current.instant} haltWheel={haltWheel}
-                  onNow={() => jumpTo(Math.floor(Date.now() / 60000) * 60000)} onReturn={() => jumpTo(origin)}/>}/>
+                  onNow={() => jumpTo(Math.floor(Date.now() / 60000) * 60000)} onReturn={() => jumpTo(origin)} onEclipse={goToEclipse} eclipseBusy={eclipseBusy}/>}/>
               <div style={neutralPart(brightness)} className="text-center mt-4 text-[8px] tracking-[0.18em] text-slate-600 uppercase">
                 {caption.time} · {view === 'local'
                   ? `${caption.place} · ${HOUSE_SYSTEM_LABELS[data.meta.house_system] || data.meta.house_system}`
@@ -587,12 +615,13 @@ export default function CosmogramPage() {
               <section className="border border-white/10 rounded p-4 bg-white/[0.025]">
                 <div className="text-[9px] tracking-[0.25em] text-slate-500 uppercase mb-3">Selected body</div>
                 {selected && <div className="flex items-center gap-3">
-                  <AstroGlyph name={selected.name} size={40} color={brightPlanet(selected.name, PLANET_META[selected.name].color, brightness)} moonElongation={elongation}/>
+                  <AstroGlyph name={selected.name} size={40} color={brightPlanet(selected.name, PLANET_META[selected.name].color, brightness)} moonElongation={elongation} eclipse={eclipse} brightness={brightness}/>
                   <div>
                     <div className="flex items-center gap-1.5 text-sm tracking-widest text-slate-100">{selected.name}{isMarkedRetrograde(selected) && <RetrogradeLetter color={brightRetrograde(brightness)}/>}</div>
                     <div className="text-[10px] text-slate-500 mt-1">{selected.zodiac_sign} · {selected.longitude.toFixed(4)}°{view === 'local' && ` · House ${selected.house ?? '—'}`}</div>
                     <div className="text-[9px] text-slate-600 mt-1">{selected.retrograde?'Retrograde':'Direct'} · {selected.speed_deg_per_day.toFixed(4)}°/day</div>
-                    {selected.name === 'Moon' && phase && <div className="text-[10px] text-slate-300 mt-1">{phase.name} · {phase.percent}% lit</div>}
+                    {selected.name === 'Moon' && phase && <div className="text-[10px] text-slate-300 mt-1">{phase.name}{!eclipse && ` · ${phase.percent}% lit`}</div>}
+                    {eclipse?.body === selected.name && <div className="text-[10px] text-slate-300 mt-1">{eclipseName(eclipse)}</div>}
                   </div>
                 </div>}
               </section>
@@ -605,7 +634,7 @@ export default function CosmogramPage() {
                     const sign=ZODIAC_META.find(s=>s.name===p.zodiac_sign)
                     return <button key={p.name} onClick={()=>setSelectedPlanet(p.name)}
                       className={'text-left flex items-center gap-2 py-1 border-b border-white/[0.04] '+(selected.name===p.name?'text-white':'text-slate-500 hover:text-slate-200')}>
-                      <AstroGlyph name={p.name} size={20} color={brightPlanet(p.name, meta.color, brightness)} moonElongation={elongation}/>
+                      <AstroGlyph name={p.name} size={20} color={brightPlanet(p.name, meta.color, brightness)} moonElongation={elongation} eclipse={eclipse} brightness={brightness}/>
                       <span className="text-[9px] tracking-wider truncate">{p.name}</span>
                       {isMarkedRetrograde(p) && <RetrogradeLetter color={brightRetrograde(brightness)}/>}
                       {view === 'local' && <span className="text-[8px] text-slate-600">H{p.house ?? '—'}</span>}
