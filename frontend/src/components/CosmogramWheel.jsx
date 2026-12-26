@@ -647,7 +647,7 @@ export default function CosmogramWheel({ data, natal, transitOrb, header, motion
             onToggleAll={on => onShownAspectsChange(on ? lastShownAspects.current : [])} onToggleType={toggleAspectType}/>
           {stars.length > 0 && <StarControls stars={stars} brightness={brightness} hidden={hiddenStars} onChange={changeHiddenStars}
             onToggleAll={on => onHiddenStarsChange(on ? lastHiddenStars.current : stars.map(star => star.name))}/>}
-          <CometControls comets={data.comets || []} choice={cometChoice} onChange={onCometChoiceChange} brightness={brightness}/>
+          <CometControls comets={data.comets || []} shown={comets} choice={cometChoice} onChange={onCometChoiceChange} brightness={brightness}/>
           <BrightnessSlider value={Math.round(brightness * 100)} onChange={onBrightnessChange}/>
         </div>
       </div>

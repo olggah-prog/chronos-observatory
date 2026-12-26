@@ -130,6 +130,12 @@ class PlaceTest(unittest.TestCase):
             self.assertTrue(comet_position(comet_id, jd)["bright"], comet_id)
         self.assertFalse(comet_position("1P", day(2020, 1, 1))["bright"])
 
+    def test_bright_comets_return_for_a_whole_year(self):
+        for month in range(1, 13):
+            self.assertTrue(comet_position("1P", day(1986, month, 26))["returning"], month)
+        self.assertFalse(comet_position("1P", day(1988, 1, 1))["returning"])
+        self.assertFalse(comet_position("C/1980 E1", day(1982, 3, 12))["returning"])  # never bright
+
     def test_conjunctions_tell_the_true_distance(self):
         comet = {"id": "x", "longitude": 359.5, "latitude": 40.0}
         found = comet_conjunctions([comet], [{"name": "Mars", "longitude": 0.5, "latitude": 0.0}, {"name": "Venus", "longitude": 3.0, "latitude": 40.0}], [])

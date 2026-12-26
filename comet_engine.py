@@ -33,6 +33,7 @@ NAKED_EYE = 6.0  # magnitude
 DARK_ELONGATION = 18.0  # degrees from the Sun; nearer than that a comet is lost in twilight, unless very bright
 # Without a magnitude a famous comet is taken as bright on the wheel while it is this near to the Sun, in AU.
 NEAR_SUN = 1.5
+RETURN_DAYS = 365.0  # a bright comet counts as returning for so long before and after its perihelion
 
 
 # Catalogue
@@ -276,6 +277,7 @@ def comet_position(comet_id: str, jd: float, zodiac: str = "sidereal") -> Option
         "elongation_from_sun": round(elongation, 3),
         "magnitude": None if magnitude is None else round(magnitude, 1),
         "bright": _is_bright(comet, magnitude, elongation, r),
+        "returning": passage["bright"] and abs(jd_tt - passage["perihelion_jd_tt"]) <= RETURN_DAYS,
         "perihelion_utc": passage["perihelion_utc"],
         "quality": passage["quality"],
         "lunar_mansion": lunar_mansion(right_ascension, jd),
