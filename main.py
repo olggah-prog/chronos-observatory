@@ -14,6 +14,7 @@ from comet_engine import (
     comet_conjunctions, comet_details, comet_ids, comet_list, comet_track, comets_at, find_perihelion, historical_records, lunar_mansions,
 )
 from moments import Moment, parse_local
+from people_search import find_people, person_details
 from sky_engine import OUT_OF_CALENDAR, FIRST_MOMENT, LAST_MOMENT, SUPPORTED_ZODIACS, find_eclipse, find_season, list_eclipses, get_sky_snapshot, get_cosmogram_snapshot, moment_when_moved
 
 app = FastAPI(
@@ -246,6 +247,29 @@ def local_offset(
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc))
     return {"timezone": tz, "offsets": offsets}
+
+
+@app.get("/api/people")
+def people(
+    q: str = Query("", max_length=100, description="Beginnings of the words of a name, in Latin or Cyrillic letters; empty for the best known."),
+    field: Optional[str] = Query(None, description="Only people of this field, e.g. science or music."),
+    with_time: bool = Query(False, description="Only people whose time of birth is known."),
+    start: int = Query(0, ge=0, le=1_000_000, description="How many to skip."),
+):
+    """Well-known people with their dates of birth, 50 at a time."""
+    try:
+        return find_people(q, field, with_time, start)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
+
+
+@app.get("/api/person")
+def person(id: str = Query(..., description="Wikidata id, e.g. Q937.")):
+    """What is known about the birth of one person, and where it is from."""
+    details = person_details(id)
+    if not details:
+        raise HTTPException(status_code=404, detail="This person is not in the list.")
+    return details
 
 
 # Serve frontend

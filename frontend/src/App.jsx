@@ -1,5 +1,6 @@
 import CometsPage from './CometsPage'
 import CosmogramPage from './CosmogramPage'
+import PeoplePage from './PeoplePage'
 import { useState, useEffect, useMemo, useRef, useDeferredValue } from 'react'
 import { useSkyData } from './hooks/useSkyData'
 import { getSkyMode, SKY_VARS } from './utils/atmosphere'
@@ -232,5 +233,6 @@ export default function App() {
   const { pathname } = window.location
   if (pathname === '/cosmogram') return <CosmogramPage />
   if (pathname === '/comets') return <CometsPage />
+  if (pathname === '/people') return <PeoplePage />
   return <SkyApp />
 }

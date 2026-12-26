@@ -82,12 +82,13 @@ function Arrow({ direction, unit, disabled, onPress, onRelease, onStep }) {
 /**
  * Moves the chart through time. `start` ({ instant }) is where it stands; a new object puts the line there.
  * `label`, if any, stands before the date and says what it is the date of.
+ * With `dayOnly` the hour of the start is not known, and none is shown until time is moved.
  * `isBehind()` says that the wheel has yet to begin the latest step.
  * `onMove(instant, { stepTime })` is called for every step on the way, with the time in ms for the wheel to get there.
  * `wheelAt()` gives the moment the wheel has reached, `haltWheel()` stops it there.
  * `onStop(instant)` is called when the line has come to rest.
  */
-export default function Timeline({ label, start, place, disabled, isBehind, wheelAt, haltWheel, onMove, onStop, onNow, onReturn }) {
+export default function Timeline({ label, start, place, dayOnly, disabled, isBehind, wheelAt, haltWheel, onMove, onStop, onNow, onReturn }) {
   const [unit, setUnit] = useState('hour')
   // The line is `position` steps away from the anchor; it is a whole number when at rest.
   // While an arrow is held, the wheel follows a little later, and the moment it has `reached` is shown.
@@ -296,7 +297,7 @@ export default function Timeline({ label, start, place, disabled, isBehind, whee
         <div className="flex-1 min-w-0 cursor-grab active:cursor-grabbing select-none" style={{ touchAction: 'pan-y' }}
           onPointerDown={startDrag} onPointerMove={drag} onPointerUp={endDrag} onPointerCancel={endDrag}>
           <div className="text-center text-[13px] text-slate-100 whitespace-nowrap">
-            {label && <span className="mr-2 text-[10px] tracking-[0.15em] uppercase text-slate-400">{label}</span>}{WEEKDAYS[new Date(local).getUTCDay()]} {dateName(local)} · {clockOf(local)}
+            {label && <span className="mr-2 text-[10px] tracking-[0.15em] uppercase text-slate-400">{label}</span>}{WEEKDAYS[new Date(local).getUTCDay()]} {dateName(local)} · {dayOnly && shown === start.instant ? 'time not known' : clockOf(local)}
           </div>
           <Ruler local={localTime(reached ?? shown, place)} unit={unit} aside={reached === null ? position - steps : 0}/>
         </div>
