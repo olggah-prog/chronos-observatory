@@ -72,6 +72,7 @@ function locationErrorText(err) {
 }
 
 // The person's own city, kept only in this browser. Storage can be turned off.
+// The "chronos." prefix stays from the old name, so saved settings are not lost.
 const MY_CITY_KEY = 'chronos.myCity'
 
 function loadMyCity() {
@@ -422,7 +423,7 @@ export default function CosmogramPage() {
     <main className="min-h-screen text-slate-100" style={{background:`radial-gradient(ellipse at 50% 30%, ${neutral('#101b29', brightness)} 0%, ${neutral('#070e18', brightness)} 54%, ${neutral('#03070d', brightness)} 100%)`}}>
       <header style={neutralPart(brightness)} className="max-w-7xl mx-auto px-5 py-5 flex items-center justify-between border-b border-white/10">
         <div>
-          <div className="text-[10px] tracking-[0.38em] text-slate-300 uppercase">Chronos Observatory</div>
+          <div className="text-[10px] tracking-[0.38em] text-slate-300 uppercase">Synchro Observatory</div>
           <h1 className="text-xl sm:text-2xl tracking-[0.18em] text-white mt-1">COSMOGRAM</h1>
           <p className="text-[9px] tracking-[0.2em] text-slate-500 uppercase mt-1">{zodiac === 'tropical' ? 'Tropical' : 'Sidereal · Fagan / Bradley'} · Swiss Ephemeris</p>
         </div>

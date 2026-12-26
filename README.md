@@ -16,7 +16,7 @@ Stop with `Ctrl+C`.
 Use Claude Code for editing and assistance only.
 The servers are managed by `./dev.sh` — not by Claude Code.
 
-# Chronos Observatory
+# Synchro Observatory
 
 A FastAPI backend for real-time and historical planetary positions using the Swiss Ephemeris.
 
@@ -46,7 +46,7 @@ The API will be available at `http://localhost:8000`.
 Health check.
 
 ```json
-{"service": "Chronos Observatory", "version": "1.0.0"}
+{"service": "Synchro Observatory", "version": "1.0.0"}
 ```
 
 ### `GET /sky`

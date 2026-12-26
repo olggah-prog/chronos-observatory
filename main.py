@@ -12,7 +12,7 @@ from city_search import city_near, local_utc_offsets, main_city_of_timezone, sea
 from sky_engine import get_sky_snapshot, get_cosmogram_snapshot
 
 app = FastAPI(
-    title="Chronos Observatory",
+    title="Synchro Observatory",
     description="Real-time and historical planetary positions via Swiss Ephemeris.",
     version="1.0.0",
 )
@@ -27,7 +27,7 @@ app.add_middleware(
 
 @app.get("/api")
 def root():
-    return {"service": "Chronos Observatory", "version": "1.0.0"}
+    return {"service": "Synchro Observatory", "version": "1.0.0"}
 
 
 @app.get("/sky")

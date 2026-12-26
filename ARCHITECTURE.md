@@ -1,8 +1,8 @@
-# Chronos Observatory — Architecture & Roadmap
+# Synchro Observatory — Architecture & Roadmap
 
 ## Core Principle
 
-Chronos is an observatory OS, a temporal perception interface, a cinematic sky instrument, a symbolic + astronomical sky engine.
+Synchro is an observatory OS, a temporal perception interface, a cinematic sky instrument, a symbolic + astronomical sky engine.
 
 ## Current Priority
 
@@ -71,10 +71,10 @@ Primary backend for all calculations:
 - atmospheric refraction corrections
 - heliacal visibility with magnitude + twilight + Moon phase
 
-### What Chronos is NOT
+### What Synchro is NOT
 - Not a Stellarium clone
 - Not copying Stellarium rendering
-- Chronos is its own engine, validated against external references
+- Synchro is its own engine, validated against external references
 
 ## Accuracy Policy
 
@@ -87,7 +87,7 @@ Primary backend for all calculations:
 | Deep Time | outside above | Swiss Ephemeris long-range | Model-based, show confidence indicator in UI |
 
 ### Core Principle
-**Chronos should never silently degrade.**
+**Synchro should never silently degrade.**
 
 If date range or calculation confidence changes, the UI must reflect it:
 - Modern range → no indicator needed
@@ -96,7 +96,7 @@ If date range or calculation confidence changes, the UI must reflect it:
 
 ### NOT like Time Nomad
 No artificial "1500 CE limit".
-Chronos is a serious time instrument — full Swiss Ephemeris range available,
+Synchro is a serious time instrument — full Swiss Ephemeris range available,
 with honest confidence labeling per zone.
 
 ### Validation Pipeline
@@ -134,7 +134,7 @@ Not "when houses are done."
 When someone opens RealSky and thinks:
 "This looks like the sky outside my window."
 
-That is when Chronos becomes something different.
+That is when Synchro becomes something different.
 
 ## Known issue — RealSky planets during Play
 
@@ -184,7 +184,7 @@ Minor known issue (low severity, deferred):
 
 ## Source of Truth Separation
 
-Chronos separates astronomical truth from perceptual rendering.
+Synchro separates astronomical truth from perceptual rendering.
 
 The backend, powered by Swiss Ephemeris, is the source of truth for:
 - Sun
@@ -216,7 +216,7 @@ Its purpose is to answer:
 
 ## Astronomical Realism and Perceptual Realism
 
-Chronos uses two complementary layers of realism:
+Synchro uses two complementary layers of realism:
 
 1. Astronomical Realism — coordinates, time, objects, and ephemeris data must
    remain accurate.
