@@ -11,8 +11,8 @@ import SaveChart from './components/SaveChart'
 import SelectedCard from './components/SelectedCard'
 import Timeline from './components/Timeline'
 import TransitBar from './components/TransitBar'
-import { MAJOR_ASPECTS, aspectColor } from './utils/aspects'
-import { loadBrightness, neutral, neutralPart, saveBrightness } from './utils/brightness'
+import { ASPECT_TYPES, MAJOR_ASPECTS, aspectColor, isClose } from './utils/aspects'
+import { brightRetrograde, loadBrightness, neutral, neutralPart, saveBrightness } from './utils/brightness'
 import { cometName, shownComets } from './utils/comets'
 import { eclipseName } from './utils/eclipse'
 import { bodyKey } from './utils/highlight'
@@ -349,7 +349,9 @@ export default function CosmogramPage() {
   const cometContacts = (data?.comet_conjunctions || []).filter(({ kind, body }) => !(kind === 'star' ? hiddenStars : hidden).includes(body) && body !== uncertainMoon)
 
   // The list always has the major aspects, and the minor ones that are switched on.
+  // They go by kind, and the closest of a kind is first, as `aspects` go by orb.
   const listedAspects = aspects.filter(a => MAJOR_ASPECTS.includes(a.type) || shownAspects.includes(a.type))
+    .sort((a, b) => ASPECT_TYPES.indexOf(a.type) - ASPECT_TYPES.indexOf(b.type))
 
   const angles = view === 'local' ? (natal?.data || data)?.angles : null
   const selected = data && (findSelected(selectedKey, { comets, points, planets, natalPlanets, angles, stars, seasons, aspects })
@@ -357,6 +359,7 @@ export default function CosmogramPage() {
   const selectedBody = ['body', 'point'].includes(selected?.kind) ? selected.name : null
   // Aspects of the selected planet or angle come first.
   const isOwn = a => selected && 'name' in selected && (a.planet1 === selected.name || a.planet2 === selected.name)
+  const closeColor = brightRetrograde(brightness) // the same red as the letter R
   const orderedAspects = [...listedAspects.filter(isOwn), ...listedAspects.filter(a => !isOwn(a))]
 
   const houseSystemShown = (natal?.data || data)?.meta.house_system
@@ -920,14 +923,14 @@ export default function CosmogramPage() {
 
               <section className="border border-white/10 rounded p-4 bg-white/[0.025]">
                 <div className="text-[9px] tracking-[0.25em] text-slate-500 uppercase mb-3">{natal ? `Transit — birth · orb ${transitOrb}°` : 'Aspects'} · {listedAspects.length}</div>
-                <div className="space-y-2 max-h-64 overflow-auto">
+                <div className="space-y-2 max-h-[30rem] overflow-auto">
                   {orderedAspects.map((a,i)=><div key={i} className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_2.25rem] items-center gap-2 text-[9px]">
                     <span className={isOwn(a) ? 'text-slate-100' : 'text-slate-400'}>{a.planet1} — {plainName(a.planet2)}</span>
                     <span className="flex items-center gap-1.5 text-slate-300 uppercase tracking-wider">
                       <AstroGlyph name={a.type} size={14} reach={290} color={aspectColor(a.type, brightness)}/>
                       {a.type}
                     </span>
-                    <span className="text-right text-slate-600">{a.orb.toFixed(2)}°</span>
+                    <span className="text-right text-slate-600" style={isClose(a, natal && transitOrb) ? { color: closeColor } : undefined}>{a.orb.toFixed(2)}°</span>
                   </div>)}
                   {!listedAspects.length && <div className="text-[9px] text-slate-600">No major aspects within selected orbs.</div>}
                 </div>
