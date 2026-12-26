@@ -1,5 +1,5 @@
 #!/bin/bash
-# Chronos Observatory — local dev startup
+# Synchro Observatory — local dev startup
 # Usage: ./dev.sh
 # Stop: Ctrl+C
 
@@ -8,7 +8,7 @@ ROOT="$(cd "$(dirname "$0")" && pwd)"
 
 echo ""
 echo "  ═══════════════════════════════════════"
-echo "  CHRONOS OBSERVATORY — local dev"
+echo "  SYNCHRO OBSERVATORY — local dev"
 echo "  ═══════════════════════════════════════"
 echo "  backend  → http://localhost:8000"
 echo "  frontend → http://localhost:3000"
@@ -19,7 +19,7 @@ echo ""
 # Kill children on exit
 cleanup() {
   echo ""
-  echo "  Stopping Chronos..."
+  echo "  Stopping Synchro..."
   kill 0
 }
 trap cleanup EXIT INT TERM

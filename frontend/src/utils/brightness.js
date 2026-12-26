@@ -78,6 +78,7 @@ export function brightStar(quiet, amount, bright) {
 export const brightOpacity = (quiet, amount) => quiet + (1 - quiet) * 0.6 * Math.max(0, amount)
 
 // The chosen position from -100 to 100, kept only in this browser. Storage can be turned off.
+// The "chronos." prefix stays from the old name, so saved settings are not lost.
 const BRIGHTNESS_KEY = 'chronos.brightness'
 
 export function loadBrightness() {

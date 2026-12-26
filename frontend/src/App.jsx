@@ -113,7 +113,7 @@ function SkyApp() {
   useEffect(() => {
     if (!data?.observer || cityName) return
     const { lat, lon } = data.observer
-    fetch('https://nominatim.openstreetmap.org/reverse?lat=' + lat + '&lon=' + lon + '&format=json', { headers: { 'Accept-Language': 'en', 'User-Agent': 'ChronosObservatory/1.0' } })
+    fetch('https://nominatim.openstreetmap.org/reverse?lat=' + lat + '&lon=' + lon + '&format=json', { headers: { 'Accept-Language': 'en', 'User-Agent': 'SynchroObservatory/1.0' } })
       .then(r => r.json())
       .then(d => {
         const city = d.address?.city || d.address?.town || d.address?.village || ''
@@ -161,7 +161,7 @@ function SkyApp() {
           <div className="flex items-start justify-between flex-wrap gap-3">
             <div>
               <h1 className="text-xl sm:text-2xl font-black tracking-[0.18em] text-white font-display"
-                style={{ textShadow: '0 0 16px rgba(0,110,170,0.22)' }}>CHRONOS OBSERVATORY</h1>
+                style={{ textShadow: '0 0 16px rgba(0,110,170,0.22)' }}>SYNCHRO OBSERVATORY</h1>
               <p className="text-[9px] tracking-[0.45em] text-slate-600 mt-0.5 uppercase">Planetary Telemetry · Swiss Ephemeris Engine</p>
             </div>
             <div className="text-right">
@@ -219,7 +219,7 @@ function SkyApp() {
         )}
 
         <div className="pt-4 border-t border-cyan-900/15 text-center text-[8px] text-slate-800 tracking-[0.4em] uppercase">
-          Chronos Observatory · Swiss Ephemeris · FastAPI + React + Tailwind
+          Synchro Observatory · Swiss Ephemeris · FastAPI + React + Tailwind
         </div>
       </main>
     </div>

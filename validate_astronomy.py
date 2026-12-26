@@ -1,5 +1,5 @@
 """
-Chronos Observatory — Astronomical Validation
+Synchro Observatory — Astronomical Validation
 Run: python3 validate_astronomy.py
 Compare output with Stellarium / Astro-Seek / Swiss Ephemeris reference
 """
