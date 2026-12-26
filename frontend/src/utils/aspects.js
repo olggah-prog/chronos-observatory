@@ -1,8 +1,13 @@
 import { brightAspect } from './brightness'
 
-export const MAJOR_ASPECTS = ['conjunction', 'sextile', 'square', 'trine', 'opposition']
+// In the order in which lists and menus show them.
+export const MAJOR_ASPECTS = ['conjunction', 'opposition', 'trine', 'sextile', 'square']
 export const MINOR_ASPECTS = ['semisextile', 'semisquare', 'quintile', 'sesquiquadrate', 'biquintile', 'quincunx']
 export const ASPECT_TYPES = [...MAJOR_ASPECTS, ...MINOR_ASPECTS]
+
+// Whether an aspect is close enough to stand out in the list: its orb is 0 point something. When the list
+// has only such ones, because the chosen `widest` orb is 1°, it is 0.0 something.
+export const isClose = ({ orb }, widest) => Number(orb.toFixed(2)) < (widest && widest <= 1 ? 0.1 : 1)
 
 const ASPECT_COLORS = {
   conjunction: '#d8453f',
