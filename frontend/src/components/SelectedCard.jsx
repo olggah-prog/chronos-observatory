@@ -1,4 +1,4 @@
-import { ANGLE_FACTS, ASPECT_MEANINGS, BODY_FACTS, SEASON_FACTS, SIGN_FACTS, SPECTRUM_COLOR, STAR_FACTS } from '../data/facts'
+import { ANGLE_FACTS, ASPECT_MEANINGS, BODY_FACTS, POINT_FACTS, SEASON_FACTS, SIGN_FACTS, SPECTRUM_COLOR, STAR_FACTS } from '../data/facts'
 import { aspectColor } from '../utils/aspects'
 import { brightPlanet, brightRetrograde, neutral } from '../utils/brightness'
 import { QUALITY, cometColor, utcDate, whyUnseen } from '../utils/comets'
@@ -6,6 +6,7 @@ import { eclipseName } from '../utils/eclipse'
 import { moonElongation, moonPhase } from '../utils/moon'
 import { dayRange } from '../utils/people'
 import { PLANET_META } from '../utils/planets'
+import { POINT_COLOR, POINT_ORB } from '../utils/points'
 import { isMarkedRetrograde } from '../utils/retrograde'
 import { isEquinox } from '../utils/seasons'
 import { signAt } from '../utils/selection'
@@ -65,6 +66,28 @@ function bodyCard({ body, name, natal }, { chart, natalChart, dayOnly, angles, s
   }
 }
 
+function pointCard({ point }, { natalChart, angles, dayOnly, brightness }) {
+  const facts = POINT_FACTS[point.name]
+  const isLilith = point.name === 'Lilith'
+  return {
+    kind: 'Calculated point',
+    symbol: <AstroGlyph name={point.name} size={40} color={neutral(POINT_COLOR, brightness)}/>,
+    title: facts.title,
+    lines: [
+      dayOnly ? placeOnDay(point) : `${place(point.longitude)}${angles ? ` · House ${point.house}` : ''}`,
+      isLilith && (point.osculating ? 'True Lilith' : 'Mean Lilith'),
+    ].filter(Boolean),
+    rows: [
+      ['What it is', isLilith ? facts.what[point.osculating ? 'true' : 'mean'] : facts.what],
+      ['Calculated', facts.formula && `${point.by_day ? `By day: ${facts.formula.day}` : `By night: ${facts.formula.night}`}. ${point.by_day ? 'By night' : 'By day'} the Sun and Moon change places`],
+      [point.osculating ? 'Mean Lilith' : 'True Lilith', isLilith && `${signAt(point.other.longitude)} · ${point.other.longitude.toFixed(2)}°`],
+      ['Full circle', facts.circle],
+      ['Aspects', dayOnly && point.osculating ? 'Left out, as the hour is not known' : `Only conjunctions${natalChart ? '' : `, up to ${POINT_ORB}°`}`],
+      ['In astrology', capital(facts.meaning)],
+    ],
+  }
+}
+
 function angleCard({ name, longitude }, { starContacts }) {
   const { title, what, meaning } = ANGLE_FACTS[name]
   return {
@@ -100,7 +123,7 @@ function starCard({ star }, { chart, starContacts, brightness }) {
   }
 }
 
-function signCard({ sign }, { natalChart, planets, natalPlanets, angles, stars, brightness }) {
+function signCard({ sign }, { natalChart, planets, natalPlanets, points, angles, stars, brightness }) {
   const { image, quality, ruler, modernRuler } = SIGN_FACTS[sign.name]
   const inSign = list => list.filter(item => signAt(item.longitude) === sign.name).map(item => item.name).join(', ')
   const angleList = Object.entries(angles || {}).map(([name, longitude]) => ({ name: name.toUpperCase(), longitude }))
@@ -115,6 +138,7 @@ function signCard({ sign }, { natalChart, planets, natalPlanets, angles, stars, 
       ['Ruler', modernRuler ? `${ruler}, in modern astrology ${modernRuler}` : ruler],
       [natalChart ? 'Transits here' : 'Planets here', inSign(planets) || 'None'],
       ['Birth planets', natalChart && (inSign(natalPlanets) || 'None')],
+      ['Points here', inSign(points)],
       ['Angles here', inSign(angleList)],
       ['Stars here', inSign(stars)],
     ],
@@ -178,14 +202,14 @@ function cometCard({ comet }, { chart, cometContacts, brightness }) {
   }
 }
 
-const CARDS = { body: bodyCard, angle: angleCard, star: starCard, sign: signCard, season: seasonCard, aspect: aspectCard, comet: cometCard }
+const CARDS = { body: bodyCard, point: pointCard, angle: angleCard, star: starCard, sign: signCard, season: seasonCard, aspect: aspectCard, comet: cometCard }
 
 /** Tells about what was clicked last on the wheel. `selected` is from findSelected(), and `season` is the
  *  solstice or equinox of the day, if any. */
 export default function SelectedCard({ selected, ...chart }) {
   const { kind, symbol, title, mark, lines, notes = [], rows, link } = CARDS[selected.kind](selected, chart)
   // With transits the same planet is on the wheel twice.
-  const whose = chart.natalChart && (selected.kind === 'body' ? (selected.natal ? ' · birth chart' : ' · transit') : selected.kind === 'angle' ? ' · birth chart' : '')
+  const whose = chart.natalChart && (selected.kind === 'body' ? (selected.natal ? ' · birth chart' : ' · transit') : ['angle', 'point'].includes(selected.kind) ? ' · birth chart' : '')
   return (
     <section data-card={selected.kind} className="border border-white/10 rounded p-4 bg-white/[0.025]">
       <div className="text-[9px] tracking-[0.25em] text-slate-500 uppercase mb-3">{kind}{whose}</div>

@@ -4,10 +4,12 @@ import { ASPECT_TYPES, MAJOR_ASPECTS, MINOR_ASPECTS, aspectColor } from '../util
 import { brightOpacity, brightPlanet, brightRetrograde, neutral, neutralPart } from '../utils/brightness'
 import { GLOW, aspectKey, bodyKey, cycle, distanceToLine, nearestFirst, seasonKey, signKey, starKey, toggle } from '../utils/highlight'
 import { signedArc } from '../utils/angles'
+import { POINT_FACTS } from '../data/facts'
 import { dayRange } from '../utils/people'
 import { cometColor, cometName, isComet, tailSide, whyUnseen } from '../utils/comets'
 import { eclipseName } from '../utils/eclipse'
 import { moonElongation } from '../utils/moon'
+import { POINT_COLOR, isPoint } from '../utils/points'
 import { useGlide } from '../hooks/useGlide'
 import { MARK_SIZE, isMarkedRetrograde, placeMarks } from '../utils/retrograde'
 import { isEquinox } from '../utils/seasons'
@@ -19,6 +21,7 @@ import Choice from './Choice'
 import CometControls from './CometControls'
 import { CometPath } from './CometGlyph'
 import Dropdown from './Dropdown'
+import PointControls from './PointControls'
 import Switch from './Switch'
 import StarDot, { StarSample } from './StarDot'
 
@@ -49,8 +52,8 @@ const DEGREE_LINE = 'rgba(210,220,235,0.5)'
 const AXIS_LINE = 'rgba(225,230,238,0.4)'
 const AXIS_NAME = 'rgba(225,230,238,0.5)'
 const AXIS_THROUGH_LINE = 'rgba(225,230,238,0.38)' // quiet enough to leave the aspects in front
-const NODES = ['NNode', 'SNode'] // the nodes stay as quiet as the angles, for the same reason
-const NODE_OPACITY = 0.5
+const isQuiet = name => name === 'NNode' || name === 'SNode' || isPoint(name) // the nodes and calculated points stay as quiet as the angles, for the same reason
+const QUIET_OPACITY = 0.5
 const UNSEEN_OPACITY = 0.4 // of comets
 const SEASON_COLOR = 'rgba(225,230,238,0.65)'
 const DAY_ARC_WIDTH = 5
@@ -124,7 +127,7 @@ function lighten(hex) {
 }
 
 function planetColor(name, brightness) {
-  return brightPlanet(name, lighten(PLANET_META[name]?.color || '#cbd5e1'), brightness)
+  return brightPlanet(name, lighten(isPoint(name) ? POINT_COLOR : PLANET_META[name]?.color || '#cbd5e1'), brightness)
 }
 
 // When its place has to change because another symbol comes near, the letter slides there.
@@ -357,10 +360,12 @@ function StarControls({ stars, brightness, hidden, onChange, onToggleAll }) {
  * With `dayOnly` the hour of birth is not known: the Moon of that chart gets an arc for the whole day.
  * `comets` are those to be drawn; `cometChoice` says which ones, see shownComets(). They stand among the planets,
  * but take no part in aspects and cannot be pulled.
+ * `points` are the calculated points to be drawn, and `natalPoints` those of the birth chart, which take their place
+ * with transits; `pointChoice` says which ones, see shownPoints(). They cannot be pulled either.
  * `onSelect(key)` is called with the item to tell about beside the wheel.
  * `skyNote` is the line under the wheel when there is an eclipse, solstice or equinox and nothing is highlighted.
  */
-export default function CosmogramWheel({ data, natal, dayOnly, transitOrb, header, motion, wheel, pulled, onPull, timeline, skyNote, seasons, stars, starContacts, hiddenStars, onHiddenStarsChange, comets, cometChoice, onCometChoiceChange, aspects, shownAspects, onShownAspectsChange, hidden, onHiddenChange, onSelect, selectedPlanet, highlighted, onHighlightedChange, brightness, view, onViewChange, zodiac, onZodiacChange }) {
+export default function CosmogramWheel({ data, natal, dayOnly, transitOrb, header, motion, wheel, pulled, onPull, timeline, skyNote, seasons, stars, starContacts, hiddenStars, onHiddenStarsChange, comets, cometChoice, onCometChoiceChange, points, natalPoints, pointChoice, onPointChoiceChange, aspects, shownAspects, onShownAspectsChange, hidden, onHiddenChange, onSelect, selectedPlanet, highlighted, onHighlightedChange, brightness, view, onViewChange, zodiac, onZodiacChange }) {
   const lastShownAspects = useRef(shownAspects)
   const lastHiddenStars = useRef([])
   const svg = useRef(null)
@@ -399,12 +404,13 @@ export default function CosmogramWheel({ data, natal, dayOnly, transitOrb, heade
       { label: 'IC', longitude: angles.ic },
     ] : []
     const tails = comets.map(comet => ({ name: cometName(comet.id), title: comet.name, longitude: comet.longitude, zodiac_sign: comet.zodiac_sign, tail: tailSide(comet, data.planets[0]), unseen: whyUnseen(comet) }))
-    return placeSymbols([...data.planets, ...labels, ...tails].filter(item => !hidden.includes(item.label || item.name)))
-  }, [data.planets, angles, showAngles, hidden, comets])
+    const calculated = points.filter(point => showAngles || !point.needs_place).map(point => ({ ...point, title: POINT_FACTS[point.name].title }))
+    return placeSymbols([...data.planets, ...calculated, ...labels, ...tails].filter(item => !hidden.includes(item.label || item.name)))
+  }, [data.planets, angles, showAngles, hidden, comets, points])
 
   const natalSymbols = useMemo(
-    () => natal ? placeInnerSymbols(natal.planets.filter(({ name }) => !hidden.includes(natalName(name)))) : [],
-    [natal, hidden]
+    () => natal ? placeInnerSymbols([...natal.planets.filter(({ name }) => !hidden.includes(natalName(name))), ...natalPoints]) : [],
+    [natal, hidden, natalPoints]
   )
 
   const houses = frame.houses || []
@@ -438,7 +444,7 @@ export default function CosmogramWheel({ data, natal, dayOnly, transitOrb, heade
   // Without a place, 0° Aries is there.
   const leftLongitude = angles ? drawn(bodyKey('ASC')).longitude : 0
   const turnOf = longitude => longitude - leftLongitude
-  const longitudeOf = name => isNatal(name) ? natal?.planets.find(planet => planet.name === plainName(name))?.longitude
+  const longitudeOf = name => isNatal(name) ? natal && [...natal.planets, ...natalPoints].find(planet => planet.name === plainName(name))?.longitude
     : showAngles || !ANGLES.includes(name) ? drawn(bodyKey(name))?.longitude : undefined
   const cuspOf = house => drawn(`house:${house.number}`).longitude
   // Without the zodiac ring only its outer circle with the degrees stays, and the houses reach it.
@@ -498,7 +504,7 @@ export default function CosmogramWheel({ data, natal, dayOnly, transitOrb, heade
 
   const uncertainMoon = dayOnly && !hidden.includes(natal ? natalName('Moon') : 'Moon') && frame.planets.find(({ name }) => name === 'Moon')
   // A place that can be anywhere on the arc is not given to a hundredth of a degree.
-  const placeText = (item, isBirth) => dayOnly && item.name === 'Moon' && isBirth === Boolean(natal) ? `about ${item.longitude.toFixed(0)}° ± ${dayRange(item).toFixed(0)}°` : `${item.longitude.toFixed(2)}°`
+  const placeText = (item, isBirth) => dayOnly && (item.name === 'Moon' || item.osculating) && isBirth === Boolean(natal) ? `about ${item.longitude.toFixed(0)}° ± ${dayRange(item).toFixed(0)}°` : `${item.longitude.toFixed(2)}°`
 
   function distanceToSymbol(p, { at, pointer }) {
     return Math.min(Math.hypot(p.x - at.x, p.y - at.y), ...pointer.slice(1).map((corner, i) => distanceToLine(p, pointer[i], corner)))
@@ -554,7 +560,7 @@ export default function CosmogramWheel({ data, natal, dayOnly, transitOrb, heade
   function planetAt(event) {
     const { p, matrix } = pointOf(event)
     const { reach } = event.pointerType === 'touch' ? FINGER_GRAB : MOUSE_GRAB
-    const [nearest] = nearestFirst(drawnSymbols.filter(item => !item.label && !isComet(item.name)), ({ at }) => Math.hypot(p.x - at.x, p.y - at.y))
+    const [nearest] = nearestFirst(drawnSymbols.filter(item => !item.label && !isComet(item.name) && !isPoint(item.name)), ({ at }) => Math.hypot(p.x - at.x, p.y - at.y))
     return nearest?.distance * matrix.a <= Math.max(reach, 13 * matrix.a) ? nearest.item.name : null
   }
 
@@ -652,6 +658,8 @@ export default function CosmogramWheel({ data, natal, dayOnly, transitOrb, heade
             onToggleAll={on => onShownAspectsChange(on ? lastShownAspects.current : [])} onToggleType={toggleAspectType}/>
           {stars.length > 0 && <StarControls stars={stars} brightness={brightness} hidden={hiddenStars} onChange={changeHiddenStars}
             onToggleAll={on => onHiddenStarsChange(on ? lastHiddenStars.current : stars.map(star => star.name))}/>}
+          {data.points && <PointControls choice={pointChoice} onChange={onPointChoiceChange} onShow={name => onSelect(bodyKey(natal ? natalName(name) : name))} brightness={brightness}
+            noHorizon={angles ? null : dayOnly ? 'These need the time of birth, which is not known:' : 'These need a place, so they are not in the World view:'}/>}
           <CometControls comets={data.comets || []} shown={comets} choice={cometChoice} onChange={onCometChoiceChange} brightness={brightness}/>
         </div>
       </div>
@@ -729,7 +737,7 @@ export default function CosmogramWheel({ data, natal, dayOnly, transitOrb, heade
             const lit = isLit(item.key)
             const { name, at } = item
             const color = lit ? planetColor(name, 1) : neutral(NATAL_COLOR, brightness)
-            return <g key={item.key} data-natal={name}>
+            return <g key={item.key} data-natal={name} opacity={isPoint(name) && !lit ? QUIET_OPACITY : undefined}>
               <title>{`Birth ${name} · ${placeText(item, true)} · ${item.zodiac_sign}${angles ? ` · House ${item.house}` : ''}${isMarkedRetrograde(item) ? ' · Retrograde' : ''}`}</title>
               <circle cx={at.x} cy={at.y} r="11" fill="transparent"/>
               <polyline points={toPoints(item.pointer)} fill="none" stroke={color} strokeWidth={lit ? 1.4 : 0.6}/>
@@ -765,12 +773,12 @@ export default function CosmogramWheel({ data, natal, dayOnly, transitOrb, heade
               </g>
             }
             const active = selectedPlanet === name
-            const quiet = NODES.includes(name) && !lit
-            // Like the angles, quiet nodes lose their colour with the slider but do not get brighter.
+            const quiet = isQuiet(name) && !lit
+            // Like the angles, quiet marks lose their colour with the slider but do not get brighter.
             const color = planetColor(name, lit ? 1 : quiet ? Math.min(0, brightness) : brightness)
-            return <g key={name} data-body={name} opacity={quiet ? NODE_OPACITY : undefined}>
-              <title>{name} · {placeText(item, false)} · {item.zodiac_sign}{angles && ` · House ${(natal ? houseOf(item.longitude, houses) : item.house) ?? '—'}`}{isMarkedRetrograde(item) && ' · Retrograde'}{data.eclipse?.body === name && ` · ${eclipseName(data.eclipse)}`}</title>
-              <circle cx={at.x} cy={at.y} r="15" fill="transparent" style={{ touchAction: 'none' }}/>
+            return <g key={name} data-body={name} opacity={quiet ? QUIET_OPACITY : undefined}>
+              <title>{item.title || name} · {placeText(item, false)} · {item.zodiac_sign}{angles && ` · House ${(natal ? houseOf(item.longitude, houses) : item.house) ?? '—'}`}{isMarkedRetrograde(item) && ' · Retrograde'}{data.eclipse?.body === name && ` · ${eclipseName(data.eclipse)}`}</title>
+              <circle cx={at.x} cy={at.y} r="15" fill="transparent" style={isPoint(name) ? undefined : { touchAction: 'none' }}/>
               <polyline points={pointer} fill="none" stroke={color} strokeWidth={lit ? 1.6 : active ? 0.9 : 0.5} vectorEffect="non-scaling-stroke"/>
               <GlyphPath name={name} at={at} size={28} fill={color} lit={lit} moonElongation={moonElongation(data.planets)} eclipse={data.eclipse} brightness={lit ? 1 : brightness}/>
               {retrogradeMarks[name] && <RetrogradeMark at={at} offset={retrogradeMarks[name]} color={brightRetrograde(lit ? 1 : brightness)}/>}

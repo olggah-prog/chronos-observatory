@@ -429,3 +429,14 @@ To add a comet: a line in `COMETS` of `tools/build_comet_data.py`, run it, then 
 - Charts that a person saves (`frontend/src/utils/people.js`) stay in the browser's own storage. Their names never leave it; the server
   gets only the date and place, as for any chart.
 - Addresses: `/people`, `/cosmogram?person=Q937`, and with `&transits=1` the transits of today around that chart.
+
+## Calculated points
+
+- `points` in the answer of `/api/cosmogram`: Black Moon Lilith (mean and true), Selena, the Parts of Fortune and Spirit, the Vertex.
+  Nothing stands in the sky at them, so they are not among `planets`, are off until switched on, and stay half transparent.
+- Lilith is the apogee of Swiss Ephemeris, which reaches back to 4000 BC; the true one is checked against JPL Horizons in the tests.
+  Selena is not a real body: its even motion is copied from `seorbel.txt` of Swiss Ephemeris.
+- By night the Sun and Moon change places in the Parts of Fortune and Spirit; night is when the Sun's centre is below the horizon.
+- `needs_place` marks those counted from the horizon. They are not there in the World view or without a time of birth.
+- Their only aspect is the conjunction, calculated on the page (`frontend/src/utils/points.js`) with an orb of 3°, or the transit orb.
+  With transits they belong to the birth chart.

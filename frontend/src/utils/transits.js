@@ -1,3 +1,5 @@
+import { POINTS } from './points'
+
 // Transits: the planets of a chosen moment around a birth chart that stands still.
 // Only longitudes that the server has calculated are compared here.
 
@@ -10,8 +12,8 @@ const ANGLE_OF = {
 }
 const MAJOR = ['conjunction', 'sextile', 'square', 'trine', 'opposition']
 
-// As in the birth chart itself, the angles and the South Node take part only in conjunctions.
-const CONJUNCTION_ONLY = ['SNode', 'ASC', 'DSC', 'MC', 'IC']
+// As in the birth chart itself, the angles, the South Node and calculated points take part only in conjunctions.
+const CONJUNCTION_ONLY = ['SNode', 'ASC', 'DSC', 'MC', 'IC', ...POINTS]
 const NODES = ['NNode', 'SNode']
 
 // Birth planets have names of their own on the wheel, where the same planet is there twice.

@@ -6,9 +6,10 @@ import { isNatal, natalName, plainName } from './transits'
 /**
  * What a key of the wheel (see highlight.js) stands for in the chart on the screen: { kind, ... }, or null if
  * it is not there, such as a planet that is switched off. `name` is there for what can have aspects.
+ * `points` are the calculated ones on the wheel; with transits they are those of the birth chart.
  * An aspect that has passed as time moved is still given, without `aspect`.
  */
-export function findSelected(key, { comets = [], planets, natalPlanets, angles, stars, seasons, aspects }) {
+export function findSelected(key, { comets = [], points = [], planets, natalPlanets, angles, stars, seasons, aspects }) {
   const [kind, ...rest] = key.split(':')
   const name = rest.join(':') // birth planets have a colon in their names
   if (kind === 'body' && isComet(name)) {
@@ -16,6 +17,8 @@ export function findSelected(key, { comets = [], planets, natalPlanets, angles, 
     return comet ? { kind: 'comet', comet } : null
   }
   if (kind === 'body') {
+    const point = points.find(item => item.name === plainName(name))
+    if (point) return { kind: 'point', name, point }
     const list = isNatal(name) ? natalPlanets : planets
     const body = list.find(planet => planet.name === plainName(name))
     if (body) return { kind, name, body, natal: isNatal(name) }
@@ -33,7 +36,7 @@ export function findSelected(key, { comets = [], planets, natalPlanets, angles, 
   }
   if (kind === 'aspect') {
     const [type, planet1, ...second] = rest
-    const known = [...planets.map(item => item.name), ...natalPlanets.map(item => natalName(item.name)), ...Object.keys(angles || {}).map(item => item.toUpperCase())]
+    const known = [...planets.map(item => item.name), ...natalPlanets.map(item => natalName(item.name)), ...points.flatMap(item => [item.name, natalName(item.name)]), ...Object.keys(angles || {}).map(item => item.toUpperCase())]
     const planet2 = second.join(':')
     if (![planet1, planet2].every(item => known.includes(item))) return null
     return { kind, type, planet1, planet2, aspect: aspects.find(item => aspectKey(item) === key) }
