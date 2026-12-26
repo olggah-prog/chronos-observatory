@@ -10,10 +10,11 @@ import { MARK_SIZE, isMarkedRetrograde, placeMarks } from '../utils/retrograde'
 import { isEquinox } from '../utils/seasons'
 import { placeInnerSymbols, placeSymbols } from '../utils/wheelLayout'
 import { houseOf, isNatal, minorOrb, natalName, plainName, spokenName } from '../utils/transits'
-import { CIRCLE_R, clusterDots, hasCircle, isBright, isCluster, isRoyal, isSirius, outerRadius, placeStars, siriusPoints, starColor, starDotRadius } from '../utils/stars'
+import { isBright, isCluster, isRoyal, outerRadius, placeStars, starColor } from '../utils/stars'
 import AstroGlyph, { GlyphPath } from './AstroGlyph'
 import Choice from './Choice'
 import Dropdown from './Dropdown'
+import StarDot, { StarSample } from './StarDot'
 
 const CX = 300
 const CY = 300
@@ -288,22 +289,6 @@ function PlanetControls({ planets, eclipse, natal, brightness, angles, hidden, o
   )
 }
 
-// Every star is a dot of its own colour: the brighter the star, the larger. The four royal
-// stars have a circle around the dot, and a star cluster is a group of small dots.
-// Sirius is a seven-pointed star. A highlighted star is a little larger and glows.
-function StarDot({ star, x, y, active, brightness }) {
-  const color = starColor(star, active ? 1 : brightness)
-  if (isSirius(star)) return <polygon points={siriusPoints(x, y, active ? 0.8 : 0)} fill={color}/>
-  return (
-    <>
-      {isCluster(star)
-        ? clusterDots(star).map(([dx, dy, r]) => <circle key={dx} cx={x + dx} cy={y + dy} r={r + (active ? 0.25 : 0)} fill={color}/>)
-        : <circle cx={x} cy={y} r={starDotRadius(star) + (active ? 1 : 0)} fill={color}/>}
-      {hasCircle(star) && <circle cx={x} cy={y} r={CIRCLE_R} fill="none" stroke={color} strokeWidth="1"/>}
-    </>
-  )
-}
-
 function StarMark({ star, turn, middle, active, brightness }) {
   const at = point(turn, middle + star.offset)
   return (
@@ -329,15 +314,6 @@ function SeasonMark({ season, turn, lit, brightness }) {
       {lit && <Glow as="polygon" points={corners} color={color}/>}
       <polygon points={corners} fill={isEquinox(season) ? 'none' : color} stroke={color} strokeWidth="1" strokeLinejoin="round"/>
     </g>
-  )
-}
-
-function StarSample({ star, brightness }) {
-  const half = Math.max(6, outerRadius(star) + 0.1)
-  return (
-    <svg viewBox={`${-half} ${-half} ${2 * half} ${2 * half}`} aria-hidden="true" className="w-3 h-3 shrink-0">
-      <StarDot star={star} x={0} y={0} brightness={brightness}/>
-    </svg>
   )
 }
 
@@ -386,9 +362,10 @@ function StarControls({ stars, brightness, hidden, onChange, onToggleAll }) {
  * houses keep standing by meanwhile; the houses and angles are then not shown, as they are not true.
  * `natal`, if any, is the birth chart that stands still while `data` are the transits around it: the houses and
  * angles are then those of the birth chart, and `aspects` go from the moving planets to the birth ones.
+ * `onSelect(key)` is called with the item to tell about beside the wheel.
  * `skyNote` is the line under the wheel when there is an eclipse, solstice or equinox and nothing is highlighted.
  */
-export default function CosmogramWheel({ data, natal, transitOrb, header, motion, wheel, pulled, onPull, timeline, skyNote, seasons, stars, starContacts, hiddenStars, onHiddenStarsChange, aspects, shownAspects, onShownAspectsChange, hidden, onHiddenChange, onSelectPlanet, selectedPlanet, highlighted, onHighlightedChange, brightness, onBrightnessChange, view, onViewChange, zodiac, onZodiacChange }) {
+export default function CosmogramWheel({ data, natal, transitOrb, header, motion, wheel, pulled, onPull, timeline, skyNote, seasons, stars, starContacts, hiddenStars, onHiddenStarsChange, aspects, shownAspects, onShownAspectsChange, hidden, onHiddenChange, onSelect, selectedPlanet, highlighted, onHighlightedChange, brightness, onBrightnessChange, view, onViewChange, zodiac, onZodiacChange }) {
   const lastShownAspects = useRef(shownAspects)
   const lastHiddenStars = useRef([])
   const svg = useRef(null)
@@ -600,7 +577,7 @@ export default function CosmogramWheel({ data, natal, transitOrb, header, motion
       wasPulled.current = true
       svg.current.setPointerCapture(event.pointerId)
       svg.current.style.cursor = 'grabbing'
-      onSelectPlanet(now.name)
+      onSelect(bodyKey(now.name))
     }
     const { p } = pointOf(event)
     if (Math.hypot(p.x - CX, p.y - CY) < NO_ANGLE_R) return
@@ -635,8 +612,8 @@ export default function CosmogramWheel({ data, natal, transitOrb, header, motion
     if (!keys.length) return
     const next = keys.length > 1 ? cycle(highlighted, keys) : toggle(highlighted, keys[0])
     onHighlightedChange(next)
-    const planet = [...data.planets.map(({ name }) => name), ...drawnNatal.map(({ name }) => natalName(name))].find(name => bodyKey(name) === keys[0])
-    if (planet && next.includes(keys[0])) onSelectPlanet(planet)
+    const added = next.filter(key => !highlighted.includes(key))
+    if (added.length) onSelect(added.at(-1))
   }
 
   function showCursor(event) {
