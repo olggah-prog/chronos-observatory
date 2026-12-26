@@ -48,7 +48,8 @@ export function localTime(instant, { timeZone, offset }) {
   return Date.parse(`${pad(parts.year, 4)}-${parts.month}-${parts.day}T${parts.hour}:${parts.minute}:${parts.second}Z`)
 }
 
-function instantOf(local, place) {
+/** The opposite of localTime(). */
+export function instantOf(local, place) {
   // The first guess can be on the other side of a clock change; the second one is right.
   const guess = local - (localTime(local, place) - local)
   return local - (localTime(guess, place) - guess)

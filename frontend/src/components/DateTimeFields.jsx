@@ -49,7 +49,7 @@ function parsePasted(text) {
 }
 
 /** `value` is a local time such as 1990-05-20T14:30, in the terms of utils/calendar.js; `onChange` gets '' while it is not a whole, real one. */
-export default function DateTimeFields({ value, onChange, className }) {
+export default function DateTimeFields({ label = 'Date and local time', value, onChange, className }) {
   const [draft, setDraft] = useState(() => split(value))
   const [inUse, setInUse] = useState(false)
   const latest = useRef(draft) // up to date also between two events of one key press
@@ -134,7 +134,7 @@ export default function DateTimeFields({ value, onChange, className }) {
   }
 
   return (
-    <div role="group" aria-label="Date and local time" onFocus={()=>setInUse(true)}
+    <div role="group" aria-label={label} onFocus={()=>setInUse(true)}
       onBlur={e=>{ if (!e.currentTarget.contains(e.relatedTarget)) setInUse(false) }}>
       <div className={className + ' flex items-center focus-within:border-white/40'}>
         {PARTS.map((part, index) => (
