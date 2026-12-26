@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { FIRST_YEAR, LAST_YEAR, isRealDate, isoOf, midnightOf, partsOf } from '../utils/calendar'
 
 // Five plain text boxes instead of the browser's own date and time field: Safari restarts or
 // replaces a number there while it is still being typed.
@@ -9,22 +10,22 @@ const PARTS = [
   { name: 'hour', label: 'Hour', length: 2, placeholder: 'HH', width: 'w-5 ml-auto', after: ':' },
   { name: 'minute', label: 'Minute', length: 2, placeholder: 'MM', width: 'w-5' },
 ]
-const LAST_YEAR = 2999 // the calculation server knows no later one
+const EMPTY = { day: '', month: '', year: '', era: 'AD', hour: '', minute: '' }
 
-function split(value) {
-  const [, year = '', month = '', day = '', hour = '', minute = ''] = value.match(/^(\d{4})-(\d\d)-(\d\d)T(\d\d):(\d\d)/) || []
-  return { day, month, year, hour, minute }
-}
+const split = value => value ? partsOf(value) : EMPTY
+const yearOf = ({ year, era }) => era === 'BC' ? 1 - year : +year
 
 const isComplete = draft => PARTS.every(part => draft[part.name].length === part.length)
 
 // The part that cannot be right, and why.
-function findProblem({ day, month, year, hour, minute }) {
+function findProblem(draft) {
+  const { day, month, hour, minute } = draft
+  const year = yearOf(draft)
   if (+month < 1 || +month > 12) return { part: 'month', text: 'The month is a number from 01 to 12.' }
-  if (+year < 1 || +year > LAST_YEAR) return { part: 'year', text: `The year is a number from 0001 to ${LAST_YEAR}.` }
-  const date = new Date(`${year}-${month}-01T00:00:00Z`)
-  date.setUTCMonth(+month, 0)
-  if (+day < 1 || +day > date.getUTCDate()) return { part: 'day', text: 'There is no such day in this month.' }
+  if (!+draft.year) return { part: 'year', text: 'There was no year 0: 1 BC was followed by 1 AD.' }
+  if (year < FIRST_YEAR || year > LAST_YEAR) return { part: 'year', text: `The years go from ${1 - FIRST_YEAR} BC to ${LAST_YEAR} AD.` }
+  if (year === 1582 && +month === 10 && +day > 4 && +day < 15) return { part: 'day', text: 'The days from 5 to 14 October 1582 were left out when the calendar changed.' }
+  if (!isRealDate(year, +month, +day)) return { part: 'day', text: 'There is no such day in this month.' }
   if (+hour > 23) return { part: 'hour', text: 'The hour is a number from 00 to 23.' }
   if (+minute > 59) return { part: 'minute', text: 'The minutes are a number from 00 to 59.' }
   return null
@@ -32,7 +33,7 @@ function findProblem({ day, month, year, hour, minute }) {
 
 function join(draft) {
   if (!isComplete(draft) || findProblem(draft)) return ''
-  return `${draft.year}-${draft.month}-${draft.day}T${draft.hour}:${draft.minute}`
+  return isoOf(midnightOf(yearOf(draft), +draft.month, +draft.day) + (draft.hour * 60 + +draft.minute) * 60000)
 }
 
 // A whole date copied from elsewhere, with or without a time: 1990-05-20T14:30 or 20.05.1990 14:30.
@@ -43,11 +44,11 @@ function parsePasted(text) {
   if (!iso && !dayFirst) return null
   const [first, month, last, hour, minute] = (iso || dayFirst).slice(1)
   const [year, day] = iso ? [first, last] : [last, first]
-  const parts = { day: day.padStart(2, '0'), month: month.padStart(2, '0'), year }
+  const parts = { day: day.padStart(2, '0'), month: month.padStart(2, '0'), year, era: 'AD' }
   return hour ? { ...parts, hour: hour.padStart(2, '0'), minute } : parts
 }
 
-/** `value` is a local time such as 1990-05-20T14:30; `onChange` gets '' while it is not a whole, real one. */
+/** `value` is a local time such as 1990-05-20T14:30, in the terms of utils/calendar.js; `onChange` gets '' while it is not a whole, real one. */
 export default function DateTimeFields({ value, onChange, className }) {
   const [draft, setDraft] = useState(() => split(value))
   const [inUse, setInUse] = useState(false)
@@ -120,10 +121,16 @@ export default function DateTimeFields({ value, onChange, className }) {
     update(parts)
   }
 
+  // A short year is taken as it is only with BC: with AD, 90 is more likely meant to be 1990.
   function handleBlur({ name, length }) {
     movedOn.current = false
     const digits = latest.current[name]
-    if (digits && length === 2 && digits.length < 2) update({ [name]: digits.padStart(2, '0') })
+    if (digits && digits.length < length && (length === 2 || latest.current.era === 'BC')) update({ [name]: digits.padStart(length, '0') })
+  }
+
+  function changeEra() {
+    const { year, era } = latest.current
+    update(era === 'BC' ? { era: 'AD' } : { era: 'BC', year: year && year.padStart(4, '0') })
   }
 
   return (
@@ -137,6 +144,12 @@ export default function DateTimeFields({ value, onChange, className }) {
               onChange={e=>handleChange(e, index)} onKeyDown={e=>handleKeyDown(e, index)} onPaste={handlePaste}
               onFocus={e=>e.target.select()} onClick={e=>e.target.select()} onBlur={()=>handleBlur(part)}
               className={part.width + ' shrink-0 p-0 text-center tabular-nums bg-transparent rounded-sm outline-none focus:bg-white/15 placeholder:text-slate-600'}/>
+            {part.name === 'year' && (
+              <button type="button" onClick={changeEra} aria-label={`Era: ${draft.era}`} title="Click to change between AD and BC (before our era)"
+                className="shrink-0 ml-1 px-1 rounded-sm text-[10px] text-slate-300 bg-white/10 hover:bg-white/20 focus:outline-none focus-visible:ring-1 focus-visible:ring-white/40">
+                {draft.era}
+              </button>
+            )}
             {part.after && <span aria-hidden="true" className="text-slate-500">{part.after}</span>}
           </span>
         ))}

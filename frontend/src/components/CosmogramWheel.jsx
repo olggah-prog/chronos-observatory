@@ -621,7 +621,7 @@ export default function CosmogramWheel({ data, motion, wheel, pulled, onPull, ti
     const drawn = drawnAspects.find(item => item.key === key)
     if (drawn) return `${drawn.aspect.planet1} — ${drawn.aspect.planet2} · ${drawn.aspect.type} · ${drawn.aspect.orb.toFixed(2)}°`
     const season = shownSeasons.find(({ name }) => seasonKey(name) === key)
-    if (season) return [season.name, ...(season.date ? [`${season.date}, ${season.time}`] : [])].join(' · ')
+    if (season) return [season.name, `${season.date}, ${season.time}`].join(' · ')
     const star = shownStars.find(({ name }) => starKey(name) === key)
     if (!star) return null
     return [star.name, `${star.longitude.toFixed(2)}°`, star.zodiac_sign, ...(isRoyal(star) ? ['Royal star'] : []), ...(isCluster(star) ? ['Star cluster'] : []),

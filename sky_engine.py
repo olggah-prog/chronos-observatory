@@ -1,9 +1,11 @@
 from datetime import datetime, timedelta, timezone
-from typing import Optional
+from typing import Optional, Union
 
 import math
 import os
 import swisseph as swe
+
+from moments import Moment
 
 EPHE_PATH = os.getenv("EPHE_PATH", os.path.join(os.path.dirname(os.path.abspath(__file__)), "ephe"))
 swe.set_ephe_path(EPHE_PATH)
@@ -266,9 +268,17 @@ def _get_point_conjunctions(planets: list, angles: dict) -> list:
     return conjunctions
 
 
-def _get_cosmogram_stars(jd: float, flag: int) -> list:
-    # The path is kept per thread, and the server answers from worker threads.
+def _use_ephemeris() -> None:
+    """Point Swiss Ephemeris at its data; to be called before every calculation.
+
+    The path is kept per thread, and the server answers from worker threads. The folder has the star
+    catalogue and the planet files for the years before 1 AD, where the built-in ephemeris is less
+    exact and ends in 3000 BC. From 1 AD on there are no files, so the built-in one is used.
+    """
     swe.set_ephe_path(EPHE_PATH)
+
+
+def _get_cosmogram_stars(jd: float, flag: int) -> list:
     stars = []
     for name, designation in COSMOGRAM_STARS.items():
         values = swe.fixstar2_ut("," + designation, jd, flag)[0]
@@ -304,14 +314,15 @@ BODY_MOTION = {
     "Neptune": (0.05, 1.0), "Pluto": (0.06, 1.0), "NNode": (0.06, 1.0),
 }
 SIDEREAL_DAY = 0.99726957  # days; after it the same degrees rise and culminate
-FIRST_MOMENT = datetime(1, 1, 3, tzinfo=timezone.utc)
-LAST_MOMENT = datetime(2999, 12, 29, tzinfo=timezone.utc)
+FIRST_MOMENT = Moment.parse("-004000-12-01T00:00:00+00:00")  # 3 January 4000 BC in the Julian calendar
+LAST_MOMENT = Moment.parse("2999-12-29T00:00:00+00:00")
+OUT_OF_CALENDAR = "The calendar of this page covers the years from 4000 BC to 2999 AD."
 MAX_TURN = 1080.0
 
 
 def moment_when_moved(
-    dt: datetime, body: str, turn: float, zodiac: str = "sidereal", keep_horizon: bool = False,
-) -> datetime:
+    dt: Union[datetime, Moment], body: str, turn: float, zodiac: str = "sidereal", keep_horizon: bool = False,
+) -> Moment:
     """Return the moment when a body stands `turn` degrees of longitude away from its place at `dt`.
 
     Forward through the zodiac is forward in time (for the nodes, backward). A retrograde
@@ -329,10 +340,11 @@ def moment_when_moved(
         raise ValueError("Unsupported zodiac. Choose sidereal or tropical.")
     if not math.isfinite(turn) or abs(turn) > MAX_TURN:
         raise ValueError("The body cannot be moved that far at once.")
-    dt = dt.astimezone(timezone.utc)
+    _use_ephemeris()
+    dt = Moment.of(dt)
     first = (FIRST_MOMENT - dt) / timedelta(days=1)
     last = (LAST_MOMENT - dt) / timedelta(days=1)
-    start = swe.julday(dt.year, dt.month, dt.day, dt.hour + dt.minute / 60.0 + dt.second / 3600.0)
+    start = dt.julian_day
     flag = SIDEREAL_FLAG if zodiac == "sidereal" else swe.FLG_SWIEPH | swe.FLG_SPEED
     fastest, shortest_step = BODY_MOTION[body]
     usual = -1 if body == "NNode" else 1
@@ -352,7 +364,7 @@ def moment_when_moved(
             step = min(max((goal - passed) / fastest, shortest_step), 90.0 / fastest)
             next_days = days + direction * step
             if not first <= next_days <= last:
-                raise ValueError("The calendar of this page covers the years 1 to 2999.")
+                raise ValueError(OUT_OF_CALENDAR)
             next_longitude, speed = place(next_days)
             next_passed = passed + wanted * ((next_longitude - longitude + 180.0) % 360.0 - 180.0)
             if next_passed >= goal:
@@ -398,18 +410,19 @@ def _find_eclipse(jd: float, body: str, backwards: bool = False) -> tuple:
     return _eclipse_name(flags), times[0]
 
 
-def find_eclipse(dt: datetime, backwards: bool = False) -> dict:
+def find_eclipse(dt: Union[datetime, Moment], backwards: bool = False) -> dict:
     """The next or previous eclipse of either kind, as seen from the whole Earth, to the nearest minute."""
-    dt = dt.astimezone(timezone.utc)
-    jd = swe.julday(dt.year, dt.month, dt.day, dt.hour + dt.minute / 60.0 + dt.second / 3600.0)
+    _use_ephemeris()
+    dt = Moment.of(dt)
+    jd = dt.julian_day
     # A couple of minutes on, so that the eclipse found last time is not found again.
     start = jd + (-0.002 if backwards else 0.002)
     found = [(*_find_eclipse(start, body, backwards), body) for body in ("Sun", "Moon")]
     name, greatest, body = min(found, key=lambda item: abs(item[1] - jd))
     days = greatest - jd
     if not (FIRST_MOMENT - dt) / timedelta(days=1) <= days <= (LAST_MOMENT - dt) / timedelta(days=1):
-        raise ValueError("The calendar of this page covers the years 1 to 2999.")
-    return {"body": body, "type": name, "greatest_utc": _minute_of_julian_day(greatest).isoformat()}
+        raise ValueError(OUT_OF_CALENDAR)
+    return {"body": body, "type": name, "greatest_utc": Moment.nearest_minute(greatest).isoformat()}
 
 
 def _get_eclipse(jd: float) -> Optional[dict]:
@@ -456,7 +469,7 @@ def _get_eclipse(jd: float) -> Optional[dict]:
         "body": body,
         "type": name,
         "now": now,
-        "greatest_utc": _minute_of_julian_day(greatest).isoformat(),
+        "greatest_utc": Moment.nearest_minute(greatest).isoformat(),
         "magnitude": round(magnitude, 4),
         "penumbral_magnitude": None if penumbra is None else round(penumbra, 4),
         "cover": None if now == "penumbral" else {
@@ -473,10 +486,11 @@ SEASON_POINTS = (
 )
 
 
-def find_season(dt: datetime, backwards: bool = False) -> dict:
+def find_season(dt: Union[datetime, Moment], backwards: bool = False) -> dict:
     """The next or previous solstice or equinox, to the nearest minute."""
-    dt = dt.astimezone(timezone.utc)
-    jd = swe.julday(dt.year, dt.month, dt.day, dt.hour + dt.minute / 60.0 + dt.second / 3600.0)
+    _use_ephemeris()
+    dt = Moment.of(dt)
+    jd = dt.julian_day
     # A couple of minutes on, so that the one found last time is not found again.
     # They are at most 94 days apart, so the previous one is always among those of the last 100 days.
     start = jd - 100.0 if backwards else jd + 0.002
@@ -484,15 +498,12 @@ def find_season(dt: datetime, backwards: bool = False) -> dict:
     exact, name = max(item for item in found if item[0] < jd - 0.002) if backwards else min(found)
     days = exact - jd
     if not (FIRST_MOMENT - dt) / timedelta(days=1) <= days <= (LAST_MOMENT - dt) / timedelta(days=1):
-        raise ValueError("The calendar of this page covers the years 1 to 2999.")
-    return {"name": name, "exact_utc": _minute_of_julian_day(exact).isoformat()}
+        raise ValueError(OUT_OF_CALENDAR)
+    return {"name": name, "exact_utc": Moment.nearest_minute(exact).isoformat()}
 
 
 def _get_season_points(jd: float, sidereal: bool) -> list:
-    """The places of the solstices and equinoxes in the zodiac, and when the Sun is there, nearest to `jd`.
-
-    `exact_utc` is None where that is before the first year of the calendar.
-    """
+    """The places of the solstices and equinoxes in the zodiac, and when the Sun is there, nearest to `jd`."""
     sun = swe.calc_ut(jd, swe.SUN, swe.FLG_SWIEPH)[0][0]
     # With nutation, as in the sidereal longitudes of the planets.
     shift = swe.get_ayanamsa_ex_ut(jd, swe.FLG_SWIEPH)[1] if sidereal else 0.0
@@ -501,28 +512,23 @@ def _get_season_points(jd: float, sidereal: bool) -> list:
         # The Sun is never more than a few days away from its mean motion.
         about = jd + ((degree - sun + 180.0) % 360.0 - 180.0) / 360.0 * 365.2422
         exact = swe.solcross_ut(degree, about - 10.0, swe.FLG_SWIEPH)
-        try:
-            exact_utc = _minute_of_julian_day(exact).isoformat()
-        except OverflowError:
-            exact_utc = None
-        points.append({"name": name, "longitude": round((degree - shift) % 360.0, 6), "exact_utc": exact_utc})
+        points.append({
+            "name": name,
+            "longitude": round((degree - shift) % 360.0, 6),
+            "exact_utc": Moment.nearest_minute(exact).isoformat(),
+        })
     return points
 
 
-def _minute_of_julian_day(jd: float) -> datetime:
-    return datetime(2000, 1, 1, 12, tzinfo=timezone.utc) + timedelta(minutes=round((jd - 2451545.0) * 1440))
-
-
 def get_cosmogram_snapshot(
-    dt: datetime,
+    dt: Union[datetime, Moment],
     observer_lat: float,
     observer_lon: float,
     house_system: str = "P",
     zodiac: str = "sidereal",
 ) -> dict:
     """Return a cosmogram snapshot, separate from the live-sky endpoint."""
-    if dt.tzinfo is None or dt.utcoffset() is None:
-        raise ValueError("Datetime must include a timezone.")
+    dt = Moment.of(dt)
     if (
         not math.isfinite(observer_lat)
         or not math.isfinite(observer_lon)
@@ -541,12 +547,8 @@ def get_cosmogram_snapshot(
     planet_flag = SIDEREAL_FLAG if sidereal else swe.FLG_SWIEPH | swe.FLG_SPEED
     house_flag = swe.FLG_SIDEREAL if sidereal else 0
 
-    dt = dt.astimezone(timezone.utc)
-    jd = swe.julday(
-        dt.year, dt.month, dt.day,
-        dt.hour + dt.minute / 60.0 + dt.second / 3600.0
-        + dt.microsecond / 3_600_000_000.0,
-    )
+    _use_ephemeris()
+    jd = dt.julian_day
     planets = []
     exact_longitudes = []
     for name, planet_id in PLANETS.items():
