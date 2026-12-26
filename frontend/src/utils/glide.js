@@ -18,3 +18,9 @@ export function glideStep(from, to, part) {
     }]
   }))
 }
+
+// The same positions, with some longitudes given by hand.
+export function hold(positions, longitudes) {
+  const held = Object.entries(longitudes || {}).filter(([key]) => positions[key])
+  return { ...positions, ...Object.fromEntries(held.map(([key, longitude]) => [key, { ...positions[key], longitude }])) }
+}

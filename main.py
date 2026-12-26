@@ -9,7 +9,7 @@ from fastapi import FastAPI, Query, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 
 from city_search import city_near, local_utc_offsets, main_city_of_timezone, search_cities
-from sky_engine import get_sky_snapshot, get_cosmogram_snapshot
+from sky_engine import get_sky_snapshot, get_cosmogram_snapshot, moment_when_moved
 
 app = FastAPI(
     title="Synchro Observatory",
@@ -62,6 +62,9 @@ def cosmogram(
     lon: float = Query(..., ge=-180, le=180, description="Longitude in decimal degrees."),
     house_system: str = Query("P", min_length=1, max_length=1, description="Swiss Ephemeris house system, default Placidus (P)."),
     zodiac: str = Query("sidereal", description="Zodiac: sidereal (Fagan/Bradley) or tropical."),
+    body: Optional[str] = Query(None, description="With turn: answer for the moment when this planet or node has moved by that much."),
+    turn: float = Query(0.0, ge=-1080, le=1080, description="Degrees of longitude that body has moved since dt."),
+    keep_horizon: bool = Query(False, description="With body: move by whole sidereal days, so that the Ascendant stays."),
 ):
     try:
         parsed_dt = datetime.fromisoformat(dt)
@@ -75,6 +78,8 @@ def cosmogram(
         )
 
     try:
+        if body:
+            parsed_dt = moment_when_moved(parsed_dt, body, turn, zodiac=zodiac, keep_horizon=keep_horizon)
         return get_cosmogram_snapshot(
             parsed_dt, observer_lat=lat, observer_lon=lon, house_system=house_system.upper(),
             zodiac=zodiac,
