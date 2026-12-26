@@ -55,17 +55,6 @@ const INNER_GAP = 7.6 // degrees: smaller symbols, but nearer to the centre
 export const placeInnerSymbols = items => spreadAroundCircle(items, INNER_GAP)
 
 /**
- * The middle of the free arc that is best for a word `width` degrees wide, clear of everything at `taken`.
- * It stays at `last` as long as that is free, so that the word does not jump about while the planets move.
- */
-export function placeWord(taken, width, last) {
-  const room = turn => Math.min(180, ...taken.map(other => Math.abs(norm(other - turn + 180) - 180)))
-  if (last !== null && room(last) >= width / 2) return last
-  const turns = Array.from({ length: 180 }, (_, i) => i * 2)
-  return turns.reduce((best, turn) => room(turn) > room(best) ? turn : best)
-}
-
-/**
  * Place symbols outside the ring without overlaps: crowded neighbours alternate
  * between a near lane (0) and a far lane (1), which keeps sideways shifts small.
  */
