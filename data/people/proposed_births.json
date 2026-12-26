@@ -1,0 +1,87 @@
+[
+  {
+    "id": "Q302",
+    "name": "Jesus Christ",
+    "description": "central figure of Christianity",
+    "field": "religion",
+    "life": "about 6 to 4 BC – 30 or 33 AD",
+    "place": "Bethlehem",
+    "country": "Palestine",
+    "latitude": "31.7054",
+    "longitude": "35.2024",
+    "timezone": "Asia/Hebron",
+    "other_names": "Иисус Христос|Jesus|Christ|Jesus of Nazareth|Jesus the Messiah|Yeshua|Yehoshua|Иисус|Христос|Иисус из Назарета|Иисус Назорей|Исус Христос|Спаситель",
+    "proposed": [
+      {
+        "key": "tradition",
+        "birth": "0000-12-23",
+        "by": "Church tradition",
+        "why": "Christmas Day just before the year 1 AD, from which our years are counted",
+        "source": {"title": "Wikipedia, Anno Domini", "url": "https://en.wikipedia.org/wiki/Anno_Domini"}
+      },
+      {
+        "key": "epiphanius",
+        "birth": "-000001-01-04",
+        "by": "Epiphanius of Salamis, 4th century",
+        "why": "the day of Epiphany in the 42nd year of the emperor Augustus",
+        "source": {"title": "California State University, Northridge", "url": "https://www.csun.edu/~hcfll004/jesuvita.html"}
+      },
+      {
+        "key": "clement",
+        "birth": "-000002-11-16",
+        "by": "Clement of Alexandria, about 194 AD",
+        "why": "counted back from the death of the emperor Commodus",
+        "source": {"title": "California State University, Northridge", "url": "https://www.csun.edu/~hcfll004/jesuvita.html"}
+      },
+      {
+        "key": "martin",
+        "birth": "-000002-09-09",
+        "by": "Ernest Martin, 20th century",
+        "why": "the Jewish New Year, with the Star of Bethlehem read as events in the sky of that time",
+        "source": {"title": "Associates for Scriptural Knowledge", "url": "https://www.askelm.com/news/n051211.htm"}
+      },
+      {
+        "key": "molnar",
+        "birth": "-000005-04-15",
+        "by": "Michael Molnar, astronomer, 1999",
+        "why": "the Star of Bethlehem read as a royal horoscope in Aries",
+        "source": {"title": "Rutgers University", "url": "https://www.physics.rutgers.edu/colloq/molnar.html"}
+      },
+      {
+        "key": "hughes",
+        "birth": "-000006-09-13",
+        "by": "David Hughes, astronomer, 1979",
+        "why": "Jupiter and Saturn, close together, rose as the Sun set",
+        "source": {"title": "J. Verhulst, The three dates of Christmas", "url": "https://www.academia.edu/41387095/The_three_dates_of_Christmas"}
+      }
+    ]
+  },
+  {
+    "id": "Q9458",
+    "description": "Arabian political leader and the founder of Islam",
+    "life": "about 570 – 632 AD",
+    "proposed": [
+      {
+        "key": "falaki",
+        "birth": "0571-04-22",
+        "by": "Mahmud Pasha al-Falaki, astronomer, 19th century",
+        "why": "Monday 9 Rabi al-Awwal by his calculation",
+        "source": {"title": "Islam Question & Answer", "url": "https://islamqa.info/en/answers/147601"}
+      },
+      {
+        "key": "tradition",
+        "birth": "0570-08-22",
+        "by": "Islamic tradition, as some historians convert it",
+        "why": "12 Rabi al-Awwal, the day most Sunni Muslims keep; the source calls it a Monday, though it was a Wednesday",
+        "source": {"title": "Muhammad Encyclopedia", "url": "https://www.muhammadencyclopedia.com/article/birth-date-day-and-time-of-prophet-muhammad"}
+      },
+      {
+        "key": "hijri",
+        "birth": "0570-05-07",
+        "by": "Hijri Committee of India, 2021",
+        "why": "Monday 12 Rabi al-Awwal by a calendar count of its own",
+        "source": {"title": "Universal Hijri Calendar", "url": "https://hijricalendar.in/?page_id=1299"}
+      }
+    ]
+  }
+]

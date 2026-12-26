@@ -421,7 +421,10 @@ To add a comet: a line in `COMETS` of `tools/build_comet_data.py`, run it, then 
 - `data/people/birth_times.tsv` has the times of birth from the Open Gauquelin Database. It is a file of its own because of its
   licence (CC BY-SA 4.0). A record is used only when the name and the day of birth agree with Wikidata and nobody else fits.
 - Astro-Databank must not be copied: its terms ask for a paid licence. A licensed import can be another file beside `birth_times.tsv`.
-- `people_search.py` unpacks both into `data/people.sqlite`, as `city_search.py` does; the row number is the place by fame.
+- `data/people/proposed_births.json` is written by hand: people whose date of birth nobody knows (Jesus, Muhammad), with the dates that
+  others have proposed and the source of each. They get one chart for each date (`?person=Q302.molnar`) and none without a choice. These
+  dates replace the one in `people.tsv.gz`; whoever is not in that file needs all the columns here and is listed first.
+- `people_search.py` unpacks all three into `data/people.sqlite`, as `city_search.py` does; the row number is the place by fame.
 - Whole dates are Gregorian at all times, also in the files. `calendar` says what the source had: `julian`, `gregorian`, or `doubtful`
   for one marked as Gregorian before October 1582, which is read as Julian. Dates without a day are as in the source and get no chart.
 - An unknown time is never filled in. The chart is calculated for midday, `timeUnknown` goes with the moment, and the page then has

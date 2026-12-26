@@ -294,7 +294,7 @@ def people(
 
 
 @app.get("/api/person")
-def person(id: str = Query(..., description="Wikidata id, e.g. Q937.")):
+def person(id: str = Query(..., description="Wikidata id, e.g. Q937, or one of the proposed dates of birth, e.g. Q302.molnar.")):
     """What is known about the birth of one person, and where it is from."""
     details = person_details(id)
     if not details:

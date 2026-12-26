@@ -80,7 +80,7 @@ async function findPerson(id) {
   const response = await fetch(API_BASE + '/api/person?' + new URLSearchParams({ id }))
   const person = await response.json().catch(() => null)
   if (!response.ok) throw new Error(typeof person?.detail === 'string' ? person.detail : 'The person could not be found. Try again.')
-  if (!person.local) throw new Error(`There is no chart for ${person.name}: the day of birth is not known.`)
+  if (!person.local) throw new Error(`There is no chart for ${person.name}: the day of birth is not known.${person.proposed.length ? ' Choose one of the proposed dates on the People page.' : ''}`)
   const { place, local, offset, time } = person
   // Without a place there is no horizon, and the time is always unknown then; any point of the Earth gives the same planets.
   return {
@@ -895,7 +895,7 @@ export default function CosmogramPage() {
           </div>
         </form>
 
-        {person && data && <PersonBar person={person.person} dayOnly={dayOnly}/>}
+        {person && data && <PersonBar person={person.person} dayOnly={dayOnly} transits={Boolean(natal)}/>}
         {error && <div className="mt-4 p-3 border border-red-400/20 bg-red-400/5 text-red-300 text-xs">{error}</div>}
 
         {!data && !error && (
