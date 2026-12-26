@@ -12,7 +12,8 @@ const UNITS = {
   year: { label: 'Year', speed: 0.5 },
 }
 const HOLD_AFTER = 350 // ms: a shorter press is a single step
-const CLICK_TIME = 1000 // ms: the longest the wheel takes for a single step
+const CLICK_TIME = 600 // ms: the longest the wheel takes for a single step
+const SETTLE_TIME = 200 // ms: from where the wheel was stopped to the nearest moment it can rest at
 const TICK = 10 // pixels between two marks of the ruler
 const TICKS_ASIDE = 34
 const EDGES = 'linear-gradient(to right, transparent, #000 36px, #000 calc(100% - 36px), transparent)' // no dates cut in half
@@ -81,15 +82,18 @@ function Arrow({ direction, unit, disabled, onPress, onRelease, onStep }) {
 /**
  * Moves the chart through time. `start` ({ instant }) is where it stands; a new object puts the line there.
  * `isBehind()` says that the wheel has yet to begin the latest step.
- * `onMove(instant, stepTime)` is called for every step on the way, with the time in ms for the wheel to get there, 0 for as fast as it can;
- * `onStop(instant)` when the line has come to rest.
+ * `onMove(instant, { stepTime })` is called for every step on the way, with the time in ms for the wheel to get there.
+ * `wheelAt()` gives the moment the wheel has reached, `haltWheel()` stops it there.
+ * `onStop(instant)` is called when the line has come to rest.
  */
-export default function Timeline({ start, place, disabled, isBehind, onMove, onStop, onNow, onReturn }) {
+export default function Timeline({ start, place, disabled, isBehind, wheelAt, haltWheel, onMove, onStop, onNow, onReturn }) {
   const [unit, setUnit] = useState('hour')
   // The line is `position` steps away from the anchor; it is a whole number when at rest.
-  const [state, setState] = useState({ anchor: start.instant, position: 0 })
+  // While an arrow is held, the wheel follows a little later, and the moment it has `reached` is shown.
+  const [state, setState] = useState({ anchor: start.instant, position: 0, reached: null })
   const live = useRef(state) // the same, up to date between two frames
-  const motion = useRef(null) // { goal }, { direction } or { drag }
+  const motion = useRef(null) // { goal }, { direction, first } or { drag }
+  const asked = useRef(0) // the step that the wheel was last sent to
   const frame = useRef(0)
 
   const instantAt = position => moveTime(live.current.anchor, unit, Math.round(position), place)
@@ -100,14 +104,24 @@ export default function Timeline({ start, place, disabled, isBehind, onMove, onS
     return motion.current.direction ? held : Math.min(held, CLICK_TIME)
   }
 
+  // While an arrow is held, the wheel is sent to the next step as soon as the line leaves the last one.
+  function stepAt(position) {
+    const direction = motion.current?.direction
+    if (!direction) return Math.round(position)
+    return direction > 0 ? Math.ceil(position) : Math.floor(position)
+  }
+
   // Says whether the line could go there.
   function show(position) {
-    const before = Math.round(live.current.position)
-    const instant = instantAt(position)
+    const step = stepAt(position)
+    const instant = instantAt(step)
     if (!inRange(instant)) return false
-    live.current = { ...live.current, position }
+    live.current = { ...live.current, position, reached: motion.current.direction ? reachedByWheel() : null }
     setState(live.current)
-    if (Math.round(position) !== before) onMove(instant, stepTime())
+    if (step !== asked.current) {
+      asked.current = step
+      onMove(instant, { stepTime: stepTime() })
+    }
     return true
   }
 
@@ -119,7 +133,7 @@ export default function Timeline({ start, place, disabled, isBehind, onMove, onS
 
   function rest() {
     halt()
-    live.current = { ...live.current, position: Math.round(live.current.position) }
+    live.current = { ...live.current, position: Math.round(live.current.position), reached: null }
     setState(live.current)
     onStop(instantAt(live.current.position))
   }
@@ -137,7 +151,7 @@ export default function Timeline({ start, place, disabled, isBehind, onMove, onS
         const { speed, skip } = UNITS[unit]
         next = position + direction * speed * seconds
         // With a slow connection the line waits for the wheel.
-        if (!skip && Math.round(next) !== Math.round(position) && isBehind()) next = position
+        if (!skip && stepAt(next) !== asked.current && isBehind()) next = position
       } else {
         const left = goal - position
         const step = Math.max(Math.abs(left) * 14, 3) * seconds
@@ -162,7 +176,7 @@ export default function Timeline({ start, place, disabled, isBehind, onMove, onS
     step(direction)
     clearTimeout(holdTimer.current)
     holdTimer.current = setTimeout(() => {
-      motion.current = { direction }
+      motion.current = { direction, first: motion.current?.goal ?? Math.round(live.current.position) }
       animate()
     }, HOLD_AFTER)
   }
@@ -170,7 +184,41 @@ export default function Timeline({ start, place, disabled, isBehind, onMove, onS
   function release() {
     clearTimeout(holdTimer.current)
     if (!motion.current?.direction) return
-    motion.current = { goal: Math.round(live.current.position) } // the wheel is already going there
+    haltWheel()
+    const reached = reachedByWheel()
+    halt()
+    const instant = restingPlace(reached, live.current)
+    const step = nearestStep(reached, live.current)
+    if (instantAt(step) === instant) {
+      live.current = { ...live.current, position: step, reached: null }
+      asked.current = step
+      setState(live.current)
+    } else moveAnchor(instant)
+    onMove(instant, { glideTime: SETTLE_TIME })
+    onStop(instant)
+  }
+
+  // A press moves by one whole step at least.
+  function reachedByWheel() {
+    const { direction, first } = motion.current
+    const least = instantAt(first)
+    return direction > 0 ? Math.max(least, wheelAt()) : Math.min(least, wheelAt())
+  }
+
+  function nearestStep(instant, { anchor, position }) {
+    const distance = step => Math.abs(moveTime(anchor, unit, step, place) - instant)
+    const near = [-4, -3, -2, -1, 0, 1, 2, 3, 4].map(away => Math.round(position) + away)
+    return near.reduce((best, step) => distance(step) < distance(best) ? step : best)
+  }
+
+  // Where the wheel can rest: at a whole minute, or on a whole day at the same time. Between two
+  // months or years it does not show the sky of a real day, so there it has to go to the nearer one.
+  function restingPlace(instant, line) {
+    const { anchor } = line
+    if (unit === 'month' || unit === 'year') return moveTime(anchor, unit, nearestStep(instant, line), place)
+    const passed = instant - anchor
+    if (unit === 'minute' || unit === 'hour') return anchor + Math.round(passed / 60000) * 60000
+    return moveTime(anchor, 'day', Math.round(passed / 86400000), place)
   }
 
   function startDrag(event) {
@@ -194,7 +242,8 @@ export default function Timeline({ start, place, disabled, isBehind, onMove, onS
   function moveAnchor(instant) {
     clearTimeout(holdTimer.current)
     halt()
-    live.current = { anchor: instant, position: 0 }
+    live.current = { anchor: instant, position: 0, reached: null }
+    asked.current = 0
     setState(live.current)
   }
 
@@ -232,9 +281,10 @@ export default function Timeline({ start, place, disabled, isBehind, onMove, onS
   }, [])
   useEffect(() => { if (disabled) latestRelease.current() }, [disabled])
 
-  const steps = Math.round(state.position)
-  const local = localTime(moveTime(state.anchor, unit, steps, place), place)
-  const date = new Date(local)
+  const { anchor, position, reached } = state
+  const steps = Math.round(position)
+  const shown = reached === null ? moveTime(anchor, unit, steps, place) : restingPlace(reached, state)
+  const date = new Date(localTime(shown, place))
   const arrow = { unit, disabled, onPress: press, onRelease: release, onStep: step }
   const link = 'py-1.5 underline underline-offset-2 text-slate-300 hover:text-slate-100 disabled:opacity-40'
 
@@ -247,7 +297,7 @@ export default function Timeline({ start, place, disabled, isBehind, onMove, onS
           <div className="text-center text-[13px] text-slate-100 whitespace-nowrap">
             {WEEKDAYS[date.getUTCDay()]} {dayMonth(date)} {date.getUTCFullYear()} · {clock(date)}
           </div>
-          <Ruler local={local} unit={unit} aside={state.position - steps}/>
+          <Ruler local={localTime(reached ?? shown, place)} unit={unit} aside={reached === null ? position - steps : 0}/>
         </div>
         <Arrow direction={1} {...arrow}/>
       </div>

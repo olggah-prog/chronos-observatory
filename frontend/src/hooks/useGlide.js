@@ -2,31 +2,37 @@ import { useLayoutEffect, useRef, useState } from 'react'
 import { glideStep } from '../utils/glide'
 
 /**
- * Positions to draw now, on their way to `target`. A new `motion` ({ ms }) makes them
- * glide; without one, or when only the target changes, they are there at once.
+ * Positions to draw now, on their way to `target`, the chart of the moment `instant`. A new
+ * `motion` ({ ms }) makes them glide; without one, or when only the target changes, they are there
+ * at once. `wheel` is a ref that gets the moment the drawing has reached and `halt`, which stops it there.
  */
-export function useGlide(target, motion) {
+export function useGlide(target, instant, motion, wheel) {
   const [positions, setPositions] = useState(target)
-  const current = useRef(target)
+  const current = useRef({ positions: target, instant })
   const usedMotion = useRef(motion)
 
   useLayoutEffect(() => {
     const from = current.current
     const fresh = motion !== usedMotion.current
     usedMotion.current = motion
-    const show = next => {
-      current.current = next
-      setPositions(next)
+    let frame = 0
+    const show = (positions, instant) => {
+      current.current = { positions, instant }
+      wheel.current = { instant, halt: () => cancelAnimationFrame(frame) }
+      setPositions(positions)
     }
     if (!fresh || !motion || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      show(target)
+      show(target, instant)
       return
     }
     const start = performance.now()
-    let frame = requestAnimationFrame(function draw(now) {
+    show(from.positions, from.instant)
+    frame = requestAnimationFrame(function draw(now) {
       const part = Math.max(0, (now - start) / motion.ms)
-      show(part < 1 ? glideStep(from, target, part) : target)
-      if (part < 1) frame = requestAnimationFrame(draw)
+      if (part < 1) {
+        show(glideStep(from.positions, target, part), from.instant + (instant - from.instant) * part)
+        frame = requestAnimationFrame(draw)
+      } else show(target, instant)
     })
     return () => cancelAnimationFrame(frame)
   }, [target, motion])
