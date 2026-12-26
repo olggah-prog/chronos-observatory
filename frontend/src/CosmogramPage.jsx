@@ -4,6 +4,7 @@ import CitySearch, { cityLabel } from './components/CitySearch'
 import CosmogramWheel from './components/CosmogramWheel'
 import Timeline from './components/Timeline'
 import { MAJOR_ASPECTS } from './utils/aspects'
+import { brightPlanet, loadBrightness, neutral, neutralPart, saveBrightness } from './utils/brightness'
 import { moonElongation, moonPhase } from './utils/moon'
 import { PLANET_META, ZODIAC_META } from './utils/planets'
 import { clockAt } from './utils/time'
@@ -165,6 +166,8 @@ export default function CosmogramPage() {
   const [shownAspects, setShownAspects] = useState(MAJOR_ASPECTS)
   const [hidden, setHidden] = useState([]) // planets, nodes and angles switched off
   const [hiddenStars, setHiddenStars] = useState([])
+  const [brightnessPosition, setBrightnessPosition] = useState(loadBrightness)
+  const brightness = brightnessPosition / 100
   const [zodiac, setZodiac] = useState('sidereal')
   const [selectedPlanet, setSelectedPlanet] = useState('Sun')
   const [highlighted, setHighlighted] = useState([]) // what the person has clicked on the wheel
@@ -209,6 +212,11 @@ export default function CosmogramPage() {
 
   // The list always has the major aspects, and the minor ones that are switched on.
   const listedAspects = aspects.filter(a => MAJOR_ASPECTS.includes(a.type) || shownAspects.includes(a.type))
+
+  function changeBrightness(next) {
+    setBrightnessPosition(next)
+    saveBrightness(next)
+  }
 
   function calculate(event) {
     event.preventDefault()
@@ -376,8 +384,8 @@ export default function CosmogramPage() {
   }
 
   return (
-    <main className="min-h-screen text-slate-100" style={{background:'radial-gradient(ellipse at 50% 30%, #101b29 0%, #070e18 54%, #03070d 100%)'}}>
-      <header className="max-w-7xl mx-auto px-5 py-5 flex items-center justify-between border-b border-white/10">
+    <main className="min-h-screen text-slate-100" style={{background:`radial-gradient(ellipse at 50% 30%, ${neutral('#101b29', brightness)} 0%, ${neutral('#070e18', brightness)} 54%, ${neutral('#03070d', brightness)} 100%)`}}>
+      <header style={neutralPart(brightness)} className="max-w-7xl mx-auto px-5 py-5 flex items-center justify-between border-b border-white/10">
         <div>
           <div className="text-[10px] tracking-[0.38em] text-slate-300 uppercase">Chronos Observatory</div>
           <h1 className="text-xl sm:text-2xl tracking-[0.18em] text-white mt-1">COSMOGRAM</h1>
@@ -387,7 +395,7 @@ export default function CosmogramPage() {
       </header>
 
       <div className="max-w-7xl mx-auto px-5 py-5">
-        <form onSubmit={calculate} onInput={()=>{touched.current = true}} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 items-end p-4 rounded border border-white/10 bg-white/[0.025]">
+        <form onSubmit={calculate} onInput={()=>{touched.current = true}} style={neutralPart(brightness)} className="relative z-30 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 items-end p-4 rounded border border-white/10 bg-white/[0.025]">
           <label className="block">
             <span className={LABEL_CLASS}>Date and local time</span>
             <input required type="datetime-local" value={datetime} onChange={e=>setDatetime(e.target.value)}
@@ -461,14 +469,14 @@ export default function CosmogramPage() {
         {data && (
           <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1.35fr)_minmax(300px,0.65fr)] gap-8 mt-6 items-start">
             <div className="rounded border border-white/10 bg-black/10 p-2 sm:p-4">
-              <CosmogramWheel data={data} motion={motion} stars={stars} starContacts={starContacts} hiddenStars={hiddenStars} onHiddenStarsChange={setHiddenStars}
+              <CosmogramWheel brightness={brightness} onBrightnessChange={changeBrightness} data={data} motion={motion} stars={stars} starContacts={starContacts} hiddenStars={hiddenStars} onHiddenStarsChange={setHiddenStars}
                 aspects={aspects} shownAspects={shownAspects} onShownAspectsChange={setShownAspects}
                 hidden={hidden} onHiddenChange={setHidden} selectedPlanet={selected?.name} onSelectPlanet={setSelectedPlanet}
                 highlighted={highlighted} onHighlightedChange={setHighlighted}
                 view={view} onViewChange={setView} zodiac={zodiac} onZodiacChange={changeZodiac}
                 timeline={<Timeline start={line} place={line.clock} disabled={loading} isBehind={() => Boolean(nextMoment.current)} onMove={travelTo} onStop={settleAt}
                   onNow={() => jumpTo(Math.floor(Date.now() / 60000) * 60000)} onReturn={() => jumpTo(origin)}/>}/>
-              <div className="text-center mt-4 text-[8px] tracking-[0.18em] text-slate-600 uppercase">
+              <div style={neutralPart(brightness)} className="text-center mt-4 text-[8px] tracking-[0.18em] text-slate-600 uppercase">
                 {caption.time} · {view === 'local'
                   ? `${caption.place} · ${HOUSE_SYSTEM_LABELS[data.meta.house_system] || data.meta.house_system}`
                   : 'World'} · {data.meta.zodiac}
@@ -476,11 +484,11 @@ export default function CosmogramPage() {
               </div>
             </div>
 
-            <aside className="space-y-5">
+            <aside style={neutralPart(brightness)} className="space-y-5">
               <section className="border border-white/10 rounded p-4 bg-white/[0.025]">
                 <div className="text-[9px] tracking-[0.25em] text-slate-500 uppercase mb-3">Selected body</div>
                 {selected && <div className="flex items-center gap-3">
-                  <AstroGlyph name={selected.name} size={40} color={PLANET_META[selected.name]?.color} moonElongation={elongation}/>
+                  <AstroGlyph name={selected.name} size={40} color={brightPlanet(selected.name, PLANET_META[selected.name].color, brightness)} moonElongation={elongation}/>
                   <div>
                     <div className="text-sm tracking-widest text-slate-100">{selected.name}</div>
                     <div className="text-[10px] text-slate-500 mt-1">{selected.zodiac_sign} · {selected.longitude.toFixed(4)}°{view === 'local' && ` · House ${selected.house ?? '—'}`}</div>
@@ -498,10 +506,10 @@ export default function CosmogramPage() {
                     const sign=ZODIAC_META.find(s=>s.name===p.zodiac_sign)
                     return <button key={p.name} onClick={()=>setSelectedPlanet(p.name)}
                       className={'text-left flex items-center gap-2 py-1 border-b border-white/[0.04] '+(selected.name===p.name?'text-white':'text-slate-500 hover:text-slate-200')}>
-                      <AstroGlyph name={p.name} size={20} color={meta?.color} moonElongation={elongation}/>
+                      <AstroGlyph name={p.name} size={20} color={brightPlanet(p.name, meta.color, brightness)} moonElongation={elongation}/>
                       <span className="text-[9px] tracking-wider truncate">{p.name}</span>
                       {view === 'local' && <span className="text-[8px] text-slate-600">H{p.house ?? '—'}</span>}
-                      <span className="ml-auto text-[9px]" style={{color:sign?.color}}>{p.longitude.toFixed(1)}°</span>
+                      <span className="ml-auto text-[9px]" style={{color:sign.color}}>{p.longitude.toFixed(1)}°</span>
                     </button>
                   })}
                 </div>

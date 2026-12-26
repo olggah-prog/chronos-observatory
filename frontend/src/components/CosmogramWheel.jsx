@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState } from 'react'
 import { PLANET_META, ZODIAC_META } from '../utils/planets'
 import { ASPECT_TYPES, MAJOR_ASPECTS, MINOR_ASPECTS } from '../utils/aspects'
-import { brightAngle, brightAspect, brightOpacity, brightPlanet, loadBrightness, saveBrightness } from '../utils/brightness'
+import { brightAngle, brightAspect, brightOpacity, brightPlanet, neutral, neutralPart } from '../utils/brightness'
 import { GLOW, aspectKey, bodyKey, cycle, distanceToLine, nearestFirst, signKey, starKey, toggle } from '../utils/highlight'
 import { moonElongation } from '../utils/moon'
 import { useGlide } from '../hooks/useGlide'
@@ -139,7 +139,7 @@ function RadialLine({ turn, from, to, ...line }) {
 
 // Drawn once for 0° Aries on the left and then turned as a whole, because there are so many.
 const degreeMarks = degrees => degrees.map(deg => (
-  <RadialLine key={deg} data-degree={deg} turn={deg} from={RING_OUTER_R} to={RING_OUTER_R - degreeMarkLength(deg)} stroke={DEGREE_LINE} strokeWidth="0.7"/>
+  <RadialLine key={deg} data-degree={deg} turn={deg} from={RING_OUTER_R} to={RING_OUTER_R - degreeMarkLength(deg)} strokeWidth="0.7"/>
 ))
 const DEGREE_MARKS = degreeMarks(DEGREES)
 const DEGREE_MARKS_BETWEEN_SIGNS = degreeMarks(DEGREES.filter(deg => deg % 30)) // the ring already draws sign boundaries
@@ -167,13 +167,13 @@ function Choice({ name, options, value, onChange }) {
   )
 }
 
-// Makes the planet symbols and the aspects brighter. The left end is the usual look.
+// From black and white on the left, through the usual look in the middle, to bright colours.
 function BrightnessSlider({ value, onChange }) {
   return (
     <label className="flex items-center gap-2 py-1.5 text-[11px] tracking-[0.12em] uppercase text-slate-100">
       Brightness
-      <input type="range" min="0" max="100" value={value} onChange={event => onChange(Number(event.target.value))}
-        aria-valuetext={`${value}%`} className="quiet-range"/>
+      <input type="range" min="-100" max="100" step="5" value={value} onChange={event => onChange(Number(event.target.value))}
+        aria-valuetext={value === -100 ? 'Black and white' : value === 0 ? 'Usual colours' : `${value}%`} className="quiet-range"/>
     </label>
   )
 }
@@ -275,8 +275,8 @@ function PlanetControls({ planets, brightness, angles, hidden, onChange }) {
 // Every star is a dot of its own colour: the brighter the star, the larger. The four royal
 // stars have a circle around the dot, and a star cluster is a group of small dots.
 // Sirius is a seven-pointed star. A highlighted star is a little larger and glows.
-function StarDot({ star, x, y, active }) {
-  const color = starColor(star)
+function StarDot({ star, x, y, active, brightness }) {
+  const color = starColor(star, active ? 1 : brightness)
   if (isSirius(star)) return <polygon points={siriusPoints(x, y, active ? 0.8 : 0)} fill={color}/>
   return (
     <>
@@ -288,31 +288,31 @@ function StarDot({ star, x, y, active }) {
   )
 }
 
-function StarMark({ star, turn, middle, active }) {
+function StarMark({ star, turn, middle, active, brightness }) {
   const at = point(turn, middle + star.offset)
   return (
     <g data-star={star.name}>
       <title>{star.name}</title>
       <circle cx={at.x} cy={at.y} r="5" fill="transparent"/>
       {active && GLOW.map(({ width, opacity }) => (
-        <circle key={width} data-glow cx={at.x} cy={at.y} r={outerRadius(star) + width / 2} fill={starColor(star)} fillOpacity={opacity}/>
+        <circle key={width} data-glow cx={at.x} cy={at.y} r={outerRadius(star) + width / 2} fill={starColor(star, 1)} fillOpacity={opacity}/>
       ))}
-      <StarDot star={star} x={at.x} y={at.y} active={active}/>
+      <StarDot star={star} x={at.x} y={at.y} active={active} brightness={brightness}/>
     </g>
   )
 }
 
-function StarSample({ star }) {
+function StarSample({ star, brightness }) {
   const half = Math.max(6, outerRadius(star) + 0.1)
   return (
     <svg viewBox={`${-half} ${-half} ${2 * half} ${2 * half}`} aria-hidden="true" className="w-3 h-3 shrink-0">
-      <StarDot star={star} x={0} y={0}/>
+      <StarDot star={star} x={0} y={0} brightness={brightness}/>
     </svg>
   )
 }
 
 // One switch for the whole star ring, and a drop-down panel with a switch for each star.
-function StarControls({ stars, hidden, onChange, onToggleAll }) {
+function StarControls({ stars, brightness, hidden, onChange, onToggleAll }) {
   const group = (title, list) => (
     <>
       <div className="pt-1 pb-1 text-[9px] tracking-[0.2em] text-slate-500 uppercase">{title}</div>
@@ -320,7 +320,7 @@ function StarControls({ stars, hidden, onChange, onToggleAll }) {
         {list.map(star => (
           <Switch key={star.name} on={!hidden.includes(star.name)}
             onChange={on => onChange(on ? hidden.filter(name => name !== star.name) : [...hidden, star.name])}>
-            <StarSample star={star}/>
+            <StarSample star={star} brightness={brightness}/>
             <span className="text-left tracking-[0.04em] normal-case">{star.name}</span>
           </Switch>
         ))}
@@ -349,21 +349,15 @@ function StarControls({ stars, hidden, onChange, onToggleAll }) {
   )
 }
 
-export default function CosmogramWheel({ data, motion, timeline, stars, starContacts, hiddenStars, onHiddenStarsChange, aspects, shownAspects, onShownAspectsChange, hidden, onHiddenChange, onSelectPlanet, selectedPlanet, highlighted, onHighlightedChange, view, onViewChange, zodiac, onZodiacChange }) {
+export default function CosmogramWheel({ data, motion, timeline, stars, starContacts, hiddenStars, onHiddenStarsChange, aspects, shownAspects, onShownAspectsChange, hidden, onHiddenChange, onSelectPlanet, selectedPlanet, highlighted, onHighlightedChange, brightness, onBrightnessChange, view, onViewChange, zodiac, onZodiacChange }) {
   const lastShownAspects = useRef(shownAspects)
   const lastHiddenStars = useRef([])
   const [housesOn, setHousesOn] = useState(true)
   const [showZodiac, setShowZodiac] = useState(true)
-  const [brightnessPercent, setBrightnessPercent] = useState(loadBrightness)
-  const brightness = brightnessPercent / 100
+  const line = neutral(LINE, brightness)
   // The Ascendant, Midheaven and houses exist only for a particular place.
   const angles = view === 'local' ? data.angles : null
   const showHouses = housesOn && Boolean(angles)
-
-  function changeBrightness(next) {
-    setBrightnessPercent(next)
-    saveBrightness(next)
-  }
 
   function toggleAspectType(type) {
     const next = ASPECT_TYPES.filter(item => shownAspects.includes(item) !== (item === type))
@@ -519,7 +513,7 @@ export default function CosmogramWheel({ data, motion, timeline, stars, starCont
 
   return (
     <section className="w-full">
-      <div className="flex mb-3">
+      <div className="relative z-20 flex mb-3" style={neutralPart(brightness)}>
         <div className="relative flex items-center flex-wrap gap-x-5 lg:gap-x-2 gap-y-2">
           <Choice name="View" options={VIEWS} value={view} onChange={onViewChange}/>
           <ZodiacControls shown={showZodiac} onShownChange={setShowZodiac} zodiac={zodiac} onZodiacChange={onZodiacChange}/>
@@ -527,47 +521,47 @@ export default function CosmogramWheel({ data, motion, timeline, stars, starCont
           <PlanetControls planets={data.planets} brightness={brightness} angles={angles} hidden={hidden} onChange={onHiddenChange}/>
           <AspectControls aspects={aspects} brightness={brightness} minorOrb={data.meta.minor_aspect_orb} shown={shownAspects}
             onToggleAll={on => onShownAspectsChange(on ? lastShownAspects.current : [])} onToggleType={toggleAspectType}/>
-          {stars.length > 0 && <StarControls stars={stars} hidden={hiddenStars} onChange={changeHiddenStars}
+          {stars.length > 0 && <StarControls stars={stars} brightness={brightness} hidden={hiddenStars} onChange={changeHiddenStars}
             onToggleAll={on => onHiddenStarsChange(on ? lastHiddenStars.current : stars.map(star => star.name))}/>}
-          <BrightnessSlider value={brightnessPercent} onChange={changeBrightness}/>
+          <BrightnessSlider value={Math.round(brightness * 100)} onChange={onBrightnessChange}/>
         </div>
       </div>
       <div className="w-full max-w-[650px] mx-auto">
         <svg viewBox="6 6 588 588" role="img" aria-label={`${data.meta.zodiac === 'tropical' ? 'Tropical' : 'Sidereal'} cosmogram${angles ? ', Ascendant on the left' : ', without a place'}`} className="w-full h-auto overflow-visible"
           onClick={highlightAt} onMouseMove={showCursor}>
-          <circle cx={CX} cy={CY} r={RING_OUTER_R} fill="none" stroke={LINE} strokeWidth="1"/>
-          {showZodiac && <circle cx={CX} cy={CY} r={RING_INNER_R} fill="none" stroke={LINE} strokeWidth="1"/>}
+          <circle cx={CX} cy={CY} r={RING_OUTER_R} fill="none" stroke={line} strokeWidth="1"/>
+          {showZodiac && <circle cx={CX} cy={CY} r={RING_INNER_R} fill="none" stroke={line} strokeWidth="1"/>}
 
           {showZodiac && ZODIAC_META.map((sign, i) => {
             const center = point(turnOf(i * 30 + 15), SIGN_R)
             return (
               <g key={sign.name}>
-                <RadialLine turn={turnOf(i * 30)} from={RING_INNER_R} to={RING_OUTER_R} stroke={LINE} strokeWidth="1"/>
+                <RadialLine turn={turnOf(i * 30)} from={RING_INNER_R} to={RING_OUTER_R} stroke={line} strokeWidth="1"/>
                 <GlyphPath name={sign.name} at={center} size={18} lit={isLit(signKey(sign.name))}
-                  fill={isLit(signKey(sign.name)) ? '#fff' : 'rgba(214,223,236,0.6)'}/>
+                  fill={isLit(signKey(sign.name)) ? '#fff' : neutral('rgba(214,223,236,0.6)', brightness)}/>
               </g>
             )
           })}
 
-          <g transform={`rotate(${leftLongitude} ${CX} ${CY})`}>{showZodiac ? DEGREE_MARKS_BETWEEN_SIGNS : DEGREE_MARKS}</g>
+          <g transform={`rotate(${leftLongitude} ${CX} ${CY})`} stroke={neutral(DEGREE_LINE, brightness)}>{showZodiac ? DEGREE_MARKS_BETWEEN_SIGNS : DEGREE_MARKS}</g>
 
-          {shownStars.length > 0 && <circle cx={CX} cy={CY} r={contentRadius} fill="none" stroke={LINE} strokeWidth="1"/>}
+          {shownStars.length > 0 && <circle cx={CX} cy={CY} r={contentRadius} fill="none" stroke={line} strokeWidth="1"/>}
 
           {showHouses && houses.map((house, index) => {
             const next = houses[(index + 1) % houses.length]
             const label = point(turnOf(midAngle(cuspOf(house), cuspOf(next))), (contentRadius + houseInner) / 2)
             return (
               <g key={house.number}>
-                <RadialLine turn={turnOf(cuspOf(house))} from={contentRadius} to={houseInner} stroke={HOUSE_LINE} strokeWidth="1"/>
+                <RadialLine turn={turnOf(cuspOf(house))} from={contentRadius} to={houseInner} stroke={neutral(HOUSE_LINE, brightness)} strokeWidth="1"/>
                 <text x={label.x} y={label.y} textAnchor="middle" dominantBaseline="central"
-                  fontSize="13" fill="rgba(170,184,204,0.85)">{house.number}</text>
+                  fontSize="13" fill={neutral('rgba(170,184,204,0.85)', brightness)}>{house.number}</text>
               </g>
             )
           })}
 
           {angles && ANGLES.filter(name => !hidden.includes(name)).map(name => (
             <RadialLine key={name} data-axis={name} turn={turnOf(longitudeOf(name))} from={0} to={aspectRadius}
-              stroke={isLit(bodyKey(name)) ? '#fff' : AXIS_THROUGH_LINE} strokeWidth={isLit(bodyKey(name)) ? 1.6 : 1} strokeDasharray="4 5" strokeDashoffset="-2.5"/>
+              stroke={isLit(bodyKey(name)) ? '#fff' : neutral(AXIS_THROUGH_LINE, brightness)} strokeWidth={isLit(bodyKey(name)) ? 1.6 : 1} strokeDasharray="4 5" strokeDashoffset="-2.5"/>
           ))}
 
           {/* Highlighted ones are drawn last, over the others. */}
@@ -588,7 +582,7 @@ export default function CosmogramWheel({ data, motion, timeline, stars, starCont
 
           {shownStars.map(star => (
             <StarMark key={star.name} star={star} turn={starTurn(star)} middle={starMiddle}
-              active={isLit(starKey(star.name))}/>
+              active={isLit(starKey(star.name))} brightness={brightness}/>
           ))}
 
           {drawnSymbols.map(item => {
@@ -596,11 +590,11 @@ export default function CosmogramWheel({ data, motion, timeline, stars, starCont
             const lit = isLit(bodyKey(name))
             const pointer = toPoints(item.pointer)
             if (item.label) {
-              const line = lit ? '#fff' : brightAngle(AXIS_LINE, brightness)
+              const axis = lit ? '#fff' : brightAngle(AXIS_LINE, brightness)
               return <g key={name}>
-                {showHouses && <RadialLine turn={item.turn} from={contentRadius} to={houseInner} stroke={line} strokeWidth="1.6"/>}
-                {lit && <Glow as="polyline" points={pointer} color={line}/>}
-                <polyline points={pointer} fill="none" stroke={line} strokeWidth={lit ? 2.4 : 1.6}/>
+                {showHouses && <RadialLine turn={item.turn} from={contentRadius} to={houseInner} stroke={axis} strokeWidth="1.6"/>}
+                {lit && <Glow as="polyline" points={pointer} color={axis}/>}
+                <polyline points={pointer} fill="none" stroke={axis} strokeWidth={lit ? 2.4 : 1.6}/>
                 <text x={at.x} y={at.y} textAnchor="middle" dominantBaseline="central" fontSize="13" fontWeight={lit ? 700 : undefined}
                   fill={lit ? '#fff' : brightAngle('rgba(225,230,238,0.9)', brightness)}>{name}</text>
               </g>
@@ -615,16 +609,16 @@ export default function CosmogramWheel({ data, motion, timeline, stars, starCont
             </g>
           })}
         </svg>
-        {timeline}
+        <div style={neutralPart(brightness)}>{timeline}</div>
       </div>
-      <div className="flex flex-wrap items-center justify-center gap-x-4 mt-2 min-h-7 text-[11px] text-slate-300">
+      <div className="flex flex-wrap items-center justify-center gap-x-4 mt-2 min-h-7 text-[11px] text-slate-300" style={neutralPart(brightness)}>
         <span role="status" className="text-center">
           {latest || <span className="text-slate-500">Click a planet, aspect, star or sign to highlight it</span>}
         </span>
         {latest && <button type="button" onClick={() => onHighlightedChange([])}
           className="py-1.5 underline underline-offset-2 hover:text-slate-100">Clear highlights</button>}
       </div>
-      <div className="flex flex-wrap justify-center gap-x-4 gap-y-1 mt-1 min-h-3 text-[8px] tracking-wider text-slate-500 uppercase">
+      <div className="flex flex-wrap justify-center gap-x-4 gap-y-1 mt-1 min-h-3 text-[8px] tracking-wider text-slate-500 uppercase" style={neutralPart(brightness)}>
         {shownAspects.map(type => <span key={type} className="flex items-center gap-1"><AspectSample type={type} brightness={brightness}/>{type}</span>)}
       </div>
     </section>
