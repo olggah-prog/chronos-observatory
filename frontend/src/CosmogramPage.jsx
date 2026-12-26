@@ -5,6 +5,7 @@ import CoordinateInput, { parseCoordinate } from './components/CoordinateInput'
 import CosmogramWheel from './components/CosmogramWheel'
 import DateTimeFields from './components/DateTimeFields'
 import Timeline from './components/Timeline'
+import TransitBar from './components/TransitBar'
 import { MAJOR_ASPECTS, aspectColor } from './utils/aspects'
 import { brightPlanet, brightRetrograde, loadBrightness, neutral, neutralPart, saveBrightness } from './utils/brightness'
 import { eclipseName } from './utils/eclipse'
@@ -14,6 +15,7 @@ import { isMarkedRetrograde } from './utils/retrograde'
 import { seasonPoints } from './utils/seasons'
 import { clockError, clockOf, dateName, isJulian, localOf } from './utils/calendar'
 import { clockAt, localTime } from './utils/time'
+import { TRANSIT_ORBS, houseOf, isNatal, natalName, plainName, spokenName, transitAspects } from './utils/transits'
 
 const API_BASE = import.meta.env.VITE_API_URL || ''
 
@@ -45,6 +47,17 @@ const wait = ms => new Promise(resolve => setTimeout(resolve, ms))
 function localIso(value, offset) {
   if (!value || !offset) return ''
   return value + ':00' + offset
+}
+
+// Transits are shown by the person's own clock, wherever the birth was.
+const ownClock = () => ({ timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone })
+
+const ANGLE_NAMES = ['ASC', 'DSC', 'MC', 'IC']
+
+function chartParams(moment, zodiac) {
+  return new URLSearchParams({
+    dt: localIso(moment.datetime, moment.offset), lat: moment.lat, lon: moment.lon, house_system: moment.houseSystem, zodiac,
+  })
 }
 
 // What a clock in the time zone (the computer's own by default) shows right now.
@@ -177,6 +190,28 @@ function RetrogradeLetter({ color }) {
   return <span title="Retrograde" className="shrink-0 text-[10px] leading-none" style={{ color }}><span aria-hidden="true">R</span><span className="sr-only">Retrograde</span></span>
 }
 
+function PlanetList({ title, planets, chart, selected, onSelect, houses, brightness }) {
+  return (
+    <section className="border border-white/10 rounded p-4 bg-white/[0.025]">
+      <div className="text-[9px] tracking-[0.25em] text-slate-500 uppercase mb-3">{title}</div>
+      <div className="grid grid-cols-2 gap-x-3 gap-y-2">
+        {planets.map(p=>{
+          const meta=PLANET_META[p.name]
+          const sign=ZODIAC_META.find(s=>s.name===p.zodiac_sign)
+          return <button key={p.name} onClick={()=>onSelect(p)}
+            className={'text-left flex items-center gap-2 py-1 border-b border-white/[0.04] '+(selected===p?'text-white':'text-slate-500 hover:text-slate-200')}>
+            <AstroGlyph name={p.name} size={20} color={brightPlanet(p.name, meta.color, brightness)} moonElongation={moonElongation(chart.planets)} eclipse={chart.eclipse} brightness={brightness}/>
+            <span className="text-[9px] tracking-wider truncate">{p.name}</span>
+            {isMarkedRetrograde(p) && <RetrogradeLetter color={brightRetrograde(brightness)}/>}
+            {houses && <span className="text-[8px] text-slate-600">H{p.house ?? '—'}</span>}
+            <span className="ml-auto text-[9px]" style={{color:sign.color}}>{p.longitude.toFixed(1)}°</span>
+          </button>
+        })}
+      </div>
+    </section>
+  )
+}
+
 export default function CosmogramPage() {
   const [datetime, setDatetime] = useState(() => nowIn().datetime)
   const [manual, setManual] = useState(false)
@@ -187,6 +222,8 @@ export default function CosmogramPage() {
   const [longitude, setLongitude] = useState('')
   const [houseSystem, setHouseSystem] = useState('P')
   const [data, setData] = useState(null)
+  const [natal, setNatal] = useState(null) // with transits: { moment, zodiac, data } of the birth chart; `data` then has the transits
+  const [transitOrb, setTransitOrb] = useState(TRANSIT_ORBS[0])
   const [caption, setCaption] = useState(null) // { local, offset, place } of the chart
   const [motion, setMotion] = useState(null) // how the wheel moves to the chart in `data`; at once when null
   const [pulled, setPulled] = useState(null) // the planet that is being moved by hand
@@ -219,52 +256,99 @@ export default function CosmogramPage() {
   const recentCharts = useRef(new Map()) // so that the wheel can come to rest at once
   const wheel = useRef(null) // the moment that the wheel has reached, and how to stop it
   const wantedZodiac = useRef(zodiac)
+  const wantedNatal = useRef(null) // the moment of the birth chart that there should be, or null without transits
+  const shownNatal = useRef(null) // the same as `natal`
+  const beforeTransits = useRef(null) // what was switched off then
+  const form = useRef(null)
 
   const lookup = useCityOffsets(manual ? null : city, datetime)
   const cityOffset = lookup.offsets.includes(repeatedHourOffset) ? repeatedHourOffset : lookup.offsets[0] || ''
   const ready = manual || !city || !datetime || Boolean(cityOffset)
 
+  // With transits the houses are those of the birth chart.
   const planets = (data?.planets || []).filter(p => !hidden.includes(p.name))
-  const elongation = moonElongation(data?.planets || []) // also when the Sun is switched off
-  const phase = elongation === null ? null : moonPhase(elongation)
+    .map(p => natal ? { ...p, house: houseOf(p.longitude, natal.data.houses) } : p)
+  const natalPlanets = (natal?.data.planets || []).filter(p => !hidden.includes(natalName(p.name)))
   const eclipse = data?.eclipse
   const eclipseNote = eclipse && line && `${eclipseName(eclipse)} · greatest at ${clockOf(localTime(Date.parse(eclipse.greatest_utc), line.clock))}`
   const seasons = useMemo(() => seasonPoints(data, line?.clock), [data, line?.clock])
   const season = seasons.find(point => point.today)
   const seasonNote = season && `${season.name} · exact at ${season.time}`
-  const selected = planets.find(p => p.name === selectedPlanet) || planets[0]
+  const selected = (isNatal(selectedPlanet) ? natalPlanets : planets).find(p => p.name === plainName(selectedPlanet)) || planets[0]
+  const selectedNatal = natalPlanets.includes(selected)
+  const selectedChart = selectedNatal ? natal.data : data
+  const selectedEclipse = selectedChart?.eclipse
+  const selectedElongation = moonElongation(selectedChart?.planets || [])
+  const selectedPhase = selectedElongation === null ? null : moonPhase(selectedElongation)
 
   // Without a place there are no angles, so nothing can be in aspect to them.
   const aspects = useMemo(
-    () => [...(data?.aspects || []), ...(data?.minor_aspects || [])]
+    () => (natal
+      ? transitAspects(data.planets, natal.data.planets, natal.data.angles, transitOrb)
+      : [...(data?.aspects || []), ...(data?.minor_aspects || [])])
       .filter(a => view === 'local' || !(a.planet2.toLowerCase() in data.angles))
       .filter(a => !hidden.includes(a.planet1) && !hidden.includes(a.planet2))
       .sort((a, b) => a.orb - b.orb),
-    [data, view, hidden]
+    [data, natal, transitOrb, view, hidden]
   )
   const stars = data?.stars || []
   const starContacts = useMemo(
-    () => (data?.star_conjunctions || [])
-      .filter(c => view === 'local' || !(c.body.toLowerCase() in data.angles))
-      .filter(c => !hidden.includes(c.body)),
-    [data, view, hidden]
+    () => {
+      const isAngle = ({ body }) => body.toLowerCase() in data.angles
+      const contacts = natal
+        ? [
+          ...data.star_conjunctions.filter(c => !isAngle(c)),
+          ...natal.data.star_conjunctions.map(c => isAngle(c) ? c : { ...c, body: natalName(c.body) }),
+        ].sort((a, b) => a.orb - b.orb)
+        : data?.star_conjunctions || []
+      return contacts.filter(c => view === 'local' || !isAngle(c)).filter(c => !hidden.includes(c.body)).map(c => ({ ...c, body: spokenName(c.body) }))
+    },
+    [data, natal, view, hidden]
   )
   const listedStarContacts = starContacts.filter(c => !hiddenStars.includes(c.star))
 
   // The list always has the major aspects, and the minor ones that are switched on.
   const listedAspects = aspects.filter(a => MAJOR_ASPECTS.includes(a.type) || shownAspects.includes(a.type))
 
+  const houseSystemShown = (natal?.data || data)?.meta.house_system
+
   function changeBrightness(next) {
     setBrightnessPosition(next)
     saveBrightness(next)
   }
 
-  function calculate(event) {
-    event.preventDefault()
+  // `chart` stays the same when the timeline moves the moment.
+  function momentOfForm() {
     if (manual) {
       const [lat, lon] = [latitude, longitude].map(parseCoordinate)
-      showMoment(datetime, utcOffset, lat, lon, `${lat}, ${lon}`, { offset: utcOffset })
-    } else showMoment(datetime, cityOffset, city.latitude, city.longitude, cityLabel(city), { timeZone: city.timezone })
+      return { chart: {}, datetime, offset: utcOffset, lat, lon, place: `${lat}, ${lon}`, clock: { offset: utcOffset }, houseSystem }
+    }
+    return { chart: {}, datetime, offset: cityOffset, lat: city.latitude, lon: city.longitude, place: cityLabel(city), clock: { timeZone: city.timezone }, houseSystem }
+  }
+
+  function calculate(event) {
+    event.preventDefault()
+    if (natal) showTransits(shownMoment.current.instant)
+    else showMoment(momentOfForm())
+  }
+
+  // The form is the birth chart, and the planets of the given instant stand around it. Whole Sign
+  // houses can be calculated everywhere; those of the transits are not shown.
+  function showTransits(instant) {
+    if (!form.current.reportValidity()) return
+    touched.current = true
+    const birth = momentOfForm()
+    wantedNatal.current = birth
+    const clock = ownClock()
+    showMoment({ ...birth, ...clockAt(instant, clock), clock, houseSystem: 'W' })
+  }
+
+  function changeMode(transits) {
+    if (transits === Boolean(natal)) return
+    if (transits) return showTransits(Math.floor(Date.now() / 60000) * 60000)
+    const birth = natal.moment
+    wantedNatal.current = null
+    showMoment({ ...birth, chart: {} })
   }
 
   function showNow(place) {
@@ -273,7 +357,7 @@ export default function CosmogramPage() {
     setCity(place)
     setDatetime(now.datetime)
     setRepeatedHourOffset(now.offset)
-    showMoment(now.datetime, now.offset, place.latitude, place.longitude, cityLabel(place), { timeZone: place.timezone })
+    showMoment({ chart: {}, ...now, lat: place.latitude, lon: place.longitude, place: cityLabel(place), clock: { timeZone: place.timezone }, houseSystem })
   }
 
   // Open with the sky as it is now, in the person's own city as far as it is known.
@@ -308,9 +392,8 @@ export default function CosmogramPage() {
     else setError('This browser does not allow saving the city.')
   }
 
-  function showMoment(datetime, offset, lat, lon, place, clock) {
-    // `chart` stays the same when the timeline moves the moment.
-    lastMoment.current = { chart: {}, datetime, offset, lat, lon, place, clock, houseSystem }
+  function showMoment(moment) {
+    lastMoment.current = moment
     nextMoment.current = null
     dropPull()
     setSelectedPlanet('Sun')
@@ -371,7 +454,7 @@ export default function CosmogramPage() {
       const moment = shownMoment.current
       pull.current = {
         name, moment, longitude: data.planets.find(planet => planet.name === name).longitude,
-        still: view === 'local' && name === 'Moon' ? data : null,
+        still: view === 'local' && name === 'Moon' && !natal ? data : null,
       }
       setLine({ instant: moment.instant, clock: moment.clock }) // stops the timeline
     }
@@ -381,7 +464,7 @@ export default function CosmogramPage() {
     setPulled({ name, longitude: longitude + turn, still })
     travel({
       ...moment,
-      pull: { body: name, turn: turn.toFixed(3), keep_horizon: view === 'local' && !still, last },
+      pull: { body: name, turn: turn.toFixed(3), keep_horizon: view === 'local' && !still && !natal, last },
       glideTime: last ? (still ? TURN_BACK_TIME : LET_GO_TIME) : undefined,
     })
   }
@@ -400,9 +483,10 @@ export default function CosmogramPage() {
     wheel.current.halt()
   }
 
-  // The form follows, so that “Calculate” does not jump back.
+  // The form follows, so that “Calculate” does not jump back. With transits it keeps the birth.
   function settleAt(instant) {
     restingAt.current = instant
+    if (shownNatal.current) return
     const { datetime, offset } = momentAt(instant)
     setDatetime(datetime)
     if (manual) setUtcOffset(offset)
@@ -469,25 +553,30 @@ export default function CosmogramPage() {
   // `glideTime` is given when the timeline moves: it says for how long the wheel glides to the new chart.
   async function run(glideTime) {
     let moment = lastMoment.current
-    const { lat, lon, houseSystem } = moment
     const id = ++lastRun.current
     if (!glideTime) setLoading(true)
     setError('')
     try {
-      const params = new URLSearchParams({
-        dt: localIso(moment.datetime, moment.offset),
-        lat,
-        lon,
-        house_system: houseSystem,
-        zodiac: wantedZodiac.current,
-      })
+      const zodiac = wantedZodiac.current
+      const params = chartParams(moment, zodiac)
       if (moment.pull) {
         params.set('body', moment.pull.body)
         params.set('turn', moment.pull.turn)
         params.set('keep_horizon', moment.pull.keep_horizon)
       }
-      const payload = (glideTime && recentCharts.current.get(params.toString())) || await fetchChart(params, glideTime)
+      const birth = wantedNatal.current
+      const previousNatal = shownNatal.current
+      const sameNatal = previousNatal?.moment === birth && previousNatal?.zodiac === zodiac
+      const [payload, natalData] = await Promise.all([
+        (glideTime && recentCharts.current.get(params.toString())) || fetchChart(params, glideTime),
+        birth && (sameNatal ? previousNatal.data : fetchChart(chartParams(birth, zodiac))),
+      ])
       if (id !== lastRun.current) return
+      if (!birth || !sameNatal) {
+        shownNatal.current = birth && { moment: birth, zodiac, data: natalData }
+        setNatal(shownNatal.current)
+      }
+      if (Boolean(birth) !== Boolean(previousNatal)) switchTransitLook(Boolean(birth), payload)
       const previous = shownMoment.current
       const instant = Date.parse(payload.timestamp_utc)
       const lastPull = moment.pull?.last
@@ -519,6 +608,7 @@ export default function CosmogramPage() {
       // The chart on the screen has not changed, so the zodiac choice and the timeline go back to it.
       nextMoment.current = null
       lastMoment.current = shownMoment.current
+      wantedNatal.current = shownNatal.current?.moment || null
       if (shownMoment.current) {
         wantedZodiac.current = shownMoment.current.zodiac
         setZodiac(wantedZodiac.current)
@@ -530,6 +620,19 @@ export default function CosmogramPage() {
       }
     } finally {
       if (id === lastRun.current) setLoading(false)
+    }
+  }
+
+  // Two rows of planets need the room of the stars, so these are off until they are switched on.
+  // What was switched off among the planets is so in both rows, and comes back as it was.
+  function switchTransitLook(on, { stars }) {
+    if (on) {
+      beforeTransits.current = { hidden, hiddenStars }
+      setHidden([...hidden, ...hidden.filter(name => !ANGLE_NAMES.includes(name)).map(natalName)])
+      setHiddenStars(stars.map(star => star.name))
+    } else {
+      setHidden(beforeTransits.current.hidden)
+      setHiddenStars(beforeTransits.current.hiddenStars)
     }
   }
 
@@ -555,9 +658,9 @@ export default function CosmogramPage() {
       </header>
 
       <div className="max-w-7xl mx-auto px-5 py-5">
-        <form onSubmit={calculate} onInput={()=>{touched.current = true}} style={neutralPart(brightness)} className="relative z-30 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 items-end p-4 rounded border border-white/10 bg-white/[0.025]">
+        <form ref={form} onSubmit={calculate} onInput={()=>{touched.current = true}} style={neutralPart(brightness)} className="relative z-30 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 items-end p-4 rounded border border-white/10 bg-white/[0.025]">
           <div>
-            <span className={LABEL_CLASS}>Day, month, year, local time</span>
+            <span className={LABEL_CLASS}>{natal ? 'Birth date, local time' : 'Day, month, year, local time'}</span>
             <DateTimeFields value={datetime} onChange={setDatetime} className={INPUT_CLASS}/>
           </div>
           {manual ? <>
@@ -605,10 +708,10 @@ export default function CosmogramPage() {
             <button type="button" onClick={switchMode} className="underline underline-offset-2 hover:text-slate-100">
               {manual ? 'Choose a city instead' : 'Enter coordinates by hand'}
             </button>
-            {!manual && city && <button type="button" onClick={()=>showNow(city)} className="underline underline-offset-2 hover:text-slate-100">Set to now</button>}
-            <button type="button" onClick={showMyCity} disabled={locating} className="underline underline-offset-2 hover:text-slate-100 disabled:opacity-40">
+            {!manual && !natal && city && <button type="button" onClick={()=>showNow(city)} className="underline underline-offset-2 hover:text-slate-100">Set to now</button>}
+            {!natal && <button type="button" onClick={showMyCity} disabled={locating} className="underline underline-offset-2 hover:text-slate-100 disabled:opacity-40">
               {locating ? 'Finding your city…' : 'Now in my city'}
-            </button>
+            </button>}
             {!manual && city && (isSameCity(city, myCity)
               ? <span role="status" className="text-slate-300">✓ This is your city</span>
               : <button type="button" onClick={rememberCity} className="underline underline-offset-2 hover:text-slate-100">Remember this city</button>)}
@@ -628,63 +731,51 @@ export default function CosmogramPage() {
         {data && (
           <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1.35fr)_minmax(300px,0.65fr)] gap-8 mt-6 items-start">
             <div className="rounded border border-white/10 bg-black/10 p-2 sm:p-4">
-              <CosmogramWheel brightness={brightness} onBrightnessChange={changeBrightness} data={data} motion={motion} wheel={wheel} pulled={pulled} onPull={pullPlanet} stars={stars} starContacts={starContacts} hiddenStars={hiddenStars} onHiddenStarsChange={setHiddenStars}
+              <CosmogramWheel natal={natal?.data} transitOrb={transitOrb} onTransitOrbChange={setTransitOrb}
+                header={<TransitBar natal={natal} transitTime={caption.local} disabled={loading || !ready} onChange={changeMode} brightness={brightness}/>}
+                brightness={brightness} onBrightnessChange={changeBrightness} data={data} motion={motion} wheel={wheel} pulled={pulled} onPull={pullPlanet} stars={stars} starContacts={starContacts} hiddenStars={hiddenStars} onHiddenStarsChange={setHiddenStars}
                 aspects={aspects} shownAspects={shownAspects} onShownAspectsChange={setShownAspects}
-                hidden={hidden} onHiddenChange={setHidden} selectedPlanet={selected?.name} onSelectPlanet={setSelectedPlanet}
+                hidden={hidden} onHiddenChange={setHidden} selectedPlanet={selected && (selectedNatal ? natalName(selected.name) : selected.name)} onSelectPlanet={setSelectedPlanet}
                 highlighted={highlighted} onHighlightedChange={setHighlighted}
                 view={view} onViewChange={setView} zodiac={zodiac} onZodiacChange={changeZodiac}
                 seasons={seasons} skyNote={[eclipseNote, seasonNote].filter(Boolean).join(' · ')}
-                timeline={<Timeline start={line} place={line.clock} disabled={loading} isBehind={() => Boolean(nextMoment.current)} onMove={travelTo} onStop={settleAt} wheelAt={() => wheel.current.instant} haltWheel={haltWheel}
+                timeline={<Timeline label={natal && 'Transits'} start={line} place={line.clock} disabled={loading} isBehind={() => Boolean(nextMoment.current)} onMove={travelTo} onStop={settleAt} wheelAt={() => wheel.current.instant} haltWheel={haltWheel}
                   onNow={() => jumpTo(Math.floor(Date.now() / 60000) * 60000)} onReturn={() => jumpTo(origin)} onEvent={goToEvent} searching={searching}
                   loadEclipses={loadEclipses} onPickEclipse={goToEclipse} brightness={brightness}/>}/>
-              <div style={neutralPart(brightness)}><OldDateNote local={caption.local}/></div>
+              <div style={neutralPart(brightness)}><OldDateNote local={natal ? Math.min(caption.local, localOf(natal.moment.datetime)) : caption.local}/></div>
               <div style={neutralPart(brightness)} className="text-center mt-4 text-[8px] tracking-[0.18em] text-slate-600 uppercase">
-                {dateName(caption.local)} {clockOf(caption.local)} UTC{caption.offset} · {view === 'local'
-                  ? `${caption.place} · ${HOUSE_SYSTEM_LABELS[data.meta.house_system] || data.meta.house_system}`
-                  : 'World'} · {data.meta.zodiac}
+                {natal ? <>Birth {dateName(localOf(natal.moment.datetime))} {clockOf(localOf(natal.moment.datetime))} UTC{natal.moment.offset}</>
+                  : <>{dateName(caption.local)} {clockOf(caption.local)} UTC{caption.offset}</>} · {view === 'local'
+                  ? `${natal ? natal.moment.place : caption.place} · ${HOUSE_SYSTEM_LABELS[houseSystemShown] || houseSystemShown}`
+                  : 'World'}{natal && <> · Transits {dateName(caption.local)} {clockOf(caption.local)} UTC{caption.offset}</>} · {data.meta.zodiac}
                 {data.meta.ayanamsha && ` · ${data.meta.ayanamsha.replace('_', ' ')} ${data.meta.ayanamsha_value.toFixed(4)}°`}
               </div>
             </div>
 
             <aside style={neutralPart(brightness)} className="space-y-5">
               <section className="border border-white/10 rounded p-4 bg-white/[0.025]">
-                <div className="text-[9px] tracking-[0.25em] text-slate-500 uppercase mb-3">Selected body</div>
+                <div className="text-[9px] tracking-[0.25em] text-slate-500 uppercase mb-3">Selected body{natal && (selectedNatal ? ' · birth chart' : ' · transit')}</div>
                 {selected && <div className="flex items-center gap-3">
-                  <AstroGlyph name={selected.name} size={40} color={brightPlanet(selected.name, PLANET_META[selected.name].color, brightness)} moonElongation={elongation} eclipse={eclipse} brightness={brightness}/>
+                  <AstroGlyph name={selected.name} size={40} color={brightPlanet(selected.name, PLANET_META[selected.name].color, brightness)} moonElongation={selectedElongation} eclipse={selectedEclipse} brightness={brightness}/>
                   <div>
                     <div className="flex items-center gap-1.5 text-sm tracking-widest text-slate-100">{selected.name}{isMarkedRetrograde(selected) && <RetrogradeLetter color={brightRetrograde(brightness)}/>}</div>
                     <div className="text-[10px] text-slate-500 mt-1">{selected.zodiac_sign} · {selected.longitude.toFixed(4)}°{view === 'local' && ` · House ${selected.house ?? '—'}`}</div>
                     <div className="text-[9px] text-slate-600 mt-1">{selected.retrograde?'Retrograde':'Direct'} · {selected.speed_deg_per_day.toFixed(4)}°/day</div>
-                    {selected.name === 'Moon' && phase && <div className="text-[10px] text-slate-300 mt-1">{phase.name}{!eclipse && ` · ${phase.percent}% lit`}</div>}
-                    {eclipse?.body === selected.name && <div className="text-[10px] text-slate-300 mt-1">{eclipseName(eclipse)}</div>}
-                    {selected.name === 'Sun' && season && <div className="text-[10px] text-slate-300 mt-1">{season.name}</div>}
+                    {selected.name === 'Moon' && selectedPhase && <div className="text-[10px] text-slate-300 mt-1">{selectedPhase.name}{!selectedEclipse && ` · ${selectedPhase.percent}% lit`}</div>}
+                    {selectedEclipse?.body === selected.name && <div className="text-[10px] text-slate-300 mt-1">{eclipseName(selectedEclipse)}</div>}
+                    {selected.name === 'Sun' && !selectedNatal && season && <div className="text-[10px] text-slate-300 mt-1">{season.name}</div>}
                   </div>
                 </div>}
               </section>
 
-              <section className="border border-white/10 rounded p-4 bg-white/[0.025]">
-                <div className="text-[9px] tracking-[0.25em] text-slate-500 uppercase mb-3">Planets</div>
-                <div className="grid grid-cols-2 gap-x-3 gap-y-2">
-                  {planets.map(p=>{
-                    const meta=PLANET_META[p.name]
-                    const sign=ZODIAC_META.find(s=>s.name===p.zodiac_sign)
-                    return <button key={p.name} onClick={()=>setSelectedPlanet(p.name)}
-                      className={'text-left flex items-center gap-2 py-1 border-b border-white/[0.04] '+(selected.name===p.name?'text-white':'text-slate-500 hover:text-slate-200')}>
-                      <AstroGlyph name={p.name} size={20} color={brightPlanet(p.name, meta.color, brightness)} moonElongation={elongation} eclipse={eclipse} brightness={brightness}/>
-                      <span className="text-[9px] tracking-wider truncate">{p.name}</span>
-                      {isMarkedRetrograde(p) && <RetrogradeLetter color={brightRetrograde(brightness)}/>}
-                      {view === 'local' && <span className="text-[8px] text-slate-600">H{p.house ?? '—'}</span>}
-                      <span className="ml-auto text-[9px]" style={{color:sign.color}}>{p.longitude.toFixed(1)}°</span>
-                    </button>
-                  })}
-                </div>
-              </section>
+              <PlanetList title={natal ? 'Transits · in birth houses' : 'Planets'} planets={planets} chart={data} selected={selected} onSelect={planet => setSelectedPlanet(planet.name)} houses={view === 'local'} brightness={brightness}/>
+              {natal && <PlanetList title="Birth chart" planets={natalPlanets} chart={natal.data} selected={selected} onSelect={planet => setSelectedPlanet(natalName(planet.name))} houses={view === 'local'} brightness={brightness}/>}
 
               <section className="border border-white/10 rounded p-4 bg-white/[0.025]">
-                <div className="text-[9px] tracking-[0.25em] text-slate-500 uppercase mb-3">Aspects · {listedAspects.length}</div>
+                <div className="text-[9px] tracking-[0.25em] text-slate-500 uppercase mb-3">{natal ? `Transit — birth · orb ${transitOrb}°` : 'Aspects'} · {listedAspects.length}</div>
                 <div className="space-y-2 max-h-64 overflow-auto">
                   {listedAspects.map((a,i)=><div key={i} className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_2.25rem] items-center gap-2 text-[9px]">
-                    <span className="text-slate-400">{a.planet1} — {a.planet2}</span>
+                    <span className="text-slate-400">{a.planet1} — {plainName(a.planet2)}</span>
                     <span className="flex items-center gap-1.5 text-slate-300 uppercase tracking-wider">
                       <AstroGlyph name={a.type} size={14} reach={290} color={aspectColor(a.type, brightness)}/>
                       {a.type}

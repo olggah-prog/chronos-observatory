@@ -104,6 +104,7 @@ function EventJump({ label, what, disabled, onJump, children }) {
 
 /**
  * Moves the chart through time. `start` ({ instant }) is where it stands; a new object puts the line there.
+ * `label`, if any, stands before the date and says what it is the date of.
  * `isBehind()` says that the wheel has yet to begin the latest step.
  * `onMove(instant, { stepTime })` is called for every step on the way, with the time in ms for the wheel to get there.
  * `wheelAt()` gives the moment the wheel has reached, `haltWheel()` stops it there.
@@ -111,7 +112,7 @@ function EventJump({ label, what, disabled, onJump, children }) {
  * `onEvent(kind, direction)` goes to the nearest 'eclipse' or 'season' (a solstice or equinox), which are short enough to be stepped over.
  * `loadEclipses` and `onPickEclipse` are for the list of eclipses, see there.
  */
-export default function Timeline({ start, place, disabled, isBehind, wheelAt, haltWheel, onMove, onStop, onNow, onReturn, onEvent, searching, loadEclipses, onPickEclipse, brightness }) {
+export default function Timeline({ label, start, place, disabled, isBehind, wheelAt, haltWheel, onMove, onStop, onNow, onReturn, onEvent, searching, loadEclipses, onPickEclipse, brightness }) {
   const [unit, setUnit] = useState('hour')
   // The line is `position` steps away from the anchor; it is a whole number when at rest.
   // While an arrow is held, the wheel follows a little later, and the moment it has `reached` is shown.
@@ -320,7 +321,7 @@ export default function Timeline({ start, place, disabled, isBehind, wheelAt, ha
         <div className="flex-1 min-w-0 cursor-grab active:cursor-grabbing select-none" style={{ touchAction: 'pan-y' }}
           onPointerDown={startDrag} onPointerMove={drag} onPointerUp={endDrag} onPointerCancel={endDrag}>
           <div className="text-center text-[13px] text-slate-100 whitespace-nowrap">
-            {WEEKDAYS[new Date(local).getUTCDay()]} {dateName(local)} · {clockOf(local)}
+            {label && <span className="mr-2 text-[10px] tracking-[0.15em] uppercase text-slate-400">{label}</span>}{WEEKDAYS[new Date(local).getUTCDay()]} {dateName(local)} · {clockOf(local)}
           </div>
           <Ruler local={localTime(reached ?? shown, place)} unit={unit} aside={reached === null ? position - steps : 0}/>
         </div>
@@ -344,7 +345,7 @@ export default function Timeline({ start, place, disabled, isBehind, wheelAt, ha
           </EventJump>
           <EventJump label="Season" what="solstice or equinox" disabled={disabled || searching} onJump={direction => onEvent('season', direction)}/>
           <button type="button" disabled={disabled} onClick={onNow} className={link}>Now</button>
-          <button type="button" disabled={disabled || !onReturn} onClick={onReturn} className={link} title="Back to the moment the chart was calculated for">Back to start</button>
+          <button type="button" disabled={disabled || !onReturn} onClick={onReturn} className={link} title={label ? 'Back to the moment the transits began with' : 'Back to the moment the chart was calculated for'}>Back to start</button>
         </div>
       </div>
     </div>
