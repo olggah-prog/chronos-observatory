@@ -5,10 +5,11 @@ import CoordinateInput, { parseCoordinate } from './components/CoordinateInput'
 import CosmogramWheel from './components/CosmogramWheel'
 import DateTimeFields from './components/DateTimeFields'
 import Timeline from './components/Timeline'
-import { MAJOR_ASPECTS } from './utils/aspects'
-import { brightPlanet, loadBrightness, neutral, neutralPart, saveBrightness } from './utils/brightness'
+import { MAJOR_ASPECTS, aspectColor } from './utils/aspects'
+import { brightPlanet, brightRetrograde, loadBrightness, neutral, neutralPart, saveBrightness } from './utils/brightness'
 import { moonElongation, moonPhase } from './utils/moon'
 import { PLANET_META, ZODIAC_META } from './utils/planets'
+import { isMarkedRetrograde } from './utils/retrograde'
 import { clockAt } from './utils/time'
 
 const API_BASE = import.meta.env.VITE_API_URL || ''
@@ -152,6 +153,11 @@ function CityTimeZone({ city, datetime, lookup, offset, onOffsetChange }) {
       {lookup.offsets.map((item, i)=><option key={item} value={item}>UTC{item} ({i ? 'after' : 'before'} clock change)</option>)}
     </select>
   )
+}
+
+// The same red letter as on the wheel.
+function RetrogradeLetter({ color }) {
+  return <span title="Retrograde" className="shrink-0 text-[10px] leading-none" style={{ color }}><span aria-hidden="true">R</span><span className="sr-only">Retrograde</span></span>
 }
 
 export default function CosmogramPage() {
@@ -583,7 +589,7 @@ export default function CosmogramPage() {
                 {selected && <div className="flex items-center gap-3">
                   <AstroGlyph name={selected.name} size={40} color={brightPlanet(selected.name, PLANET_META[selected.name].color, brightness)} moonElongation={elongation}/>
                   <div>
-                    <div className="text-sm tracking-widest text-slate-100">{selected.name}</div>
+                    <div className="flex items-center gap-1.5 text-sm tracking-widest text-slate-100">{selected.name}{isMarkedRetrograde(selected) && <RetrogradeLetter color={brightRetrograde(brightness)}/>}</div>
                     <div className="text-[10px] text-slate-500 mt-1">{selected.zodiac_sign} · {selected.longitude.toFixed(4)}°{view === 'local' && ` · House ${selected.house ?? '—'}`}</div>
                     <div className="text-[9px] text-slate-600 mt-1">{selected.retrograde?'Retrograde':'Direct'} · {selected.speed_deg_per_day.toFixed(4)}°/day</div>
                     {selected.name === 'Moon' && phase && <div className="text-[10px] text-slate-300 mt-1">{phase.name} · {phase.percent}% lit</div>}
@@ -601,6 +607,7 @@ export default function CosmogramPage() {
                       className={'text-left flex items-center gap-2 py-1 border-b border-white/[0.04] '+(selected.name===p.name?'text-white':'text-slate-500 hover:text-slate-200')}>
                       <AstroGlyph name={p.name} size={20} color={brightPlanet(p.name, meta.color, brightness)} moonElongation={elongation}/>
                       <span className="text-[9px] tracking-wider truncate">{p.name}</span>
+                      {isMarkedRetrograde(p) && <RetrogradeLetter color={brightRetrograde(brightness)}/>}
                       {view === 'local' && <span className="text-[8px] text-slate-600">H{p.house ?? '—'}</span>}
                       <span className="ml-auto text-[9px]" style={{color:sign.color}}>{p.longitude.toFixed(1)}°</span>
                     </button>
@@ -611,10 +618,13 @@ export default function CosmogramPage() {
               <section className="border border-white/10 rounded p-4 bg-white/[0.025]">
                 <div className="text-[9px] tracking-[0.25em] text-slate-500 uppercase mb-3">Aspects · {listedAspects.length}</div>
                 <div className="space-y-2 max-h-64 overflow-auto">
-                  {listedAspects.map((a,i)=><div key={i} className="flex items-center justify-between gap-2 text-[9px]">
+                  {listedAspects.map((a,i)=><div key={i} className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_2.25rem] items-center gap-2 text-[9px]">
                     <span className="text-slate-400">{a.planet1} — {a.planet2}</span>
-                    <span className="text-slate-300 uppercase tracking-wider">{a.type}</span>
-                    <span className="text-slate-600">{a.orb.toFixed(2)}°</span>
+                    <span className="flex items-center gap-1.5 text-slate-300 uppercase tracking-wider">
+                      <AstroGlyph name={a.type} size={14} reach={290} color={aspectColor(a.type, brightness)}/>
+                      {a.type}
+                    </span>
+                    <span className="text-right text-slate-600">{a.orb.toFixed(2)}°</span>
                   </div>)}
                   {!listedAspects.length && <div className="text-[9px] text-slate-600">No major aspects within selected orbs.</div>}
                 </div>

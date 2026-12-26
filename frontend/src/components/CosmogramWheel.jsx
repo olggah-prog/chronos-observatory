@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { PLANET_META, ZODIAC_META } from '../utils/planets'
-import { ASPECT_TYPES, MAJOR_ASPECTS, MINOR_ASPECTS } from '../utils/aspects'
-import { brightAspect, brightOpacity, brightPlanet, brightRetrograde, neutral, neutralPart } from '../utils/brightness'
+import { ASPECT_TYPES, MAJOR_ASPECTS, MINOR_ASPECTS, aspectColor } from '../utils/aspects'
+import { brightOpacity, brightPlanet, brightRetrograde, neutral, neutralPart } from '../utils/brightness'
 import { GLOW, aspectKey, bodyKey, cycle, distanceToLine, nearestFirst, signKey, starKey, toggle } from '../utils/highlight'
 import { moonElongation } from '../utils/moon'
 import { useGlide } from '../hooks/useGlide'
@@ -66,20 +66,6 @@ function midAngle(a, b) {
   return a + (((b - a) % 360 + 360) % 360) / 2
 }
 
-const ASPECT_COLORS = {
-  conjunction: '#d8453f',
-  opposition: 'rgba(190,120,125,0.72)',
-  trine: 'rgba(105,165,190,0.68)',
-  square: 'rgba(190,130,105,0.68)',
-  sextile: 'rgba(125,165,145,0.62)',
-  semisextile: '#7fb08a',
-  semisquare: '#cf9255',
-  quintile: '#d1be62',
-  sesquiquadrate: '#c46f7c',
-  biquintile: '#6fb6c4',
-  quincunx: '#a18bd6',
-}
-
 const CONJUNCTION_WIDTH = 5
 const WIDEST_CONJUNCTION = 11 // degrees: a little more than the server's orb
 
@@ -128,10 +114,6 @@ function lighten(hex) {
 
 function planetColor(name, brightness) {
   return brightPlanet(name, lighten(PLANET_META[name]?.color || '#cbd5e1'), brightness)
-}
-
-function aspectColor(type, brightness) {
-  return brightAspect(type, ASPECT_COLORS[type] || 'rgba(180,190,205,0.3)', brightness)
 }
 
 // When its place has to change because another symbol comes near, the letter slides there.
