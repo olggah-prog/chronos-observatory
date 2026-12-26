@@ -1,3 +1,5 @@
+import { brightStar } from './brightness'
+
 const BRIGHT_MAGNITUDE = 1.5 // the smaller the magnitude, the brighter the star
 const ROYAL_STARS = ['Aldebaran', 'Regulus', 'Antares', 'Fomalhaut']
 
@@ -59,8 +61,11 @@ const COLOR_SCALE = [
 
 // Algol is burgundy by choice; in the sky it is blue-white.
 const CHOSEN_COLORS = { Algol: 'rgb(190,36,82)' }
+const CHOSEN_BRIGHT_COLORS = { Algol: 'rgb(222,14,82)' } // stays burgundy, not pink
 
-export function starColor(star) {
+export const starColor = (star, brightness) => brightStar(usualColor(star), brightness, CHOSEN_BRIGHT_COLORS[star.name])
+
+function usualColor(star) {
   if (CHOSEN_COLORS[star.name]) return CHOSEN_COLORS[star.name]
   const index = COLOR_INDEX[star.name] ?? 0.145 // white when the colour is not known
   const above = Math.max(1, COLOR_SCALE.findIndex(([value]) => value >= index))
