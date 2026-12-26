@@ -1,0 +1,42 @@
+{
+  "about": "The 28 lunar mansions and the star at which each begins (its determinative star). A mansion reaches in right ascension from its star to the star of the next one. Which star led a mansion changed a little over the centuries, so a place near an edge is uncertain by about a degree or two. Positions are J2000 with yearly proper motion.",
+  "sources": [
+    {
+      "title": "Twenty-Eight Mansions, table of determinative stars",
+      "url": "https://en.wikipedia.org/wiki/Twenty-Eight_Mansions"
+    },
+    {
+      "title": "Star positions: HYG database, data/hyg.csv"
+    }
+  ],
+  "mansions": [
+    {"number": 1, "chinese": "角", "pinyin": "Jiǎo", "meaning": "Horn", "leading_star": "α Vir", "hip": 65474, "ra_deg": 201.298245, "dec_deg": -11.161322, "pm_ra_mas": -42.5, "pm_dec_mas": -31.73},
+    {"number": 2, "chinese": "亢", "pinyin": "Kàng", "meaning": "Neck", "leading_star": "κ Vir", "hip": 69427, "ra_deg": 213.223935, "dec_deg": -10.273702, "pm_ra_mas": 8.04, "pm_dec_mas": 140.79},
+    {"number": 3, "chinese": "氐", "pinyin": "Dī", "meaning": "Root", "leading_star": "α Lib", "hip": 72622, "ra_deg": 222.719655, "dec_deg": -16.041778, "pm_ra_mas": -105.69, "pm_dec_mas": -69.0},
+    {"number": 4, "chinese": "房", "pinyin": "Fáng", "meaning": "Room", "leading_star": "π Sco", "hip": 78265, "ra_deg": 239.712975, "dec_deg": -26.114105, "pm_ra_mas": -12.0, "pm_dec_mas": -25.71},
+    {"number": 5, "chinese": "心", "pinyin": "Xīn", "meaning": "Heart", "leading_star": "α Sco", "hip": 80763, "ra_deg": 247.35192, "dec_deg": -26.432002, "pm_ra_mas": -10.16, "pm_dec_mas": -23.21},
+    {"number": 6, "chinese": "尾", "pinyin": "Wěi", "meaning": "Tail", "leading_star": "μ¹ Sco", "hip": 82514, "ra_deg": 252.967635, "dec_deg": -38.04738, "pm_ra_mas": -8.84, "pm_dec_mas": -21.6},
+    {"number": 7, "chinese": "箕", "pinyin": "Jī", "meaning": "Winnowing Basket", "leading_star": "γ Sgr", "hip": 88635, "ra_deg": 271.452045, "dec_deg": -30.424091, "pm_ra_mas": -55.75, "pm_dec_mas": -181.53},
+    {"number": 8, "chinese": "斗", "pinyin": "Dǒu", "meaning": "Dipper", "leading_star": "φ Sgr", "hip": 92041, "ra_deg": 281.4141, "dec_deg": -26.990778, "pm_ra_mas": 51.15, "pm_dec_mas": 0.45},
+    {"number": 9, "chinese": "牛", "pinyin": "Niú", "meaning": "Ox", "leading_star": "β Cap", "hip": 100345, "ra_deg": 305.252805, "dec_deg": -14.781367, "pm_ra_mas": 48.42, "pm_dec_mas": 14.0},
+    {"number": 10, "chinese": "女", "pinyin": "Nǚ", "meaning": "Girl", "leading_star": "ε Aqr", "hip": 102618, "ra_deg": 311.91897, "dec_deg": -9.495776, "pm_ra_mas": 31.89, "pm_dec_mas": -35.32},
+    {"number": 11, "chinese": "虛", "pinyin": "Xū", "meaning": "Emptiness", "leading_star": "β Aqr", "hip": 106278, "ra_deg": 322.88973, "dec_deg": -5.571172, "pm_ra_mas": 22.79, "pm_dec_mas": -6.7},
+    {"number": 12, "chinese": "危", "pinyin": "Wēi", "meaning": "Rooftop", "leading_star": "α Aqr", "hip": 109074, "ra_deg": 331.445985, "dec_deg": -0.319851, "pm_ra_mas": 17.9, "pm_dec_mas": -9.93},
+    {"number": 13, "chinese": "室", "pinyin": "Shì", "meaning": "Encampment", "leading_star": "α Peg", "hip": 113963, "ra_deg": 346.19022, "dec_deg": 15.205264, "pm_ra_mas": 61.1, "pm_dec_mas": -42.56},
+    {"number": 14, "chinese": "壁", "pinyin": "Bì", "meaning": "Wall", "leading_star": "γ Peg", "hip": 1067, "ra_deg": 3.30897, "dec_deg": 15.183596, "pm_ra_mas": 4.7, "pm_dec_mas": -8.24},
+    {"number": 15, "chinese": "奎", "pinyin": "Kuí", "meaning": "Legs", "leading_star": "η And", "hip": 4463, "ra_deg": 14.301675, "dec_deg": 23.417648, "pm_ra_mas": -43.72, "pm_dec_mas": -46.06},
+    {"number": 16, "chinese": "婁", "pinyin": "Lóu", "meaning": "Bond", "leading_star": "β Ari", "hip": 8903, "ra_deg": 28.66002, "dec_deg": 20.808035, "pm_ra_mas": 96.32, "pm_dec_mas": -108.8},
+    {"number": 17, "chinese": "胃", "pinyin": "Wèi", "meaning": "Stomach", "leading_star": "35 Ari", "hip": 12719, "ra_deg": 40.86297, "dec_deg": 27.707146, "pm_ra_mas": 3.51, "pm_dec_mas": -9.97},
+    {"number": 18, "chinese": "昴", "pinyin": "Mǎo", "meaning": "Hairy Head", "leading_star": "17 Tau", "hip": 17499, "ra_deg": 56.218905, "dec_deg": 24.113339, "pm_ra_mas": 21.55, "pm_dec_mas": -44.92},
+    {"number": 19, "chinese": "畢", "pinyin": "Bì", "meaning": "Net", "leading_star": "ε Tau", "hip": 20889, "ra_deg": 67.154145, "dec_deg": 19.180431, "pm_ra_mas": 107.23, "pm_dec_mas": -36.77},
+    {"number": 20, "chinese": "觜", "pinyin": "Zī", "meaning": "Turtle Beak", "leading_star": "λ Ori", "hip": 26207, "ra_deg": 83.784495, "dec_deg": 9.934158, "pm_ra_mas": -1.03, "pm_dec_mas": -1.86},
+    {"number": 21, "chinese": "參", "pinyin": "Shēn", "meaning": "Three Stars", "leading_star": "ζ Ori", "hip": 26727, "ra_deg": 85.189695, "dec_deg": -1.942572, "pm_ra_mas": 3.99, "pm_dec_mas": 2.54},
+    {"number": 22, "chinese": "井", "pinyin": "Jǐng", "meaning": "Well", "leading_star": "μ Gem", "hip": 30343, "ra_deg": 95.740095, "dec_deg": 22.513586, "pm_ra_mas": 56.84, "pm_dec_mas": -108.79},
+    {"number": 23, "chinese": "鬼", "pinyin": "Guǐ", "meaning": "Ghost", "leading_star": "θ Cnc", "hip": 41822, "ra_deg": 127.89888, "dec_deg": 18.09442, "pm_ra_mas": -60.05, "pm_dec_mas": -56.5},
+    {"number": 24, "chinese": "柳", "pinyin": "Liǔ", "meaning": "Willow", "leading_star": "δ Hya", "hip": 42313, "ra_deg": 129.41403, "dec_deg": 5.703782, "pm_ra_mas": -70.27, "pm_dec_mas": -6.99},
+    {"number": 25, "chinese": "星", "pinyin": "Xīng", "meaning": "Star", "leading_star": "α Hya", "hip": 46390, "ra_deg": 141.89685, "dec_deg": -8.658603, "pm_ra_mas": -14.49, "pm_dec_mas": 33.25},
+    {"number": 26, "chinese": "張", "pinyin": "Zhāng", "meaning": "Extended Net", "leading_star": "υ¹ Hya", "hip": 48356, "ra_deg": 147.86955, "dec_deg": -14.846603, "pm_ra_mas": 18.68, "pm_dec_mas": -21.88},
+    {"number": 27, "chinese": "翼", "pinyin": "Yì", "meaning": "Wings", "leading_star": "α Crt", "hip": 53740, "ra_deg": 164.94366, "dec_deg": -18.298783, "pm_ra_mas": -462.39, "pm_dec_mas": 129.11},
+    {"number": 28, "chinese": "軫", "pinyin": "Zhěn", "meaning": "Chariot", "leading_star": "γ Crv", "hip": 59803, "ra_deg": 183.951555, "dec_deg": -17.541929, "pm_ra_mas": -159.58, "pm_dec_mas": 22.31}
+  ]
+}

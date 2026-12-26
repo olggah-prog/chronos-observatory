@@ -1,0 +1,1795 @@
+{
+ "about": "Comets in historical sources. Dates are in the Julian calendar, with the years before 1 AD counted as 0 (1 BC), -1 (2 BC). `precision` says how exact they are. The descriptions are summaries made for this site; `quote` is taken from a translation. `read_in` is where the record was read, `primary_source` the work that it comes from.",
+ "records": [
+  {
+   "id": "cn-613bc",
+   "date": {
+    "from": [
+     -612,
+     8,
+     4
+    ],
+    "to": [
+     -612,
+     9,
+     2
+    ],
+    "precision": "month"
+   },
+   "civilization": "China",
+   "region": "Lu",
+   "original_name": {
+    "text": "hui",
+    "meaning": "broom star"
+   },
+   "description": "A broom star entered Beidou, the Dipper of the Great Bear.",
+   "positions": [
+    {
+     "text": "Beidou, the Dipper of the Great Bear"
+    }
+   ],
+   "primary_source": {
+    "work": "Chunqiu (Spring and Autumn Annals) and its commentaries",
+    "passage": "Duke Wen, 14th year, 7th month"
+   },
+   "read_in": [
+    {
+     "title": "Ho Peng Yoke, Ancient and Mediaeval Observations of Comets and Novae in Chinese Sources (1962)",
+     "url": "https://deadseaquake.info/pdfs/hpy.pdf"
+    },
+    {
+     "title": "G. W. Kronk, Cometography, vol. 1 (Cambridge, 1999), sample chapter",
+     "url": "https://catdir.loc.gov/catdir/samples/cam032/98038683.pdf"
+    }
+   ],
+   "identification": {
+    "comet": null,
+    "confidence": "unidentified",
+    "by": "Kronk finds a link to Halley's comet unlikely"
+   },
+   "note": "Older catalogues give 611 BC by mistake (Ho, no. 5)."
+  },
+  {
+   "id": "gr-372bc",
+   "date": {
+    "from": [
+     -371,
+     1,
+     1
+    ],
+    "to": [
+     -371,
+     4,
+     30
+    ],
+    "precision": "season"
+   },
+   "civilization": "Greece and Rome",
+   "region": "Greece",
+   "original_name": {
+    "meaning": "long-haired star"
+   },
+   "description": "A great comet in the west in frosty winter weather; it moved as far as Orion's belt and dissolved there.",
+   "quote": "receded as far as Orion's belt and there dissolved",
+   "positions": [
+    {
+     "text": "From the west to Orion's belt"
+    }
+   ],
+   "primary_source": {
+    "work": "Aristotle, Meteorologica"
+   },
+   "read_in": [
+    {
+     "title": "Aristotle, Meteorology, translated by E. W. Webster",
+     "url": "https://www.ellopos.net/elpenor/greek-texts/ancient-Greece/aristotle/meteorology.asp?pg=12"
+    },
+    {
+     "title": "New Insights into the Nature and Orbital Motion of Aristotle's Comet in 372 BC (2025)",
+     "url": "https://arxiv.org/html/2507.15228v1"
+    }
+   ],
+   "identification": {
+    "comet": null,
+    "confidence": "unidentified",
+    "by": "thought to be a sungrazer; its orbit is a model, not a measurement"
+   },
+   "note": "Written about forty years later. After Diodorus the comet is often dated to 371 BC."
+  },
+  {
+   "id": "cn-240bc",
+   "date": {
+    "from": [
+     -239,
+     5,
+     1
+    ],
+    "to": [
+     -239,
+     6,
+     30
+    ],
+    "precision": "season"
+   },
+   "civilization": "China",
+   "region": "Qin",
+   "original_name": {
+    "text": "hui",
+    "meaning": "broom star"
+   },
+   "description": "A broom star was seen first in the east, then in the north, and in the fifth month in the west.",
+   "positions": [
+    {
+     "text": "East, then north, then west"
+    }
+   ],
+   "primary_source": {
+    "work": "Shiji (Records of the Grand Historian)",
+    "passage": "ch. 6 and 15"
+   },
+   "read_in": [
+    {
+     "title": "G. W. Kronk, Cometography, vol. 1 (Cambridge, 1999), sample chapter",
+     "url": "https://catdir.loc.gov/catdir/samples/cam032/98038683.pdf"
+    },
+    {
+     "title": "Ho Peng Yoke, Ancient and Mediaeval Observations of Comets and Novae in Chinese Sources (1962)",
+     "url": "https://deadseaquake.info/pdfs/hpy.pdf"
+    }
+   ],
+   "identification": {
+    "comet": "1P",
+    "confidence": "probable",
+    "by": "Kronk; Ho no. 19"
+   },
+   "note": "The first return of Halley's comet accepted as recorded. The months are approximate."
+  },
+  {
+   "id": "ba-234bc",
+   "date": {
+    "from": [
+     -233,
+     1,
+     1
+    ],
+    "to": [
+     -233,
+     2,
+     28
+    ],
+    "precision": "season"
+   },
+   "civilization": "Babylonia",
+   "region": "Babylon",
+   "original_name": {
+    "meaning": "comet"
+   },
+   "description": "A comet in the east before dawn, on a Babylonian tablet and in the Chinese Shiji alike.",
+   "positions": [
+    {
+     "text": "East, before dawn"
+    }
+   ],
+   "primary_source": {
+    "work": "Astronomical tablet BM 41850; Shiji"
+   },
+   "read_in": [
+    {
+     "title": "G. W. Kronk, Cometography, vol. 1 (Cambridge, 1999), sample chapter",
+     "url": "https://catdir.loc.gov/catdir/samples/cam032/98038683.pdf"
+    }
+   ],
+   "identification": {
+    "comet": null,
+    "confidence": "unidentified",
+    "by": "X/-233 B1; no orbit can be calculated"
+   },
+   "note": "The first comet with agreeing reports from two civilizations (Kronk)."
+  },
+  {
+   "id": "ba-164bc",
+   "date": {
+    "from": [
+     -163,
+     9,
+     20
+    ],
+    "to": [
+     -163,
+     11,
+     19
+    ],
+    "precision": "month"
+   },
+   "civilization": "Babylonia",
+   "region": "Babylon",
+   "original_name": {
+    "meaning": "comet"
+   },
+   "description": "Seen first in the east in the path of Anu, by the Pleiades and Taurus, later in the west along the path of Ea, in Sagittarius, one cubit in front of Jupiter.",
+   "quote": "The comet which previously had appeared in the east in the path of Anu",
+   "positions": [
+    {
+     "text": "First in the area of the Pleiades and Taurus"
+    },
+    {
+     "text": "Later in Sagittarius, one cubit in front of Jupiter"
+    }
+   ],
+   "primary_source": {
+    "work": "Astronomical diary, tablets BM 41462 and BM 41628"
+   },
+   "read_in": [
+    {
+     "title": "G. W. Kronk, Cometography, vol. 1 (Cambridge, 1999), sample chapter",
+     "url": "https://catdir.loc.gov/catdir/samples/cam032/98038683.pdf"
+    },
+    {
+     "title": "British Museum, tablet 41462 (1881,0625.73)",
+     "url": "https://www.britishmuseum.org/collection/object/W_1881-0625-73"
+    },
+    {
+     "title": "Penn Museum, Expedition: Halley's Comet",
+     "url": "https://www.penn.museum/sites/expedition/halleys-comet/"
+    }
+   ],
+   "identification": {
+    "comet": "1P",
+    "confidence": "probable",
+    "by": "Stephenson, Yau and Hunger, Nature 314, 587 (1985)"
+   },
+   "note": "No Chinese record of this return is known."
+  },
+  {
+   "id": "ba-87bc",
+   "date": {
+    "from": [
+     -86,
+     7,
+     14
+    ],
+    "to": [
+     -86,
+     8,
+     24
+    ],
+    "precision": "month"
+   },
+   "civilization": "Babylonia",
+   "region": "Babylon",
+   "original_name": {
+    "meaning": "comet"
+   },
+   "description": "Seen “day beyond day” for a month; on 24 August its tail was about 10° long.",
+   "primary_source": {
+    "work": "Astronomical diary, tablet BM 41018"
+   },
+   "read_in": [
+    {
+     "title": "1P/Halley, history of its returns, after Kronk",
+     "url": "https://weebau.com/satplan/halley.htm"
+    },
+    {
+     "title": "Halley's Comet, Wikipedia, with its references",
+     "url": "https://en.wikipedia.org/wiki/Halley%27s_Comet"
+    }
+   ],
+   "identification": {
+    "comet": "1P",
+    "confidence": "probable",
+    "by": "Stephenson, Yau and Hunger, Nature 314, 587 (1985)"
+   }
+  },
+  {
+   "id": "cn-87bc",
+   "date": {
+    "from": [
+     -86,
+     8,
+     10
+    ],
+    "to": [
+     -86,
+     9,
+     8
+    ],
+    "precision": "month"
+   },
+   "civilization": "China",
+   "region": "Han",
+   "original_name": {
+    "text": "po",
+    "meaning": "sparkling star"
+   },
+   "description": "A sparkling star appeared in the east.",
+   "positions": [
+    {
+     "text": "East"
+    }
+   ],
+   "primary_source": {
+    "work": "Hanshu (Book of Han); Tongjian gangmu"
+   },
+   "read_in": [
+    {
+     "title": "Ho Peng Yoke, Ancient and Mediaeval Observations of Comets and Novae in Chinese Sources (1962)",
+     "url": "https://deadseaquake.info/pdfs/hpy.pdf"
+    },
+    {
+     "title": "1P/Halley, history of its returns, after Kronk",
+     "url": "https://weebau.com/satplan/halley.htm"
+    }
+   ],
+   "identification": {
+    "comet": "1P",
+    "confidence": "probable",
+    "by": "Schove 1955, in Ho no. 47"
+   }
+  },
+  {
+   "id": "cn-44bc",
+   "date": {
+    "from": [
+     -43,
+     5,
+     18
+    ],
+    "to": [
+     -43,
+     6,
+     16
+    ],
+    "precision": "month"
+   },
+   "civilization": "China",
+   "region": "Han",
+   "original_name": {
+    "text": "hui",
+    "meaning": "broom star"
+   },
+   "description": "A reddish-yellow broom star in the north-west, about 8 chi long; some days later over a zhang long and pointing north-east, in the division of Shen.",
+   "positions": [
+    {
+     "text": "North-west; the division of Shen",
+     "lunar_mansion": 21
+    }
+   ],
+   "primary_source": {
+    "work": "Hanshu (Book of Han)",
+    "passage": "ch. 26"
+   },
+   "read_in": [
+    {
+     "title": "Ho Peng Yoke, Ancient and Mediaeval Observations of Comets and Novae in Chinese Sources (1962)",
+     "url": "https://deadseaquake.info/pdfs/hpy.pdf"
+    }
+   ],
+   "identification": {
+    "comet": "C/-43 K1",
+    "confidence": "possible",
+    "by": "J. T. Ramsey and A. L. Licht (1997) join it with the comet seen in Rome"
+   }
+  },
+  {
+   "id": "ro-44bc",
+   "date": {
+    "from": [
+     -43,
+     7,
+     20
+    ],
+    "to": [
+     -43,
+     7,
+     31
+    ],
+    "precision": "season"
+   },
+   "civilization": "Greece and Rome",
+   "region": "Rome",
+   "original_name": {
+    "meaning": "long-haired star"
+   },
+   "description": "During the games for the dead Caesar a comet shone for seven days, rising about the eleventh hour, and was taken for the soul of Caesar.",
+   "quote": "a comet shone for seven successive days, rising about the eleventh hour",
+   "duration_days": 7,
+   "primary_source": {
+    "work": "Suetonius, The Deified Julius",
+    "passage": "88"
+   },
+   "read_in": [
+    {
+     "title": "Caesar's Comet, Wikipedia, with its references",
+     "url": "https://en.wikipedia.org/wiki/Caesar%27s_Comet"
+    }
+   ],
+   "identification": {
+    "comet": "C/-43 K1",
+    "confidence": "possible",
+    "by": "J. T. Ramsey and A. L. Licht (1997)"
+   },
+   "note": "The day is not recorded; the games are placed in late July. Whether this was the comet seen in China is doubted, and some doubt that it existed."
+  },
+  {
+   "id": "ro-12bc",
+   "date": {
+    "from": [
+     -11,
+     8,
+     1
+    ],
+    "to": [
+     -11,
+     10,
+     31
+    ],
+    "precision": "season"
+   },
+   "civilization": "Greece and Rome",
+   "region": "Rome",
+   "original_name": {
+    "meaning": "long-haired star"
+   },
+   "description": "A comet hung over the city for several days before the death of Agrippa was told.",
+   "quote": "The star called the comet hung for several days over the city and was finally dissolved into flashes resembling torches.",
+   "primary_source": {
+    "work": "Cassius Dio, Roman History",
+    "passage": "54.29.8"
+   },
+   "read_in": [
+    {
+     "title": "Cassius Dio, Roman History, translated by E. Cary (Loeb, 1917)",
+     "url": "https://penelope.uchicago.edu/Thayer/E/Roman/Texts/Cassius_Dio/54*.html"
+    }
+   ],
+   "identification": {
+    "comet": "1P",
+    "confidence": "probable",
+    "by": "same season as the Chinese record"
+   },
+   "note": "Dio wrote some two centuries later and tells of it with other omens of the year."
+  },
+  {
+   "id": "cn-12bc",
+   "date": {
+    "from": [
+     -11,
+     8,
+     26
+    ],
+    "to": [
+     -11,
+     10,
+     20
+    ],
+    "precision": "day"
+   },
+   "civilization": "China",
+   "region": "Han",
+   "original_name": {
+    "text": "po",
+    "meaning": "sparkling star"
+   },
+   "description": "Appeared in the Eastern Well, moved more than 6 degrees a day by Xuanyuan and Taiwei in the morning, was seen in the evening from the 13th day, passed Dajiao (Arcturus), slowed in Tianshi and went out of sight on the 56th day with the Azure Dragon (Scorpius).",
+   "positions": [
+    {
+     "date": [
+      -11,
+      8,
+      26
+     ],
+     "text": "Dongjing, the Eastern Well",
+     "lunar_mansion": 22
+    },
+    {
+     "text": "Past Xuanyuan and Taiwei"
+    },
+    {
+     "text": "Dajiao (Arcturus)"
+    },
+    {
+     "date": [
+      -11,
+      10,
+      20
+     ],
+     "text": "Out of sight with the Azure Dragon (Scorpius)"
+    }
+   ],
+   "duration_days": 56,
+   "primary_source": {
+    "work": "Hanshu (Book of Han)",
+    "passage": "ch. 27"
+   },
+   "read_in": [
+    {
+     "title": "Ho Peng Yoke, Ancient and Mediaeval Observations of Comets and Novae in Chinese Sources (1962)",
+     "url": "https://deadseaquake.info/pdfs/hpy.pdf"
+    }
+   ],
+   "identification": {
+    "comet": "1P",
+    "confidence": "certain",
+    "by": "path and dates agree with the calculated orbit; Ho no. 61"
+   }
+  },
+  {
+   "id": "cn-66",
+   "date": {
+    "from": [
+     66,
+     2,
+     20
+    ],
+    "to": [
+     66,
+     4,
+     10
+    ],
+    "precision": "day"
+   },
+   "civilization": "China",
+   "region": "Han",
+   "original_name": {
+    "text": "ke xing",
+    "meaning": "guest star"
+   },
+   "description": "A guest star 8 chi long at Qianniu; it passed Nandou, Ji, Fang, Jiao and Kang and reached Yi, pointing east.",
+   "positions": [
+    {
+     "date": [
+      66,
+      2,
+      20
+     ],
+     "text": "Qianniu, the Ox",
+     "lunar_mansion": 9
+    },
+    {
+     "text": "Reached Yi, the Wings",
+     "lunar_mansion": 27
+    }
+   ],
+   "duration_days": 50,
+   "primary_source": {
+    "work": "Hou Hanshu (Book of the Later Han)",
+    "passage": "ch. 20"
+   },
+   "read_in": [
+    {
+     "title": "Ho Peng Yoke, Ancient and Mediaeval Observations of Comets and Novae in Chinese Sources (1962)",
+     "url": "https://deadseaquake.info/pdfs/hpy.pdf"
+    }
+   ],
+   "identification": {
+    "comet": "1P",
+    "confidence": "probable",
+    "by": "Schove 1955, in Ho no. 78"
+   },
+   "note": "Called a guest star, but it moved and had a length, as a comet does."
+  },
+  {
+   "id": "cn-141",
+   "date": {
+    "from": [
+     141,
+     3,
+     27
+    ],
+    "to": [
+     141,
+     4,
+     30
+    ],
+    "precision": "day"
+   },
+   "civilization": "China",
+   "region": "Han",
+   "original_name": {
+    "text": "hui",
+    "meaning": "broom star"
+   },
+   "description": "A bluish-white broom star 6 to 7 chi long in the east, pointing south-west; in mid-April one degree inside Kui, then in the evening by Mao and Bi, the next day in the Eastern Well, and out of sight in Xuanyuan.",
+   "positions": [
+    {
+     "date": [
+      141,
+      3,
+      27
+     ],
+     "text": "East, pointing to Yingshi"
+    },
+    {
+     "date": [
+      141,
+      4,
+      16
+     ],
+     "text": "One degree inside Kui",
+     "lunar_mansion": 15,
+     "mansion_degrees": 1
+    },
+    {
+     "date": [
+      141,
+      4,
+      22
+     ],
+     "text": "Past Mao and Bi, at dusk",
+     "lunar_mansion": 18
+    },
+    {
+     "date": [
+      141,
+      4,
+      23
+     ],
+     "text": "Dongjing, the Eastern Well",
+     "lunar_mansion": 22
+    },
+    {
+     "text": "Out of sight in Xuanyuan"
+    }
+   ],
+   "primary_source": {
+    "work": "Hou Hanshu (Book of the Later Han)",
+    "passage": "ch. 20"
+   },
+   "read_in": [
+    {
+     "title": "Ho Peng Yoke, Ancient and Mediaeval Observations of Comets and Novae in Chinese Sources (1962)",
+     "url": "https://deadseaquake.info/pdfs/hpy.pdf"
+    }
+   ],
+   "identification": {
+    "comet": "1P",
+    "confidence": "certain",
+    "by": "Crommelin; path and dates agree with the calculated orbit; Ho no. 100"
+   },
+   "note": "The last day is not recorded; the end of April is approximate."
+  },
+  {
+   "id": "cn-218",
+   "date": {
+    "from": [
+     218,
+     4,
+     13
+    ],
+    "to": [
+     218,
+     5,
+     12
+    ],
+    "precision": "month"
+   },
+   "civilization": "China",
+   "region": "Han",
+   "original_name": {
+    "text": "po",
+    "meaning": "sparkling star"
+   },
+   "description": "Seen in the east in the morning, after more than 20 days in the west in the evening; it passed the Eastern Well, Xuanyuan and Taiwei.",
+   "positions": [
+    {
+     "text": "Dongjing, the Eastern Well",
+     "lunar_mansion": 22
+    },
+    {
+     "text": "Xuanyuan and Taiwei"
+    }
+   ],
+   "primary_source": {
+    "work": "Hou Hanshu (Book of the Later Han)",
+    "passage": "ch. 20"
+   },
+   "read_in": [
+    {
+     "title": "Ho Peng Yoke, Ancient and Mediaeval Observations of Comets and Novae in Chinese Sources (1962)",
+     "url": "https://deadseaquake.info/pdfs/hpy.pdf"
+    }
+   ],
+   "identification": {
+    "comet": "1P",
+    "confidence": "probable",
+    "by": "Proctor and Crommelin 1937, in Ho no. 122"
+   },
+   "note": "The word for the kind of star is not certain in the edition read here."
+  },
+  {
+   "id": "cn-295",
+   "date": {
+    "from": [
+     295,
+     5,
+     1
+    ],
+    "to": [
+     295,
+     5,
+     30
+    ],
+    "precision": "month"
+   },
+   "civilization": "China",
+   "region": "Jin",
+   "original_name": {
+    "text": "po",
+    "meaning": "sparkling star"
+   },
+   "description": "Appeared in Kui and moved on to Xuanyuan and Taiwei, past Santai and Daling.",
+   "positions": [
+    {
+     "text": "Kui, the Legs",
+     "lunar_mansion": 15
+    },
+    {
+     "text": "Xuanyuan and Taiwei"
+    }
+   ],
+   "primary_source": {
+    "work": "Jinshu (Book of Jin); Songshu (Book of Song)",
+    "passage": "Jinshu ch. 13"
+   },
+   "read_in": [
+    {
+     "title": "Ho Peng Yoke, Ancient and Mediaeval Observations of Comets and Novae in Chinese Sources (1962)",
+     "url": "https://deadseaquake.info/pdfs/hpy.pdf"
+    }
+   ],
+   "identification": {
+    "comet": "1P",
+    "confidence": "probable",
+    "by": "Zhu Wenxin, in Ho"
+   }
+  },
+  {
+   "id": "cn-374",
+   "date": {
+    "from": [
+     374,
+     3,
+     4
+    ],
+    "to": [
+     374,
+     4,
+     2
+    ],
+    "precision": "day"
+   },
+   "civilization": "China",
+   "region": "Jin",
+   "original_name": {
+    "text": "po, later hui",
+    "meaning": "sparkling star, later broom star"
+   },
+   "description": "Appeared at Nü and Xu, passed Di, Kang, Jiao, Zhen, Yi and Zhang; on 2 April it was a broom star at Di.",
+   "positions": [
+    {
+     "date": [
+      374,
+      3,
+      4
+     ],
+     "text": "Nü and Xu, the Girl and the Emptiness",
+     "lunar_mansion": 10
+    },
+    {
+     "date": [
+      374,
+      4,
+      2
+     ],
+     "text": "Di, the Root",
+     "lunar_mansion": 3
+    }
+   ],
+   "primary_source": {
+    "work": "Jinshu (Book of Jin)",
+    "passage": "ch. 13"
+   },
+   "read_in": [
+    {
+     "title": "Ho Peng Yoke, Ancient and Mediaeval Observations of Comets and Novae in Chinese Sources (1962)",
+     "url": "https://deadseaquake.info/pdfs/hpy.pdf"
+    }
+   ],
+   "identification": {
+    "comet": "1P",
+    "confidence": "probable",
+    "by": "Zhu Wenxin, in Ho"
+   }
+  },
+  {
+   "id": "en-678",
+   "date": {
+    "from": [
+     678,
+     8,
+     1
+    ],
+    "to": [
+     678,
+     10,
+     31
+    ],
+    "precision": "season"
+   },
+   "civilization": "Medieval Europe",
+   "region": "England",
+   "original_name": {
+    "meaning": "comet-star"
+   },
+   "description": "A comet shone every morning for three months, “like a sunbeam”.",
+   "quote": "This year appeared the comet-star in August, and shone every morning, during three months, like a sunbeam.",
+   "duration_days": 90,
+   "primary_source": {
+    "work": "Anglo-Saxon Chronicle",
+    "passage": "A.D. 678"
+   },
+   "read_in": [
+    {
+     "title": "The Anglo-Saxon Chronicle, translated by J. Ingram and J. A. Giles, Project Gutenberg",
+     "url": "https://gutenberg.org/cache/epub/657/pg657-images.html"
+    }
+   ],
+   "identification": {
+    "comet": null,
+    "confidence": "unidentified",
+    "by": "no orbit in the catalogue"
+   }
+  },
+  {
+   "id": "cn-760",
+   "date": {
+    "from": [
+     760,
+     5,
+     16
+    ],
+    "to": [
+     760,
+     7,
+     6
+    ],
+    "precision": "day"
+   },
+   "civilization": "China",
+   "region": "Tang",
+   "original_name": {
+    "text": "hui",
+    "meaning": "broom star"
+   },
+   "description": "A white broom star in the east, between Lou and Wei; it moved quickly north-east past Mao, Bi, Zi, Shen, Jing, Gui, Liu and Xuanyuan and reached Taiwei beside Youzhifa.",
+   "positions": [
+    {
+     "date": [
+      760,
+      5,
+      16
+     ],
+     "text": "Between Lou and Wei",
+     "lunar_mansion": 16
+    },
+    {
+     "date": [
+      760,
+      7,
+      5
+     ],
+     "text": "7 cun from Youzhifa (β Virginis)"
+    }
+   ],
+   "duration_days": 50,
+   "primary_source": {
+    "work": "Jiu Tangshu (Old Book of Tang)",
+    "passage": "ch. 36"
+   },
+   "read_in": [
+    {
+     "title": "D. L. Neuhäuser et al., Orbit determination just from historical observations? Icarus 364, 114278 (2021)",
+     "url": "https://www2.astro.uni-jena.de/images/stories/aiu/terra/Neuh_etal_Halley760_Icarus2021.pdf"
+    }
+   ],
+   "identification": {
+    "comet": "1P",
+    "confidence": "certain",
+    "by": "orbit calculated from the record itself (Neuhäuser et al. 2021)"
+   }
+  },
+  {
+   "id": "sy-760",
+   "date": {
+    "from": [
+     760,
+     5,
+     18
+    ],
+    "to": [
+     760,
+     6,
+     29
+    ],
+    "precision": "day"
+   },
+   "civilization": "Syriac Christians",
+   "region": "Zuqnin, northern Mesopotamia",
+   "original_name": {
+    "meaning": "drawn as a broom"
+   },
+   "description": "A white sign in the north-east before dawn, by three bright stars of Aries, still in Aries on 22 May; seen for fifteen nights, then in the evening in the north-west for twenty-five.",
+   "quote": "a white sign was seen in the sky, before early twilight, in the north-east",
+   "positions": [
+    {
+     "date": [
+      760,
+      5,
+      18
+     ],
+     "text": "North of α, β and γ Arietis"
+    },
+    {
+     "date": [
+      760,
+      5,
+      22
+     ],
+     "text": "The far end of Aries, ecliptic longitude 28.5° to 31.5°, latitude 10.4° to 12.4° as reconstructed"
+    }
+   ],
+   "duration_days": 40,
+   "primary_source": {
+    "work": "Chronicle of Zuqnin",
+    "passage": "year 1071 of the Seleucids"
+   },
+   "read_in": [
+    {
+     "title": "D. L. Neuhäuser et al., Orbit determination just from historical observations? Icarus 364, 114278 (2021)",
+     "url": "https://www2.astro.uni-jena.de/images/stories/aiu/terra/Neuh_etal_Halley760_Icarus2021.pdf"
+    }
+   ],
+   "identification": {
+    "comet": "1P",
+    "confidence": "certain",
+    "by": "orbit calculated from the record itself (Neuhäuser et al. 2021)"
+   }
+  },
+  {
+   "id": "ar-837",
+   "date": {
+    "from": [
+     837,
+     3,
+     14
+    ],
+    "to": [
+     837,
+     5,
+     1
+    ],
+    "precision": "season"
+   },
+   "civilization": "Islamic world",
+   "region": "Mosul",
+   "original_name": {
+    "meaning": "star"
+   },
+   "description": "A star to the left of the qibla, seen for about forty nights, first in the west and then in the east.",
+   "duration_days": 40,
+   "primary_source": {
+    "work": "Ibn al-Athir, al-Kamil fi al-Tarikh, year 222 AH"
+   },
+   "read_in": [
+    {
+     "title": "H. A. Al-Trabulsy, Investigation of Some Astronomical Phenomena in Medieval Arabic Chronicles (Durham, 1993), ch. 3",
+     "url": "https://etheses.durham.ac.uk/id/eprint/5691/"
+    }
+   ],
+   "identification": {
+    "comet": "1P",
+    "confidence": "probable",
+    "by": "Al-Trabulsy 1993"
+   },
+   "note": "Al-Kindi also wrote a treatise on this comet; it is lost but for fragments. Dates here only frame the forty nights."
+  },
+  {
+   "id": "cn-837",
+   "date": {
+    "from": [
+     837,
+     3,
+     22
+    ],
+    "to": [
+     837,
+     4,
+     28
+    ],
+    "precision": "day"
+   },
+   "civilization": "China",
+   "region": "Tang",
+   "original_name": {
+    "meaning": "comet"
+   },
+   "description": "Watched from 22 March to 28 April; on 7 April the tail was two zhang long (about 20°), a week later eight zhang (about 80°).",
+   "duration_days": 38,
+   "primary_source": {
+    "work": "Chinese annals of the Tang"
+   },
+   "read_in": [
+    {
+     "title": "R. Neuhäuser et al., Tycho Brahe, Abū Maʿshar, and the comet beyond Venus (2016)",
+     "url": "https://arxiv.org/pdf/1607.05032"
+    }
+   ],
+   "identification": {
+    "comet": "1P",
+    "confidence": "certain",
+    "by": "Ho no. 291; Pankenier et al. 2008"
+   },
+   "note": "The nearest known approach of Halley's comet to the Earth."
+  },
+  {
+   "id": "ar-1066",
+   "date": {
+    "from": [
+     1066,
+     3,
+     29
+    ],
+    "to": [
+     1066,
+     5,
+     1
+    ],
+    "precision": "day"
+   },
+   "civilization": "Islamic world",
+   "region": "Baghdad",
+   "original_name": {
+    "meaning": "star"
+   },
+   "description": "A great comet in the east with a very long tail, seen to 22 April and again from 24 April. Ibn al-Athir calls it white, ten cubits long and one cubit wide.",
+   "positions": [
+    {
+     "text": "East, the tail towards the south"
+    }
+   ],
+   "duration_days": 34,
+   "primary_source": {
+    "work": "Ibn al-Jawzi, al-Muntazam, and Ibn al-Athir, al-Kamil, year 458 AH"
+   },
+   "read_in": [
+    {
+     "title": "H. A. Al-Trabulsy, Investigation of Some Astronomical Phenomena in Medieval Arabic Chronicles (Durham, 1993), ch. 3",
+     "url": "https://etheses.durham.ac.uk/id/eprint/5691/"
+    },
+    {
+     "title": "The Long-Haired Star, Aramco World 37/1 (1986)",
+     "url": "https://archive.aramcoworld.com/issue/198601/the.long.haired.star.htm"
+    }
+   ],
+   "identification": {
+    "comet": "1P",
+    "confidence": "certain",
+    "by": "Al-Trabulsy 1993"
+   },
+   "note": "The last day is not recorded; about a month is given."
+  },
+  {
+   "id": "en-1066",
+   "date": {
+    "from": [
+     1066,
+     4,
+     24
+    ],
+    "to": [
+     1066,
+     4,
+     30
+    ],
+    "precision": "day"
+   },
+   "civilization": "Medieval Europe",
+   "region": "England",
+   "original_name": {
+    "meaning": "long-haired star"
+   },
+   "description": "First seen on the eve of the Greater Litany, 24 April, and shone all the week.",
+   "quote": "a sign such as men never saw before was seen in the heavens",
+   "duration_days": 7,
+   "primary_source": {
+    "work": "Anglo-Saxon Chronicle (C, Abingdon)",
+    "passage": "1066"
+   },
+   "read_in": [
+    {
+     "title": "The significance of Halley's Comet in the Bayeux Tapestry (2025)",
+     "url": "https://arxiv.org/pdf/2511.14809"
+    }
+   ],
+   "identification": {
+    "comet": "1P",
+    "confidence": "certain",
+    "by": "date and place agree with the calculated orbit"
+   }
+  },
+  {
+   "id": "no-1066",
+   "date": {
+    "from": [
+     1066,
+     4,
+     26
+    ],
+    "to": [
+     1066,
+     5,
+     10
+    ],
+    "precision": "day"
+   },
+   "civilization": "Medieval Europe",
+   "region": "Normandy",
+   "original_name": {
+    "meaning": "star"
+   },
+   "description": "A star with a three-forked tail in the north-west, seen for fifteen days.",
+   "quote": "At that time a star appeared in the north-west, its three-forked tail stretched far into the southern sky",
+   "positions": [
+    {
+     "text": "North-west"
+    }
+   ],
+   "duration_days": 15,
+   "primary_source": {
+    "work": "William of Jumièges, Gesta Normannorum Ducum"
+   },
+   "read_in": [
+    {
+     "title": "The significance of Halley's Comet in the Bayeux Tapestry (2025)",
+     "url": "https://arxiv.org/pdf/2511.14809"
+    },
+    {
+     "title": "Encyclopaedia Romana, University of Chicago",
+     "url": "https://penelope.uchicago.edu/~grout/encyclopaedia_romana/Britannia/anglo-saxon/hastings/stella.html"
+    }
+   ],
+   "identification": {
+    "comet": "1P",
+    "confidence": "certain",
+    "by": "date and place agree with the calculated orbit"
+   }
+  },
+  {
+   "id": "ar-1145",
+   "date": {
+    "from": [
+     1145,
+     4,
+     4
+    ],
+    "to": [
+     1145,
+     5,
+     8
+    ],
+    "precision": "day"
+   },
+   "civilization": "Islamic world",
+   "region": "Baghdad",
+   "original_name": {
+    "meaning": "star"
+   },
+   "description": "A star with a tail in the east; it was lost about 8 May and appeared again in the west.",
+   "positions": [
+    {
+     "text": "East, later west"
+    }
+   ],
+   "primary_source": {
+    "work": "Ibn al-Jawzi, al-Muntazam, and Ibn al-Athir, al-Kamil, year 539 AH"
+   },
+   "read_in": [
+    {
+     "title": "H. A. Al-Trabulsy, Investigation of Some Astronomical Phenomena in Medieval Arabic Chronicles (Durham, 1993), ch. 3",
+     "url": "https://etheses.durham.ac.uk/id/eprint/5691/"
+    }
+   ],
+   "identification": {
+    "comet": "1P",
+    "confidence": "probable",
+    "by": "Al-Trabulsy 1993"
+   },
+   "note": "The month of the disappearance is approximate in the source."
+  },
+  {
+   "id": "ar-1222",
+   "date": {
+    "from": [
+     1222,
+     9,
+     27
+    ],
+    "to": [
+     1222,
+     11,
+     5
+    ],
+    "precision": "day"
+   },
+   "civilization": "Islamic world",
+   "region": "Mosul",
+   "original_name": {
+    "meaning": "star"
+   },
+   "description": "In the east at dawn for about ten days, then again in the north-west until about 5 November.",
+   "positions": [
+    {
+     "text": "East at dawn, later north-west"
+    }
+   ],
+   "primary_source": {
+    "work": "Ibn al-Athir, al-Kamil fi al-Tarikh, year 619 AH"
+   },
+   "read_in": [
+    {
+     "title": "H. A. Al-Trabulsy, Investigation of Some Astronomical Phenomena in Medieval Arabic Chronicles (Durham, 1993), ch. 3",
+     "url": "https://etheses.durham.ac.uk/id/eprint/5691/"
+    }
+   ],
+   "identification": {
+    "comet": "1P",
+    "confidence": "probable",
+    "by": "Al-Trabulsy 1993"
+   }
+  },
+  {
+   "id": "it-1301",
+   "date": {
+    "from": [
+     1301,
+     9,
+     1
+    ],
+    "to": [
+     1301,
+     10,
+     31
+    ],
+    "precision": "season"
+   },
+   "civilization": "Medieval Europe",
+   "region": "Florence",
+   "original_name": {
+    "meaning": "comet"
+   },
+   "description": "A comet with “great trails of fumes behind”. Giotto, who may have seen it, painted a comet as the star of Bethlehem.",
+   "quote": "great trails of fumes behind",
+   "primary_source": {
+    "work": "Giovanni Villani, Nuova Cronica"
+   },
+   "read_in": [
+    {
+     "title": "Halley's Comet, Wikipedia, with its references",
+     "url": "https://en.wikipedia.org/wiki/Halley%27s_Comet"
+    }
+   ],
+   "identification": {
+    "comet": "1P",
+    "confidence": "probable",
+    "by": "R. J. M. Olson 1979"
+   },
+   "note": "Dates here only frame the season of the passage."
+  },
+  {
+   "id": "cn-1385",
+   "date": {
+    "from": [
+     1385,
+     10,
+     23
+    ],
+    "to": [
+     1385,
+     11,
+     4
+    ],
+    "precision": "day"
+   },
+   "civilization": "China",
+   "region": "Ming",
+   "original_name": {
+    "meaning": "comet"
+   },
+   "description": "Seen by Taiwei (Leo, Virgo and Coma Berenices), a week later in Crater, then in Hydra, with a tail of about 10°.",
+   "positions": [
+    {
+     "date": [
+      1385,
+      10,
+      23
+     ],
+     "text": "Between Coma Berenices, Leo and Virgo"
+    },
+    {
+     "date": [
+      1385,
+      10,
+      30
+     ],
+     "text": "Crater"
+    },
+    {
+     "date": [
+      1385,
+      11,
+      4
+     ],
+     "text": "Hydra"
+    }
+   ],
+   "duration_days": 13,
+   "primary_source": {
+    "work": "Ming Taizu shilu, ch. 175; Mingshi, ch. 27"
+   },
+   "read_in": [
+    {
+     "title": "M. Meyer et al., Comet 12P/Pons-Brooks: Identification with Comets C/1385 U1 and C/1457 A1 (2020)",
+     "url": "https://arxiv.org/pdf/2012.15583"
+    }
+   ],
+   "identification": {
+    "comet": "12P",
+    "confidence": "probable",
+    "by": "Meyer et al. 2020"
+   }
+  },
+  {
+   "id": "it-1456",
+   "date": {
+    "from": [
+     1456,
+     6,
+     1
+    ],
+    "to": [
+     1456,
+     7,
+     8
+    ],
+    "precision": "season"
+   },
+   "civilization": "Medieval Europe",
+   "region": "Florence",
+   "original_name": {
+    "meaning": "comet"
+   },
+   "description": "Paolo Toscanelli described its head “as large as the eye of an ox”.",
+   "quote": "as large as the eye of an ox",
+   "primary_source": {
+    "work": "Observations of Paolo Toscanelli"
+   },
+   "read_in": [
+    {
+     "title": "Halley's Comet, Wikipedia, with its references",
+     "url": "https://en.wikipedia.org/wiki/Halley%27s_Comet"
+    }
+   ],
+   "identification": {
+    "comet": "1P",
+    "confidence": "certain",
+    "by": "part of the orbit solution of this return"
+   },
+   "note": "Dates here only frame the season of the passage."
+  },
+  {
+   "id": "cn-1457",
+   "date": {
+    "from": [
+     1457,
+     1,
+     14
+    ],
+    "to": [
+     1457,
+     1,
+     23
+    ],
+    "precision": "day"
+   },
+   "civilization": "China",
+   "region": "Ming",
+   "original_name": {
+    "meaning": "comet"
+   },
+   "description": "In Bi, moving slowly south-east, the tail about half a degree long, seen for about ten days.",
+   "positions": [
+    {
+     "date": [
+      1457,
+      1,
+      14
+     ],
+     "text": "Bi, the Net, as written",
+     "lunar_mansion": 19
+    }
+   ],
+   "duration_days": 10,
+   "primary_source": {
+    "work": "Ming Yingzong shilu, ch. 273"
+   },
+   "read_in": [
+    {
+     "title": "M. Meyer et al., Comet 12P/Pons-Brooks: Identification with Comets C/1385 U1 and C/1457 A1 (2020)",
+     "url": "https://arxiv.org/pdf/2012.15583"
+    }
+   ],
+   "identification": {
+    "comet": "12P",
+    "confidence": "probable",
+    "by": "Meyer et al. 2020"
+   },
+   "note": "The place written does not fit the calculated one. The authors suppose that Bi, the Net (19th), was written for Bi, the Wall (14th)."
+  },
+  {
+   "id": "it-1457",
+   "date": {
+    "from": [
+     1457,
+     1,
+     23
+    ],
+    "to": [
+     1457,
+     1,
+     27
+    ],
+    "precision": "day"
+   },
+   "civilization": "Medieval Europe",
+   "region": "Florence",
+   "original_name": {
+    "meaning": "comet"
+   },
+   "description": "Paolo Toscanelli measured its place on 23, 25 and 27 January; the tail was about half a degree long.",
+   "duration_days": 5,
+   "primary_source": {
+    "work": "Observations of Paolo Toscanelli"
+   },
+   "read_in": [
+    {
+     "title": "M. Meyer et al., Comet 12P/Pons-Brooks: Identification with Comets C/1385 U1 and C/1457 A1 (2020)",
+     "url": "https://arxiv.org/pdf/2012.15583"
+    }
+   ],
+   "identification": {
+    "comet": "12P",
+    "confidence": "probable",
+    "by": "Meyer et al. 2020"
+   }
+  },
+  {
+   "id": "de-1531",
+   "date": {
+    "from": [
+     1531,
+     8,
+     1
+    ],
+    "to": [
+     1531,
+     9,
+     8
+    ],
+    "precision": "season"
+   },
+   "civilization": "Early modern Europe",
+   "region": "Germany",
+   "original_name": {
+    "meaning": "comet"
+   },
+   "description": "Peter Apian showed from this comet that the tail always points away from the Sun.",
+   "primary_source": {
+    "work": "Observations of Petrus Apianus"
+   },
+   "read_in": [
+    {
+     "title": "Halley's Comet, Wikipedia, with its references",
+     "url": "https://en.wikipedia.org/wiki/Halley%27s_Comet"
+    }
+   ],
+   "identification": {
+    "comet": "1P",
+    "confidence": "certain",
+    "by": "Halley 1705"
+   },
+   "note": "Dates here only frame the season of the passage."
+  },
+  {
+   "id": "pe-1577",
+   "date": {
+    "from": [
+     1577,
+     11,
+     1
+    ],
+    "to": [
+     1577,
+     11,
+     1
+    ],
+    "precision": "day"
+   },
+   "civilization": "Colonial Americas",
+   "region": "Peru",
+   "original_name": {
+    "meaning": "comet"
+   },
+   "description": "Seen through clouds, as bright “like the Moon”.",
+   "primary_source": {
+    "work": "Spanish accounts from Peru"
+   },
+   "read_in": [
+    {
+     "title": "Great Comet of 1577, Wikipedia, with its references",
+     "url": "https://en.wikipedia.org/wiki/Great_Comet_of_1577"
+    }
+   ],
+   "identification": {
+    "comet": "C/1577 V1",
+    "confidence": "certain",
+    "by": "date agrees with the orbit"
+   }
+  },
+  {
+   "id": "ot-1577",
+   "date": {
+    "from": [
+     1577,
+     11,
+     1
+    ],
+    "to": [
+     1578,
+     1,
+     31
+    ],
+    "precision": "season"
+   },
+   "civilization": "Islamic world",
+   "region": "Istanbul",
+   "original_name": {
+    "meaning": "star with a tail"
+   },
+   "description": "Observed by Taqi al-Din for Sultan Murad III.",
+   "primary_source": {
+    "work": "Observations of Taqi al-Din ibn Ma'ruf"
+   },
+   "read_in": [
+    {
+     "title": "Great Comet of 1577, Wikipedia, with its references",
+     "url": "https://en.wikipedia.org/wiki/Great_Comet_of_1577"
+    }
+   ],
+   "identification": {
+    "comet": "C/1577 V1",
+    "confidence": "probable",
+    "by": "same season"
+   },
+   "note": "The days of the observations are not given in the source read here."
+  },
+  {
+   "id": "mx-1577",
+   "date": {
+    "from": [
+     1577,
+     11,
+     6
+    ],
+    "to": [
+     1577,
+     11,
+     6
+    ],
+    "precision": "day"
+   },
+   "civilization": "Mesoamerica",
+   "region": "Mexico",
+   "original_name": {
+    "meaning": "smoking star"
+   },
+   "description": "A smoking star, in the Nahuatl annals of the year.",
+   "primary_source": {
+    "work": "Codex Aubin",
+    "passage": "f. 60v"
+   },
+   "read_in": [
+    {
+     "title": "Great Comet of 1577, Wikipedia, with its references",
+     "url": "https://en.wikipedia.org/wiki/Great_Comet_of_1577"
+    }
+   ],
+   "identification": {
+    "comet": "C/1577 V1",
+    "confidence": "certain",
+    "by": "date agrees with the orbit"
+   }
+  },
+  {
+   "id": "dk-1577",
+   "date": {
+    "from": [
+     1577,
+     11,
+     13
+    ],
+    "to": [
+     1578,
+     1,
+     26
+    ],
+    "precision": "day"
+   },
+   "civilization": "Early modern Europe",
+   "region": "Hven, Denmark",
+   "original_name": {
+    "meaning": "comet"
+   },
+   "description": "Tycho Brahe saw it before sunset on 13 November and measured it until 26 January. Without a daily parallax it had to be well beyond the Moon.",
+   "duration_days": 75,
+   "primary_source": {
+    "work": "Tycho Brahe, De mundi aetherei recentioribus phaenomenis"
+   },
+   "read_in": [
+    {
+     "title": "Great Comet of 1577, Wikipedia, with its references",
+     "url": "https://en.wikipedia.org/wiki/Great_Comet_of_1577"
+    }
+   ],
+   "identification": {
+    "comet": "C/1577 V1",
+    "confidence": "certain",
+    "by": "the orbit is calculated from these measurements"
+   }
+  },
+  {
+   "id": "sa-1758",
+   "date": {
+    "from": [
+     1758,
+     12,
+     25
+    ],
+    "to": [
+     1758,
+     12,
+     25
+    ],
+    "precision": "day"
+   },
+   "civilization": "Modern astronomy",
+   "region": "Saxony",
+   "original_name": {
+    "meaning": "comet"
+   },
+   "description": "Johann Georg Palitzsch was the first to see the comet return as Halley had predicted.",
+   "primary_source": {
+    "work": "Observation of J. G. Palitzsch"
+   },
+   "read_in": [
+    {
+     "title": "1P/Halley, history of its returns, after Kronk",
+     "url": "https://weebau.com/satplan/halley.htm"
+    }
+   ],
+   "identification": {
+    "comet": "1P",
+    "confidence": "certain",
+    "by": "the first predicted return"
+   }
+  }
+ ],
+ "terms": [
+  {
+   "name": "hui, hui xing",
+   "civilization": "China",
+   "meaning": "Broom star: a comet with a tail to one side",
+   "source": {
+    "title": "Ho Peng Yoke, Ancient and Mediaeval Observations of Comets and Novae in Chinese Sources (1962)",
+    "url": "https://deadseaquake.info/pdfs/hpy.pdf"
+   }
+  },
+  {
+   "name": "po, bei xing",
+   "civilization": "China",
+   "meaning": "Sparkling star: a comet with rays evenly to all sides; a few may be novae",
+   "source": {
+    "title": "Ho Peng Yoke, Ancient and Mediaeval Observations of Comets and Novae in Chinese Sources (1962)",
+    "url": "https://deadseaquake.info/pdfs/hpy.pdf"
+   }
+  },
+  {
+   "name": "ke xing",
+   "civilization": "China",
+   "meaning": "Guest star: a star not seen before, mostly a nova, sometimes a comet if it moved",
+   "source": {
+    "title": "Ho Peng Yoke, Ancient and Mediaeval Observations of Comets and Novae in Chinese Sources (1962)",
+    "url": "https://deadseaquake.info/pdfs/hpy.pdf"
+   }
+  },
+  {
+   "name": "Beidou",
+   "civilization": "China",
+   "meaning": "The Dipper of the Great Bear",
+   "modern": "Ursa Major",
+   "source": {
+    "title": "Ho Peng Yoke, Ancient and Mediaeval Observations of Comets and Novae in Chinese Sources (1962)",
+    "url": "https://deadseaquake.info/pdfs/hpy.pdf"
+   }
+  },
+  {
+   "name": "Dajiao",
+   "civilization": "China",
+   "meaning": "The Great Horn",
+   "modern": "Arcturus, α Boötis",
+   "source": {
+    "title": "Ho Peng Yoke, Ancient and Mediaeval Observations of Comets and Novae in Chinese Sources (1962)",
+    "url": "https://deadseaquake.info/pdfs/hpy.pdf"
+   }
+  },
+  {
+   "name": "Dahuo",
+   "civilization": "China",
+   "meaning": "The Great Fire",
+   "modern": "Antares, α Scorpii",
+   "source": {
+    "title": "Ho Peng Yoke, Ancient and Mediaeval Observations of Comets and Novae in Chinese Sources (1962)",
+    "url": "https://deadseaquake.info/pdfs/hpy.pdf"
+   }
+  },
+  {
+   "name": "Youzhifa",
+   "civilization": "China",
+   "meaning": "A star of the Taiwei enclosure",
+   "modern": "β Virginis",
+   "source": {
+    "title": "D. L. Neuhäuser et al., Orbit determination just from historical observations? Icarus 364, 114278 (2021)",
+    "url": "https://www2.astro.uni-jena.de/images/stories/aiu/terra/Neuh_etal_Halley760_Icarus2021.pdf"
+   }
+  },
+  {
+   "name": "Dongjing",
+   "civilization": "China",
+   "meaning": "The Eastern Well, the full name of the 22nd lunar mansion",
+   "lunar_mansion": 22,
+   "source": {
+    "title": "Ho Peng Yoke, Ancient and Mediaeval Observations of Comets and Novae in Chinese Sources (1962)",
+    "url": "https://deadseaquake.info/pdfs/hpy.pdf"
+   }
+  },
+  {
+   "name": "Qianniu",
+   "civilization": "China",
+   "meaning": "The Ox, the full name of the 9th lunar mansion",
+   "lunar_mansion": 9,
+   "source": {
+    "title": "Ho Peng Yoke, Ancient and Mediaeval Observations of Comets and Novae in Chinese Sources (1962)",
+    "url": "https://deadseaquake.info/pdfs/hpy.pdf"
+   }
+  },
+  {
+   "name": "Yingshi",
+   "civilization": "China",
+   "meaning": "The Encampment, the full name of the 13th lunar mansion",
+   "lunar_mansion": 13,
+   "source": {
+    "title": "Ho Peng Yoke, Ancient and Mediaeval Observations of Comets and Novae in Chinese Sources (1962)",
+    "url": "https://deadseaquake.info/pdfs/hpy.pdf"
+   }
+  }
+ ]
+}

@@ -1,0 +1,56 @@
+import { brightComet } from './brightness'
+import { signedArc } from './angles'
+import { dateOf, dateName, monthName, yearName } from './calendar'
+
+// On the wheel a comet is a body like the planets, with a name of its own kind so that the two are never mixed.
+const COMET = 'comet:'
+export const cometName = id => COMET + id
+export const isComet = name => name.startsWith(COMET)
+export const cometId = name => name.slice(COMET.length)
+export const cometColor = brightness => brightComet(brightness)
+
+/** Which way along the zodiac the tail points: 1 the way longitudes grow, -1 the other. It is always away from the Sun. */
+export const tailSide = (comet, sun) => signedArc(comet.longitude - sun.longitude) < 0 ? -1 : 1
+
+/** The comets to be drawn: those bright enough for the naked eye, if wanted, and those the person has chosen. */
+export function shownComets(comets, { bright, chosen }) {
+  return comets.filter(comet => (bright && comet.bright) || chosen.includes(comet.id))
+}
+
+export const CATEGORIES = {
+  periodic: 'Periodic',
+  'long-period': 'Long-period',
+  'non-periodic': 'Non-periodic',
+  interstellar: 'Interstellar',
+  historical: 'Historical, reconstructed orbit',
+}
+
+export const QUALITY = {
+  measured: 'Orbit measured by astronomers at this return',
+  linked: 'This return has no orbit of its own here; calculated from the nearest measured one',
+  predicted: 'A prediction from the last measured return',
+  reconstructed: 'Orbit reconstructed from old reports; places are approximate',
+}
+
+/** The date of an instant in UTC. */
+export const utcDate = iso => dateName(Date.parse(iso))
+export function shortDate(iso) {
+  const { year, month } = dateOf(Date.parse(iso))
+  return `${monthName(month)} ${yearName(year)}`
+}
+
+// Dates in the records are [year, month, day] of the Julian calendar, with 0 for 1 BC.
+export function recordDate({ from, to, precision }) {
+  const [a, b] = [from, to].map(([year, month, day]) => ({ year: yearName(year), month: monthName(month), day }))
+  if (precision !== 'day') {
+    const about = precision === 'season' ? 'About ' : ''
+    if (a.month === b.month && a.year === b.year) return `${about}${a.month} ${a.year}`
+    return about + (a.year === b.year ? `${a.month} to ${b.month} ${a.year}` : `${a.month} ${a.year} to ${b.month} ${b.year}`)
+  }
+  if (a.year !== b.year) return `${a.day} ${a.month} ${a.year} to ${b.day} ${b.month} ${b.year}`
+  if (a.month !== b.month) return `${a.day} ${a.month} to ${b.day} ${b.month} ${a.year}`
+  return a.day === b.day ? `${a.day} ${a.month} ${a.year}` : `${a.day} to ${b.day} ${a.month} ${a.year}`
+}
+
+/** The address of the cosmogram at that instant, with this comet on the wheel. */
+export const cosmogramAt = (iso, id) => '/cosmogram?' + new URLSearchParams({ t: iso, comet: id })

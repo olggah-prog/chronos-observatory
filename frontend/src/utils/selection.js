@@ -1,4 +1,5 @@
 import { aspectKey, seasonKey, signKey, starKey } from './highlight'
+import { cometId, isComet } from './comets'
 import { ZODIAC_META } from './planets'
 import { isNatal, natalName, plainName } from './transits'
 
@@ -7,9 +8,13 @@ import { isNatal, natalName, plainName } from './transits'
  * it is not there, such as a planet that is switched off. `name` is there for what can have aspects.
  * An aspect that has passed as time moved is still given, without `aspect`.
  */
-export function findSelected(key, { planets, natalPlanets, angles, stars, seasons, aspects }) {
+export function findSelected(key, { comets = [], planets, natalPlanets, angles, stars, seasons, aspects }) {
   const [kind, ...rest] = key.split(':')
   const name = rest.join(':') // birth planets have a colon in their names
+  if (kind === 'body' && isComet(name)) {
+    const comet = comets.find(item => item.id === cometId(name))
+    return comet ? { kind: 'comet', comet } : null
+  }
   if (kind === 'body') {
     const list = isNatal(name) ? natalPlanets : planets
     const body = list.find(planet => planet.name === plainName(name))

@@ -86,6 +86,23 @@ GET /sky?dt=2026-05-20T12:00:00
 }
 ```
 
+### Comets and other events
+
+| Address | What it gives |
+|---------|---------------|
+| `GET /api/comets` | The catalogue in short, with all passages by the Sun |
+| `GET /api/comets/at?dt=…&zodiac=sidereal` | Where the comets stand at that moment |
+| `GET /api/comets/perihelion?dt=…&backwards=false` | The nearest passage of a bright comet |
+| `GET /api/comets/records` | Historical records, names in the sources, the 28 lunar mansions |
+| `GET /api/comet?comet=1P` | All about one comet |
+| `GET /api/comet/track?comet=1P&start=…&end=…` | Its way around the Sun, for drawing |
+| `GET /api/events?start=…&end=…&kinds=…` | Comets, records and eclipses in one form |
+| `GET /api/event-kinds` | The kinds of events, and how complete each is |
+
+`/api/cosmogram` also has `comets` and `comet_conjunctions`. Orbits come from [JPL Horizons](https://ssd.jpl.nasa.gov/horizons/)
+and the JPL Small-Body Database, magnitudes from there and the [Minor Planet Center](https://www.minorplanetcenter.net/).
+They are kept in `data/comets`, so the site asks nobody while it runs; `python tools/build_comet_data.py` gets them anew.
+
 ### `GET /api/cities?q=Моск`
 
 Places whose name starts with `q`, in Latin or Cyrillic letters, with coordinates and IANA time zone.
