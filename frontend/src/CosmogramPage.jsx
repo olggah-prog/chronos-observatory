@@ -31,6 +31,7 @@ const LABEL_CLASS = 'block text-[8px] tracking-[0.2em] text-slate-500 uppercase 
 // and not sooner than this many milliseconds after it was asked for.
 const TRAVEL_PAUSE = 150
 const TRAVEL_TIMEOUT = 15000
+const RECENT_CHARTS = 6
 
 const wait = ms => new Promise(resolve => setTimeout(resolve, ms))
 
@@ -184,6 +185,9 @@ export default function CosmogramPage() {
   const shownMoment = useRef(null) // what the chart on the screen was calculated for
   const nextMoment = useRef(null) // where the timeline has gone since the latest calculation began
   const travelling = useRef(false)
+  const travelRequest = useRef(null)
+  const recentCharts = useRef(new Map()) // so that the wheel can come to rest at once
+  const wheel = useRef(null) // the moment that the wheel has reached, and how to stop it
   const wantedZodiac = useRef(zodiac)
 
   const lookup = useCityOffsets(manual ? null : city, datetime)
@@ -291,27 +295,36 @@ export default function CosmogramPage() {
 
   // The timeline can pass many moments a second. Only the newest one is kept, and one chart
   // is asked for at a time, so the server is not flooded and charts cannot come out of order.
-  async function travelTo(instant, stepTime = 0) {
+  // The wheel glides for at least `stepTime`, or for exactly `glideTime` when that is given.
+  async function travelTo(instant, { stepTime = 0, glideTime } = {}) {
     touched.current = true
-    nextMoment.current = { ...momentAt(instant), stepTime }
+    nextMoment.current = { ...momentAt(instant), stepTime, glideTime }
     if (travelling.current) return
     travelling.current = true
     let shownAt = 0
     while (nextMoment.current) {
       lastMoment.current = nextMoment.current
-      const { stepTime } = nextMoment.current
+      const { stepTime, glideTime } = nextMoment.current
       nextMoment.current = null
       const pause = wait(TRAVEL_PAUSE)
       // The wheel moves for about as long as the next chart takes to come, so it does not stop in between.
       await run(() => {
         const now = performance.now()
-        const ms = Math.max(stepTime * 1.05, Math.min(500, Math.max(220, (now - shownAt) * 1.15)))
+        const ms = glideTime ?? Math.max(stepTime * 1.05, Math.min(500, Math.max(220, (now - shownAt) * 1.15)))
         shownAt = now
         return ms
       })
       await pause
     }
     travelling.current = false
+  }
+
+  // Stops the wheel where it is and forgets the charts it was going to.
+  function haltWheel() {
+    nextMoment.current = null
+    lastRun.current++
+    travelRequest.current?.abort()
+    wheel.current.halt()
   }
 
   // The form follows, so that “Calculate” does not jump back.
@@ -326,6 +339,23 @@ export default function CosmogramPage() {
     setLine({ instant, clock: shownMoment.current.clock })
     settleAt(instant)
     travelTo(instant)
+  }
+
+  async function fetchChart(params, travels) {
+    const request = new AbortController()
+    if (travels) travelRequest.current = request
+    const timer = travels && setTimeout(() => request.abort(new DOMException('No answer', 'TimeoutError')), TRAVEL_TIMEOUT)
+    try {
+      const response = await fetch(API_BASE + '/api/cosmogram?' + params, { signal: request.signal })
+      const payload = await response.json()
+      if (!response.ok) throw new Error(payload.detail || 'Calculation failed')
+      const recent = recentCharts.current
+      recent.set(params.toString(), payload)
+      if (recent.size > RECENT_CHARTS) recent.delete(recent.keys().next().value)
+      return payload
+    } finally {
+      clearTimeout(timer)
+    }
   }
 
   // `glideTime` is given when the timeline moves: it says for how long the wheel glides to the new chart.
@@ -343,10 +373,8 @@ export default function CosmogramPage() {
         house_system: houseSystem,
         zodiac: wantedZodiac.current,
       })
-      const response = await fetch(API_BASE + '/api/cosmogram?' + params.toString(), glideTime && { signal: AbortSignal.timeout(TRAVEL_TIMEOUT) })
-      const payload = await response.json()
+      const payload = (glideTime && recentCharts.current.get(params.toString())) || await fetchChart(params, glideTime)
       if (id !== lastRun.current) return
-      if (!response.ok) throw new Error(payload.detail || 'Calculation failed')
       const previous = shownMoment.current
       const instant = Date.parse(payload.timestamp_utc)
       // A new chart starts without highlights; another zodiac or time is still the same chart.
@@ -370,7 +398,10 @@ export default function CosmogramPage() {
         wantedZodiac.current = shownMoment.current.zodiac
         setZodiac(wantedZodiac.current)
         setLine({ instant: shownMoment.current.instant, clock: shownMoment.current.clock })
-        if (glideTime) settleAt(shownMoment.current.instant)
+        if (glideTime) {
+          setMotion({ ms: 250 }) // the wheel may have been stopped on the way
+          settleAt(shownMoment.current.instant)
+        }
       }
     } finally {
       if (id === lastRun.current) setLoading(false)
@@ -472,12 +503,12 @@ export default function CosmogramPage() {
         {data && (
           <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1.35fr)_minmax(300px,0.65fr)] gap-8 mt-6 items-start">
             <div className="rounded border border-white/10 bg-black/10 p-2 sm:p-4">
-              <CosmogramWheel brightness={brightness} onBrightnessChange={changeBrightness} data={data} motion={motion} stars={stars} starContacts={starContacts} hiddenStars={hiddenStars} onHiddenStarsChange={setHiddenStars}
+              <CosmogramWheel brightness={brightness} onBrightnessChange={changeBrightness} data={data} motion={motion} wheel={wheel} stars={stars} starContacts={starContacts} hiddenStars={hiddenStars} onHiddenStarsChange={setHiddenStars}
                 aspects={aspects} shownAspects={shownAspects} onShownAspectsChange={setShownAspects}
                 hidden={hidden} onHiddenChange={setHidden} selectedPlanet={selected?.name} onSelectPlanet={setSelectedPlanet}
                 highlighted={highlighted} onHighlightedChange={setHighlighted}
                 view={view} onViewChange={setView} zodiac={zodiac} onZodiacChange={changeZodiac}
-                timeline={<Timeline start={line} place={line.clock} disabled={loading} isBehind={() => Boolean(nextMoment.current)} onMove={travelTo} onStop={settleAt}
+                timeline={<Timeline start={line} place={line.clock} disabled={loading} isBehind={() => Boolean(nextMoment.current)} onMove={travelTo} onStop={settleAt} wheelAt={() => wheel.current.instant} haltWheel={haltWheel}
                   onNow={() => jumpTo(Math.floor(Date.now() / 60000) * 60000)} onReturn={() => jumpTo(origin)}/>}/>
               <div style={neutralPart(brightness)} className="text-center mt-4 text-[8px] tracking-[0.18em] text-slate-600 uppercase">
                 {caption.time} · {view === 'local'

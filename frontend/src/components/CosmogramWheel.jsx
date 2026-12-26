@@ -351,7 +351,7 @@ function StarControls({ stars, brightness, hidden, onChange, onToggleAll }) {
   )
 }
 
-export default function CosmogramWheel({ data, motion, timeline, stars, starContacts, hiddenStars, onHiddenStarsChange, aspects, shownAspects, onShownAspectsChange, hidden, onHiddenChange, onSelectPlanet, selectedPlanet, highlighted, onHighlightedChange, brightness, onBrightnessChange, view, onViewChange, zodiac, onZodiacChange }) {
+export default function CosmogramWheel({ data, motion, wheel, timeline, stars, starContacts, hiddenStars, onHiddenStarsChange, aspects, shownAspects, onShownAspectsChange, hidden, onHiddenChange, onSelectPlanet, selectedPlanet, highlighted, onHighlightedChange, brightness, onBrightnessChange, view, onViewChange, zodiac, onZodiacChange }) {
   const lastShownAspects = useRef(shownAspects)
   const lastHiddenStars = useRef([])
   const [housesOn, setHousesOn] = useState(true)
@@ -403,7 +403,7 @@ export default function CosmogramWheel({ data, motion, timeline, stars, starCont
       ...stars.map(star => [starKey(star.name), { ...still, longitude: star.longitude }]),
     ])
   }, [data, symbols])
-  const positions = useGlide(target, motion)
+  const positions = useGlide(target, Date.parse(data.timestamp_utc), motion, wheel)
   const drawn = key => positions[key] || target[key]
 
   // The ring turns so that the Ascendant is always the left end of the horizon.
