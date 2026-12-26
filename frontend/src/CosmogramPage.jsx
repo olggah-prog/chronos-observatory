@@ -15,7 +15,7 @@ import { isMarkedRetrograde } from './utils/retrograde'
 import { seasonPoints } from './utils/seasons'
 import { clockError, clockOf, dateName, isJulian, localOf } from './utils/calendar'
 import { clockAt, localTime } from './utils/time'
-import { TRANSIT_ORBS, houseOf, isNatal, natalName, plainName, spokenName, transitAspects } from './utils/transits'
+import { CONJUNCTION_ORBS, TRANSIT_ORBS, houseOf, isNatal, natalName, plainName, spokenName, transitAspects } from './utils/transits'
 
 const API_BASE = import.meta.env.VITE_API_URL || ''
 
@@ -224,6 +224,7 @@ export default function CosmogramPage() {
   const [data, setData] = useState(null)
   const [natal, setNatal] = useState(null) // with transits: { moment, zodiac, data } of the birth chart; `data` then has the transits
   const [transitOrb, setTransitOrb] = useState(TRANSIT_ORBS[0])
+  const [conjunctionOrb, setConjunctionOrb] = useState(CONJUNCTION_ORBS[0])
   const [caption, setCaption] = useState(null) // { local, offset, place } of the chart
   const [motion, setMotion] = useState(null) // how the wheel moves to the chart in `data`; at once when null
   const [pulled, setPulled] = useState(null) // the planet that is being moved by hand
@@ -284,12 +285,12 @@ export default function CosmogramPage() {
   // Without a place there are no angles, so nothing can be in aspect to them.
   const aspects = useMemo(
     () => (natal
-      ? transitAspects(data.planets, natal.data.planets, natal.data.angles, transitOrb)
+      ? transitAspects(data.planets, natal.data.planets, natal.data.angles, transitOrb, conjunctionOrb)
       : [...(data?.aspects || []), ...(data?.minor_aspects || [])])
       .filter(a => view === 'local' || !(a.planet2.toLowerCase() in data.angles))
       .filter(a => !hidden.includes(a.planet1) && !hidden.includes(a.planet2))
       .sort((a, b) => a.orb - b.orb),
-    [data, natal, transitOrb, view, hidden]
+    [data, natal, transitOrb, conjunctionOrb, view, hidden]
   )
   const stars = data?.stars || []
   const starContacts = useMemo(
@@ -731,7 +732,7 @@ export default function CosmogramPage() {
         {data && (
           <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1.35fr)_minmax(300px,0.65fr)] gap-8 mt-6 items-start">
             <div className="rounded border border-white/10 bg-black/10 p-2 sm:p-4">
-              <CosmogramWheel natal={natal?.data} transitOrb={transitOrb} onTransitOrbChange={setTransitOrb}
+              <CosmogramWheel natal={natal?.data} transitOrb={transitOrb} onTransitOrbChange={setTransitOrb} conjunctionOrb={conjunctionOrb} onConjunctionOrbChange={setConjunctionOrb}
                 header={<TransitBar natal={natal} transitTime={caption.local} disabled={loading || !ready} onChange={changeMode} brightness={brightness}/>}
                 brightness={brightness} onBrightnessChange={changeBrightness} data={data} motion={motion} wheel={wheel} pulled={pulled} onPull={pullPlanet} stars={stars} starContacts={starContacts} hiddenStars={hiddenStars} onHiddenStarsChange={setHiddenStars}
                 aspects={aspects} shownAspects={shownAspects} onShownAspectsChange={setShownAspects}
@@ -772,7 +773,7 @@ export default function CosmogramPage() {
               {natal && <PlanetList title="Birth chart" planets={natalPlanets} chart={natal.data} selected={selected} onSelect={planet => setSelectedPlanet(natalName(planet.name))} houses={view === 'local'} brightness={brightness}/>}
 
               <section className="border border-white/10 rounded p-4 bg-white/[0.025]">
-                <div className="text-[9px] tracking-[0.25em] text-slate-500 uppercase mb-3">{natal ? `Transit — birth · orb ${transitOrb}°` : 'Aspects'} · {listedAspects.length}</div>
+                <div className="text-[9px] tracking-[0.25em] text-slate-500 uppercase mb-3">{natal ? `Transit — birth · orb ${transitOrb}°, conjunctions ${conjunctionOrb}°` : 'Aspects'} · {listedAspects.length}</div>
                 <div className="space-y-2 max-h-64 overflow-auto">
                   {listedAspects.map((a,i)=><div key={i} className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_2.25rem] items-center gap-2 text-[9px]">
                     <span className="text-slate-400">{a.planet1} — {plainName(a.planet2)}</span>

@@ -2,6 +2,7 @@
 // Only longitudes that the server has calculated are compared here.
 
 export const TRANSIT_ORBS = [1, 2, 3] // degrees; the person chooses one, the first is the usual
+export const CONJUNCTION_ORBS = [3, 5, 10] // wider, because a conjunction matters most
 const WIDEST_MINOR_ORB = 1
 
 const ANGLE_OF = {
@@ -25,8 +26,11 @@ export const minorOrb = orb => Math.min(orb, WIDEST_MINOR_ORB)
 
 const apart = (a, b) => Math.abs(((a - b) % 360 + 540) % 360 - 180)
 
+const orbOf = (type, orb, conjunctionOrb) =>
+  type === 'conjunction' ? conjunctionOrb : MAJOR.includes(type) ? orb : minorOrb(orb)
+
 /** Aspects from moving planets (`planet1`) to birth planets and angles (`planet2`), like those of the server. */
-export function transitAspects(planets, natalPlanets, angles, orb) {
+export function transitAspects(planets, natalPlanets, angles, orb, conjunctionOrb) {
   const targets = [
     ...natalPlanets.map(({ name, longitude }) => ({ name, key: natalName(name), longitude })),
     ...Object.entries(angles).map(([name, longitude]) => ({ name: name.toUpperCase(), key: name.toUpperCase(), longitude })),
@@ -41,7 +45,7 @@ export function transitAspects(planets, natalPlanets, angles, orb) {
       // Opposite one node is on the other one, and that conjunction is shown already.
       if (type === 'opposition' && NODES.includes(planet.name) !== NODES.includes(target.name)) return []
       const distance = Math.abs(separation - angle)
-      if (distance > (MAJOR.includes(type) ? orb : minorOrb(orb))) return []
+      if (distance > orbOf(type, orb, conjunctionOrb)) return []
       return [{ planet1: planet.name, planet2: target.key, type, angle, separation, orb: distance }]
     })
   }))
