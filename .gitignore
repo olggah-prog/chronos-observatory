@@ -23,4 +23,6 @@ frontend/dist/
 
 # Built from data/cities.tsv.gz
 data/cities.sqlite
+# Built from data/people
+data/people.sqlite
 data/*.tmp

@@ -10,6 +10,7 @@ const PARTS = [
   { name: 'hour', label: 'Hour', length: 2, placeholder: 'HH', width: 'w-5 ml-auto', after: ':' },
   { name: 'minute', label: 'Minute', length: 2, placeholder: 'MM', width: 'w-5' },
 ]
+const MIDDAY = { hour: '12', minute: '00' }
 const EMPTY = { day: '', month: '', year: '', era: 'AD', hour: '', minute: '' }
 
 const split = value => value ? partsOf(value) : EMPTY
@@ -48,8 +49,9 @@ function parsePasted(text) {
   return hour ? { ...parts, hour: hour.padStart(2, '0'), minute } : parts
 }
 
-/** `value` is a local time such as 1990-05-20T14:30, in the terms of utils/calendar.js; `onChange` gets '' while it is not a whole, real one. */
-export default function DateTimeFields({ label = 'Date and local time', value, onChange, className }) {
+/** `value` is a local time such as 1990-05-20T14:30, in the terms of utils/calendar.js; `onChange` gets '' while it is not a whole, real one.
+ *  With `timeUnknown` there are only boxes for the day, and the time is midday; to turn it off, empty the value too. */
+export default function DateTimeFields({ label = 'Date and local time', value, timeUnknown = false, onChange, className }) {
   const [draft, setDraft] = useState(() => split(value))
   const [inUse, setInUse] = useState(false)
   const latest = useRef(draft) // up to date also between two events of one key press
@@ -63,10 +65,20 @@ export default function DateTimeFields({ label = 'Date and local time', value, o
     setDraft(latest.current)
   }, [value])
 
+  // Midday stands in for an unknown time. The page empties the value when the time is to be entered after all.
+  useEffect(() => {
+    const { hour, minute } = latest.current
+    if (timeUnknown) {
+      if (hour !== MIDDAY.hour || minute !== MIDDAY.minute) update(MIDDAY)
+    }
+    else if (!value) update({ hour: '', minute: '' })
+  }, [timeUnknown])
+
+  const parts = timeUnknown ? PARTS.slice(0, 3) : PARTS
   const complete = isComplete(draft)
   const problem = complete ? findProblem(draft) : null
   useEffect(() => {
-    for (const { name, length } of PARTS) {
+    for (const { name, length } of parts) {
       const short = draft[name] && draft[name].length < length
       inputs.current[name].setCustomValidity(
         problem?.part === name ? problem.text : short && name === 'year' ? 'Enter the year as four digits, for example 1990.' : ''
@@ -118,7 +130,7 @@ export default function DateTimeFields({ label = 'Date and local time', value, o
     const parts = parsePasted(event.clipboardData.getData('text'))
     if (!parts) return
     event.preventDefault()
-    update(parts)
+    update(timeUnknown ? { ...parts, ...MIDDAY } : parts)
   }
 
   // A short year is taken as it is only with BC: with AD, 90 is more likely meant to be 1990.
@@ -137,7 +149,7 @@ export default function DateTimeFields({ label = 'Date and local time', value, o
     <div role="group" aria-label={label} onFocus={()=>setInUse(true)}
       onBlur={e=>{ if (!e.currentTarget.contains(e.relatedTarget)) setInUse(false) }}>
       <div className={className + ' flex items-center focus-within:border-white/40'}>
-        {PARTS.map((part, index) => (
+        {parts.map((part, index) => (
           <span key={part.name} className="contents">
             <input ref={node=>{inputs.current[part.name] = node}} required type="text" inputMode="numeric" autoComplete="off"
               aria-label={part.label} placeholder={part.placeholder} value={draft[part.name]}
@@ -153,6 +165,7 @@ export default function DateTimeFields({ label = 'Date and local time', value, o
             {part.after && <span aria-hidden="true" className="text-slate-500">{part.after}</span>}
           </span>
         ))}
+        {timeUnknown && <span className="ml-auto text-slate-500">no time</span>}
       </div>
       {problem && !inUse && <span role="status" className="block text-[10px] text-amber-200 mt-1">{problem.text}</span>}
     </div>

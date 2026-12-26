@@ -17,6 +17,7 @@ RUN python -c "import swisseph; print('swisseph OK')"
 
 COPY . .
 RUN python city_search.py
+RUN python people_search.py
 
 WORKDIR /app/frontend
 RUN npm install && npm run build

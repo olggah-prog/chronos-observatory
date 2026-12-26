@@ -27,6 +27,10 @@ export function dateOf(local) {
     const date = new Date(local)
     return { year: date.getUTCFullYear(), month: date.getUTCMonth() + 1, day: date.getUTCDate() }
   }
+  return julianDateOf(local)
+}
+
+function julianDateOf(local) {
   const days = Math.floor((local - JULIAN_EPOCH) / DAY)
   const marchYear = Math.floor((4 * days + 3) / 1461)
   const dayOfYear = days - Math.floor(marchYear * 1461 / 4)
@@ -76,6 +80,13 @@ export const monthName = month => MONTHS[month - 1]
 /** "15 Mar 44 BC" */
 export function dateName(local) {
   const { year, month, day } = dateOf(local)
+  return `${day} ${monthName(month)} ${yearName(year)}`
+}
+
+/** The same date in the Julian calendar, for countries that kept it after 1582; null before, when all dates are in it. */
+export function julianDateName(local) {
+  if (isJulian(local)) return null
+  const { year, month, day } = julianDateOf(local)
   return `${day} ${monthName(month)} ${yearName(year)}`
 }
 

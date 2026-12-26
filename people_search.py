@@ -1,0 +1,208 @@
+"""Well-known people with their dates of birth: search, lists and what is known about one of them.
+
+People: Wikidata (https://www.wikidata.org/), CC0. Birth times: Open Gauquelin Database
+(https://opengauquelin.org/), CC BY-SA 4.0, kept in a file of their own.
+
+Dates in the files are Gregorian at all times, as everywhere on the server; `calendar` says in
+which one the source gives them, or "doubtful" where the source calls a day Gregorian before that
+calendar began: such a day is read as a Julian one. A date of birth known only to the month or year stays that way.
+"""
+import gzip
+import os
+import re
+import sqlite3
+import tempfile
+import threading
+from typing import Optional
+
+from city_search import local_utc_offsets, normalize_name
+from moments import parse_local
+
+_ROOT = os.path.dirname(os.path.abspath(__file__))
+PEOPLE_PATH = os.path.join(_ROOT, "data", "people", "people.tsv.gz")
+TIMES_PATH = os.path.join(_ROOT, "data", "people", "birth_times.tsv")
+INDEX_PATH = os.path.join(_ROOT, "data", "people.sqlite")
+
+# Columns of people.tsv.gz, the best known people first.
+COLUMNS = (
+    "id", "name", "description", "field", "birth", "precision", "calendar", "other_births", "death",
+    "place", "country", "latitude", "longitude", "timezone", "other_names",
+)
+FIELDS = (
+    "science", "philosophy", "religion", "politics", "military", "exploration",
+    "literature", "art", "music", "stage", "sport", "business", "other",
+)
+MOST_AT_ONCE = 50
+_LONGEST_QUERY_WORDS = 8
+
+_index_lock = threading.Lock()
+
+
+def build_index(path=INDEX_PATH):
+    """Unpack the people into an SQLite file, replacing it in one step."""
+    with open(TIMES_PATH, encoding="utf-8", newline="\n") as source:
+        times = {}
+        for line in source:
+            if not line.startswith("#"):
+                person, *time = line.rstrip("\n").split("\t")
+                times[person] = time
+    handle, temporary = tempfile.mkstemp(dir=os.path.dirname(path), suffix=".tmp")
+    os.close(handle)
+    try:
+        db = sqlite3.connect(temporary)
+        # The number of a person is their place by fame, so any list in the order of numbers is sorted.
+        db.executescript(
+            f"""
+            CREATE TABLE person (
+                number INTEGER PRIMARY KEY, {', '.join(COLUMNS)},
+                time, utc_offset, time_source
+            );
+            CREATE VIRTUAL TABLE person_name USING fts5(names, content='', prefix='2 3');
+            """
+        )
+        with gzip.open(PEOPLE_PATH, "rt", encoding="utf-8", newline="\n") as source:
+            for number, line in enumerate(source, start=1):
+                row = line.rstrip("\n").split("\t")
+                place = ",".join("?" * (len(COLUMNS) + 4))
+                db.execute(
+                    f"INSERT INTO person VALUES ({place})",
+                    (number, *(value or None for value in row), *times.get(row[0], (None,) * 3)),
+                )
+                names = [row[1], *row[-1].split("|")]
+                db.execute(
+                    "INSERT INTO person_name (rowid, names) VALUES (?, ?)",
+                    (number, " ".join(normalize_name(name) for name in names)),
+                )
+        db.executescript(
+            """
+            CREATE UNIQUE INDEX person_id ON person (id);
+            CREATE INDEX person_field ON person (field);
+            CREATE INDEX person_time ON person (number) WHERE time IS NOT NULL;
+            """
+        )
+        db.commit()
+        db.close()
+        os.chmod(temporary, 0o644)
+        os.replace(temporary, path)
+    finally:
+        if os.path.exists(temporary):
+            os.remove(temporary)
+
+
+def _connect():
+    with _index_lock:
+        newest = max(os.path.getmtime(PEOPLE_PATH), os.path.getmtime(TIMES_PATH))
+        if not os.path.exists(INDEX_PATH) or os.path.getmtime(INDEX_PATH) < newest:
+            build_index()
+    db = sqlite3.connect(f"file:{INDEX_PATH}?mode=ro", uri=True)
+    db.row_factory = sqlite3.Row
+    return db
+
+
+def _matched_name(row, wanted):
+    """The other name that fits the query when the main one does not, such as 'Пушкин'."""
+    def fits(name):
+        words = normalize_name(name).split()
+        return all(any(word.startswith(start) for word in words) for start in wanted)
+
+    if not wanted or fits(row["name"]):
+        return None
+    return next((name for name in (row["other_names"] or "").split("|") if fits(name)), None)
+
+
+def _in_short(row, wanted=()):
+    return {
+        "id": row["id"],
+        "name": row["name"],
+        "matched_name": _matched_name(row, wanted),
+        "description": row["description"],
+        "field": row["field"],
+        "birth": row["birth"],
+        "precision": row["precision"],
+        "death": row["death"],
+        "time_known": row["time"] is not None,
+    }
+
+
+def find_people(query: str = "", field: Optional[str] = None, with_time: bool = False, start: int = 0):
+    """People by the beginnings of the words of their names, in any order, the best known first."""
+    if field is not None and field not in FIELDS:
+        raise ValueError("Unknown field.")
+    wanted = normalize_name(query).split()[:_LONGEST_QUERY_WORDS]
+    if query.strip() and sum(map(len, wanted)) < 2:
+        return {"people": [], "more": False}
+    conditions, values = [], []
+    if wanted:
+        conditions.append("number IN (SELECT rowid FROM person_name WHERE person_name MATCH ?)")
+        values.append(" ".join(f'"{word}"*' for word in wanted))
+    if field:
+        conditions.append("+field = ?" if wanted else "field = ?")
+        values.append(field)
+    if with_time:
+        conditions.append("time IS NOT NULL")
+    where = "WHERE " + " AND ".join(conditions) if conditions else ""
+    db = _connect()
+    try:
+        rows = db.execute(
+            f"SELECT * FROM person {where} ORDER BY number LIMIT ? OFFSET ?",
+            (*values, MOST_AT_ONCE + 1, start),
+        ).fetchall()
+    finally:
+        db.close()
+    return {
+        "people": [_in_short(row, wanted) for row in rows[:MOST_AT_ONCE]],
+        "more": len(rows) > MOST_AT_ONCE,
+    }
+
+
+def person_details(person: str):
+    """All that is known here about a person, or None.
+
+    `local` is the local time of birth. Without a known hour it is the middle of the day, which
+    is where the possible places of the planets have their middle; `time` is then None. A place
+    that is not known leaves the day in UTC.
+    """
+    if not re.fullmatch(r"Q\d+", person):
+        return None
+    db = _connect()
+    try:
+        row = db.execute("SELECT * FROM person WHERE id = ?", (person,)).fetchone()
+    finally:
+        db.close()
+    if not row:
+        return None
+    details = {
+        **_in_short(row),
+        "calendar": row["calendar"],
+        "other_births": (row["other_births"] or "").split("|") if row["other_births"] else [],
+        "place": None,
+        "time": row["time"],
+        "local": None,
+        "offset": None,
+        "sources": [{"title": "Wikidata", "url": f"https://www.wikidata.org/wiki/{row['id']}"}],
+    }
+    if row["latitude"] is not None:
+        details["place"] = {
+            "name": row["place"],
+            "country": row["country"],
+            "latitude": float(row["latitude"]),
+            "longitude": float(row["longitude"]),
+            "timezone": row["timezone"],
+        }
+    if row["time"]:
+        details["sources"].append({
+            "title": "Open Gauquelin Database",
+            "url": f"https://opengauquelin.org/person/{row['time_source']}",
+            "for": "time",
+        })
+    if row["precision"] == "day":
+        details["local"] = f"{row['birth']}T{row['time'] or '12:00'}"
+        details["offset"] = row["utc_offset"] or "+00:00"
+        if not row["utc_offset"] and details["place"]:
+            details["offset"] = local_utc_offsets(parse_local(details["local"]), row["timezone"])[0]
+    return details
+
+
+if __name__ == "__main__":
+    build_index()
+    print("People index built")

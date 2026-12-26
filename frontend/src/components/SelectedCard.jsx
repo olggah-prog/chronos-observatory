@@ -4,6 +4,7 @@ import { brightPlanet, brightRetrograde, neutral } from '../utils/brightness'
 import { QUALITY, cometColor, utcDate, whyUnseen } from '../utils/comets'
 import { eclipseName } from '../utils/eclipse'
 import { moonElongation, moonPhase } from '../utils/moon'
+import { dayRange } from '../utils/people'
 import { PLANET_META } from '../utils/planets'
 import { isMarkedRetrograde } from '../utils/retrograde'
 import { isEquinox } from '../utils/seasons'
@@ -21,10 +22,18 @@ const SIGN_COLOR = 'rgba(214,223,236,0.85)' // as on the wheel, a little stronge
 const capital = text => text[0].toUpperCase() + text.slice(1)
 const place = longitude => `${signAt(longitude)} · ${longitude.toFixed(4)}°`
 
-function bodyCard({ body, name, natal }, { chart, natalChart, angles, starContacts, season, brightness }) {
+// Without the hour of birth: the signs that the body can be in, and how far it can be from the middle.
+function placeOnDay(body) {
+  const range = dayRange(body)
+  const signs = [...new Set([-range, range].map(away => signAt(body.longitude + away)))]
+  return `${signs.join(' or ')} · ${body.longitude.toFixed(range < 0.1 ? 2 : 1)}° ± ${range.toFixed(range < 0.1 ? 2 : 1)}°`
+}
+
+function bodyCard({ body, name, natal }, { chart, natalChart, dayOnly, angles, starContacts, season, brightness }) {
   const own = natal ? natalChart : chart
   const elongation = moonElongation(own.planets)
   const facts = BODY_FACTS[body.name]
+  const unsure = dayOnly && Boolean(natal) === Boolean(natalChart)
   const isNode = Boolean(facts.what)
   const phase = body.name === 'Moon' && elongation !== null && moonPhase(elongation)
   const eclipse = own.eclipse?.body === body.name ? own.eclipse : null
@@ -35,7 +44,7 @@ function bodyCard({ body, name, natal }, { chart, natalChart, angles, starContac
     title: facts.title || body.name,
     mark: isMarkedRetrograde(body) && <RetrogradeLetter color={brightRetrograde(brightness)}/>,
     lines: [
-      `${body.zodiac_sign} · ${body.longitude.toFixed(4)}°${angles ? ` · House ${body.house ?? '—'}` : ''}`,
+      unsure ? placeOnDay(body) : `${body.zodiac_sign} · ${body.longitude.toFixed(4)}°${angles ? ` · House ${body.house ?? '—'}` : ''}`,
       `${body.retrograde ? 'Retrograde' : 'Direct'} · ${body.speed_deg_per_day.toFixed(4)}°/day`,
     ],
     notes: [
