@@ -213,6 +213,18 @@ function distanceToAspect(p, { arc, from, to }) {
   return Math.hypot(p.x - nearest.x, p.y - nearest.y)
 }
 
+// A click on the word opens the choice of where the signs are measured from, and the switch for the ring.
+function ZodiacControls({ shown, onShownChange, zodiac, onZodiacChange }) {
+  return (
+    <Dropdown below id="zodiac-panel" text="Zodiac" buttonLabel="Zodiac" panelLabel="Zodiac" panelClass="w-max">
+      <Choice name="Zodiac type" options={ZODIACS} value={zodiac} onChange={onZodiacChange}/>
+      <div className="mt-2 pt-1 border-t border-white/10">
+        <Switch on={shown} onChange={onShownChange}>Show ring</Switch>
+      </div>
+    </Dropdown>
+  )
+}
+
 // One switch for all aspects, and a drop-down panel with a switch for each kind.
 function AspectControls({ aspects, brightness, minorOrb, shown, onToggleAll, onToggleType }) {
   const row = type => (
@@ -510,8 +522,7 @@ export default function CosmogramWheel({ data, motion, timeline, stars, starCont
       <div className="flex mb-3">
         <div className="relative flex items-center flex-wrap gap-x-5 lg:gap-x-2 gap-y-2">
           <Choice name="View" options={VIEWS} value={view} onChange={onViewChange}/>
-          <Choice name="Zodiac type" options={ZODIACS} value={zodiac} onChange={onZodiacChange}/>
-          <Switch on={showZodiac} onChange={setShowZodiac}>Zodiac</Switch>
+          <ZodiacControls shown={showZodiac} onShownChange={setShowZodiac} zodiac={zodiac} onZodiacChange={onZodiacChange}/>
           {angles && <Switch on={housesOn} onChange={setHousesOn}>Houses</Switch>}
           <PlanetControls planets={data.planets} brightness={brightness} angles={angles} hidden={hidden} onChange={onHiddenChange}/>
           <AspectControls aspects={aspects} brightness={brightness} minorOrb={data.meta.minor_aspect_orb} shown={shownAspects}
