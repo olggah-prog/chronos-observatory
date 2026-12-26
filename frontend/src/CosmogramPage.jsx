@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import AstroGlyph from './components/AstroGlyph'
 import CitySearch, { cityLabel } from './components/CitySearch'
+import CoordinateInput, { parseCoordinate } from './components/CoordinateInput'
 import CosmogramWheel from './components/CosmogramWheel'
+import DateTimeFields from './components/DateTimeFields'
 import Timeline from './components/Timeline'
 import { MAJOR_ASPECTS } from './utils/aspects'
 import { brightPlanet, loadBrightness, neutral, neutralPart, saveBrightness } from './utils/brightness'
@@ -220,8 +222,10 @@ export default function CosmogramPage() {
 
   function calculate(event) {
     event.preventDefault()
-    if (manual) showMoment(datetime, utcOffset, latitude, longitude, `${latitude}, ${longitude}`, { offset: utcOffset })
-    else showMoment(datetime, cityOffset, city.latitude, city.longitude, cityLabel(city), { timeZone: city.timezone })
+    if (manual) {
+      const [lat, lon] = [latitude, longitude].map(parseCoordinate)
+      showMoment(datetime, utcOffset, lat, lon, `${lat}, ${lon}`, { offset: utcOffset })
+    } else showMoment(datetime, cityOffset, city.latitude, city.longitude, cityLabel(city), { timeZone: city.timezone })
   }
 
   function showNow(place) {
@@ -396,11 +400,10 @@ export default function CosmogramPage() {
 
       <div className="max-w-7xl mx-auto px-5 py-5">
         <form onSubmit={calculate} onInput={()=>{touched.current = true}} style={neutralPart(brightness)} className="relative z-30 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 items-end p-4 rounded border border-white/10 bg-white/[0.025]">
-          <label className="block">
-            <span className={LABEL_CLASS}>Date and local time</span>
-            <input required type="datetime-local" value={datetime} onChange={e=>setDatetime(e.target.value)}
-              className={INPUT_CLASS}/>
-          </label>
+          <div>
+            <span className={LABEL_CLASS}>Day, month, year, local time</span>
+            <DateTimeFields value={datetime} onChange={setDatetime} className={INPUT_CLASS}/>
+          </div>
           {manual ? <>
             <label className="block">
               <span className={LABEL_CLASS}>UTC offset at birthplace</span>
@@ -412,12 +415,12 @@ export default function CosmogramPage() {
             </label>
             <label className="block">
               <span className={LABEL_CLASS}>Latitude</span>
-              <input required type="number" step="any" min="-90" max="90" value={latitude} onChange={e=>setLatitude(e.target.value)}
+              <CoordinateInput limit={90} value={latitude} onChange={setLatitude}
                 placeholder="e.g. 54.35" className={INPUT_CLASS}/>
             </label>
             <label className="block">
               <span className={LABEL_CLASS}>Longitude</span>
-              <input required type="number" step="any" min="-180" max="180" value={longitude} onChange={e=>setLongitude(e.target.value)}
+              <CoordinateInput limit={180} value={longitude} onChange={setLongitude}
                 placeholder="e.g. 18.65" className={INPUT_CLASS}/>
             </label>
           </> : <>
