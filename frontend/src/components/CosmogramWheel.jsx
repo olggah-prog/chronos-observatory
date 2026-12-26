@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { PLANET_META, ZODIAC_META } from '../utils/planets'
 import { ASPECT_TYPES, MAJOR_ASPECTS, MINOR_ASPECTS } from '../utils/aspects'
-import { brightAspect, brightOpacity, brightPlanet, neutral, neutralPart } from '../utils/brightness'
+import { brightAspect, brightOpacity, brightPlanet, brightRetrograde, neutral, neutralPart } from '../utils/brightness'
 import { GLOW, aspectKey, bodyKey, cycle, distanceToLine, nearestFirst, signKey, starKey, toggle } from '../utils/highlight'
 import { moonElongation } from '../utils/moon'
 import { useGlide } from '../hooks/useGlide'
+import { MARK_SIZE, isMarkedRetrograde, placeMarks } from '../utils/retrograde'
 import { placeSymbols } from '../utils/wheelLayout'
 import { CIRCLE_R, clusterDots, hasCircle, isBright, isCluster, isRoyal, isSirius, outerRadius, placeStars, siriusPoints, starColor, starDotRadius } from '../utils/stars'
 import AstroGlyph, { GlyphPath } from './AstroGlyph'
@@ -131,6 +132,16 @@ function planetColor(name, brightness) {
 
 function aspectColor(type, brightness) {
   return brightAspect(type, ASPECT_COLORS[type] || 'rgba(180,190,205,0.3)', brightness)
+}
+
+// When its place has to change because another symbol comes near, the letter slides there.
+function RetrogradeMark({ at, offset, color }) {
+  return (
+    <g data-retrograde transform={`translate(${at.x} ${at.y})`} style={{ pointerEvents: 'none' }}>
+      <text textAnchor="middle" dominantBaseline="central" fontSize={MARK_SIZE} fill={color}
+        style={{ transform: `translate(${offset.x}px, ${offset.y}px)`, transition: 'transform 250ms' }}>R</text>
+    </g>
+  )
 }
 
 // Wide faint copies of a line, to be drawn under it.
@@ -474,6 +485,7 @@ export default function CosmogramWheel({ data, motion, wheel, pulled, onPull, ti
       pointer: pointerPoints(turnOf(longitude), turnOf(longitude + shift), lane),
     }
   })
+  const retrogradeMarks = placeMarks(drawnSymbols)
   const starTurn = star => turnOf(drawn(starKey(star.name)).longitude)
 
   function distanceToSymbol(p, { at, pointer }) {
@@ -592,7 +604,7 @@ export default function CosmogramWheel({ data, motion, wheel, pulled, onPull, ti
     const sign = showZodiac && ZODIAC_META.find(({ name }) => signKey(name) === key)
     if (sign) return sign.name
     const body = drawnSymbols.find(({ name }) => bodyKey(name) === key)
-    if (body) return [body.name, `${body.longitude.toFixed(2)}°`, ...(body.zodiac_sign ? [body.zodiac_sign] : [])].join(' · ')
+    if (body) return [body.name, `${body.longitude.toFixed(2)}°`, ...(body.zodiac_sign ? [body.zodiac_sign] : []), ...(isMarkedRetrograde(body) ? ['Retrograde'] : [])].join(' · ')
     const drawn = drawnAspects.find(item => item.key === key)
     if (drawn) return `${drawn.aspect.planet1} — ${drawn.aspect.planet2} · ${drawn.aspect.type} · ${drawn.aspect.orb.toFixed(2)}°`
     const star = shownStars.find(({ name }) => starKey(name) === key)
@@ -693,10 +705,11 @@ export default function CosmogramWheel({ data, motion, wheel, pulled, onPull, ti
             const active = selectedPlanet === name
             const color = planetColor(name, lit ? 1 : brightness)
             return <g key={name}>
-              <title>{name} · {item.longitude.toFixed(2)}° · {item.zodiac_sign}{angles && ` · House ${item.house ?? '—'}`}</title>
+              <title>{name} · {item.longitude.toFixed(2)}° · {item.zodiac_sign}{angles && ` · House ${item.house ?? '—'}`}{isMarkedRetrograde(item) && ' · Retrograde'}</title>
               <circle cx={at.x} cy={at.y} r="15" fill="transparent" style={{ touchAction: 'none' }}/>
               <polyline points={pointer} fill="none" stroke={color} strokeWidth={lit ? 1.6 : active ? 0.9 : 0.5} vectorEffect="non-scaling-stroke"/>
               <GlyphPath name={name} at={at} size={28} fill={color} lit={lit} moonElongation={moonElongation(data.planets)}/>
+              {retrogradeMarks[name] && <RetrogradeMark at={at} offset={retrogradeMarks[name]} color={brightRetrograde(lit ? 1 : brightness)}/>}
             </g>
           })}
         </svg>

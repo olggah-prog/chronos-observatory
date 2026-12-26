@@ -56,6 +56,8 @@ function mix(quiet, bright, amount, lift = 0.35) {
 }
 
 export const brightPlanet = (name, quiet, amount) => mix(quiet, PLANETS[name], amount)
+// The letter R of a retrograde planet.
+export const brightRetrograde = amount => mix('#e2564f', '#ff3b34', amount)
 export const brightAspect = (type, quiet, amount) => mix(quiet, ASPECTS[type], amount)
 
 // Lines, signs, angles and the background have almost no colour. They lose it on the way to
