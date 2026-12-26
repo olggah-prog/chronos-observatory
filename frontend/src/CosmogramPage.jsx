@@ -7,21 +7,17 @@ import CosmogramWheel from './components/CosmogramWheel'
 import DateTimeFields from './components/DateTimeFields'
 import EventBar from './components/EventBar'
 import PersonBar from './components/PersonBar'
-import RetrogradeLetter from './components/RetrogradeLetter'
 import SaveChart from './components/SaveChart'
 import SelectedCard from './components/SelectedCard'
 import Timeline from './components/Timeline'
 import TransitBar from './components/TransitBar'
 import { MAJOR_ASPECTS, aspectColor } from './utils/aspects'
-import { brightPlanet, brightRetrograde, loadBrightness, neutral, neutralPart, saveBrightness } from './utils/brightness'
+import { loadBrightness, neutral, neutralPart, saveBrightness } from './utils/brightness'
 import { cometName, shownComets } from './utils/comets'
 import { eclipseName } from './utils/eclipse'
 import { bodyKey } from './utils/highlight'
-import { moonElongation } from './utils/moon'
 import { isOwn, loadCharts, saveChart } from './utils/people'
-import { PLANET_META, ZODIAC_META } from './utils/planets'
-import { POINT_COLOR, isPoint, pointConjunctions, shownPoints } from './utils/points'
-import { isMarkedRetrograde } from './utils/retrograde'
+import { pointConjunctions, shownPoints } from './utils/points'
 import { findSelected } from './utils/selection'
 import { seasonPoints } from './utils/seasons'
 import { clockError, clockOf, dateName, isJulian, isoOf, localOf } from './utils/calendar'
@@ -240,28 +236,6 @@ function OldDateNote({ local }) {
 // Says which of the two charts a row of the form is for.
 function RowLabel({ name, children }) {
   return <span className={LABEL_CLASS}><span className="mr-1.5 text-[11px] text-slate-100">{name}</span>{children}</span>
-}
-
-// `nameOf` gives the name of a planet on the wheel, where birth planets have names of their own.
-function PlanetList({ title, planets, chart, dayOnly, selected, nameOf, onSelect, houses, brightness }) {
-  return (
-    <section className="border border-white/10 rounded p-4 bg-white/[0.025]">
-      <div className="text-[9px] tracking-[0.25em] text-slate-500 uppercase mb-3">{title}</div>
-      <div className="grid grid-cols-2 gap-x-3 gap-y-2">
-        {planets.map(p=>{
-          const sign=ZODIAC_META.find(s=>s.name===p.zodiac_sign)
-          return <button key={p.name} onClick={()=>onSelect(bodyKey(nameOf(p.name)))}
-            className={'text-left flex items-center gap-2 py-1 border-b border-white/[0.04] '+(selected===nameOf(p.name)?'text-white':'text-slate-500 hover:text-slate-200')}>
-            <AstroGlyph name={p.name} size={20} color={isPoint(p.name) ? neutral(POINT_COLOR, brightness) : brightPlanet(p.name, PLANET_META[p.name].color, brightness)} moonElongation={moonElongation(chart.planets)} eclipse={chart.eclipse} brightness={brightness}/>
-            <span className="text-[9px] tracking-wider truncate">{p.name}</span>
-            {isMarkedRetrograde(p) && <RetrogradeLetter color={brightRetrograde(brightness)}/>}
-            {houses && <span className="text-[8px] text-slate-600">H{p.house ?? '—'}</span>}
-            <span className="ml-auto text-[9px]" style={{color:sign.color}}>{dayOnly && (p.name === 'Moon' || p.osculating) ? `about ${p.longitude.toFixed(0)}` : p.longitude.toFixed(1)}°</span>
-          </button>
-        })}
-      </div>
-    </section>
-  )
 }
 
 export default function CosmogramPage() {
@@ -969,10 +943,6 @@ export default function CosmogramPage() {
                   {!listedStarContacts.length && <div className="text-[9px] text-slate-600">No stars within {data.meta.star_orb}° of a planet, node or angle.</div>}
                 </div>
               </section>}
-
-              <PlanetList title={!natal ? 'Planets' : view === 'local' ? 'Transits · in birth houses' : 'Transits'} planets={planets} chart={data} dayOnly={dayOnly && !natal} selected={selectedBody} nameOf={name => name} onSelect={setSelectedKey} houses={view === 'local'} brightness={brightness}/>
-              {natal && <PlanetList title="Birth chart" planets={natalPlanets} chart={natal.data} dayOnly={dayOnly} selected={selectedBody} nameOf={natalName} onSelect={setSelectedKey} houses={view === 'local'} brightness={brightness}/>}
-              {points.length > 0 && <PlanetList title={natal ? 'Calculated points · birth chart' : 'Calculated points'} planets={points} chart={data} dayOnly={dayOnly} selected={selectedBody} nameOf={natal ? natalName : name => name} onSelect={setSelectedKey} houses={view === 'local'} brightness={brightness}/>}
             </aside>
           </div>
         )}
