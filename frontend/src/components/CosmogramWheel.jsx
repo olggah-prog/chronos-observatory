@@ -747,13 +747,13 @@ export default function CosmogramWheel({ data, natal, transitOrb, header, motion
 
           {drawnNatal.map(item => {
             const lit = isLit(item.key)
-            const color = lit ? '#fff' : neutral(NATAL_COLOR, brightness)
             const { name, at } = item
+            const color = lit ? planetColor(name, 1) : neutral(NATAL_COLOR, brightness)
             return <g key={item.key} data-natal={name}>
               <title>{`Birth ${name} · ${item.longitude.toFixed(2)}° · ${item.zodiac_sign}${angles ? ` · House ${item.house}` : ''}${isMarkedRetrograde(item) ? ' · Retrograde' : ''}`}</title>
               <circle cx={at.x} cy={at.y} r="11" fill="transparent"/>
               <polyline points={toPoints(item.pointer)} fill="none" stroke={color} strokeWidth={lit ? 1.4 : 0.6}/>
-              <GlyphPath name={name} at={at} size={NATAL_SYMBOL} fill={color} lit={lit} moonElongation={moonElongation(natal.planets)} eclipse={natal.eclipse} brightness={brightness}/>
+              <GlyphPath name={name} at={at} size={NATAL_SYMBOL} fill={color} lit={lit} moonElongation={moonElongation(natal.planets)} eclipse={natal.eclipse} brightness={lit ? 1 : brightness}/>
             </g>
           })}
 
