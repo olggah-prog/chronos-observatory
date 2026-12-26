@@ -9,7 +9,7 @@ from fastapi import FastAPI, Query, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 
 from city_search import city_near, local_utc_offsets, main_city_of_timezone, search_cities
-from sky_engine import find_eclipse, get_sky_snapshot, get_cosmogram_snapshot, moment_when_moved
+from sky_engine import find_eclipse, find_season, get_sky_snapshot, get_cosmogram_snapshot, moment_when_moved
 
 app = FastAPI(
     title="Synchro Observatory",
@@ -99,6 +99,18 @@ def eclipse(
     """The nearest solar or lunar eclipse anywhere on Earth."""
     try:
         return find_eclipse(_parse_moment(dt), backwards)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
+
+
+@app.get("/api/season")
+def season(
+    dt: str = Query(..., description="Moment to search from, in ISO 8601 with a timezone."),
+    backwards: bool = Query(False, description="Search for the previous one instead of the next one."),
+):
+    """The nearest solstice or equinox."""
+    try:
+        return find_season(_parse_moment(dt), backwards)
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc))
 

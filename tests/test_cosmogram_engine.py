@@ -13,6 +13,7 @@ from sky_engine import (
     _get_star_conjunctions,
     _house_number,
     find_eclipse,
+    find_season,
     get_cosmogram_snapshot,
     moment_when_moved,
 )
@@ -83,6 +84,58 @@ class EclipseTests(unittest.TestCase):
             find_eclipse(datetime(2999, 12, 28, tzinfo=timezone.utc))
         with self.assertRaises(ValueError):
             find_eclipse(datetime(1, 1, 4, tzinfo=timezone.utc), backwards=True)
+
+
+class SeasonTests(unittest.TestCase):
+    # In UT, from the tables of the US Naval Observatory.
+    KNOWN = (
+        ("March equinox", datetime(2026, 3, 20, 14, 46)),
+        ("June solstice", datetime(2026, 6, 21, 8, 24)),
+        ("September equinox", datetime(2026, 9, 23, 0, 5)),
+        ("December solstice", datetime(2026, 12, 21, 20, 50)),
+    )
+
+    def test_known_ones_are_found_both_ways(self):
+        for name, exact in self.KNOWN:
+            exact = exact.replace(tzinfo=timezone.utc)
+            for days, backwards in ((-80, False), (-1, False), (1, True), (80, True)):
+                with self.subTest(name=name, days=days):
+                    found = find_season(exact + timedelta(days=days), backwards)
+                    self.assertEqual(found["name"], name)
+                    self.assertLess(abs(datetime.fromisoformat(found["exact_utc"]) - exact), timedelta(minutes=2))
+
+    def test_search_goes_on_from_the_one_found(self):
+        start = moment = datetime.fromisoformat(find_season(datetime(2026, 1, 1, tzinfo=timezone.utc))["exact_utc"])
+        for _ in range(8):
+            moment = datetime.fromisoformat(find_season(moment)["exact_utc"])
+        self.assertEqual((moment.year, moment.month), (2028, 3))
+        for _ in range(8):
+            moment = datetime.fromisoformat(find_season(moment, backwards=True)["exact_utc"])
+        self.assertEqual(moment, start)
+
+    def test_sun_stands_on_its_point_in_both_zodiacs(self):
+        for zodiac in ("sidereal", "tropical"):
+            for name, exact in self.KNOWN:
+                with self.subTest(zodiac=zodiac, name=name):
+                    chart = get_cosmogram_snapshot(exact.replace(tzinfo=timezone.utc), 54.35, 18.65, zodiac=zodiac)
+                    point = next(p for p in chart["season_points"] if p["name"] == name)
+                    away = (chart["planets"][0]["longitude"] - point["longitude"] + 180) % 360 - 180
+                    self.assertLess(abs(away), 0.002)
+
+    def test_points_give_the_nearest_time(self):
+        for moment in (datetime(2026, 12, 26), datetime(2027, 1, 20), datetime(1500, 7, 1), datetime(2900, 10, 5)):
+            moment = moment.replace(tzinfo=timezone.utc)
+            for point in get_cosmogram_snapshot(moment, 0, 0)["season_points"]:
+                away = datetime.fromisoformat(point["exact_utc"]) - moment
+                self.assertLess(abs(away), timedelta(days=187))
+
+    def test_edges_of_the_calendar(self):
+        points = get_cosmogram_snapshot(datetime(1, 1, 3, tzinfo=timezone.utc), 0, 0)["season_points"]
+        self.assertIn(None, [point["exact_utc"] for point in points])
+        with self.assertRaises(ValueError):
+            find_season(datetime(1, 1, 4, tzinfo=timezone.utc), backwards=True)
+        with self.assertRaises(ValueError):
+            find_season(datetime(2999, 12, 28, tzinfo=timezone.utc))
 
 
 class StarTests(unittest.TestCase):

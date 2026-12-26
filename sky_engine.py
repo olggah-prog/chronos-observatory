@@ -465,6 +465,50 @@ def _get_eclipse(jd: float) -> Optional[dict]:
     }
 
 
+# Where the Sun stands on the tropical ecliptic at the solstices and equinoxes. They are named
+# by month, because the seasons are opposite in the two hemispheres.
+SEASON_POINTS = (
+    ("March equinox", 0.0), ("June solstice", 90.0),
+    ("September equinox", 180.0), ("December solstice", 270.0),
+)
+
+
+def find_season(dt: datetime, backwards: bool = False) -> dict:
+    """The next or previous solstice or equinox, to the nearest minute."""
+    dt = dt.astimezone(timezone.utc)
+    jd = swe.julday(dt.year, dt.month, dt.day, dt.hour + dt.minute / 60.0 + dt.second / 3600.0)
+    # A couple of minutes on, so that the one found last time is not found again.
+    # They are at most 94 days apart, so the previous one is always among those of the last 100 days.
+    start = jd - 100.0 if backwards else jd + 0.002
+    found = [(swe.solcross_ut(degree, start, swe.FLG_SWIEPH), name) for name, degree in SEASON_POINTS]
+    exact, name = max(item for item in found if item[0] < jd - 0.002) if backwards else min(found)
+    days = exact - jd
+    if not (FIRST_MOMENT - dt) / timedelta(days=1) <= days <= (LAST_MOMENT - dt) / timedelta(days=1):
+        raise ValueError("The calendar of this page covers the years 1 to 2999.")
+    return {"name": name, "exact_utc": _minute_of_julian_day(exact).isoformat()}
+
+
+def _get_season_points(jd: float, sidereal: bool) -> list:
+    """The places of the solstices and equinoxes in the zodiac, and when the Sun is there, nearest to `jd`.
+
+    `exact_utc` is None where that is before the first year of the calendar.
+    """
+    sun = swe.calc_ut(jd, swe.SUN, swe.FLG_SWIEPH)[0][0]
+    # With nutation, as in the sidereal longitudes of the planets.
+    shift = swe.get_ayanamsa_ex_ut(jd, swe.FLG_SWIEPH)[1] if sidereal else 0.0
+    points = []
+    for name, degree in SEASON_POINTS:
+        # The Sun is never more than a few days away from its mean motion.
+        about = jd + ((degree - sun + 180.0) % 360.0 - 180.0) / 360.0 * 365.2422
+        exact = swe.solcross_ut(degree, about - 10.0, swe.FLG_SWIEPH)
+        try:
+            exact_utc = _minute_of_julian_day(exact).isoformat()
+        except OverflowError:
+            exact_utc = None
+        points.append({"name": name, "longitude": round((degree - shift) % 360.0, 6), "exact_utc": exact_utc})
+    return points
+
+
 def _minute_of_julian_day(jd: float) -> datetime:
     return datetime(2000, 1, 1, 12, tzinfo=timezone.utc) + timedelta(minutes=round((jd - 2451545.0) * 1440))
 
@@ -589,6 +633,7 @@ def get_cosmogram_snapshot(
         "stars": stars,
         "star_conjunctions": _get_star_conjunctions(stars, planets, angles),
         "eclipse": _get_eclipse(jd),
+        "season_points": _get_season_points(jd, sidereal),
     }
 
 def get_star_field_data(jd, lat, lon):

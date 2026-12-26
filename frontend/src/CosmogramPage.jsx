@@ -11,6 +11,7 @@ import { eclipseName } from './utils/eclipse'
 import { moonElongation, moonPhase } from './utils/moon'
 import { PLANET_META, ZODIAC_META } from './utils/planets'
 import { isMarkedRetrograde } from './utils/retrograde'
+import { seasonPoints } from './utils/seasons'
 import { clockAt } from './utils/time'
 
 const API_BASE = import.meta.env.VITE_API_URL || ''
@@ -34,6 +35,7 @@ const LABEL_CLASS = 'block text-[8px] tracking-[0.2em] text-slate-500 uppercase 
 const TRAVEL_PAUSE = 150
 const TRAVEL_TIMEOUT = 15000
 const RECENT_CHARTS = 6
+const NOT_FOUND = 'Could not find the date'
 const LET_GO_TIME = 250 // ms: the wheel comes to rest after a planet is let go
 const TURN_BACK_TIME = 700 // ms: the same when it has to turn to the new Ascendant
 
@@ -186,7 +188,7 @@ export default function CosmogramPage() {
   const [selectedPlanet, setSelectedPlanet] = useState('Sun')
   const [highlighted, setHighlighted] = useState([]) // what the person has clicked on the wheel
   const [loading, setLoading] = useState(false)
-  const [eclipseBusy, setEclipseBusy] = useState(false) // looking for the nearest eclipse
+  const [searching, setSearching] = useState(false) // for the nearest eclipse, solstice or equinox
   const [error, setError] = useState('')
 
   const [myCity, setMyCity] = useState(loadMyCity)
@@ -213,6 +215,9 @@ export default function CosmogramPage() {
   const phase = elongation === null ? null : moonPhase(elongation)
   const eclipse = data?.eclipse
   const eclipseNote = eclipse && line && `${eclipseName(eclipse)} · greatest at ${clockAt(Date.parse(eclipse.greatest_utc), line.clock).datetime.slice(11, 16)}`
+  const seasons = useMemo(() => seasonPoints(data, line?.clock), [data, line?.clock])
+  const season = seasons.find(point => point.today)
+  const seasonNote = season && `${season.name} · exact at ${season.time}`
   const selected = planets.find(p => p.name === selectedPlanet) || planets[0]
 
   // Without a place there are no angles, so nothing can be in aspect to them.
@@ -396,23 +401,24 @@ export default function CosmogramPage() {
     travelTo(instant)
   }
 
-  // An eclipse lasts a few hours, so with steps of a day or more it is easily passed by.
-  async function goToEclipse(direction) {
+  // Eclipses, solstices and equinoxes are short, so with steps of a day or more they are easily passed by.
+  // `kind` is 'eclipse' or 'season'.
+  async function goToEvent(kind, direction) {
     const from = restingAt.current
-    setEclipseBusy(true)
+    setSearching(true)
     setError('')
     try {
       const params = new URLSearchParams({ dt: new Date(from).toISOString().replace('Z', '+00:00'), backwards: direction < 0 })
-      const response = await fetch(API_BASE + '/api/eclipse?' + params, { signal: AbortSignal.timeout(TRAVEL_TIMEOUT) })
+      const response = await fetch(`${API_BASE}/api/${kind}?${params}`, { signal: AbortSignal.timeout(TRAVEL_TIMEOUT) })
       const found = await response.json()
-      if (!response.ok) throw new Error(typeof found.detail === 'string' ? found.detail : 'Could not find an eclipse')
+      if (!response.ok) throw new Error(typeof found.detail === 'string' ? found.detail : NOT_FOUND)
       if (restingAt.current !== from) return // the person has gone elsewhere meanwhile
-      jumpTo(Date.parse(found.greatest_utc))
-      setSelectedPlanet(found.body)
+      jumpTo(Date.parse(found.greatest_utc || found.exact_utc))
+      setSelectedPlanet(found.body || 'Sun')
     } catch (err) {
-      setError(err.name === 'TimeoutError' ? 'The server did not answer in time. Try again.' : err.message || 'Could not find an eclipse')
+      setError(err.name === 'TimeoutError' ? 'The server did not answer in time. Try again.' : err.message || NOT_FOUND)
     } finally {
-      setEclipseBusy(false)
+      setSearching(false)
     }
   }
 
@@ -600,9 +606,9 @@ export default function CosmogramPage() {
                 hidden={hidden} onHiddenChange={setHidden} selectedPlanet={selected?.name} onSelectPlanet={setSelectedPlanet}
                 highlighted={highlighted} onHighlightedChange={setHighlighted}
                 view={view} onViewChange={setView} zodiac={zodiac} onZodiacChange={changeZodiac}
-                eclipseNote={eclipseNote}
+                seasons={seasons} skyNote={[eclipseNote, seasonNote].filter(Boolean).join(' · ')}
                 timeline={<Timeline start={line} place={line.clock} disabled={loading} isBehind={() => Boolean(nextMoment.current)} onMove={travelTo} onStop={settleAt} wheelAt={() => wheel.current.instant} haltWheel={haltWheel}
-                  onNow={() => jumpTo(Math.floor(Date.now() / 60000) * 60000)} onReturn={() => jumpTo(origin)} onEclipse={goToEclipse} eclipseBusy={eclipseBusy}/>}/>
+                  onNow={() => jumpTo(Math.floor(Date.now() / 60000) * 60000)} onReturn={() => jumpTo(origin)} onEvent={goToEvent} searching={searching}/>}/>
               <div style={neutralPart(brightness)} className="text-center mt-4 text-[8px] tracking-[0.18em] text-slate-600 uppercase">
                 {caption.time} · {view === 'local'
                   ? `${caption.place} · ${HOUSE_SYSTEM_LABELS[data.meta.house_system] || data.meta.house_system}`
@@ -622,6 +628,7 @@ export default function CosmogramPage() {
                     <div className="text-[9px] text-slate-600 mt-1">{selected.retrograde?'Retrograde':'Direct'} · {selected.speed_deg_per_day.toFixed(4)}°/day</div>
                     {selected.name === 'Moon' && phase && <div className="text-[10px] text-slate-300 mt-1">{phase.name}{!eclipse && ` · ${phase.percent}% lit`}</div>}
                     {eclipse?.body === selected.name && <div className="text-[10px] text-slate-300 mt-1">{eclipseName(eclipse)}</div>}
+                    {selected.name === 'Sun' && season && <div className="text-[10px] text-slate-300 mt-1">{season.name}</div>}
                   </div>
                 </div>}
               </section>
