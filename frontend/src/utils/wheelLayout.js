@@ -49,6 +49,11 @@ function spreadAroundCircle(items, gap) {
   return ordered.map((item, i) => ({ ...item, displayAngle: norm(origin + shifts[i] + i * step) }))
 }
 
+const INNER_GAP = 7.6 // degrees: smaller symbols, but nearer to the centre
+
+/** Place the birth planets, which stand in one row inside the ring when there are transits around it. */
+export const placeInnerSymbols = items => spreadAroundCircle(items, INNER_GAP)
+
 /**
  * Place symbols outside the ring without overlaps: crowded neighbours alternate
  * between a near lane (0) and a far lane (1), which keeps sideways shifts small.

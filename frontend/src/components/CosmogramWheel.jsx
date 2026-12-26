@@ -8,7 +8,8 @@ import { moonElongation } from '../utils/moon'
 import { useGlide } from '../hooks/useGlide'
 import { MARK_SIZE, isMarkedRetrograde, placeMarks } from '../utils/retrograde'
 import { isEquinox } from '../utils/seasons'
-import { placeSymbols } from '../utils/wheelLayout'
+import { placeInnerSymbols, placeSymbols } from '../utils/wheelLayout'
+import { TRANSIT_ORBS, houseOf, isNatal, minorOrb, natalName, plainName, spokenName } from '../utils/transits'
 import { CIRCLE_R, clusterDots, hasCircle, isBright, isCluster, isRoyal, isSirius, outerRadius, placeStars, siriusPoints, starColor, starDotRadius } from '../utils/stars'
 import AstroGlyph, { GlyphPath } from './AstroGlyph'
 import Dropdown from './Dropdown'
@@ -26,6 +27,13 @@ const DEGREES_INNER_R = 206 // where the degree marks end when there is no zodia
 const SEASON_OUTER_R = 224 // the marks of solstices and equinoxes, clear of the bends of the pointers
 const STAR_RING_WIDTH = 21
 const HOUSE_WIDTH = 28 // with the stars shown; without them the houses reach ASPECT_R
+
+// With transits the birth planets stand inside the ring, in a row of their own outside the house numbers.
+const NATAL_WIDTH = 35
+const NATAL_SYMBOL = 21
+const NATAL_HOUSE_WIDTH = 19
+const NATAL_COLOR = 'rgba(226,232,242,0.82)' // one quiet colour for all, so that they are not taken for the moving ones
+const TRANSIT_LEAD_OPACITY = 0.75
 
 const LINE = 'rgba(210,220,235,0.34)'
 const DEGREE_LINE = 'rgba(210,220,235,0.5)'
@@ -197,10 +205,13 @@ function AspectSample({ type, brightness }) {
 
 // A conjunction has no room for a line across the wheel, so it is a bold arc between
 // the two exact degrees, along the inside of the ring. Closer than about a degree it is widened enough to be seen.
-function conjunctionArc(first, second, radius) {
+function conjunctionArc(first, second, radius, least = 0.6) {
   const apart = signedArc(second - first)
-  return { middle: first + apart / 2, half: Math.max(Math.abs(apart) / 2, 0.6), r: radius - CONJUNCTION_WIDTH / 2 }
+  return { middle: first + apart / 2, half: Math.max(Math.abs(apart) / 2, least), r: radius - CONJUNCTION_WIDTH / 2 }
 }
+
+// A transit is much closer than that, and the arc has to be found among two rows of planets.
+const TRANSIT_ARC_HALF = 1.6
 
 function ConjunctionArc({ arc: { middle, half, r }, color, lit }) {
   const from = point(middle - half, r)
@@ -235,7 +246,7 @@ function ZodiacControls({ shown, onShownChange, seasonsShown, onSeasonsShownChan
 }
 
 // One switch for all aspects, and a drop-down panel with a switch for each kind.
-function AspectControls({ aspects, brightness, minorOrb, shown, onToggleAll, onToggleType }) {
+function AspectControls({ aspects, brightness, minorOrb: orbOfMinor, transitOrb, onTransitOrbChange, shown, onToggleAll, onToggleType }) {
   const row = type => (
     <div key={type} className="flex items-center gap-3">
       <Switch on={shown.includes(type)} onChange={() => onToggleType(type)}>{type}</Switch>
@@ -246,9 +257,16 @@ function AspectControls({ aspects, brightness, minorOrb, shown, onToggleAll, onT
   return (
     <Dropdown id="aspect-panel" buttonLabel="Choose aspects" panelLabel="Aspects shown on the wheel" panelClass="w-60"
       before={<Switch on={shown.length > 0} onChange={onToggleAll}>Aspects</Switch>}>
+      {transitOrb && (
+        <div className="flex items-center gap-3 pb-2 mb-1 border-b border-white/10 text-[9px] tracking-[0.2em] text-slate-500 uppercase">
+          Transit orb
+          <Choice name="Transit orb" value={transitOrb} onChange={onTransitOrbChange}
+            options={TRANSIT_ORBS.map(orb => ({ value: orb, label: `${orb}°`, hint: `Show transits up to ${orb}° from exact` }))}/>
+        </div>
+      )}
       {MAJOR_ASPECTS.map(row)}
       <div className="mt-2 pt-2 pb-1 border-t border-white/10 text-[9px] tracking-[0.2em] text-slate-500 uppercase">
-        Minor{minorOrb && ` · orb ${minorOrb}°`}
+        Minor{orbOfMinor && ` · orb ${orbOfMinor}°`}
       </div>
       {MINOR_ASPECTS.map(row)}
     </Dropdown>
@@ -256,18 +274,26 @@ function AspectControls({ aspects, brightness, minorOrb, shown, onToggleAll, onT
 }
 
 // A switch for every planet and node and, when there is a place, for every angle.
-function PlanetControls({ planets, eclipse, brightness, angles, hidden, onChange }) {
+// With transits the birth planets have switches of their own.
+function PlanetControls({ planets, eclipse, natal, brightness, angles, hidden, onChange }) {
   const row = (name, glyph) => (
     <Switch key={name} on={!hidden.includes(name)}
       onChange={on => onChange(on ? hidden.filter(item => item !== name) : [...hidden, name])}>
-      {glyph}{name}
+      {glyph}{plainName(name)}
     </Switch>
   )
   return (
     <Dropdown id="planet-panel" text="Planets" buttonLabel="Choose planets" panelLabel="Planets and angles shown on the wheel" panelClass="w-72">
+      {natal && <div className="pt-1 pb-1 text-[9px] tracking-[0.2em] text-slate-500 uppercase">Transits, outside</div>}
       <div className="grid grid-cols-2 gap-x-2">
         {planets.map(({ name }) => row(name, <AstroGlyph name={name} size={16} color={planetColor(name, brightness)} moonElongation={moonElongation(planets)} eclipse={eclipse} brightness={brightness}/>))}
       </div>
+      {natal && <>
+        <div className="mt-2 pt-2 pb-1 border-t border-white/10 text-[9px] tracking-[0.2em] text-slate-500 uppercase">Birth chart, inside</div>
+        <div className="grid grid-cols-2 gap-x-2">
+          {natal.planets.map(({ name }) => row(natalName(name), <AstroGlyph name={name} size={16} color={neutral(NATAL_COLOR, brightness)} moonElongation={moonElongation(natal.planets)}/>))}
+        </div>
+      </>}
       {angles && (
         <div className="grid grid-cols-2 gap-x-2 mt-2 pt-2 border-t border-white/10">
           {ANGLES.map(name => row(name))}
@@ -377,9 +403,11 @@ function StarControls({ stars, brightness, hidden, onChange, onToggleAll }) {
  * degrees it has been moved by, `last` when it is let go. Until its chart has come, `pulled` holds
  * { name, longitude }, where it is drawn. `pulled.still`, if any, is the chart that the wheel and
  * houses keep standing by meanwhile; the houses and angles are then not shown, as they are not true.
+ * `natal`, if any, is the birth chart that stands still while `data` are the transits around it: the houses and
+ * angles are then those of the birth chart, and `aspects` go from the moving planets to the birth ones.
  * `skyNote` is the line under the wheel when there is an eclipse, solstice or equinox and nothing is highlighted.
  */
-export default function CosmogramWheel({ data, motion, wheel, pulled, onPull, timeline, skyNote, seasons, stars, starContacts, hiddenStars, onHiddenStarsChange, aspects, shownAspects, onShownAspectsChange, hidden, onHiddenChange, onSelectPlanet, selectedPlanet, highlighted, onHighlightedChange, brightness, onBrightnessChange, view, onViewChange, zodiac, onZodiacChange }) {
+export default function CosmogramWheel({ data, natal, transitOrb, onTransitOrbChange, header, motion, wheel, pulled, onPull, timeline, skyNote, seasons, stars, starContacts, hiddenStars, onHiddenStarsChange, aspects, shownAspects, onShownAspectsChange, hidden, onHiddenChange, onSelectPlanet, selectedPlanet, highlighted, onHighlightedChange, brightness, onBrightnessChange, view, onViewChange, zodiac, onZodiacChange }) {
   const lastShownAspects = useRef(shownAspects)
   const lastHiddenStars = useRef([])
   const svg = useRef(null)
@@ -390,7 +418,7 @@ export default function CosmogramWheel({ data, motion, wheel, pulled, onPull, ti
   const [showSeasons, setShowSeasons] = useState(true)
   const line = neutral(LINE, brightness)
   // The Ascendant, Midheaven and houses exist only for a particular place.
-  const frame = pulled?.still || data
+  const frame = natal || pulled?.still || data
   const angles = view === 'local' ? frame.angles : null
   const showAngles = Boolean(angles) && !pulled?.still
   const showHouses = housesOn && Boolean(angles)
@@ -419,6 +447,11 @@ export default function CosmogramWheel({ data, motion, wheel, pulled, onPull, ti
     ] : []
     return placeSymbols([...data.planets, ...labels].filter(item => !hidden.includes(item.label || item.name)))
   }, [data.planets, angles, showAngles, hidden])
+
+  const natalSymbols = useMemo(
+    () => natal ? placeInnerSymbols(natal.planets.filter(({ name }) => !hidden.includes(natalName(name)))) : [],
+    [natal, hidden]
+  )
 
   const houses = frame.houses || []
 
@@ -451,7 +484,8 @@ export default function CosmogramWheel({ data, motion, wheel, pulled, onPull, ti
   // Without a place, 0° Aries is there.
   const leftLongitude = angles ? drawn(bodyKey('ASC')).longitude : 0
   const turnOf = longitude => longitude - leftLongitude
-  const longitudeOf = name => showAngles || !ANGLES.includes(name) ? drawn(bodyKey(name))?.longitude : undefined
+  const longitudeOf = name => isNatal(name) ? natal?.planets.find(planet => planet.name === plainName(name))?.longitude
+    : showAngles || !ANGLES.includes(name) ? drawn(bodyKey(name))?.longitude : undefined
   const cuspOf = house => drawn(`house:${house.number}`).longitude
   // Without the zodiac ring only its outer circle with the degrees stays, and the houses reach it.
   const innerRadius = showZodiac ? RING_INNER_R : RING_OUTER_R
@@ -459,9 +493,10 @@ export default function CosmogramWheel({ data, motion, wheel, pulled, onPull, ti
   const starOuter = showZodiac ? RING_INNER_R : DEGREES_INNER_R
   // The star ring takes its place from the houses and aspects, and gives it back when it is off.
   const contentRadius = shownStars.length ? starOuter - STAR_RING_WIDTH : innerRadius
-  const houseInner = shownStars.length ? Math.min(ASPECT_R, contentRadius - HOUSE_WIDTH) : ASPECT_R
+  const natalInner = contentRadius - NATAL_WIDTH
+  const houseInner = natal ? natalInner - NATAL_HOUSE_WIDTH : shownStars.length ? Math.min(ASPECT_R, contentRadius - HOUSE_WIDTH) : ASPECT_R
   // Without houses, aspects take over their space.
-  const aspectRadius = showHouses ? houseInner : contentRadius
+  const aspectRadius = showHouses ? houseInner : natal ? natalInner : contentRadius
   const starMiddle = (starOuter + contentRadius) / 2
 
   const isLit = key => highlighted.includes(key)
@@ -475,7 +510,7 @@ export default function CosmogramWheel({ data, motion, wheel, pulled, onPull, ti
     if (aspect.type === 'conjunction') {
       // On the way between two charts a fast body can be far from its conjunction; there is none then.
       if (Math.abs(signedArc(second - first)) > WIDEST_CONJUNCTION) return []
-      return [{ key, aspect, arc: conjunctionArc(turnOf(first), turnOf(second), contentRadius) }]
+      return [{ key, aspect, arc: conjunctionArc(turnOf(first), turnOf(second), contentRadius, natal ? TRANSIT_ARC_HALF : undefined) }]
     }
     return [{ key, aspect, from: point(turnOf(first), aspectRadius), to: point(turnOf(second), aspectRadius) }]
   })
@@ -491,6 +526,17 @@ export default function CosmogramWheel({ data, motion, wheel, pulled, onPull, ti
       pointer: pointerPoints(turnOf(longitude), turnOf(longitude + shift), lane),
     }
   })
+  const drawnNatal = natalSymbols.map(item => {
+    const [turn, symbolTurn] = [turnOf(item.longitude), turnOf(item.displayAngle)]
+    return {
+      ...item,
+      key: bodyKey(natalName(item.name)),
+      at: point(symbolTurn, natalInner + 12.5),
+      pointer: [point(turn, contentRadius), point(turn, contentRadius - 4), point(symbolTurn, natalInner + 24)],
+    }
+  })
+  // A moving planet stands outside, so a dotted line leads from its place on the ring to where its aspects begin.
+  const leading = natal ? drawnSymbols.filter(({ name }) => drawnAspects.some(({ aspect, arc }) => !arc && aspect.planet1 === name)) : []
   const retrogradeMarks = placeMarks(drawnSymbols)
   const shownSeasons = showSeasons ? seasons : []
   const seasonTurn = season => turnOf(drawn(seasonKey(season.name)).longitude)
@@ -534,6 +580,10 @@ export default function CosmogramWheel({ data, motion, wheel, pulled, onPull, ti
       if (nearest.distance > Math.max(reach, 15)) return []
       const unclear = second && (second.distance - nearest.distance) * matrix.a < pointer.unclear
       return (unclear ? [nearest, second] : [nearest]).map(({ item }) => starKey(item.name))
+    }
+    if (natal && radius > natalInner) {
+      const [nearest] = nearestFirst(drawnNatal, item => distanceToSymbol(p, item))
+      if (nearest?.distance <= Math.max(reach, 11)) return [nearest.item.key]
     }
     const near = nearestFirst(drawnAspects, item => distanceToAspect(p, item))
     if (!near.length || near[0].distance > reach) return []
@@ -604,8 +654,8 @@ export default function CosmogramWheel({ data, motion, wheel, pulled, onPull, ti
     if (!keys.length) return
     const next = keys.length > 1 ? cycle(highlighted, keys) : toggle(highlighted, keys[0])
     onHighlightedChange(next)
-    const planet = data.planets.find(({ name }) => bodyKey(name) === keys[0])
-    if (planet && next.includes(keys[0])) onSelectPlanet(planet.name)
+    const planet = [...data.planets.map(({ name }) => name), ...drawnNatal.map(({ name }) => natalName(name))].find(name => bodyKey(name) === keys[0])
+    if (planet && next.includes(keys[0])) onSelectPlanet(planet)
   }
 
   function showCursor(event) {
@@ -618,8 +668,10 @@ export default function CosmogramWheel({ data, motion, wheel, pulled, onPull, ti
     if (sign) return sign.name
     const body = drawnSymbols.find(({ name }) => bodyKey(name) === key)
     if (body) return [body.name, `${body.longitude.toFixed(2)}°`, ...(body.zodiac_sign ? [body.zodiac_sign] : []), ...(isMarkedRetrograde(body) ? ['Retrograde'] : []), ...(data.eclipse?.body === body.name ? [eclipseName(data.eclipse)] : [])].join(' · ')
+    const birth = drawnNatal.find(item => item.key === key)
+    if (birth) return [`Birth ${birth.name}`, `${birth.longitude.toFixed(2)}°`, birth.zodiac_sign, ...(angles ? [`House ${birth.house}`] : []), ...(isMarkedRetrograde(birth) ? ['Retrograde'] : [])].join(' · ')
     const drawn = drawnAspects.find(item => item.key === key)
-    if (drawn) return `${drawn.aspect.planet1} — ${drawn.aspect.planet2} · ${drawn.aspect.type} · ${drawn.aspect.orb.toFixed(2)}°`
+    if (drawn) return `${drawn.aspect.planet1} — ${spokenName(drawn.aspect.planet2)} · ${drawn.aspect.type} · ${drawn.aspect.orb.toFixed(2)}°`
     const season = shownSeasons.find(({ name }) => seasonKey(name) === key)
     if (season) return [season.name, `${season.date}, ${season.time}`].join(' · ')
     const star = shownStars.find(({ name }) => starKey(name) === key)
@@ -631,13 +683,14 @@ export default function CosmogramWheel({ data, motion, wheel, pulled, onPull, ti
 
   return (
     <section className="w-full">
+      {header}
       <div className="relative z-20 flex mb-3" style={neutralPart(brightness)}>
         <div className="relative flex items-center flex-wrap gap-x-5 lg:gap-x-2 gap-y-2">
           <Choice name="View" options={VIEWS} value={view} onChange={onViewChange}/>
           <ZodiacControls shown={showZodiac} onShownChange={setShowZodiac} seasonsShown={showSeasons} onSeasonsShownChange={setShowSeasons} zodiac={zodiac} onZodiacChange={onZodiacChange}/>
           {angles && <Switch on={housesOn} onChange={setHousesOn}>Houses</Switch>}
-          <PlanetControls planets={data.planets} eclipse={data.eclipse} brightness={brightness} angles={angles} hidden={hidden} onChange={onHiddenChange}/>
-          <AspectControls aspects={aspects} brightness={brightness} minorOrb={data.meta.minor_aspect_orb} shown={shownAspects}
+          <PlanetControls natal={natal} planets={data.planets} eclipse={data.eclipse} brightness={brightness} angles={angles} hidden={hidden} onChange={onHiddenChange}/>
+          <AspectControls aspects={aspects} brightness={brightness} minorOrb={natal ? minorOrb(transitOrb) : data.meta.minor_aspect_orb} transitOrb={natal && transitOrb} onTransitOrbChange={onTransitOrbChange} shown={shownAspects}
             onToggleAll={on => onShownAspectsChange(on ? lastShownAspects.current : [])} onToggleType={toggleAspectType}/>
           {stars.length > 0 && <StarControls stars={stars} brightness={brightness} hidden={hiddenStars} onChange={changeHiddenStars}
             onToggleAll={on => onHiddenStarsChange(on ? lastHiddenStars.current : stars.map(star => star.name))}/>}
@@ -667,12 +720,12 @@ export default function CosmogramWheel({ data, motion, wheel, pulled, onPull, ti
 
           {showHouses && houses.map((house, index) => {
             const next = houses[(index + 1) % houses.length]
-            const label = point(turnOf(midAngle(cuspOf(house), cuspOf(next))), (contentRadius + houseInner) / 2)
+            const label = point(turnOf(midAngle(cuspOf(house), cuspOf(next))), natal ? houseInner + NATAL_HOUSE_WIDTH / 2 : (contentRadius + houseInner) / 2)
             return (
               <g key={house.number} className="transition-opacity duration-300" opacity={showAngles ? 1 : 0}>
                 <RadialLine turn={turnOf(cuspOf(house))} from={contentRadius} to={houseInner} stroke={neutral(HOUSE_LINE, brightness)} strokeWidth="1"/>
                 <text x={label.x} y={label.y} textAnchor="middle" dominantBaseline="central"
-                  fontSize="13" fill={neutral('rgba(170,184,204,0.85)', brightness)}>{house.number}</text>
+                  fontSize={natal ? 11 : 13} fill={neutral('rgba(170,184,204,0.85)', brightness)}>{house.number}</text>
               </g>
             )
           })}
@@ -680,6 +733,10 @@ export default function CosmogramWheel({ data, motion, wheel, pulled, onPull, ti
           {showAngles && ANGLES.filter(name => !hidden.includes(name)).map(name => (
             <RadialLine key={name} data-axis={name} turn={turnOf(longitudeOf(name))} from={0} to={aspectRadius}
               stroke={isLit(bodyKey(name)) ? '#fff' : neutral(AXIS_THROUGH_LINE, brightness)} strokeWidth={isLit(bodyKey(name)) ? 1.6 : 1} strokeDasharray="4 5" strokeDashoffset="-2.5"/>
+          ))}
+
+          {leading.map(({ name, turn }) => (
+            <RadialLine key={name} data-lead={name} turn={turn} from={contentRadius} to={aspectRadius} stroke={planetColor(name, brightness)} strokeWidth="0.9" strokeDasharray="1.5 3" strokeOpacity={TRANSIT_LEAD_OPACITY}/>
           ))}
 
           {/* Highlighted ones are drawn last, over the others. */}
@@ -694,7 +751,7 @@ export default function CosmogramWheel({ data, motion, wheel, pulled, onPull, ti
               <line data-aspect={aspect.type} {...ends} stroke={color}
               strokeDasharray={minor ? MINOR_DASH : undefined}
               strokeOpacity={minor && !lit ? brightOpacity(0.7, brightness) : undefined}
-              strokeWidth={lit ? 2.4 : 1.1} opacity={lit ? 1 : brightOpacity(Math.max(0.4, 1 - aspect.orb / 10), brightness)}/>
+              strokeWidth={lit ? 2.4 : 1.1} opacity={lit ? 1 : brightOpacity(Math.max(0.4, 1 - aspect.orb / (natal ? 2.5 * transitOrb : 10)), brightness)}/>
             </g>
           })}
 
@@ -706,6 +763,18 @@ export default function CosmogramWheel({ data, motion, wheel, pulled, onPull, ti
             <StarMark key={star.name} star={star} turn={starTurn(star)} middle={starMiddle}
               active={isLit(starKey(star.name))} brightness={brightness}/>
           ))}
+
+          {drawnNatal.map(item => {
+            const lit = isLit(item.key)
+            const color = lit ? '#fff' : neutral(NATAL_COLOR, brightness)
+            const { name, at } = item
+            return <g key={item.key} data-natal={name}>
+              <title>{`Birth ${name} · ${item.longitude.toFixed(2)}° · ${item.zodiac_sign}${angles ? ` · House ${item.house}` : ''}${isMarkedRetrograde(item) ? ' · Retrograde' : ''}`}</title>
+              <circle cx={at.x} cy={at.y} r="11" fill="transparent"/>
+              <polyline points={toPoints(item.pointer)} fill="none" stroke={color} strokeWidth={lit ? 1.4 : 0.6}/>
+              <GlyphPath name={name} at={at} size={NATAL_SYMBOL} fill={color} lit={lit} moonElongation={moonElongation(natal.planets)} eclipse={natal.eclipse} brightness={brightness}/>
+            </g>
+          })}
 
           {drawnSymbols.map(item => {
             const { at, name } = item
@@ -726,7 +795,7 @@ export default function CosmogramWheel({ data, motion, wheel, pulled, onPull, ti
             // Like the angles, quiet nodes lose their colour with the slider but do not get brighter.
             const color = planetColor(name, lit ? 1 : quiet ? Math.min(0, brightness) : brightness)
             return <g key={name} data-body={name} opacity={quiet ? NODE_OPACITY : undefined}>
-              <title>{name} · {item.longitude.toFixed(2)}° · {item.zodiac_sign}{angles && ` · House ${item.house ?? '—'}`}{isMarkedRetrograde(item) && ' · Retrograde'}{data.eclipse?.body === name && ` · ${eclipseName(data.eclipse)}`}</title>
+              <title>{name} · {item.longitude.toFixed(2)}° · {item.zodiac_sign}{angles && ` · House ${(natal ? houseOf(item.longitude, houses) : item.house) ?? '—'}`}{isMarkedRetrograde(item) && ' · Retrograde'}{data.eclipse?.body === name && ` · ${eclipseName(data.eclipse)}`}</title>
               <circle cx={at.x} cy={at.y} r="15" fill="transparent" style={{ touchAction: 'none' }}/>
               <polyline points={pointer} fill="none" stroke={color} strokeWidth={lit ? 1.6 : active ? 0.9 : 0.5} vectorEffect="non-scaling-stroke"/>
               <GlyphPath name={name} at={at} size={28} fill={color} lit={lit} moonElongation={moonElongation(data.planets)} eclipse={data.eclipse} brightness={lit ? 1 : brightness}/>
