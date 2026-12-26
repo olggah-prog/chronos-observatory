@@ -1,5 +1,4 @@
 import { neutralPart } from '../utils/brightness'
-import { clockOf, dateName, localOf } from '../utils/calendar'
 
 const MODES = [
   { value: false, label: 'One chart', hint: 'The chart of one moment' },
@@ -8,22 +7,11 @@ const MODES = [
 
 const DAY = 86400000
 
-// Two circles, with the one that is meant drawn stronger: the birth chart inside, the transits outside.
-function Rings({ outer }) {
-  return (
-    <svg viewBox="0 0 16 16" aria-hidden="true" className="w-4 h-4 shrink-0" fill="none" stroke="currentColor">
-      <circle cx="8" cy="8" r="7" strokeWidth={outer ? 1.8 : 0.6} strokeOpacity={outer ? 1 : 0.5}/>
-      <circle cx="8" cy="8" r="3.5" strokeWidth={outer ? 0.6 : 1.8} strokeOpacity={outer ? 0.5 : 1}/>
-    </svg>
-  )
-}
-
-/** Switches transits on and off, and says whose date is which while they are on. `transitTime` is the local time of the transits on the wheel. */
-export default function TransitBar({ natal, transitTime, disabled, onChange, brightness }) {
+/** Switches transits on and off. */
+export default function TransitBar({ natal, disabled, onChange, brightness }) {
   const on = Boolean(natal)
   // Someone who switches transits on before entering a birth date sees the same sky twice.
   const sameSky = on && Math.abs(Date.parse(natal.data.timestamp_utc) - Date.now()) < DAY
-  const birth = on && localOf(natal.moment.datetime)
   return (
     <div style={neutralPart(brightness)} className="flex flex-wrap items-center gap-x-5 gap-y-2 mb-3 pb-3 border-b border-white/10">
       <div role="group" aria-label="Kind of chart" className="flex rounded-full border border-slate-500/60 p-0.5">
@@ -34,11 +22,7 @@ export default function TransitBar({ natal, transitTime, disabled, onChange, bri
           </button>
         ))}
       </div>
-      {on && <>
-        <span className="flex items-center gap-2 text-[11px] text-slate-300"><Rings/>
-          {sameSky ? 'Enter the birth date and place above, then press Calculate' : `Birth · ${dateName(birth)} ${clockOf(birth)} · ${natal.moment.place}`}</span>
-        <span className="flex items-center gap-2 text-[11px] text-slate-300"><Rings outer/>Transits · {dateName(transitTime)} {clockOf(transitTime)}</span>
-      </>}
+      {sameSky && <span className="text-[11px] text-slate-300">Enter the birth date and place above, then press Calculate</span>}
     </div>
   )
 }

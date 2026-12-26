@@ -13,8 +13,8 @@ import { moonElongation, moonPhase } from './utils/moon'
 import { PLANET_META, ZODIAC_META } from './utils/planets'
 import { isMarkedRetrograde } from './utils/retrograde'
 import { seasonPoints } from './utils/seasons'
-import { clockError, clockOf, dateName, isJulian, localOf } from './utils/calendar'
-import { clockAt, localTime } from './utils/time'
+import { clockError, clockOf, dateName, isJulian, isoOf, localOf } from './utils/calendar'
+import { clockAt, instantOf, localTime } from './utils/time'
 import { TRANSIT_ORBS, houseOf, isNatal, natalName, plainName, spokenName, transitAspects } from './utils/transits'
 
 const API_BASE = import.meta.env.VITE_API_URL || ''
@@ -185,6 +185,11 @@ function OldDateNote({ local }) {
   )
 }
 
+// Says which of the two charts a row of the form is for.
+function RowLabel({ name, children }) {
+  return <span className={LABEL_CLASS}><span className="mr-1.5 text-[11px] text-slate-100">{name}</span>{children}</span>
+}
+
 // The same red letter as on the wheel.
 function RetrogradeLetter({ color }) {
   return <span title="Retrograde" className="shrink-0 text-[10px] leading-none" style={{ color }}><span aria-hidden="true">R</span><span className="sr-only">Retrograde</span></span>
@@ -223,6 +228,7 @@ export default function CosmogramPage() {
   const [houseSystem, setHouseSystem] = useState('P')
   const [data, setData] = useState(null)
   const [natal, setNatal] = useState(null) // with transits: { moment, zodiac, data } of the birth chart; `data` then has the transits
+  const [typedTransit, setTypedTransit] = useState(null) // a new date of the transits, until it is calculated
   const [transitOrb, setTransitOrb] = useState(TRANSIT_ORBS[0])
   const [caption, setCaption] = useState(null) // { local, offset, place } of the chart
   const [motion, setMotion] = useState(null) // how the wheel moves to the chart in `data`; at once when null
@@ -328,7 +334,7 @@ export default function CosmogramPage() {
 
   function calculate(event) {
     event.preventDefault()
-    if (natal) showTransits(shownMoment.current.instant)
+    if (natal) showTransits(typedTransit ? instantOf(localOf(typedTransit), ownClock()) : shownMoment.current.instant)
     else showMoment(momentOfForm())
   }
 
@@ -596,6 +602,7 @@ export default function CosmogramPage() {
       setMotion(glideTime ? { ms: glideTime() } : null)
       setData(payload)
       setZodiac(payload.meta.zodiac)
+      setTypedTransit(null)
       setCaption({ local: localOf(moment.datetime), offset: moment.offset, place: moment.place })
       if (lastPull) {
         setPulled(null)
@@ -660,8 +667,8 @@ export default function CosmogramPage() {
       <div className="max-w-7xl mx-auto px-5 py-5">
         <form ref={form} onSubmit={calculate} onInput={()=>{touched.current = true}} style={neutralPart(brightness)} className="relative z-30 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 items-end p-4 rounded border border-white/10 bg-white/[0.025]">
           <div>
-            <span className={LABEL_CLASS}>{natal ? 'Birth date, local time' : 'Day, month, year, local time'}</span>
-            <DateTimeFields value={datetime} onChange={setDatetime} className={INPUT_CLASS}/>
+            {natal ? <RowLabel name="Birth">date, local time</RowLabel> : <span className={LABEL_CLASS}>Day, month, year, local time</span>}
+            <DateTimeFields label={natal ? 'Birth date and local time' : undefined} value={datetime} onChange={setDatetime} className={INPUT_CLASS}/>
           </div>
           {manual ? <>
             <label className="block">
@@ -694,13 +701,20 @@ export default function CosmogramPage() {
               </div>
             </div>
           </>}
-          <label className="block">
+          <label className={'block ' + (natal ? 'lg:col-span-2' : '')}>
             <span className={LABEL_CLASS}>House system</span>
             <select value={houseSystem} onChange={e=>setHouseSystem(e.target.value)}
               className={INPUT_CLASS}>
               {HOUSE_SYSTEMS.map(item=><option key={item.value} value={item.value}>{item.label}</option>)}
             </select>
           </label>
+          {natal && <>
+            <div>
+              <RowLabel name="Transit">date, your time</RowLabel>
+              <DateTimeFields label="Transit date and time" value={typedTransit ?? isoOf(caption.local)} onChange={setTypedTransit} className={INPUT_CLASS}/>
+            </div>
+            <div className="lg:col-span-4 min-h-[34px] flex items-center text-xs text-slate-500">UTC{caption.offset} · moves with the timeline</div>
+          </>}
           <button disabled={loading || !ready} className="px-4 py-2 rounded text-[9px] tracking-[0.2em] uppercase border border-slate-400/30 text-slate-100 hover:bg-white/10 disabled:opacity-40">
             {loading?'Calculating…':'Calculate'}
           </button>
@@ -732,7 +746,7 @@ export default function CosmogramPage() {
           <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1.35fr)_minmax(300px,0.65fr)] gap-8 mt-6 items-start">
             <div className="rounded border border-white/10 bg-black/10 p-2 sm:p-4">
               <CosmogramWheel natal={natal?.data} transitOrb={transitOrb} onTransitOrbChange={setTransitOrb}
-                header={<TransitBar natal={natal} transitTime={caption.local} disabled={loading || !ready} onChange={changeMode} brightness={brightness}/>}
+                header={<TransitBar natal={natal} disabled={loading || !ready} onChange={changeMode} brightness={brightness}/>}
                 brightness={brightness} onBrightnessChange={changeBrightness} data={data} motion={motion} wheel={wheel} pulled={pulled} onPull={pullPlanet} stars={stars} starContacts={starContacts} hiddenStars={hiddenStars} onHiddenStarsChange={setHiddenStars}
                 aspects={aspects} shownAspects={shownAspects} onShownAspectsChange={setShownAspects}
                 hidden={hidden} onHiddenChange={setHidden} selectedPlanet={selected && (selectedNatal ? natalName(selected.name) : selected.name)} onSelectPlanet={setSelectedPlanet}
