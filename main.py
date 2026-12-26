@@ -8,9 +8,13 @@ from typing import Optional
 from fastapi import FastAPI, Query, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 
+from celestial_events import event_kinds, list_events
 from city_search import city_near, local_utc_offsets, main_city_of_timezone, search_cities
+from comet_engine import (
+    comet_conjunctions, comet_details, comet_ids, comet_list, comet_track, comets_at, find_perihelion, historical_records, lunar_mansions,
+)
 from moments import Moment, parse_local
-from sky_engine import OUT_OF_CALENDAR, FIRST_MOMENT, LAST_MOMENT, find_eclipse, find_season, list_eclipses, get_sky_snapshot, get_cosmogram_snapshot, moment_when_moved
+from sky_engine import OUT_OF_CALENDAR, FIRST_MOMENT, LAST_MOMENT, SUPPORTED_ZODIACS, find_eclipse, find_season, list_eclipses, get_sky_snapshot, get_cosmogram_snapshot, moment_when_moved
 
 app = FastAPI(
     title="Synchro Observatory",
@@ -86,10 +90,13 @@ def cosmogram(
     try:
         if body:
             parsed_dt = moment_when_moved(parsed_dt, body, turn, zodiac=zodiac, keep_horizon=keep_horizon)
-        return get_cosmogram_snapshot(
+        chart = get_cosmogram_snapshot(
             parsed_dt, observer_lat=lat, observer_lon=lon, house_system=house_system.upper(),
             zodiac=zodiac,
         )
+        chart["comets"] = comets_at(Moment.of(parsed_dt).julian_day, zodiac)
+        chart["comet_conjunctions"] = comet_conjunctions(chart["comets"], chart["planets"], chart["stars"])
+        return chart
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc))
 
@@ -128,6 +135,85 @@ def season(
         return find_season(_parse_moment(dt), backwards)
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc))
+
+
+@app.get("/api/comets")
+def comets():
+    """The catalogue of comets, in short."""
+    return {"comets": comet_list()}
+
+
+@app.get("/api/comets/at")
+def comets_at_moment(
+    dt: str = Query(..., description="Moment in ISO 8601 with a timezone."),
+    zodiac: str = Query("sidereal", description="Zodiac: sidereal (Fagan/Bradley) or tropical."),
+):
+    """Where the comets of the catalogue stand; only those with a reliable orbit for this time."""
+    if zodiac not in SUPPORTED_ZODIACS:
+        raise HTTPException(status_code=422, detail="Unsupported zodiac. Choose sidereal or tropical.")
+    return {"comets": comets_at(_parse_moment(dt).julian_day, zodiac)}
+
+
+@app.get("/api/comets/perihelion")
+def perihelion(
+    dt: str = Query(..., description="Moment to search from, in ISO 8601 with a timezone."),
+    backwards: bool = Query(False, description="Search for the previous one instead of the next one."),
+):
+    """The nearest passage of a comet of the catalogue at its least distance from the Sun."""
+    try:
+        return find_perihelion(_parse_moment(dt), backwards)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
+
+
+@app.get("/api/comets/records")
+def comet_records():
+    """Comets in historical sources, with the lunar mansions and star names needed to read them."""
+    return {**historical_records(), "lunar_mansions": lunar_mansions()}
+
+
+# Designations have a slash in them, as in C/1577 V1, so the comet is a parameter.
+def _known_comet(comet: str) -> str:
+    if comet not in comet_ids():
+        raise HTTPException(status_code=404, detail="This comet is not in the catalogue.")
+    return comet
+
+
+@app.get("/api/comet")
+def comet_card(comet: str = Query(..., description="Id from /api/comets, e.g. 1P or C/1577 V1.")):
+    """All that is known here about a comet: orbit, passages, visibility and historical records."""
+    return comet_details(_known_comet(comet))
+
+
+@app.get("/api/comet/track")
+def track(
+    comet: str = Query(..., description="Id from /api/comets."),
+    start: str = Query(..., description="Beginning, in ISO 8601 with a timezone."),
+    end: str = Query(..., description="End, in ISO 8601 with a timezone."),
+):
+    """The way of the comet and of the Earth around the Sun, for drawing."""
+    try:
+        return comet_track(_known_comet(comet), _parse_moment(start), _parse_moment(end))
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
+
+
+@app.get("/api/events")
+def events(
+    start: str = Query(..., description="Beginning, in ISO 8601 with a timezone."),
+    end: str = Query(..., description="End, in ISO 8601 with a timezone."),
+    kinds: Optional[str] = Query(None, description="Comma-separated kinds from /api/event-kinds; all by default."),
+):
+    """Events of the sky and of history in one form. Standing together in time does not mean that one causes the other."""
+    try:
+        return {"events": list_events(_parse_moment(start), _parse_moment(end), kinds.split(",") if kinds else None)}
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
+
+
+@app.get("/api/event-kinds")
+def kinds():
+    return {"kinds": event_kinds()}
 
 
 @app.get("/api/cities")

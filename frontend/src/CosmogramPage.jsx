@@ -10,6 +10,7 @@ import Timeline from './components/Timeline'
 import TransitBar from './components/TransitBar'
 import { MAJOR_ASPECTS, aspectColor } from './utils/aspects'
 import { brightPlanet, brightRetrograde, loadBrightness, neutral, neutralPart, saveBrightness } from './utils/brightness'
+import { cometName, shownComets } from './utils/comets'
 import { eclipseName } from './utils/eclipse'
 import { bodyKey } from './utils/highlight'
 import { moonElongation } from './utils/moon'
@@ -18,7 +19,7 @@ import { isMarkedRetrograde } from './utils/retrograde'
 import { findSelected } from './utils/selection'
 import { seasonPoints } from './utils/seasons'
 import { clockError, clockOf, dateName, isJulian, isoOf, localOf } from './utils/calendar'
-import { clockAt, instantOf, localTime } from './utils/time'
+import { clockAt, inRange, instantOf, localTime } from './utils/time'
 import { TRANSIT_ORBS, houseOf, natalName, plainName, spokenName, transitAspects } from './utils/transits'
 
 const API_BASE = import.meta.env.VITE_API_URL || ''
@@ -45,6 +46,15 @@ const RECENT_CHARTS = 6
 const NOT_FOUND = 'Could not find the date'
 const LET_GO_TIME = 250 // ms: the wheel comes to rest after a planet is let go
 const TURN_BACK_TIME = 700 // ms: the same when it has to turn to the new Ascendant
+
+const EVENT_ADDRESS = { eclipse: 'eclipse', season: 'season', comet: 'comets/perihelion' }
+
+// The page can be opened at a moment, with a comet on the wheel: ?t=1986-02-09T11:00:00Z&comet=1P
+function askedInAddress() {
+  const params = new URLSearchParams(window.location.search)
+  const instant = Date.parse(params.get('t'))
+  return { instant: Number.isFinite(instant) && inRange(instant) ? instant : null, comet: params.get('comet') }
+}
 
 const wait = ms => new Promise(resolve => setTimeout(resolve, ms))
 
@@ -239,6 +249,7 @@ export default function CosmogramPage() {
   const [shownAspects, setShownAspects] = useState(MAJOR_ASPECTS)
   const [hidden, setHidden] = useState([]) // planets, nodes and angles switched off
   const [hiddenStars, setHiddenStars] = useState([])
+  const [cometChoice, setCometChoice] = useState(() => ({ bright: true, chosen: [askedInAddress().comet].filter(Boolean) }))
   const [brightnessPosition, setBrightnessPosition] = useState(loadBrightness)
   const brightness = brightnessPosition / 100
   const [zodiac, setZodiac] = useState('sidereal')
@@ -306,11 +317,14 @@ export default function CosmogramPage() {
   )
   const listedStarContacts = starContacts.filter(c => !hiddenStars.includes(c.star))
 
+  const comets = useMemo(() => shownComets(data?.comets || [], cometChoice), [data, cometChoice])
+  const cometContacts = (data?.comet_conjunctions || []).filter(({ kind, body }) => !(kind === 'star' ? hiddenStars : hidden).includes(body))
+
   // The list always has the major aspects, and the minor ones that are switched on.
   const listedAspects = aspects.filter(a => MAJOR_ASPECTS.includes(a.type) || shownAspects.includes(a.type))
 
   const angles = view === 'local' ? (natal?.data || data)?.angles : null
-  const selected = data && (findSelected(selectedKey, { planets, natalPlanets, angles, stars, seasons, aspects })
+  const selected = data && (findSelected(selectedKey, { comets, planets, natalPlanets, angles, stars, seasons, aspects })
     || (planets.length ? { kind: 'body', body: planets[0], name: planets[0].name } : null))
   const selectedBody = selected?.kind === 'body' ? selected.name : null
   // Aspects of the selected planet or angle come first.
@@ -358,8 +372,8 @@ export default function CosmogramPage() {
     showMoment({ ...birth, chart: {} })
   }
 
-  function showNow(place) {
-    const now = nowIn(place.timezone)
+  function showNow(place, instant) {
+    const now = instant == null ? nowIn(place.timezone) : clockAt(instant, { timeZone: place.timezone })
     setManual(false)
     setCity(place)
     setDatetime(now.datetime)
@@ -374,7 +388,10 @@ export default function CosmogramPage() {
       let place = myCity
       if (!place && await locationAlreadyAllowed()) place = await locate().then(fetchCurrentCity).catch(() => null)
       if (!place) place = await fetchCurrentCity({ tz: Intl.DateTimeFormat().resolvedOptions().timeZone }).catch(() => null)
-      if (place && !closed && !touched.current) showNow(place)
+      if (!place || closed || touched.current) return
+      const asked = askedInAddress()
+      showNow(place, asked.instant)
+      if (asked.comet) setSelectedKey(bodyKey(cometName(asked.comet)))
     }
     open()
     return () => { closed = true }
@@ -507,17 +524,18 @@ export default function CosmogramPage() {
   }
 
   // Eclipses, solstices and equinoxes are short, so with steps of a day or more they are easily passed by.
-  // `kind` is 'eclipse' or 'season'.
+  // `kind` is 'eclipse', 'season' or 'comet'.
   async function goToEvent(kind, direction) {
     const from = restingAt.current
     setSearching(true)
     setError('')
     try {
       const params = new URLSearchParams({ dt: new Date(from).toISOString().replace('Z', '+00:00'), backwards: direction < 0 })
-      const response = await fetch(`${API_BASE}/api/${kind}?${params}`, { signal: AbortSignal.timeout(TRAVEL_TIMEOUT) })
+      const response = await fetch(`${API_BASE}/api/${EVENT_ADDRESS[kind]}?${params}`, { signal: AbortSignal.timeout(TRAVEL_TIMEOUT) })
       const found = await response.json()
       if (!response.ok) throw new Error(typeof found.detail === 'string' ? found.detail : NOT_FOUND)
       if (restingAt.current !== from) return // the person has gone elsewhere meanwhile
+      if (found.comet) return goToComet(found.comet, found.perihelion_utc)
       jumpTo(Date.parse(found.greatest_utc || found.exact_utc))
       setSelectedKey(bodyKey(found.body || 'Sun'))
     } catch (err) {
@@ -532,6 +550,20 @@ export default function CosmogramPage() {
     const response = await fetch(`${API_BASE}/api/eclipses?${new URLSearchParams({ start: iso(from), end: iso(to) })}`, { signal })
     if (!response.ok) throw new Error('Eclipses not found')
     return (await response.json()).eclipses
+  }
+
+  async function loadComets(signal) {
+    const response = await fetch(`${API_BASE}/api/comets`, { signal })
+    if (!response.ok) throw new Error('Comets not found')
+    return (await response.json()).comets
+  }
+
+  // The chosen comet is put on the wheel even where it was too faint for the naked eye.
+  function goToComet(id, perihelion) {
+    setError('')
+    setCometChoice(choice => ({ ...choice, chosen: [id] }))
+    jumpTo(Date.parse(perihelion))
+    setSelectedKey(bodyKey(cometName(id)))
   }
 
   function goToEclipse({ body, greatest_utc }) {
@@ -662,7 +694,10 @@ export default function CosmogramPage() {
           <h1 className="text-xl sm:text-2xl tracking-[0.18em] text-white mt-1">COSMOGRAM</h1>
           <p className="text-[9px] tracking-[0.2em] text-slate-500 uppercase mt-1">{zodiac === 'tropical' ? 'Tropical' : 'Sidereal · Fagan / Bradley'} · Swiss Ephemeris</p>
         </div>
-        <a href="/" className="text-[9px] tracking-[0.18em] text-slate-500 hover:text-slate-200 uppercase">← Real Sky</a>
+        <nav className="flex gap-5 text-[9px] tracking-[0.18em] text-slate-500 uppercase">
+          <a href="/comets" className="hover:text-slate-200">Comets</a>
+          <a href="/" className="hover:text-slate-200">← Real Sky</a>
+        </nav>
       </header>
 
       <div className="max-w-7xl mx-auto px-5 py-5">
@@ -749,6 +784,7 @@ export default function CosmogramPage() {
               <CosmogramWheel natal={natal?.data} transitOrb={transitOrb}
                 header={<TransitBar natal={natal} orb={transitOrb} onOrbChange={setTransitOrb} disabled={loading || !ready} onChange={changeMode} brightness={brightness}/>}
                 brightness={brightness} onBrightnessChange={changeBrightness} data={data} motion={motion} wheel={wheel} pulled={pulled} onPull={pullPlanet} stars={stars} starContacts={starContacts} hiddenStars={hiddenStars} onHiddenStarsChange={setHiddenStars}
+                comets={comets} cometChoice={cometChoice} onCometChoiceChange={setCometChoice}
                 aspects={aspects} shownAspects={shownAspects} onShownAspectsChange={setShownAspects}
                 hidden={hidden} onHiddenChange={setHidden} selectedPlanet={selectedBody} onSelect={setSelectedKey}
                 highlighted={highlighted} onHighlightedChange={setHighlighted}
@@ -756,7 +792,7 @@ export default function CosmogramPage() {
                 seasons={seasons} skyNote={[eclipseNote, seasonNote].filter(Boolean).join(' · ')}
                 timeline={<Timeline label={natal && 'Transits'} start={line} place={line.clock} disabled={loading} isBehind={() => Boolean(nextMoment.current)} onMove={travelTo} onStop={settleAt} wheelAt={() => wheel.current.instant} haltWheel={haltWheel}
                   onNow={() => jumpTo(Math.floor(Date.now() / 60000) * 60000)} onReturn={() => jumpTo(origin)} onEvent={goToEvent} searching={searching}
-                  loadEclipses={loadEclipses} onPickEclipse={goToEclipse} brightness={brightness}/>}/>
+                  loadEclipses={loadEclipses} onPickEclipse={goToEclipse} loadComets={loadComets} onPickComet={goToComet} brightness={brightness}/>}/>
               <div style={neutralPart(brightness)}><OldDateNote local={natal ? Math.min(caption.local, localOf(natal.moment.datetime)) : caption.local}/></div>
               <div style={neutralPart(brightness)} className="text-center mt-4 text-[8px] tracking-[0.18em] text-slate-600 uppercase">
                 {natal ? <>Birth {dateName(localOf(natal.moment.datetime))} {clockOf(localOf(natal.moment.datetime))} UTC{natal.moment.offset}</>
@@ -769,7 +805,7 @@ export default function CosmogramPage() {
 
             <aside style={neutralPart(brightness)} className="space-y-5">
               {selected && <SelectedCard selected={selected} chart={data} natalChart={natal?.data} planets={planets} natalPlanets={natalPlanets} angles={angles}
-                stars={stars.filter(star => !hiddenStars.includes(star.name))} starContacts={starContacts} season={season} brightness={brightness}/>}
+                stars={stars.filter(star => !hiddenStars.includes(star.name))} starContacts={starContacts} cometContacts={cometContacts} season={season} brightness={brightness}/>}
 
               <section className="border border-white/10 rounded p-4 bg-white/[0.025]">
                 <div className="text-[9px] tracking-[0.25em] text-slate-500 uppercase mb-3">{natal ? `Transit — birth · orb ${transitOrb}°` : 'Aspects'} · {listedAspects.length}</div>

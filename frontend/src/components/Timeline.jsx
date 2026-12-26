@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { clockOf, dateName, dateOf, monthName, yearName } from '../utils/calendar'
 import { addUnits, inRange, localTime, moveTime, unitStart } from '../utils/time'
+import CometPassages from './CometPassages'
 import Dropdown from './Dropdown'
 import EclipseList from './EclipseList'
 
@@ -109,10 +110,11 @@ function EventJump({ label, what, disabled, onJump, children }) {
  * `onMove(instant, { stepTime })` is called for every step on the way, with the time in ms for the wheel to get there.
  * `wheelAt()` gives the moment the wheel has reached, `haltWheel()` stops it there.
  * `onStop(instant)` is called when the line has come to rest.
- * `onEvent(kind, direction)` goes to the nearest 'eclipse' or 'season' (a solstice or equinox), which are short enough to be stepped over.
+ * `onEvent(kind, direction)` goes to the nearest 'eclipse', 'season' (a solstice or equinox) or 'comet' (nearest to the Sun), which are short enough to be stepped over.
+ * `loadComets` and `onPickComet` are for the list of comets, see CometPassages.
  * `loadEclipses` and `onPickEclipse` are for the list of eclipses, see there.
  */
-export default function Timeline({ label, start, place, disabled, isBehind, wheelAt, haltWheel, onMove, onStop, onNow, onReturn, onEvent, searching, loadEclipses, onPickEclipse, brightness }) {
+export default function Timeline({ label, start, place, disabled, isBehind, wheelAt, haltWheel, onMove, onStop, onNow, onReturn, onEvent, searching, loadEclipses, onPickEclipse, loadComets, onPickComet, brightness }) {
   const [unit, setUnit] = useState('hour')
   // The line is `position` steps away from the anchor; it is a whole number when at rest.
   // While an arrow is held, the wheel follows a little later, and the moment it has `reached` is shown.
@@ -341,6 +343,12 @@ export default function Timeline({ label, start, place, disabled, isBehind, whee
             <Dropdown center id="eclipse-panel" text="Eclipse" buttonLabel="Choose an eclipse by year" panelLabel="Eclipses of a year" panelClass="w-[19rem]" disabled={disabled}>
               {close => <EclipseList instant={shown} place={place} brightness={brightness} disabled={disabled} load={loadEclipses}
                 onPick={eclipse => { close(); onPickEclipse(eclipse) }}/>}
+            </Dropdown>
+          </EventJump>
+          <EventJump label="Comet" what="passage of a comet by the Sun" disabled={disabled || searching} onJump={direction => onEvent('comet', direction)}>
+            <Dropdown center id="comet-passages" text="Comet" buttonLabel="Choose a comet" panelLabel="Comets by the Sun" panelClass="w-[19rem]" disabled={disabled}>
+              {close => <CometPassages instant={shown} brightness={brightness} disabled={disabled} load={loadComets}
+                onPick={(comet, passage) => { close(); onPickComet(comet, passage) }}/>}
             </Dropdown>
           </EventJump>
           <EventJump label="Season" what="solstice or equinox" disabled={disabled || searching} onJump={direction => onEvent('season', direction)}/>

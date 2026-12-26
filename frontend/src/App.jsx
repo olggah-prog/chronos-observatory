@@ -1,3 +1,4 @@
+import CometsPage from './CometsPage'
 import CosmogramPage from './CosmogramPage'
 import { useState, useEffect, useMemo, useRef, useDeferredValue } from 'react'
 import { useSkyData } from './hooks/useSkyData'
@@ -228,7 +229,8 @@ function SkyApp() {
 
 
 export default function App() {
-  return window.location.pathname === '/cosmogram'
-    ? <CosmogramPage />
-    : <SkyApp />
+  const { pathname } = window.location
+  if (pathname === '/cosmogram') return <CosmogramPage />
+  if (pathname === '/comets') return <CometsPage />
+  return <SkyApp />
 }

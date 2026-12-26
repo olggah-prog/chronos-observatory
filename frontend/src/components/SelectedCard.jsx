@@ -1,6 +1,7 @@
 import { ANGLE_FACTS, ASPECT_MEANINGS, BODY_FACTS, SEASON_FACTS, SIGN_FACTS, SPECTRUM_COLOR, STAR_FACTS } from '../data/facts'
 import { aspectColor } from '../utils/aspects'
 import { brightPlanet, brightRetrograde, neutral } from '../utils/brightness'
+import { QUALITY, cometColor, utcDate } from '../utils/comets'
 import { eclipseName } from '../utils/eclipse'
 import { moonElongation, moonPhase } from '../utils/moon'
 import { PLANET_META } from '../utils/planets'
@@ -10,6 +11,7 @@ import { signAt } from '../utils/selection'
 import { isRoyal } from '../utils/stars'
 import { spokenName } from '../utils/transits'
 import AstroGlyph from './AstroGlyph'
+import CometGlyph from './CometGlyph'
 import RetrogradeLetter from './RetrogradeLetter'
 import { StarSample } from './StarDot'
 
@@ -143,12 +145,36 @@ function aspectCard({ type, planet1, planet2, aspect }, { brightness }) {
   }
 }
 
-const CARDS = { body: bodyCard, angle: angleCard, star: starCard, sign: signCard, season: seasonCard, aspect: aspectCard }
+function cometCard({ comet }, { chart, cometContacts, brightness }) {
+  const mansion = comet.lunar_mansion
+  const contacts = cometContacts.filter(contact => contact.comet === comet.id)
+  return {
+    kind: 'Comet',
+    symbol: <CometGlyph size={40} color={cometColor(brightness)}/>,
+    title: comet.name,
+    lines: [
+      place(comet.longitude),
+      `${Math.abs(comet.latitude).toFixed(1)}° ${comet.latitude < 0 ? 'south' : 'north'} of the ecliptic`,
+    ],
+    notes: [comet.quality !== 'measured' && QUALITY[comet.quality]],
+    rows: [
+      ['From Earth', `${comet.distance_au.toFixed(2)} × Earth to Sun`],
+      ['From Sun', `${comet.sun_distance_au.toFixed(2)} × Earth to Sun, ${comet.elongation_from_sun.toFixed(0)}° away in the sky`],
+      ['Nearest Sun', utcDate(comet.perihelion_utc)],
+      ['Brightness', comet.magnitude !== null && `Magnitude ${comet.magnitude.toFixed(1)}, estimated${comet.bright ? '; within reach of the naked eye' : ''}`],
+      ['Same degree', contacts.map(contact => `${contact.body} ${contact.orb.toFixed(2)}°, in the sky ${contact.separation.toFixed(0)}° apart`).join('; ') || `Nothing within ${chart.meta.star_orb}°`],
+      ['Lunar mansion', `${mansion.pinyin} ${mansion.chinese}, ${mansion.meaning} (${mansion.number} of 28), ${mansion.degrees.toFixed(1)}° inside`],
+    ],
+    link: { href: `/comets?comet=${encodeURIComponent(comet.id)}`, text: 'Orbit and history →' },
+  }
+}
+
+const CARDS = { body: bodyCard, angle: angleCard, star: starCard, sign: signCard, season: seasonCard, aspect: aspectCard, comet: cometCard }
 
 /** Tells about what was clicked last on the wheel. `selected` is from findSelected(), and `season` is the
  *  solstice or equinox of the day, if any. */
 export default function SelectedCard({ selected, ...chart }) {
-  const { kind, symbol, title, mark, lines, notes = [], rows } = CARDS[selected.kind](selected, chart)
+  const { kind, symbol, title, mark, lines, notes = [], rows, link } = CARDS[selected.kind](selected, chart)
   // With transits the same planet is on the wheel twice.
   const whose = chart.natalChart && (selected.kind === 'body' ? (selected.natal ? ' · birth chart' : ' · transit') : selected.kind === 'angle' ? ' · birth chart' : '')
   return (
@@ -170,6 +196,7 @@ export default function SelectedCard({ selected, ...chart }) {
           </div>
         ))}
       </dl>
+      {link && <a href={link.href} className="inline-block mt-3 text-[11px] text-slate-300 underline underline-offset-2 hover:text-slate-100">{link.text}</a>}
     </section>
   )
 }

@@ -394,3 +394,22 @@ Approach options:
 
 Scope: visual layer only. No astronomy, no layout changes.
 Daylight session with visual iterations; goes to main per workflow policy.
+
+## Comets and transient events
+
+- `comet_engine.py` adds comets beside `sky_engine.py`, which is not changed. The Sun, the Earth, precession, nutation and
+  the ayanamsha are still those of Swiss Ephemeris.
+- One set of orbital elements is not good for other centuries, because planets change the orbit at each return. So
+  `data/comets/paths` has states integrated by JPL for each return, and there is no comet where JPL has no orbit.
+  `tests/data/horizons_comets.json` checks the places against JPL: about 0.1" now, a few arcseconds in antiquity.
+  For reconstructed orbits the orbit itself is much less certain than that.
+- `quality` of a passage: `measured`, `linked` (calculated from another return), `predicted`, `reconstructed` (before 1577).
+- `data/comets/records.json` is written by hand. A record needs a source that can be opened (`read_in`), its own calendar date,
+  the name as in the source and a confidence. Old names go into `terms`, not into the text as if they were modern.
+- `celestial_events.py` gives every event the same form. To add novae, supernovae, meteor showers or events on Earth, add a
+  function to `SOURCES`; the API needs no change. Each source says how `complete` it is: a statistical study of
+  coincidences must take that into account, and there is no such study yet.
+- A comet on the wheel takes no part in aspects and cannot be pulled. Magnitudes come from a formula; where it misses
+  what was seen by more than 1.5, it is not used.
+
+To add a comet: a line in `COMETS` of `tools/build_comet_data.py`, run it, then the tests.
