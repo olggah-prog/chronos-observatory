@@ -164,17 +164,6 @@ const ZODIACS = [
   { value: 'tropical', label: 'Tropical', hint: 'Signs measured from the spring equinox' },
 ]
 
-// From black and white on the left, through the usual look in the middle, to bright colours.
-function BrightnessSlider({ value, onChange }) {
-  return (
-    <label className="flex items-center gap-2 py-1.5 text-[11px] tracking-[0.12em] uppercase text-slate-100">
-      Brightness
-      <input type="range" min="-100" max="100" step="5" value={value} onChange={event => onChange(Number(event.target.value))}
-        aria-valuetext={value === -100 ? 'Black and white' : value === 0 ? 'Usual colours' : `${value}%`} className="quiet-range"/>
-    </label>
-  )
-}
-
 function AspectSample({ type, brightness }) {
   return (
     <svg viewBox="0 0 16 4" aria-hidden="true" className="w-4 h-1 shrink-0">
@@ -359,7 +348,7 @@ function StarControls({ stars, brightness, hidden, onChange, onToggleAll }) {
  * `onSelect(key)` is called with the item to tell about beside the wheel.
  * `skyNote` is the line under the wheel when there is an eclipse, solstice or equinox and nothing is highlighted.
  */
-export default function CosmogramWheel({ data, natal, transitOrb, header, motion, wheel, pulled, onPull, timeline, skyNote, seasons, stars, starContacts, hiddenStars, onHiddenStarsChange, comets, cometChoice, onCometChoiceChange, aspects, shownAspects, onShownAspectsChange, hidden, onHiddenChange, onSelect, selectedPlanet, highlighted, onHighlightedChange, brightness, onBrightnessChange, view, onViewChange, zodiac, onZodiacChange }) {
+export default function CosmogramWheel({ data, natal, transitOrb, header, motion, wheel, pulled, onPull, timeline, skyNote, seasons, stars, starContacts, hiddenStars, onHiddenStarsChange, comets, cometChoice, onCometChoiceChange, aspects, shownAspects, onShownAspectsChange, hidden, onHiddenChange, onSelect, selectedPlanet, highlighted, onHighlightedChange, brightness, view, onViewChange, zodiac, onZodiacChange }) {
   const lastShownAspects = useRef(shownAspects)
   const lastHiddenStars = useRef([])
   const svg = useRef(null)
@@ -648,7 +637,6 @@ export default function CosmogramWheel({ data, natal, transitOrb, header, motion
           {stars.length > 0 && <StarControls stars={stars} brightness={brightness} hidden={hiddenStars} onChange={changeHiddenStars}
             onToggleAll={on => onHiddenStarsChange(on ? lastHiddenStars.current : stars.map(star => star.name))}/>}
           <CometControls comets={data.comets || []} shown={comets} choice={cometChoice} onChange={onCometChoiceChange} brightness={brightness}/>
-          <BrightnessSlider value={Math.round(brightness * 100)} onChange={onBrightnessChange}/>
         </div>
       </div>
       <div className="w-full max-w-[650px] mx-auto">
