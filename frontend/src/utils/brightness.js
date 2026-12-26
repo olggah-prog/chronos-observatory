@@ -57,9 +57,8 @@ function mix(quiet, bright, amount, lift = 0.35) {
 
 export const brightPlanet = (name, quiet, amount) => mix(quiet, PLANETS[name], amount)
 export const brightAspect = (type, quiet, amount) => mix(quiet, ASPECTS[type], amount)
-export const brightAngle = (quiet, amount) => mix(quiet, '#ffffff', amount, 0)
 
-// Lines, signs and the background have almost no colour. They lose it on the way to
+// Lines, signs, angles and the background have almost no colour. They lose it on the way to
 // black and white, and do not get brighter.
 export const neutral = (quiet, amount) => mix(quiet, null, amount, 0)
 

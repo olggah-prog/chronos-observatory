@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState } from 'react'
 import { PLANET_META, ZODIAC_META } from '../utils/planets'
 import { ASPECT_TYPES, MAJOR_ASPECTS, MINOR_ASPECTS } from '../utils/aspects'
-import { brightAngle, brightAspect, brightOpacity, brightPlanet, neutral, neutralPart } from '../utils/brightness'
+import { brightAspect, brightOpacity, brightPlanet, neutral, neutralPart } from '../utils/brightness'
 import { GLOW, aspectKey, bodyKey, cycle, distanceToLine, nearestFirst, signKey, starKey, toggle } from '../utils/highlight'
 import { moonElongation } from '../utils/moon'
 import { useGlide } from '../hooks/useGlide'
@@ -25,7 +25,9 @@ const HOUSE_WIDTH = 28 // with the stars shown; without them the houses reach AS
 
 const LINE = 'rgba(210,220,235,0.34)'
 const DEGREE_LINE = 'rgba(210,220,235,0.5)'
-const AXIS_LINE = 'rgba(225,230,238,0.7)'
+// Marks and names of the angles are half transparent, to leave the planets in front.
+const AXIS_LINE = 'rgba(225,230,238,0.4)'
+const AXIS_NAME = 'rgba(225,230,238,0.5)'
 const AXIS_THROUGH_LINE = 'rgba(225,230,238,0.38)' // quiet enough to leave the aspects in front
 const HOUSE_LINE = 'rgba(190,203,222,0.3)'
 
@@ -590,13 +592,13 @@ export default function CosmogramWheel({ data, motion, timeline, stars, starCont
             const lit = isLit(bodyKey(name))
             const pointer = toPoints(item.pointer)
             if (item.label) {
-              const axis = lit ? '#fff' : brightAngle(AXIS_LINE, brightness)
+              const axis = lit ? '#fff' : neutral(AXIS_LINE, brightness)
               return <g key={name}>
                 {showHouses && <RadialLine turn={item.turn} from={contentRadius} to={houseInner} stroke={axis} strokeWidth="1.6"/>}
                 {lit && <Glow as="polyline" points={pointer} color={axis}/>}
                 <polyline points={pointer} fill="none" stroke={axis} strokeWidth={lit ? 2.4 : 1.6}/>
                 <text x={at.x} y={at.y} textAnchor="middle" dominantBaseline="central" fontSize="13" fontWeight={lit ? 700 : undefined}
-                  fill={lit ? '#fff' : brightAngle('rgba(225,230,238,0.9)', brightness)}>{name}</text>
+                  fill={lit ? '#fff' : neutral(AXIS_NAME, brightness)}>{name}</text>
               </g>
             }
             const active = selectedPlanet === name
