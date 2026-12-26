@@ -4,6 +4,7 @@ from datetime import datetime, timedelta, timezone
 
 import swisseph as swe
 
+from moments import Moment, parse_local
 from sky_engine import (
     BODY_MOTION,
     COSMOGRAM_STARS,
@@ -17,6 +18,72 @@ from sky_engine import (
     get_cosmogram_snapshot,
     moment_when_moved,
 )
+
+
+def julian(year, month, day):
+    """Midnight UTC of a day in the Julian calendar; the year 0 is 1 BC."""
+    return Moment.nearest_minute(swe.julday(year, month, day, 0.0, swe.JUL_CAL))
+
+
+class AncientTests(unittest.TestCase):
+    # Julian date, kind and Terrestrial Time of the greatest eclipse, from NASA's Five Millennium
+    # Catalog of Solar Eclipses. The first is the eclipse in the Assyrian chronicles.
+    ECLIPSES = (
+        ((-762, 6, 15), "total", 14 + 7 / 60 + 32 / 3600),
+        ((-761, 11, 29), "annular", 6 + 36 / 60),
+        ((-1999, 6, 12), "total", 3 + 14 / 60 + 51 / 3600),
+        ((-1995, 9, 24), "annular", 10 + 31 / 60 + 54 / 3600),
+    )
+
+    def test_known_eclipses(self):
+        for date, name, hour in self.ECLIPSES:
+            with self.subTest(date=date):
+                found = find_eclipse(julian(*date) + timedelta(days=-4))
+                self.assertEqual((found["body"], found["type"]), ("Sun", name))
+                greatest = Moment.parse(found["greatest_utc"])
+                terrestrial = greatest.julian_day + swe.deltat_ex(greatest.julian_day, swe.FLG_SWIEPH)
+                expected = swe.julday(*date, hour, swe.JUL_CAL)
+                self.assertAlmostEqual(terrestrial, expected, delta=3 / 1440)
+                self.assertEqual(get_cosmogram_snapshot(greatest, 33, 44)["eclipse"]["now"], name)
+
+    def test_whole_range_can_be_calculated(self):
+        # Every joint between two data files, and the last days in any time zone.
+        for year in (-4000, -3999, -3600, -3001, -3000, -2400, -1800, -1200, -600, -1, 0, 1):
+            for month in (1, 12):
+                with self.subTest(year=year, month=month):
+                    moment = julian(year, month, 31)
+                    chart = get_cosmogram_snapshot(moment, 54.35, 18.65)
+                    self.assertEqual(len(chart["planets"]), 12)
+                    self.assertEqual(Moment.parse(chart["timestamp_utc"]), moment)
+
+    def test_planets_can_be_pulled_across_the_years_bc_and_ad(self):
+        start = julian(-1, 6, 1)
+        self.assertAlmostEqual((moment_when_moved(start, "Sun", 1080) - start).days, 1095, delta=2)
+        with self.assertRaisesRegex(ValueError, "4000 BC"):
+            moment_when_moved(julian(-3999, 3, 1), "Sun", -90)
+
+    def test_ancient_charts_leave_modern_ones_as_they_are(self):
+        modern = datetime(1990, 5, 1, 10, tzinfo=timezone.utc)
+        before = get_cosmogram_snapshot(modern, 54.35, 18.65)
+        get_cosmogram_snapshot(julian(-3500, 1, 1), 54.35, 18.65)
+        self.assertEqual(get_cosmogram_snapshot(modern, 54.35, 18.65), before)
+
+
+class MomentTests(unittest.TestCase):
+    def test_text_goes_there_and_back(self):
+        for text in ("-003999-02-28T12:30:00+00:00", "0000-02-29T00:00:00+00:00", "0001-01-01T00:00:00+00:00", "2026-12-26T11:15:00+00:00"):
+            self.assertEqual(Moment.parse(text).isoformat(), text)
+        self.assertEqual(Moment.parse("0001-01-01T00:30:00+01:24").isoformat(), "0000-12-31T23:06:00+00:00")
+
+    def test_rejects_other_text(self):
+        for text in ("", "soon", "-009000-01-01T00:00:00+00:00", "2025-02-29T00:00:00+00:00", "2025-02-28T00:00:00"):
+            with self.subTest(text=text), self.assertRaises(ValueError):
+                Moment.parse(text)
+
+    def test_local_time_before_year_one_keeps_its_day(self):
+        self.assertEqual(parse_local("-003999-02-28T12:30"), datetime(401, 2, 28, 12, 30))
+        self.assertEqual(parse_local("0000-02-29T12:30"), datetime(400, 2, 29, 12, 30))
+        self.assertEqual(parse_local("1990-05-20T14:30"), datetime(1990, 5, 20, 14, 30))
 
 
 class EclipseTests(unittest.TestCase):
@@ -83,7 +150,7 @@ class EclipseTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             find_eclipse(datetime(2999, 12, 28, tzinfo=timezone.utc))
         with self.assertRaises(ValueError):
-            find_eclipse(datetime(1, 1, 4, tzinfo=timezone.utc), backwards=True)
+            find_eclipse(julian(-3999, 1, 4), backwards=True)
 
 
 class SeasonTests(unittest.TestCase):
@@ -130,10 +197,8 @@ class SeasonTests(unittest.TestCase):
                 self.assertLess(abs(away), timedelta(days=187))
 
     def test_edges_of_the_calendar(self):
-        points = get_cosmogram_snapshot(datetime(1, 1, 3, tzinfo=timezone.utc), 0, 0)["season_points"]
-        self.assertIn(None, [point["exact_utc"] for point in points])
         with self.assertRaises(ValueError):
-            find_season(datetime(1, 1, 4, tzinfo=timezone.utc), backwards=True)
+            find_season(julian(-3999, 1, 4), backwards=True)
         with self.assertRaises(ValueError):
             find_season(datetime(2999, 12, 28, tzinfo=timezone.utc))
 
@@ -453,7 +518,7 @@ class MovedBodyTests(unittest.TestCase):
     def test_whole_turns_take_as_long_as_they_should(self):
         for name, turn, days in (("Moon", 360, 27.3), ("Moon", -720, -54.6), ("Sun", 360, 365.3), ("Saturn", 360, 10759), ("NNode", 360, -6798)):
             with self.subTest(body=name, turn=turn):
-                passed = (moment_when_moved(self.MOMENT, name, turn) - self.MOMENT).total_seconds() / 86400
+                passed = (moment_when_moved(self.MOMENT, name, turn) - Moment.of(self.MOMENT)).total_seconds() / 86400
                 self.assertAlmostEqual(passed / days, 1, delta=0.04)
 
     def test_retrograde_planet_follows_its_path_and_then_leaves_it(self):
@@ -461,9 +526,10 @@ class MovedBodyTests(unittest.TestCase):
         start = datetime(2025, 3, 25, tzinfo=timezone.utc)
         self.assertTrue(self.body(start, "Mercury")["retrograde"])
         on_path = moment_when_moved(start, "Mercury", -2)
-        self.assertTrue(start < on_path < datetime(2025, 4, 7, tzinfo=timezone.utc))
-        self.assertLess(moment_when_moved(start, "Mercury", -30), start)
-        self.assertGreater(moment_when_moved(start, "Mercury", 30), datetime(2025, 4, 7, tzinfo=timezone.utc))
+        end = Moment.of(datetime(2025, 4, 7, tzinfo=timezone.utc))
+        self.assertTrue(Moment.of(start) < on_path < end)
+        self.assertLess(moment_when_moved(start, "Mercury", -30), Moment.of(start))
+        self.assertGreater(moment_when_moved(start, "Mercury", 30), end)
 
     def test_time_never_turns_back_while_a_direct_planet_is_pulled_forward(self):
         start = datetime(2025, 2, 25, tzinfo=timezone.utc)

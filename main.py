@@ -2,14 +2,15 @@
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse
 import os
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from typing import Optional
 
 from fastapi import FastAPI, Query, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 
 from city_search import city_near, local_utc_offsets, main_city_of_timezone, search_cities
-from sky_engine import find_eclipse, find_season, get_sky_snapshot, get_cosmogram_snapshot, moment_when_moved
+from moments import Moment, parse_local
+from sky_engine import OUT_OF_CALENDAR, FIRST_MOMENT, LAST_MOMENT, find_eclipse, find_season, get_sky_snapshot, get_cosmogram_snapshot, moment_when_moved
 
 app = FastAPI(
     title="Synchro Observatory",
@@ -55,22 +56,24 @@ def sky(
 
     return get_sky_snapshot(parsed_dt, observer_lat=lat, observer_lon=lon)
 
-def _parse_moment(dt: str) -> datetime:
+def _parse_moment(dt: str) -> Moment:
     try:
-        parsed_dt = datetime.fromisoformat(dt)
-        if parsed_dt.tzinfo is None:
-            raise ValueError("Datetime must include a timezone offset.")
-        return parsed_dt.astimezone(timezone.utc)
+        moment = Moment.parse(dt)
     except (ValueError, OverflowError):
         raise HTTPException(
             status_code=422,
             detail="Invalid datetime. Use ISO 8601 with timezone, e.g. 1990-05-20T14:30:00+02:00.",
         )
+    # The first and last days of the calendar, in every time zone.
+    margin = timedelta(days=5)
+    if moment + margin < FIRST_MOMENT or LAST_MOMENT + margin < moment:
+        raise HTTPException(status_code=422, detail=OUT_OF_CALENDAR)
+    return moment
 
 
 @app.get("/api/cosmogram")
 def cosmogram(
-    dt: str = Query(..., description="Birth/event datetime in ISO 8601. Include timezone when known."),
+    dt: str = Query(..., description="Birth/event datetime in ISO 8601 with a timezone, Gregorian at all times. Years before 1 AD as in -000043 (44 BC)."),
     lat: float = Query(..., ge=-90, le=90, description="Latitude in decimal degrees."),
     lon: float = Query(..., ge=-180, le=180, description="Longitude in decimal degrees."),
     house_system: str = Query("P", min_length=1, max_length=1, description="Swiss Ephemeris house system, default Placidus (P)."),
@@ -137,11 +140,11 @@ def current_city(
 
 @app.get("/api/local-offset")
 def local_offset(
-    dt: str = Query(..., description="Local date and time without an offset, e.g. 1990-05-20T14:30."),
+    dt: str = Query(..., description="Local date and time without an offset, e.g. 1990-05-20T14:30; years before 1 AD as in -000043 (44 BC)."),
     tz: str = Query(..., description="IANA time zone name, e.g. Europe/Warsaw."),
 ):
     try:
-        offsets = local_utc_offsets(datetime.fromisoformat(dt), tz)
+        offsets = local_utc_offsets(parse_local(dt), tz)
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc))
     return {"timezone": tz, "offsets": offsets}

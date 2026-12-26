@@ -1,3 +1,5 @@
+import { FIRST_YEAR, LAST_YEAR, addMonths, dateOf, isoOf, midnightOf } from './calendar'
+
 // Moments are kept as milliseconds of UTC. A place has either an IANA time zone or a fixed
 // UTC offset; `local` is what its clock shows, written as if that were UTC.
 
@@ -10,8 +12,12 @@ const FIRST_MONDAY = 4 * DAY // 5 January 1970
 const pad = (value, length = 2) => String(value).padStart(length, '0')
 
 // Moments the calculation server can answer for, with room for any time zone.
-const EARLIEST = Date.parse('0001-01-03T00:00:00Z')
-const LATEST = Date.parse('2999-12-29T00:00:00Z')
+const EARLIEST = midnightOf(FIRST_YEAR, 1, 3)
+const LATEST = midnightOf(LAST_YEAR, 12, 29)
+
+// Long before the first time zones every place kept its own mean time. Browsers are asked for it
+// at this moment, because not all of them are right about much earlier ones.
+const BEFORE_TIME_ZONES = Date.parse('1700-01-01T00:00:00Z')
 
 function parseOffset(offset) {
   const [hours, minutes, seconds = 0] = offset.slice(1).split(':').map(Number)
@@ -37,6 +43,7 @@ function formatter(timeZone) {
 
 export function localTime(instant, { timeZone, offset }) {
   if (offset) return instant + parseOffset(offset)
+  if (instant < BEFORE_TIME_ZONES) return instant + localTime(BEFORE_TIME_ZONES, { timeZone }) - BEFORE_TIME_ZONES
   const parts = Object.fromEntries(formatter(timeZone).formatToParts(instant).map(part => [part.type, part.value]))
   return Date.parse(`${pad(parts.year, 4)}-${parts.month}-${parts.day}T${parts.hour}:${parts.minute}:${parts.second}Z`)
 }
@@ -51,17 +58,7 @@ function instantOf(local, place) {
 export function clockAt(instant, place) {
   const whole = Math.floor(instant / 1000) * 1000
   const local = localTime(whole, place)
-  return { datetime: new Date(local).toISOString().slice(0, 16), offset: formatOffset(local - whole) }
-}
-
-function addMonths(local, count) {
-  const date = new Date(local)
-  const day = date.getUTCDate()
-  date.setUTCDate(1)
-  date.setUTCMonth(date.getUTCMonth() + count)
-  const lastDay = new Date(date)
-  lastDay.setUTCMonth(date.getUTCMonth() + 1, 0)
-  return date.setUTCDate(Math.min(day, lastDay.getUTCDate()))
+  return { datetime: isoOf(local), offset: formatOffset(local - whole) }
 }
 
 // `count` steps away. Days, weeks, months and years keep the time on the clock, also over a clock change.
@@ -87,11 +84,8 @@ export function unitStart(local, unit) {
     const start = Math.floor(local / length) * length
     return { start, passed: (local - start) / length }
   }
-  const date = new Date(local)
-  date.setUTCHours(0, 0, 0, 0)
-  date.setUTCDate(1)
-  if (unit === 'year') date.setUTCMonth(0)
-  const start = date.getTime()
+  const { year, month } = dateOf(local)
+  const start = midnightOf(year, unit === 'year' ? 1 : month, 1)
   return { start, passed: (local - start) / (addUnits(start, unit, 1) - start) }
 }
 

@@ -1,6 +1,5 @@
-import { clockAt } from './time'
-
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+import { clockOf, dateName } from './calendar'
+import { localTime } from './time'
 
 /**
  * The solstice and equinox points of a chart, with the date and time of the nearest one by the given clock.
@@ -8,12 +7,11 @@ const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', '
  */
 export function seasonPoints(data, clock) {
   if (!data?.season_points || !clock) return []
-  const today = clockAt(Date.parse(data.timestamp_utc), clock).datetime.slice(0, 10)
+  const today = dateName(localTime(Date.parse(data.timestamp_utc), clock))
   return data.season_points.map(point => {
-    if (!point.exact_utc) return { ...point, today: false }
-    const [day, time] = clockAt(Date.parse(point.exact_utc), clock).datetime.split('T')
-    const [year, month, date] = day.split('-').map(Number)
-    return { ...point, today: day === today, time: time.slice(0, 5), date: `${date} ${MONTHS[month - 1]} ${year}` }
+    const local = localTime(Date.parse(point.exact_utc), clock)
+    const date = dateName(local)
+    return { ...point, today: date === today, time: clockOf(local), date }
   })
 }
 

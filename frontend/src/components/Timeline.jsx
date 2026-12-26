@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { clockOf, dateName, dateOf, monthName, yearName } from '../utils/calendar'
 import { addUnits, inRange, localTime, moveTime, unitStart } from '../utils/time'
 
 // `speed`: steps a second while an arrow is held. It is even, and slow enough to follow the
@@ -18,22 +19,21 @@ const TICK = 10 // pixels between two marks of the ruler
 const TICKS_ASIDE = 34
 const EDGES = 'linear-gradient(to right, transparent, #000 36px, #000 calc(100% - 36px), transparent)' // no dates cut in half
 
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
-const clock = date => date.toISOString().slice(11, 16)
-const dayMonth = date => `${date.getUTCDate()} ${MONTHS[date.getUTCMonth()]}`
 
 // The text at a long mark of the ruler, or nothing for a short one.
-function markLabel(date, unit) {
-  if (unit === 'minute') return date.getUTCMinutes() % 10 ? null : clock(date)
-  if (unit === 'hour') return date.getUTCHours() % 12 ? null : date.getUTCHours() ? clock(date) : dayMonth(date)
-  if (unit === 'day') return date.getUTCDay() === 1 ? dayMonth(date) : null
+function markLabel(local, unit) {
+  const time = new Date(local)
+  const { year, month, day } = dateOf(local)
+  if (unit === 'minute') return time.getUTCMinutes() % 10 ? null : clockOf(local)
+  if (unit === 'hour') return time.getUTCHours() % 12 ? null : time.getUTCHours() ? clockOf(local) : `${day} ${monthName(month)}`
+  if (unit === 'day') return time.getUTCDay() === 1 ? `${day} ${monthName(month)}` : null
   if (unit === 'week') { // the first Monday of a month
-    if (date.getUTCDate() > 7) return null
-    return date.getUTCMonth() ? MONTHS[date.getUTCMonth()] : String(date.getUTCFullYear())
+    if (day > 7) return null
+    return month > 1 ? monthName(month) : yearName(year)
   }
-  if (unit === 'month') return date.getUTCMonth() ? null : String(date.getUTCFullYear())
-  return date.getUTCFullYear() % 10 ? null : String(date.getUTCFullYear())
+  if (unit === 'month') return month > 1 ? null : yearName(year)
+  return (year < 1 ? 1 - year : year) % 10 ? null : yearName(year)
 }
 
 function Ruler({ local, unit, aside }) {
@@ -41,7 +41,7 @@ function Ruler({ local, unit, aside }) {
   const marks = []
   for (let i = -TICKS_ASIDE; i <= TICKS_ASIDE; i++) {
     const time = addUnits(start, unit, i)
-    const label = markLabel(new Date(time), unit)
+    const label = markLabel(time, unit)
     marks.push(
       <g key={time} transform={`translate(${(i - passed - aside) * TICK} 0)`}>
         <line y1="10" y2={label ? 20 : 15} stroke="rgba(210,220,235,0.5)" strokeWidth="1"/>
@@ -305,7 +305,7 @@ export default function Timeline({ start, place, disabled, isBehind, wheelAt, ha
   const { anchor, position, reached } = state
   const steps = Math.round(position)
   const shown = reached === null ? moveTime(anchor, unit, steps, place) : restingPlace(reached, state)
-  const date = new Date(localTime(shown, place))
+  const local = localTime(shown, place)
   const arrow = { unit, disabled, onPress: press, onRelease: release, onStep: step }
   const link = 'py-1.5 underline underline-offset-2 text-slate-300 hover:text-slate-100 disabled:opacity-40'
 
@@ -316,7 +316,7 @@ export default function Timeline({ start, place, disabled, isBehind, wheelAt, ha
         <div className="flex-1 min-w-0 cursor-grab active:cursor-grabbing select-none" style={{ touchAction: 'pan-y' }}
           onPointerDown={startDrag} onPointerMove={drag} onPointerUp={endDrag} onPointerCancel={endDrag}>
           <div className="text-center text-[13px] text-slate-100 whitespace-nowrap">
-            {WEEKDAYS[date.getUTCDay()]} {dayMonth(date)} {date.getUTCFullYear()} · {clock(date)}
+            {WEEKDAYS[new Date(local).getUTCDay()]} {dateName(local)} · {clockOf(local)}
           </div>
           <Ruler local={localTime(reached ?? shown, place)} unit={unit} aside={reached === null ? position - steps : 0}/>
         </div>

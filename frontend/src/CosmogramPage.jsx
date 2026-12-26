@@ -12,7 +12,8 @@ import { moonElongation, moonPhase } from './utils/moon'
 import { PLANET_META, ZODIAC_META } from './utils/planets'
 import { isMarkedRetrograde } from './utils/retrograde'
 import { seasonPoints } from './utils/seasons'
-import { clockAt } from './utils/time'
+import { clockError, clockOf, dateName, isJulian, localOf } from './utils/calendar'
+import { clockAt, localTime } from './utils/time'
 
 const API_BASE = import.meta.env.VITE_API_URL || ''
 
@@ -158,6 +159,19 @@ function CityTimeZone({ city, datetime, lookup, offset, onOffsetChange }) {
   )
 }
 
+// What to know about an old date: which calendar it is in, and how sure its clock time is.
+function OldDateNote({ local }) {
+  if (!isJulian(local)) return null
+  const hours = clockError(local)
+  const about = hours < 0.75 ? 'half an hour' : hours < 1.25 ? 'an hour' : `${Math.round(hours * 2) / 2} hours`
+  return (
+    <p className="text-center mt-3 px-3 text-[11px] leading-relaxed text-slate-400">
+      Julian calendar (used before 15 October 1582).
+      {hours >= 0.4 && ` Clock time this far back is uncertain by about ${about}: the Ascendant, houses and eclipse times are approximate, and the Moon may be ${(hours * 0.55).toFixed(1)}° off.`}
+    </p>
+  )
+}
+
 // The same red letter as on the wheel.
 function RetrogradeLetter({ color }) {
   return <span title="Retrograde" className="shrink-0 text-[10px] leading-none" style={{ color }}><span aria-hidden="true">R</span><span className="sr-only">Retrograde</span></span>
@@ -173,7 +187,7 @@ export default function CosmogramPage() {
   const [longitude, setLongitude] = useState('')
   const [houseSystem, setHouseSystem] = useState('P')
   const [data, setData] = useState(null)
-  const [caption, setCaption] = useState({ time: '', place: '' })
+  const [caption, setCaption] = useState(null) // { local, offset, place } of the chart
   const [motion, setMotion] = useState(null) // how the wheel moves to the chart in `data`; at once when null
   const [pulled, setPulled] = useState(null) // the planet that is being moved by hand
   const [line, setLine] = useState(null) // where the timeline stands: { instant, clock }
@@ -214,7 +228,7 @@ export default function CosmogramPage() {
   const elongation = moonElongation(data?.planets || []) // also when the Sun is switched off
   const phase = elongation === null ? null : moonPhase(elongation)
   const eclipse = data?.eclipse
-  const eclipseNote = eclipse && line && `${eclipseName(eclipse)} · greatest at ${clockAt(Date.parse(eclipse.greatest_utc), line.clock).datetime.slice(11, 16)}`
+  const eclipseNote = eclipse && line && `${eclipseName(eclipse)} · greatest at ${clockOf(localTime(Date.parse(eclipse.greatest_utc), line.clock))}`
   const seasons = useMemo(() => seasonPoints(data, line?.clock), [data, line?.clock])
   const season = seasons.find(point => point.today)
   const seasonNote = season && `${season.name} · exact at ${season.time}`
@@ -480,7 +494,7 @@ export default function CosmogramPage() {
       setMotion(glideTime ? { ms: glideTime() } : null)
       setData(payload)
       setZodiac(payload.meta.zodiac)
-      setCaption({ time: `${moment.datetime.replace('T', ' ')} UTC${moment.offset}`, place: moment.place })
+      setCaption({ local: localOf(moment.datetime), offset: moment.offset, place: moment.place })
       if (lastPull) {
         setPulled(null)
         settleAt(instant)
@@ -609,8 +623,9 @@ export default function CosmogramPage() {
                 seasons={seasons} skyNote={[eclipseNote, seasonNote].filter(Boolean).join(' · ')}
                 timeline={<Timeline start={line} place={line.clock} disabled={loading} isBehind={() => Boolean(nextMoment.current)} onMove={travelTo} onStop={settleAt} wheelAt={() => wheel.current.instant} haltWheel={haltWheel}
                   onNow={() => jumpTo(Math.floor(Date.now() / 60000) * 60000)} onReturn={() => jumpTo(origin)} onEvent={goToEvent} searching={searching}/>}/>
+              <div style={neutralPart(brightness)}><OldDateNote local={caption.local}/></div>
               <div style={neutralPart(brightness)} className="text-center mt-4 text-[8px] tracking-[0.18em] text-slate-600 uppercase">
-                {caption.time} · {view === 'local'
+                {dateName(caption.local)} {clockOf(caption.local)} UTC{caption.offset} · {view === 'local'
                   ? `${caption.place} · ${HOUSE_SYSTEM_LABELS[data.meta.house_system] || data.meta.house_system}`
                   : 'World'} · {data.meta.zodiac}
                 {data.meta.ayanamsha && ` · ${data.meta.ayanamsha.replace('_', ' ')} ${data.meta.ayanamsha_value.toFixed(4)}°`}
