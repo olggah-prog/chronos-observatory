@@ -33,6 +33,8 @@ const DEGREE_LINE = 'rgba(210,220,235,0.5)'
 const AXIS_LINE = 'rgba(225,230,238,0.4)'
 const AXIS_NAME = 'rgba(225,230,238,0.5)'
 const AXIS_THROUGH_LINE = 'rgba(225,230,238,0.38)' // quiet enough to leave the aspects in front
+const NODES = ['NNode', 'SNode'] // the nodes stay as quiet as the angles, for the same reason
+const NODE_OPACITY = 0.5
 const SEASON_COLOR = 'rgba(225,230,238,0.65)'
 const HOUSE_LINE = 'rgba(190,203,222,0.3)'
 
@@ -720,8 +722,10 @@ export default function CosmogramWheel({ data, motion, wheel, pulled, onPull, ti
               </g>
             }
             const active = selectedPlanet === name
-            const color = planetColor(name, lit ? 1 : brightness)
-            return <g key={name}>
+            const quiet = NODES.includes(name) && !lit
+            // Like the angles, quiet nodes lose their colour with the slider but do not get brighter.
+            const color = planetColor(name, lit ? 1 : quiet ? Math.min(0, brightness) : brightness)
+            return <g key={name} data-body={name} opacity={quiet ? NODE_OPACITY : undefined}>
               <title>{name} · {item.longitude.toFixed(2)}° · {item.zodiac_sign}{angles && ` · House ${item.house ?? '—'}`}{isMarkedRetrograde(item) && ' · Retrograde'}{data.eclipse?.body === name && ` · ${eclipseName(data.eclipse)}`}</title>
               <circle cx={at.x} cy={at.y} r="15" fill="transparent" style={{ touchAction: 'none' }}/>
               <polyline points={pointer} fill="none" stroke={color} strokeWidth={lit ? 1.6 : active ? 0.9 : 0.5} vectorEffect="non-scaling-stroke"/>
