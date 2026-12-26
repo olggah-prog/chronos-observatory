@@ -80,6 +80,7 @@ const ASPECT_COLORS = {
 }
 
 const CONJUNCTION_WIDTH = 5
+const WIDEST_CONJUNCTION = 11 // degrees: a little more than the server's orb
 
 const ANGLES = ['ASC', 'DSC', 'MC', 'IC']
 
@@ -454,7 +455,11 @@ export default function CosmogramWheel({ data, motion, wheel, pulled, onPull, ti
     const second = longitudeOf(aspect.planet2)
     if (first === undefined || second === undefined) return []
     const key = aspectKey(aspect)
-    if (aspect.type === 'conjunction') return [{ key, aspect, arc: conjunctionArc(turnOf(first), turnOf(second), contentRadius) }]
+    if (aspect.type === 'conjunction') {
+      // On the way between two charts a fast body can be far from its conjunction; there is none then.
+      if (Math.abs(signedArc(second - first)) > WIDEST_CONJUNCTION) return []
+      return [{ key, aspect, arc: conjunctionArc(turnOf(first), turnOf(second), contentRadius) }]
+    }
     return [{ key, aspect, from: point(turnOf(first), aspectRadius), to: point(turnOf(second), aspectRadius) }]
   })
 
