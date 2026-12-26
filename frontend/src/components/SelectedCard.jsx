@@ -1,0 +1,175 @@
+import { ANGLE_FACTS, ASPECT_MEANINGS, BODY_FACTS, SEASON_FACTS, SIGN_FACTS, SPECTRUM_COLOR, STAR_FACTS } from '../data/facts'
+import { aspectColor } from '../utils/aspects'
+import { brightPlanet, brightRetrograde, neutral } from '../utils/brightness'
+import { eclipseName } from '../utils/eclipse'
+import { moonElongation, moonPhase } from '../utils/moon'
+import { PLANET_META } from '../utils/planets'
+import { isMarkedRetrograde } from '../utils/retrograde'
+import { isEquinox } from '../utils/seasons'
+import { signAt } from '../utils/selection'
+import { isRoyal } from '../utils/stars'
+import { spokenName } from '../utils/transits'
+import AstroGlyph from './AstroGlyph'
+import RetrogradeLetter from './RetrogradeLetter'
+import { StarSample } from './StarDot'
+
+const KM_PER_AU = 149597870.7
+const SIGN_COLOR = 'rgba(214,223,236,0.85)' // as on the wheel, a little stronger
+
+const capital = text => text[0].toUpperCase() + text.slice(1)
+const place = longitude => `${signAt(longitude)} · ${longitude.toFixed(4)}°`
+
+function bodyCard({ body, name, natal }, { chart, natalChart, angles, starContacts, season, brightness }) {
+  const own = natal ? natalChart : chart
+  const elongation = moonElongation(own.planets)
+  const facts = BODY_FACTS[body.name]
+  const isNode = Boolean(facts.what)
+  const phase = body.name === 'Moon' && elongation !== null && moonPhase(elongation)
+  const eclipse = own.eclipse?.body === body.name ? own.eclipse : null
+  const contacts = starContacts.filter(contact => contact.body === spokenName(name))
+  return {
+    kind: isNode ? 'Lunar node' : ['Sun', 'Moon'].includes(body.name) ? 'Luminary' : body.name === 'Pluto' ? 'Dwarf planet' : 'Planet',
+    symbol: <AstroGlyph name={body.name} size={40} color={brightPlanet(body.name, PLANET_META[body.name].color, brightness)} moonElongation={elongation} eclipse={own.eclipse} brightness={brightness}/>,
+    title: facts.title || body.name,
+    mark: isMarkedRetrograde(body) && <RetrogradeLetter color={brightRetrograde(brightness)}/>,
+    lines: [
+      `${body.zodiac_sign} · ${body.longitude.toFixed(4)}°${angles ? ` · House ${body.house ?? '—'}` : ''}`,
+      `${body.retrograde ? 'Retrograde' : 'Direct'} · ${body.speed_deg_per_day.toFixed(4)}°/day`,
+    ],
+    notes: [
+      phase && phase.name + (eclipse ? '' : ` · ${phase.percent}% lit`),
+      eclipse && eclipseName(eclipse),
+      body.name === 'Sun' && !natal && season?.name,
+    ],
+    rows: [
+      ['What it is', facts.what],
+      ['Distance', !isNode && (body.name === 'Moon'
+        ? `${(Math.round(body.distance_au * KM_PER_AU / 1000) * 1000).toLocaleString('en-US')} km`
+        : `${body.distance_au.toFixed(2)} × Earth to Sun`)],
+      ['Full circle', facts.circle],
+      ['Near stars', contacts.map(contact => `${contact.star} ${contact.orb.toFixed(2)}°`).join(', ')],
+      ['Rules', Object.entries(SIGN_FACTS).filter(([, sign]) => [sign.ruler, sign.modernRuler].includes(body.name)).map(([sign]) => sign).join(', ')],
+      ['In astrology', capital(facts.meaning)],
+    ],
+  }
+}
+
+function angleCard({ name, longitude }, { starContacts }) {
+  const { title, what, meaning } = ANGLE_FACTS[name]
+  return {
+    kind: 'Angle of the chart',
+    symbol: <span className="w-10 text-center text-base text-slate-200">{name}</span>,
+    title,
+    lines: [place(longitude)],
+    rows: [
+      ['What it is', what],
+      ['Near stars', starContacts.filter(contact => contact.body === name).map(contact => `${contact.star} ${contact.orb.toFixed(2)}°`).join(', ')],
+      ['In astrology', capital(meaning)],
+    ],
+  }
+}
+
+function starCard({ star }, { chart, starContacts, brightness }) {
+  const facts = STAR_FACTS[star.name] || {}
+  return {
+    kind: facts.cluster ? 'Star cluster' : isRoyal(star) ? 'Royal star' : 'Fixed star',
+    symbol: <StarSample star={star} brightness={brightness} className="w-10 h-10" reach={8}/>,
+    title: star.name,
+    lines: [place(star.longitude)],
+    rows: [
+      ['What it is', facts.cluster || (facts.spectrum && `${capital(SPECTRUM_COLOR[facts.spectrum])} star`)],
+      ['Constellation', facts.constellation],
+      ['Brightness', `Magnitude ${star.magnitude.toFixed(2)}${star.name === 'Pleiades' ? ' (Alcyone, the brightest)' : ''}`],
+      ['Distance', facts.ly && `About ${facts.ly.toLocaleString('en-US')} light years`],
+      ['Name', facts.name && capital(facts.name)],
+      ['Conjunct', starContacts.filter(contact => contact.star === star.name).map(contact => `${contact.body} ${contact.orb.toFixed(2)}°`).join(', ')
+        || `Nothing within ${chart.meta.star_orb}°`],
+      ['In astrology', facts.ptolemy && `Like ${facts.ptolemy} (Ptolemy, 2nd century)`],
+    ],
+  }
+}
+
+function signCard({ sign }, { natalChart, planets, natalPlanets, angles, stars, brightness }) {
+  const { image, quality, ruler, modernRuler } = SIGN_FACTS[sign.name]
+  const inSign = list => list.filter(item => signAt(item.longitude) === sign.name).map(item => item.name).join(', ')
+  const angleList = Object.entries(angles || {}).map(([name, longitude]) => ({ name: name.toUpperCase(), longitude }))
+  return {
+    kind: 'Zodiac sign',
+    symbol: <AstroGlyph name={sign.name} size={40} color={neutral(SIGN_COLOR, brightness)}/>,
+    title: sign.name,
+    lines: [image],
+    rows: [
+      ['Element', capital(sign.element)],
+      ['Quality', capital(quality)],
+      ['Ruler', modernRuler ? `${ruler}, in modern astrology ${modernRuler}` : ruler],
+      [natalChart ? 'Transits here' : 'Planets here', inSign(planets) || 'None'],
+      ['Birth planets', natalChart && (inSign(natalPlanets) || 'None')],
+      ['Angles here', inSign(angleList)],
+      ['Stars here', inSign(stars)],
+    ],
+  }
+}
+
+function seasonCard({ season }, { brightness }) {
+  const color = neutral('rgba(225,230,238,0.85)', brightness)
+  return {
+    kind: isEquinox(season) ? 'Equinox' : 'Solstice',
+    symbol: <svg viewBox="-12 -12 24 24" aria-hidden="true" className="w-10 h-10 shrink-0"><path d="M0,6 L-6,-5 L6,-5Z" fill={isEquinox(season) ? 'none' : color} stroke={color} strokeLinejoin="round"/></svg>,
+    title: season.name,
+    lines: [place(season.longitude)],
+    rows: [
+      ['Sun is here', `${season.date}, ${season.time}`],
+      ['What it is', SEASON_FACTS[season.name]],
+    ],
+  }
+}
+
+const ANGLE_OF = {
+  conjunction: 0, semisextile: 30, semisquare: 45, sextile: 60, quintile: 72, square: 90,
+  trine: 120, sesquiquadrate: 135, biquintile: 144, quincunx: 150, opposition: 180,
+}
+
+function aspectCard({ type, planet1, planet2, aspect }, { brightness }) {
+  return {
+    kind: 'Aspect',
+    symbol: <AstroGlyph name={type} size={40} reach={420} color={aspectColor(type, brightness)}/>,
+    title: capital(type),
+    lines: [`${planet1} — ${spokenName(planet2)}`],
+    rows: [
+      ['Exact at', `${ANGLE_OF[type]}°`],
+      ['Now', aspect ? `${aspect.separation.toFixed(2)}° apart, orb ${aspect.orb.toFixed(2)}°` : 'Not in aspect at this moment'],
+      ['In astrology', capital(ASPECT_MEANINGS[type])],
+    ],
+  }
+}
+
+const CARDS = { body: bodyCard, angle: angleCard, star: starCard, sign: signCard, season: seasonCard, aspect: aspectCard }
+
+/** Tells about what was clicked last on the wheel. `selected` is from findSelected(), and `season` is the
+ *  solstice or equinox of the day, if any. */
+export default function SelectedCard({ selected, ...chart }) {
+  const { kind, symbol, title, mark, lines, notes = [], rows } = CARDS[selected.kind](selected, chart)
+  // With transits the same planet is on the wheel twice.
+  const whose = chart.natalChart && (selected.kind === 'body' ? (selected.natal ? ' · birth chart' : ' · transit') : selected.kind === 'angle' ? ' · birth chart' : '')
+  return (
+    <section data-card={selected.kind} className="border border-white/10 rounded p-4 bg-white/[0.025]">
+      <div className="text-[9px] tracking-[0.25em] text-slate-500 uppercase mb-3">{kind}{whose}</div>
+      <div className="flex items-center gap-3">
+        {symbol}
+        <div>
+          <div className="flex items-center gap-1.5 text-sm tracking-widest text-slate-100">{title}{mark}</div>
+          {lines.map(line => <div key={line} className="text-[10px] text-slate-400 mt-1">{line}</div>)}
+          {notes.filter(Boolean).map(note => <div key={note} className="text-[10px] text-slate-300 mt-1">{note}</div>)}
+        </div>
+      </div>
+      <dl className="grid grid-cols-[5.5rem_minmax(0,1fr)] gap-x-3 gap-y-1.5 mt-4 text-[11px] leading-snug">
+        {rows.filter(([, value]) => value).map(([label, value]) => (
+          <div key={label} className="contents">
+            <dt className="text-slate-500">{label}</dt>
+            <dd className="text-slate-300">{value}</dd>
+          </div>
+        ))}
+      </dl>
+    </section>
+  )
+}

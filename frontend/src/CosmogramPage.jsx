@@ -4,18 +4,22 @@ import CitySearch, { cityLabel } from './components/CitySearch'
 import CoordinateInput, { parseCoordinate } from './components/CoordinateInput'
 import CosmogramWheel from './components/CosmogramWheel'
 import DateTimeFields from './components/DateTimeFields'
+import RetrogradeLetter from './components/RetrogradeLetter'
+import SelectedCard from './components/SelectedCard'
 import Timeline from './components/Timeline'
 import TransitBar from './components/TransitBar'
 import { MAJOR_ASPECTS, aspectColor } from './utils/aspects'
 import { brightPlanet, brightRetrograde, loadBrightness, neutral, neutralPart, saveBrightness } from './utils/brightness'
 import { eclipseName } from './utils/eclipse'
-import { moonElongation, moonPhase } from './utils/moon'
+import { bodyKey } from './utils/highlight'
+import { moonElongation } from './utils/moon'
 import { PLANET_META, ZODIAC_META } from './utils/planets'
 import { isMarkedRetrograde } from './utils/retrograde'
+import { findSelected } from './utils/selection'
 import { seasonPoints } from './utils/seasons'
 import { clockError, clockOf, dateName, isJulian, isoOf, localOf } from './utils/calendar'
 import { clockAt, instantOf, localTime } from './utils/time'
-import { TRANSIT_ORBS, houseOf, isNatal, natalName, plainName, spokenName, transitAspects } from './utils/transits'
+import { TRANSIT_ORBS, houseOf, natalName, plainName, spokenName, transitAspects } from './utils/transits'
 
 const API_BASE = import.meta.env.VITE_API_URL || ''
 
@@ -190,12 +194,8 @@ function RowLabel({ name, children }) {
   return <span className={LABEL_CLASS}><span className="mr-1.5 text-[11px] text-slate-100">{name}</span>{children}</span>
 }
 
-// The same red letter as on the wheel.
-function RetrogradeLetter({ color }) {
-  return <span title="Retrograde" className="shrink-0 text-[10px] leading-none" style={{ color }}><span aria-hidden="true">R</span><span className="sr-only">Retrograde</span></span>
-}
-
-function PlanetList({ title, planets, chart, selected, onSelect, houses, brightness }) {
+// `nameOf` gives the name of a planet on the wheel, where birth planets have names of their own.
+function PlanetList({ title, planets, chart, selected, nameOf, onSelect, houses, brightness }) {
   return (
     <section className="border border-white/10 rounded p-4 bg-white/[0.025]">
       <div className="text-[9px] tracking-[0.25em] text-slate-500 uppercase mb-3">{title}</div>
@@ -203,8 +203,8 @@ function PlanetList({ title, planets, chart, selected, onSelect, houses, brightn
         {planets.map(p=>{
           const meta=PLANET_META[p.name]
           const sign=ZODIAC_META.find(s=>s.name===p.zodiac_sign)
-          return <button key={p.name} onClick={()=>onSelect(p)}
-            className={'text-left flex items-center gap-2 py-1 border-b border-white/[0.04] '+(selected===p?'text-white':'text-slate-500 hover:text-slate-200')}>
+          return <button key={p.name} onClick={()=>onSelect(bodyKey(nameOf(p.name)))}
+            className={'text-left flex items-center gap-2 py-1 border-b border-white/[0.04] '+(selected===nameOf(p.name)?'text-white':'text-slate-500 hover:text-slate-200')}>
             <AstroGlyph name={p.name} size={20} color={brightPlanet(p.name, meta.color, brightness)} moonElongation={moonElongation(chart.planets)} eclipse={chart.eclipse} brightness={brightness}/>
             <span className="text-[9px] tracking-wider truncate">{p.name}</span>
             {isMarkedRetrograde(p) && <RetrogradeLetter color={brightRetrograde(brightness)}/>}
@@ -242,7 +242,7 @@ export default function CosmogramPage() {
   const [brightnessPosition, setBrightnessPosition] = useState(loadBrightness)
   const brightness = brightnessPosition / 100
   const [zodiac, setZodiac] = useState('sidereal')
-  const [selectedPlanet, setSelectedPlanet] = useState('Sun')
+  const [selectedKey, setSelectedKey] = useState(bodyKey('Sun')) // what the card on the right tells about
   const [highlighted, setHighlighted] = useState([]) // what the person has clicked on the wheel
   const [loading, setLoading] = useState(false)
   const [searching, setSearching] = useState(false) // for the nearest eclipse, solstice or equinox
@@ -280,13 +280,6 @@ export default function CosmogramPage() {
   const seasons = useMemo(() => seasonPoints(data, line?.clock), [data, line?.clock])
   const season = seasons.find(point => point.today)
   const seasonNote = season && `${season.name} · exact at ${season.time}`
-  const selected = (isNatal(selectedPlanet) ? natalPlanets : planets).find(p => p.name === plainName(selectedPlanet)) || planets[0]
-  const selectedNatal = natalPlanets.includes(selected)
-  const selectedChart = selectedNatal ? natal.data : data
-  const selectedEclipse = selectedChart?.eclipse
-  const selectedElongation = moonElongation(selectedChart?.planets || [])
-  const selectedPhase = selectedElongation === null ? null : moonPhase(selectedElongation)
-
   // Without a place there are no angles, so nothing can be in aspect to them.
   const aspects = useMemo(
     () => (natal
@@ -315,6 +308,14 @@ export default function CosmogramPage() {
 
   // The list always has the major aspects, and the minor ones that are switched on.
   const listedAspects = aspects.filter(a => MAJOR_ASPECTS.includes(a.type) || shownAspects.includes(a.type))
+
+  const angles = view === 'local' ? (natal?.data || data)?.angles : null
+  const selected = data && (findSelected(selectedKey, { planets, natalPlanets, angles, stars, seasons, aspects })
+    || (planets.length ? { kind: 'body', body: planets[0], name: planets[0].name } : null))
+  const selectedBody = selected?.kind === 'body' ? selected.name : null
+  // Aspects of the selected planet or angle come first.
+  const isOwn = a => selected && 'name' in selected && (a.planet1 === selected.name || a.planet2 === selected.name)
+  const orderedAspects = [...listedAspects.filter(isOwn), ...listedAspects.filter(a => !isOwn(a))]
 
   const houseSystemShown = (natal?.data || data)?.meta.house_system
 
@@ -402,7 +403,7 @@ export default function CosmogramPage() {
     lastMoment.current = moment
     nextMoment.current = null
     dropPull()
-    setSelectedPlanet('Sun')
+    setSelectedKey(bodyKey('Sun'))
     run()
   }
 
@@ -518,7 +519,7 @@ export default function CosmogramPage() {
       if (!response.ok) throw new Error(typeof found.detail === 'string' ? found.detail : NOT_FOUND)
       if (restingAt.current !== from) return // the person has gone elsewhere meanwhile
       jumpTo(Date.parse(found.greatest_utc || found.exact_utc))
-      setSelectedPlanet(found.body || 'Sun')
+      setSelectedKey(bodyKey(found.body || 'Sun'))
     } catch (err) {
       setError(err.name === 'TimeoutError' ? 'The server did not answer in time. Try again.' : err.message || NOT_FOUND)
     } finally {
@@ -536,7 +537,7 @@ export default function CosmogramPage() {
   function goToEclipse({ body, greatest_utc }) {
     setError('')
     jumpTo(Date.parse(greatest_utc))
-    setSelectedPlanet(body)
+    setSelectedKey(bodyKey(body))
   }
 
   async function fetchChart(params, travels) {
@@ -749,7 +750,7 @@ export default function CosmogramPage() {
                 header={<TransitBar natal={natal} orb={transitOrb} onOrbChange={setTransitOrb} disabled={loading || !ready} onChange={changeMode} brightness={brightness}/>}
                 brightness={brightness} onBrightnessChange={changeBrightness} data={data} motion={motion} wheel={wheel} pulled={pulled} onPull={pullPlanet} stars={stars} starContacts={starContacts} hiddenStars={hiddenStars} onHiddenStarsChange={setHiddenStars}
                 aspects={aspects} shownAspects={shownAspects} onShownAspectsChange={setShownAspects}
-                hidden={hidden} onHiddenChange={setHidden} selectedPlanet={selected && (selectedNatal ? natalName(selected.name) : selected.name)} onSelectPlanet={setSelectedPlanet}
+                hidden={hidden} onHiddenChange={setHidden} selectedPlanet={selectedBody} onSelect={setSelectedKey}
                 highlighted={highlighted} onHighlightedChange={setHighlighted}
                 view={view} onViewChange={setView} zodiac={zodiac} onZodiacChange={changeZodiac}
                 seasons={seasons} skyNote={[eclipseNote, seasonNote].filter(Boolean).join(' · ')}
@@ -767,29 +768,14 @@ export default function CosmogramPage() {
             </div>
 
             <aside style={neutralPart(brightness)} className="space-y-5">
-              <section className="border border-white/10 rounded p-4 bg-white/[0.025]">
-                <div className="text-[9px] tracking-[0.25em] text-slate-500 uppercase mb-3">Selected body{natal && (selectedNatal ? ' · birth chart' : ' · transit')}</div>
-                {selected && <div className="flex items-center gap-3">
-                  <AstroGlyph name={selected.name} size={40} color={brightPlanet(selected.name, PLANET_META[selected.name].color, brightness)} moonElongation={selectedElongation} eclipse={selectedEclipse} brightness={brightness}/>
-                  <div>
-                    <div className="flex items-center gap-1.5 text-sm tracking-widest text-slate-100">{selected.name}{isMarkedRetrograde(selected) && <RetrogradeLetter color={brightRetrograde(brightness)}/>}</div>
-                    <div className="text-[10px] text-slate-500 mt-1">{selected.zodiac_sign} · {selected.longitude.toFixed(4)}°{view === 'local' && ` · House ${selected.house ?? '—'}`}</div>
-                    <div className="text-[9px] text-slate-600 mt-1">{selected.retrograde?'Retrograde':'Direct'} · {selected.speed_deg_per_day.toFixed(4)}°/day</div>
-                    {selected.name === 'Moon' && selectedPhase && <div className="text-[10px] text-slate-300 mt-1">{selectedPhase.name}{!selectedEclipse && ` · ${selectedPhase.percent}% lit`}</div>}
-                    {selectedEclipse?.body === selected.name && <div className="text-[10px] text-slate-300 mt-1">{eclipseName(selectedEclipse)}</div>}
-                    {selected.name === 'Sun' && !selectedNatal && season && <div className="text-[10px] text-slate-300 mt-1">{season.name}</div>}
-                  </div>
-                </div>}
-              </section>
-
-              <PlanetList title={natal ? 'Transits · in birth houses' : 'Planets'} planets={planets} chart={data} selected={selected} onSelect={planet => setSelectedPlanet(planet.name)} houses={view === 'local'} brightness={brightness}/>
-              {natal && <PlanetList title="Birth chart" planets={natalPlanets} chart={natal.data} selected={selected} onSelect={planet => setSelectedPlanet(natalName(planet.name))} houses={view === 'local'} brightness={brightness}/>}
+              {selected && <SelectedCard selected={selected} chart={data} natalChart={natal?.data} planets={planets} natalPlanets={natalPlanets} angles={angles}
+                stars={stars.filter(star => !hiddenStars.includes(star.name))} starContacts={starContacts} season={season} brightness={brightness}/>}
 
               <section className="border border-white/10 rounded p-4 bg-white/[0.025]">
                 <div className="text-[9px] tracking-[0.25em] text-slate-500 uppercase mb-3">{natal ? `Transit — birth · orb ${transitOrb}°` : 'Aspects'} · {listedAspects.length}</div>
                 <div className="space-y-2 max-h-64 overflow-auto">
-                  {listedAspects.map((a,i)=><div key={i} className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_2.25rem] items-center gap-2 text-[9px]">
-                    <span className="text-slate-400">{a.planet1} — {plainName(a.planet2)}</span>
+                  {orderedAspects.map((a,i)=><div key={i} className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_2.25rem] items-center gap-2 text-[9px]">
+                    <span className={isOwn(a) ? 'text-slate-100' : 'text-slate-400'}>{a.planet1} — {plainName(a.planet2)}</span>
                     <span className="flex items-center gap-1.5 text-slate-300 uppercase tracking-wider">
                       <AstroGlyph name={a.type} size={14} reach={290} color={aspectColor(a.type, brightness)}/>
                       {a.type}
@@ -810,6 +796,9 @@ export default function CosmogramPage() {
                   {!listedStarContacts.length && <div className="text-[9px] text-slate-600">No stars within {data.meta.star_orb}° of a planet, node or angle.</div>}
                 </div>
               </section>}
+
+              <PlanetList title={natal ? 'Transits · in birth houses' : 'Planets'} planets={planets} chart={data} selected={selectedBody} nameOf={name => name} onSelect={setSelectedKey} houses={view === 'local'} brightness={brightness}/>
+              {natal && <PlanetList title="Birth chart" planets={natalPlanets} chart={natal.data} selected={selectedBody} nameOf={natalName} onSelect={setSelectedKey} houses={view === 'local'} brightness={brightness}/>}
             </aside>
           </div>
         )}

@@ -1,0 +1,39 @@
+import { aspectKey, seasonKey, signKey, starKey } from './highlight'
+import { ZODIAC_META } from './planets'
+import { isNatal, natalName, plainName } from './transits'
+
+/**
+ * What a key of the wheel (see highlight.js) stands for in the chart on the screen: { kind, ... }, or null if
+ * it is not there, such as a planet that is switched off. `name` is there for what can have aspects.
+ * An aspect that has passed as time moved is still given, without `aspect`.
+ */
+export function findSelected(key, { planets, natalPlanets, angles, stars, seasons, aspects }) {
+  const [kind, ...rest] = key.split(':')
+  const name = rest.join(':') // birth planets have a colon in their names
+  if (kind === 'body') {
+    const list = isNatal(name) ? natalPlanets : planets
+    const body = list.find(planet => planet.name === plainName(name))
+    if (body) return { kind, name, body, natal: isNatal(name) }
+    const longitude = angles?.[name.toLowerCase()]
+    return longitude === undefined ? null : { kind: 'angle', name, longitude }
+  }
+  if (kind === 'sign') return { kind, sign: ZODIAC_META.find(sign => signKey(sign.name) === key) }
+  if (kind === 'star') {
+    const star = stars.find(item => starKey(item.name) === key)
+    return star ? { kind, star } : null
+  }
+  if (kind === 'season') {
+    const season = seasons.find(item => seasonKey(item.name) === key)
+    return season ? { kind, season } : null
+  }
+  if (kind === 'aspect') {
+    const [type, planet1, ...second] = rest
+    const known = [...planets.map(item => item.name), ...natalPlanets.map(item => natalName(item.name)), ...Object.keys(angles || {}).map(item => item.toUpperCase())]
+    const planet2 = second.join(':')
+    if (![planet1, planet2].every(item => known.includes(item))) return null
+    return { kind, type, planet1, planet2, aspect: aspects.find(item => aspectKey(item) === key) }
+  }
+  return null
+}
+
+export const signAt = longitude => ZODIAC_META[Math.floor(((longitude % 360 + 360) % 360) / 30)].name
