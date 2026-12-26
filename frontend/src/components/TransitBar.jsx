@@ -1,4 +1,6 @@
 import { neutralPart } from '../utils/brightness'
+import { TRANSIT_ORBS } from '../utils/transits'
+import Choice from './Choice'
 
 const MODES = [
   { value: false, label: 'One chart', hint: 'The chart of one moment' },
@@ -7,8 +9,10 @@ const MODES = [
 
 const DAY = 86400000
 
-/** Switches transits on and off. */
-export default function TransitBar({ natal, disabled, onChange, brightness }) {
+const ORBS = TRANSIT_ORBS.map(orb => ({ value: orb, label: `${orb}°`, hint: `Show aspects up to ${orb}° from exact` }))
+
+/** Switches transits on and off, and sets their orb. */
+export default function TransitBar({ natal, orb, onOrbChange, disabled, onChange, brightness }) {
   const on = Boolean(natal)
   // Someone who switches transits on before entering a birth date sees the same sky twice.
   const sameSky = on && Math.abs(Date.parse(natal.data.timestamp_utc) - Date.now()) < DAY
@@ -22,6 +26,12 @@ export default function TransitBar({ natal, disabled, onChange, brightness }) {
           </button>
         ))}
       </div>
+      {on && (
+        <div className="flex items-center gap-2 text-[11px] tracking-[0.12em] uppercase text-slate-100">
+          Orb
+          <Choice name="Orb of transits" options={ORBS} value={orb} onChange={onOrbChange}/>
+        </div>
+      )}
       {sameSky && <span className="text-[11px] text-slate-300">Enter the birth date and place above, then press Calculate</span>}
     </div>
   )
