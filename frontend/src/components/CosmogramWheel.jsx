@@ -213,12 +213,14 @@ function distanceToAspect(p, { arc, from, to }) {
   return Math.hypot(p.x - nearest.x, p.y - nearest.y)
 }
 
-// One switch for the zodiac ring, and a drop-down panel to choose where the signs are measured from.
+// A click on the word opens the choice of where the signs are measured from, and the switch for the ring.
 function ZodiacControls({ shown, onShownChange, zodiac, onZodiacChange }) {
   return (
-    <Dropdown below id="zodiac-panel" buttonLabel="Choose zodiac type" panelLabel="Zodiac type" panelClass="w-max"
-      before={<Switch on={shown} onChange={onShownChange}>Zodiac</Switch>}>
+    <Dropdown below id="zodiac-panel" text="Zodiac" buttonLabel="Zodiac" panelLabel="Zodiac" panelClass="w-max">
       <Choice name="Zodiac type" options={ZODIACS} value={zodiac} onChange={onZodiacChange}/>
+      <div className="mt-2 pt-1 border-t border-white/10">
+        <Switch on={shown} onChange={onShownChange}>Show ring</Switch>
+      </div>
     </Dropdown>
   )
 }
