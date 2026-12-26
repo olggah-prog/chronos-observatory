@@ -15,6 +15,7 @@ from comet_engine import (
 )
 from moments import Moment, parse_local
 from people_search import find_people, person_details
+from risings import heliacal_left_out, list_parans, list_risings
 from sky_engine import OUT_OF_CALENDAR, FIRST_MOMENT, LAST_MOMENT, SUPPORTED_ZODIACS, find_eclipse, find_season, list_eclipses, get_sky_snapshot, get_cosmogram_snapshot, moment_when_moved
 
 app = FastAPI(
@@ -122,6 +123,35 @@ def eclipses(
     """All solar and lunar eclipses anywhere on Earth in that time."""
     try:
         return {"eclipses": list_eclipses(_parse_moment(start), _parse_moment(end))}
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
+
+
+@app.get("/api/parans")
+def parans(
+    start: str = Query(..., description="Beginning of the time to search, in ISO 8601 with a timezone."),
+    end: str = Query(..., description="End of it, two days later at most."),
+    lat: float = Query(..., ge=-90, le=90, description="Latitude in decimal degrees."),
+    lon: float = Query(..., ge=-180, le=180, description="Longitude in decimal degrees."),
+):
+    """Planets that rise, culminate or set at the same time as another planet or a star does."""
+    try:
+        return {"parans": list_parans(_parse_moment(start), _parse_moment(end), lat, lon)}
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
+
+
+@app.get("/api/risings")
+def risings(
+    start: str = Query(..., description="Beginning of the time to search, in ISO 8601 with a timezone."),
+    end: str = Query(..., description="End of it, about a year later at most."),
+    lat: float = Query(..., ge=-90, le=90, description="Latitude in decimal degrees."),
+    lon: float = Query(..., ge=-180, le=180, description="Longitude in decimal degrees."),
+):
+    """Heliacal and acronychal risings and settings of planets and stars at a place."""
+    try:
+        found = list_risings(_parse_moment(start), _parse_moment(end), lat, lon)
+        return {"risings": found, "heliacal_left_out": heliacal_left_out(round(lat, 1))}
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc))
 

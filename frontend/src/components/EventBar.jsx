@@ -1,6 +1,8 @@
 import CometPassages from './CometPassages'
 import Dropdown from './Dropdown'
 import EclipseList from './EclipseList'
+import ParanList from './ParanList'
+import RisingList from './RisingList'
 
 // A word between two small arrows, to the previous and the next event of that kind.
 // Instead of the word there can be a drop-down list, as `children`.
@@ -29,8 +31,10 @@ function EventJump({ label, what, disabled, onJump, children }) {
  * `onEvent(kind, direction)` goes to the nearest 'eclipse', 'season' (a solstice or equinox) or 'comet' (nearest to the Sun).
  * `loadComets` and `onPickComet` are for the list of comets, see CometPassages.
  * `loadEclipses` and `onPickEclipse` are for the list of eclipses, see EclipseList.
+ * `loadParans`, `onPickParan`, `loadRisings` and `onPickRising` are for the lists of what happens on the horizon;
+ * without a known place, `horizon` is false and they are not there.
  */
-export default function EventBar({ instant, place, disabled, searching, onEvent, loadEclipses, onPickEclipse, loadComets, onPickComet, brightness }) {
+export default function EventBar({ instant, place, disabled, searching, onEvent, loadEclipses, onPickEclipse, loadComets, onPickComet, horizon, stars, loadParans, onPickParan, loadRisings, onPickRising, brightness }) {
   const busy = disabled || searching
   return (
     <div role="group" aria-label="Events in the sky" className="relative sm:static flex flex-wrap items-center gap-x-3">
@@ -47,6 +51,16 @@ export default function EventBar({ instant, place, disabled, searching, onEvent,
         </Dropdown>
       </EventJump>
       <EventJump label="Season" what="solstice or equinox" disabled={busy} onJump={direction => onEvent('season', direction)}/>
+      {horizon && <>
+        <Dropdown center id="paran-panel" text="Parans" buttonLabel="Parans of a day" panelLabel="Parans of a day" panelClass="w-[22.5rem] max-w-[calc(100vw-3.5rem)]" disabled={disabled}>
+          {close => <ParanList instant={instant} place={place} stars={stars} brightness={brightness} disabled={disabled} load={loadParans}
+            onPick={paran => { close(); onPickParan(paran) }}/>}
+        </Dropdown>
+        <Dropdown center id="rising-panel" text="Heliacal" buttonLabel="Heliacal and acronychal risings and settings" panelLabel="Heliacal and acronychal risings and settings of a year" panelClass="w-[19rem]" disabled={disabled}>
+          {close => <RisingList instant={instant} place={place} stars={stars} brightness={brightness} disabled={disabled} load={loadRisings}
+            onPick={rising => { close(); onPickRising(rising) }}/>}
+        </Dropdown>
+      </>}
     </div>
   )
 }

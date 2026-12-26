@@ -15,7 +15,7 @@ import { ASPECT_TYPES, MAJOR_ASPECTS, aspectColor, isClose } from './utils/aspec
 import { brightRetrograde, loadBrightness, neutral, neutralPart, saveBrightness } from './utils/brightness'
 import { cometName, shownComets } from './utils/comets'
 import { eclipseName } from './utils/eclipse'
-import { bodyKey } from './utils/highlight'
+import { bodyKey, starKey } from './utils/highlight'
 import { isOwn, loadCharts, saveChart } from './utils/people'
 import { pointConjunctions, shownPoints } from './utils/points'
 import { findSelected } from './utils/selection'
@@ -87,7 +87,7 @@ async function findPerson(id) {
     person,
     city: place && { ...place, region: '' },
     moment: {
-      datetime: local, offset, lat: place?.latitude ?? 0, lon: place?.longitude ?? 0, place: place ? cityLabel({ ...place, region: '' }) : 'Place not known',
+      datetime: local, offset, lat: place?.latitude ?? 0, lon: place?.longitude ?? 0, place: place ? cityLabel({ ...place, region: '' }) : 'Place not known', placeUnknown: !place,
       timeUnknown: !time, clock: clockFor({ datetime: local, offset }, place?.timezone),
     },
   }
@@ -253,7 +253,7 @@ export default function CosmogramPage() {
   const [natal, setNatal] = useState(null) // with transits: { moment, zodiac, data } of the birth chart; `data` then has the transits
   const [typedTransit, setTypedTransit] = useState(null) // a new date of the transits, until it is calculated
   const [transitOrb, setTransitOrb] = useState(TRANSIT_ORBS[0])
-  const [caption, setCaption] = useState(null) // { local, offset, place, timeUnknown } of the chart
+  const [caption, setCaption] = useState(null) // { local, offset, place, placeUnknown, timeUnknown } of the chart
   const [motion, setMotion] = useState(null) // how the wheel moves to the chart in `data`; at once when null
   const [pulled, setPulled] = useState(null) // the planet that is being moved by hand
   const [line, setLine] = useState(null) // where the timeline stands: { instant, clock }
@@ -657,6 +657,21 @@ export default function CosmogramPage() {
     return (await response.json()).eclipses
   }
 
+  // What happens on the horizon of the chart's place. `list` is 'parans' or 'risings'.
+  async function loadFromHorizon(list, from, to, signal) {
+    const iso = instant => new Date(instant).toISOString().replace('Z', '+00:00')
+    const { lat, lon } = shownMoment.current
+    const response = await fetch(`${API_BASE}/api/${list}?${new URLSearchParams({ start: iso(from), end: iso(to), lat, lon })}`, { signal })
+    if (!response.ok) throw new Error('Not found')
+    return response.json()
+  }
+
+  function goToRising({ body, star, utc }) {
+    setError('')
+    jumpTo(Date.parse(utc))
+    setSelectedKey(star ? starKey(body) : bodyKey(body))
+  }
+
   async function loadComets(signal) {
     const response = await fetch(`${API_BASE}/api/comets`, { signal })
     if (!response.ok) throw new Error('Comets not found')
@@ -741,7 +756,7 @@ export default function CosmogramPage() {
       setData(payload)
       setZodiac(payload.meta.zodiac)
       setTypedTransit(null)
-      setCaption({ local: localOf(moment.datetime), offset: moment.offset, place: moment.place, timeUnknown: moment.timeUnknown })
+      setCaption({ local: localOf(moment.datetime), offset: moment.offset, place: moment.place, placeUnknown: moment.placeUnknown, timeUnknown: moment.timeUnknown })
       if (lastPull) {
         setPulled(null)
         settleAt(instant)
@@ -895,7 +910,9 @@ export default function CosmogramPage() {
               <CosmogramWheel natal={natal?.data} dayOnly={dayOnly} transitOrb={transitOrb}
                 header={<TransitBar natal={natal} orb={transitOrb} onOrbChange={setTransitOrb} disabled={loading || !ready} onChange={changeMode} brightness={brightness}>
                   <EventBar instant={Date.parse(data.timestamp_utc)} place={line.clock} disabled={loading} searching={searching} onEvent={goToEvent}
-                    loadEclipses={loadEclipses} onPickEclipse={goToEclipse} loadComets={loadComets} onPickComet={goToComet} brightness={brightness}/>
+                    loadEclipses={loadEclipses} onPickEclipse={goToEclipse} loadComets={loadComets} onPickComet={goToComet}
+                    horizon={!caption.placeUnknown} stars={stars} loadParans={async (...span) => (await loadFromHorizon('parans', ...span)).parans} onPickParan={({ body1, middle_utc }) => goToRising({ body: body1, utc: middle_utc })}
+                    loadRisings={(...span) => loadFromHorizon('risings', ...span)} onPickRising={goToRising} brightness={brightness}/>
                 </TransitBar>}
                 brightness={brightness} data={data} motion={motion} wheel={wheel} pulled={pulled} onPull={pullPlanet} stars={stars} starContacts={starContacts} hiddenStars={hiddenStars} onHiddenStarsChange={setHiddenStars}
                 comets={comets} cometChoice={cometChoice} onCometChoiceChange={setCometChoice}
