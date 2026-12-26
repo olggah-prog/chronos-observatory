@@ -5,7 +5,7 @@ import Switch from './Switch'
 
 /**
  * Which comets stand on the wheel. `comets` are all those with a reliable orbit at the moment of the chart;
- * `choice` is { bright, chosen }: whether bright ones appear by themselves while they are near,
+ * `choice` is { bright, chosen, visited }, see shownComets(): whether bright ones appear by themselves while they are near,
  * and the ids of those that are always there.
  */
 export default function CometControls({ comets, choice, onChange, brightness }) {

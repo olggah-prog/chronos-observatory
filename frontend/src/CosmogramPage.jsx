@@ -249,7 +249,10 @@ export default function CosmogramPage() {
   const [shownAspects, setShownAspects] = useState(MAJOR_ASPECTS)
   const [hidden, setHidden] = useState([]) // planets, nodes and angles switched off
   const [hiddenStars, setHiddenStars] = useState([])
-  const [cometChoice, setCometChoice] = useState(() => ({ bright: true, chosen: [askedInAddress().comet].filter(Boolean) }))
+  const [cometChoice, setCometChoice] = useState(() => {
+    const { instant, comet } = askedInAddress()
+    return { bright: true, chosen: [], visited: comet && { id: comet, instant: instant ?? Date.now() } }
+  })
   const [brightnessPosition, setBrightnessPosition] = useState(loadBrightness)
   const brightness = brightnessPosition / 100
   const [zodiac, setZodiac] = useState('sidereal')
@@ -317,7 +320,7 @@ export default function CosmogramPage() {
   )
   const listedStarContacts = starContacts.filter(c => !hiddenStars.includes(c.star))
 
-  const comets = useMemo(() => shownComets(data?.comets || [], cometChoice), [data, cometChoice])
+  const comets = useMemo(() => shownComets(data?.comets || [], cometChoice, Date.parse(data?.timestamp_utc)), [data, cometChoice])
   const cometContacts = (data?.comet_conjunctions || []).filter(({ kind, body }) => !(kind === 'star' ? hiddenStars : hidden).includes(body))
 
   // The list always has the major aspects, and the minor ones that are switched on.
@@ -558,10 +561,10 @@ export default function CosmogramPage() {
     return (await response.json()).comets
   }
 
-  // The chosen comet is put on the wheel even where it was too faint for the naked eye.
+  // The comet is put on the wheel for this visit, even where it was too faint for the naked eye.
   function goToComet(id, perihelion) {
     setError('')
-    setCometChoice(choice => ({ ...choice, chosen: [id] }))
+    setCometChoice(choice => ({ ...choice, visited: { id, instant: Date.parse(perihelion) } }))
     jumpTo(Date.parse(perihelion))
     setSelectedKey(bodyKey(cometName(id)))
   }

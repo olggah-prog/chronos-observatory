@@ -1,7 +1,7 @@
 import { ANGLE_FACTS, ASPECT_MEANINGS, BODY_FACTS, SEASON_FACTS, SIGN_FACTS, SPECTRUM_COLOR, STAR_FACTS } from '../data/facts'
 import { aspectColor } from '../utils/aspects'
 import { brightPlanet, brightRetrograde, neutral } from '../utils/brightness'
-import { QUALITY, cometColor, utcDate } from '../utils/comets'
+import { QUALITY, cometColor, utcDate, whyUnseen } from '../utils/comets'
 import { eclipseName } from '../utils/eclipse'
 import { moonElongation, moonPhase } from '../utils/moon'
 import { PLANET_META } from '../utils/planets'
@@ -156,7 +156,7 @@ function cometCard({ comet }, { chart, cometContacts, brightness }) {
       place(comet.longitude),
       `${Math.abs(comet.latitude).toFixed(1)}° ${comet.latitude < 0 ? 'south' : 'north'} of the ecliptic`,
     ],
-    notes: [comet.quality !== 'measured' && QUALITY[comet.quality]],
+    notes: [whyUnseen(comet), comet.quality !== 'measured' && QUALITY[comet.quality]],
     rows: [
       ['From Earth', `${comet.distance_au.toFixed(2)} × Earth to Sun`],
       ['From Sun', `${comet.sun_distance_au.toFixed(2)} × Earth to Sun, ${comet.elongation_from_sun.toFixed(0)}° away in the sky`],

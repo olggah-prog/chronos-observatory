@@ -4,7 +4,7 @@ import { ASPECT_TYPES, MAJOR_ASPECTS, MINOR_ASPECTS, aspectColor } from '../util
 import { brightOpacity, brightPlanet, brightRetrograde, neutral, neutralPart } from '../utils/brightness'
 import { GLOW, aspectKey, bodyKey, cycle, distanceToLine, nearestFirst, seasonKey, signKey, starKey, toggle } from '../utils/highlight'
 import { signedArc } from '../utils/angles'
-import { cometColor, cometName, isComet, tailSide } from '../utils/comets'
+import { cometColor, cometName, isComet, tailSide, whyUnseen } from '../utils/comets'
 import { eclipseName } from '../utils/eclipse'
 import { moonElongation } from '../utils/moon'
 import { useGlide } from '../hooks/useGlide'
@@ -50,6 +50,7 @@ const AXIS_NAME = 'rgba(225,230,238,0.5)'
 const AXIS_THROUGH_LINE = 'rgba(225,230,238,0.38)' // quiet enough to leave the aspects in front
 const NODES = ['NNode', 'SNode'] // the nodes stay as quiet as the angles, for the same reason
 const NODE_OPACITY = 0.5
+const UNSEEN_OPACITY = 0.4 // of comets
 const SEASON_COLOR = 'rgba(225,230,238,0.65)'
 const HOUSE_LINE = 'rgba(190,203,222,0.3)'
 
@@ -396,7 +397,7 @@ export default function CosmogramWheel({ data, natal, transitOrb, header, motion
       { label: 'DSC', longitude: angles.dsc, fixed: true },
       { label: 'IC', longitude: angles.ic },
     ] : []
-    const tails = comets.map(comet => ({ name: cometName(comet.id), title: comet.name, longitude: comet.longitude, zodiac_sign: comet.zodiac_sign, tail: tailSide(comet, data.planets[0]) }))
+    const tails = comets.map(comet => ({ name: cometName(comet.id), title: comet.name, longitude: comet.longitude, zodiac_sign: comet.zodiac_sign, tail: tailSide(comet, data.planets[0]), unseen: whyUnseen(comet) }))
     return placeSymbols([...data.planets, ...labels, ...tails].filter(item => !hidden.includes(item.label || item.name)))
   }, [data.planets, angles, showAngles, hidden, comets])
 
@@ -748,8 +749,9 @@ export default function CosmogramWheel({ data, natal, transitOrb, header, motion
               // The tail lies along the zodiac, on the side away from the Sun.
               const next = point(turnOf(drawn(bodyKey(name)).longitude) + item.tail, RING_OUTER_R)
               const here = point(item.turn, RING_OUTER_R)
-              return <g key={name} data-comet={name}>
-                <title>{`${item.title} · ${item.longitude.toFixed(2)}° · ${item.zodiac_sign}`}</title>
+              // One that cannot be seen now is pale.
+              return <g key={name} data-comet={name} opacity={item.unseen && !lit ? UNSEEN_OPACITY : undefined}>
+                <title>{[item.title, `${item.longitude.toFixed(2)}°`, item.zodiac_sign, item.unseen].filter(Boolean).join(' · ')}</title>
                 <circle cx={at.x} cy={at.y} r="15" fill="transparent"/>
                 <polyline points={pointer} fill="none" stroke={color} strokeWidth={lit ? 1.6 : 0.5} strokeDasharray="2 2.5" vectorEffect="non-scaling-stroke"/>
                 <CometPath at={at} size={28} fill={color} lit={lit} angle={Math.atan2(next.y - here.y, next.x - here.x) * 180 / Math.PI}/>
