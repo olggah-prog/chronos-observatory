@@ -11,13 +11,13 @@ const DAY = 86400000
 
 const ORBS = TRANSIT_ORBS.map(orb => ({ value: orb, label: `${orb}°`, hint: `Show aspects up to ${orb}° from exact` }))
 
-/** Switches transits on and off, and sets their orb. */
-export default function TransitBar({ natal, orb, onOrbChange, disabled, onChange, brightness }) {
+/** Switches transits on and off, and sets their orb. `children` stand at the other end of the row. */
+export default function TransitBar({ natal, orb, onOrbChange, disabled, onChange, brightness, children }) {
   const on = Boolean(natal)
   // Someone who switches transits on before entering a birth date sees the same sky twice.
   const sameSky = on && Math.abs(Date.parse(natal.data.timestamp_utc) - Date.now()) < DAY
   return (
-    <div style={neutralPart(brightness)} className="flex flex-wrap items-center gap-x-5 gap-y-2 mb-3 pb-3 border-b border-white/10">
+    <div style={neutralPart(brightness)} className="relative z-[25] flex flex-wrap items-center gap-x-5 gap-y-2 mb-3 pb-3 border-b border-white/10">
       <div role="group" aria-label="Kind of chart" className="flex rounded-full border border-slate-500/60 p-0.5">
         {MODES.map(({ value, label, hint }) => (
           <button key={label} type="button" title={hint} aria-pressed={on === value} disabled={disabled} onClick={() => onChange(value)}
@@ -32,6 +32,7 @@ export default function TransitBar({ natal, orb, onOrbChange, disabled, onChange
           <Choice name="Orb of transits" options={ORBS} value={orb} onChange={onOrbChange}/>
         </div>
       )}
+      {children && <div className="sm:ml-auto">{children}</div>}
       {sameSky && <span className="text-[11px] text-slate-300">Enter the birth date and place above, then press Calculate</span>}
     </div>
   )

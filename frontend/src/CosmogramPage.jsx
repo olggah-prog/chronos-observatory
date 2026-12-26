@@ -1,9 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import AstroGlyph from './components/AstroGlyph'
+import BrightnessSlider from './components/BrightnessSlider'
 import CitySearch, { cityLabel } from './components/CitySearch'
 import CoordinateInput, { parseCoordinate } from './components/CoordinateInput'
 import CosmogramWheel from './components/CosmogramWheel'
 import DateTimeFields from './components/DateTimeFields'
+import EventBar from './components/EventBar'
 import RetrogradeLetter from './components/RetrogradeLetter'
 import SelectedCard from './components/SelectedCard'
 import Timeline from './components/Timeline'
@@ -691,12 +693,13 @@ export default function CosmogramPage() {
 
   return (
     <main className="min-h-screen text-slate-100" style={{background:`radial-gradient(ellipse at 50% 30%, ${neutral('#101b29', brightness)} 0%, ${neutral('#070e18', brightness)} 54%, ${neutral('#03070d', brightness)} 100%)`}}>
-      <header style={neutralPart(brightness)} className="max-w-7xl mx-auto px-5 py-5 flex items-center justify-between border-b border-white/10">
+      <header style={neutralPart(brightness)} className="max-w-7xl mx-auto px-5 py-5 flex flex-wrap sm:flex-nowrap items-center justify-between gap-x-8 gap-y-3 border-b border-white/10">
         <div>
           <div className="text-[10px] tracking-[0.38em] text-slate-300 uppercase">Synchro Observatory</div>
           <h1 className="text-xl sm:text-2xl tracking-[0.18em] text-white mt-1">COSMOGRAM</h1>
           <p className="text-[9px] tracking-[0.2em] text-slate-500 uppercase mt-1">{zodiac === 'tropical' ? 'Tropical' : 'Sidereal · Fagan / Bradley'} · Swiss Ephemeris</p>
         </div>
+        <div className="order-last sm:order-none w-full sm:w-auto sm:ml-auto"><BrightnessSlider value={brightnessPosition} onChange={changeBrightness}/></div>
         <nav className="flex gap-5 text-[9px] tracking-[0.18em] text-slate-500 uppercase">
           <a href="/comets" className="hover:text-slate-200">Comets</a>
           <a href="/" className="hover:text-slate-200">← Real Sky</a>
@@ -785,8 +788,11 @@ export default function CosmogramPage() {
           <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1.35fr)_minmax(300px,0.65fr)] gap-8 mt-6 items-start">
             <div className="rounded border border-white/10 bg-black/10 p-2 sm:p-4">
               <CosmogramWheel natal={natal?.data} transitOrb={transitOrb}
-                header={<TransitBar natal={natal} orb={transitOrb} onOrbChange={setTransitOrb} disabled={loading || !ready} onChange={changeMode} brightness={brightness}/>}
-                brightness={brightness} onBrightnessChange={changeBrightness} data={data} motion={motion} wheel={wheel} pulled={pulled} onPull={pullPlanet} stars={stars} starContacts={starContacts} hiddenStars={hiddenStars} onHiddenStarsChange={setHiddenStars}
+                header={<TransitBar natal={natal} orb={transitOrb} onOrbChange={setTransitOrb} disabled={loading || !ready} onChange={changeMode} brightness={brightness}>
+                  <EventBar instant={Date.parse(data.timestamp_utc)} place={line.clock} disabled={loading} searching={searching} onEvent={goToEvent}
+                    loadEclipses={loadEclipses} onPickEclipse={goToEclipse} loadComets={loadComets} onPickComet={goToComet} brightness={brightness}/>
+                </TransitBar>}
+                brightness={brightness} data={data} motion={motion} wheel={wheel} pulled={pulled} onPull={pullPlanet} stars={stars} starContacts={starContacts} hiddenStars={hiddenStars} onHiddenStarsChange={setHiddenStars}
                 comets={comets} cometChoice={cometChoice} onCometChoiceChange={setCometChoice}
                 aspects={aspects} shownAspects={shownAspects} onShownAspectsChange={setShownAspects}
                 hidden={hidden} onHiddenChange={setHidden} selectedPlanet={selectedBody} onSelect={setSelectedKey}
@@ -794,8 +800,7 @@ export default function CosmogramPage() {
                 view={view} onViewChange={setView} zodiac={zodiac} onZodiacChange={changeZodiac}
                 seasons={seasons} skyNote={[eclipseNote, seasonNote].filter(Boolean).join(' · ')}
                 timeline={<Timeline label={natal && 'Transits'} start={line} place={line.clock} disabled={loading} isBehind={() => Boolean(nextMoment.current)} onMove={travelTo} onStop={settleAt} wheelAt={() => wheel.current.instant} haltWheel={haltWheel}
-                  onNow={() => jumpTo(Math.floor(Date.now() / 60000) * 60000)} onReturn={() => jumpTo(origin)} onEvent={goToEvent} searching={searching}
-                  loadEclipses={loadEclipses} onPickEclipse={goToEclipse} loadComets={loadComets} onPickComet={goToComet} brightness={brightness}/>}/>
+                  onNow={() => jumpTo(Math.floor(Date.now() / 60000) * 60000)} onReturn={() => jumpTo(origin)}/>}/>
               <div style={neutralPart(brightness)}><OldDateNote local={natal ? Math.min(caption.local, localOf(natal.moment.datetime)) : caption.local}/></div>
               <div style={neutralPart(brightness)} className="text-center mt-4 text-[8px] tracking-[0.18em] text-slate-600 uppercase">
                 {natal ? <>Birth {dateName(localOf(natal.moment.datetime))} {clockOf(localOf(natal.moment.datetime))} UTC{natal.moment.offset}</>

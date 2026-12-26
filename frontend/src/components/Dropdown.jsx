@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 // A button with an arrow that opens a panel. The panel is placed against the nearest
 // positioned ancestor, the whole group of controls, so it cannot leave the screen.
 // With `below`, a small panel opens right under its own button instead. With `center`, it opens in the
-// middle under the button, or on a phone under the whole group, and the button is a plain word.
+// middle under the button, or on a phone under the whole group.
 // `children` can be a function; it gets the one that closes the panel.
 export default function Dropdown({ id, text, buttonLabel, panelLabel, panelClass, below, center, disabled, before, children }) {
   const [open, setOpen] = useState(false)
@@ -29,7 +29,7 @@ export default function Dropdown({ id, text, buttonLabel, panelLabel, panelClass
   }, [open])
 
   const place = center ? 'left-1/2 -translate-x-1/2' : below ? 'right-0 sm:right-auto sm:left-0' : 'left-0 lg:left-auto lg:right-0'
-  const look = center ? 'gap-1.5 py-1.5' : 'gap-2 text-[11px] tracking-[0.12em] uppercase ' + (text ? 'py-1.5 lg:pl-3 text-slate-100' : 'p-2 text-slate-400')
+  const look = 'text-[11px] tracking-[0.12em] uppercase ' + (center ? 'gap-1.5 py-1.5 text-slate-100' : text ? 'gap-2 py-1.5 lg:pl-3 text-slate-100' : 'gap-2 p-2 text-slate-400')
 
   function close() {
     setOpen(false)

@@ -78,7 +78,7 @@ export default function EclipseList({ instant, place, brightness, disabled, load
     return () => request.abort()
   }, [year, place])
 
-  // The panel opens below the wheel, where the window often ends.
+  // The panel may open where the window ends.
   useEffect(() => { root.current.parentElement.scrollIntoView({ block: 'nearest', behavior: 'smooth' }) }, [found])
 
   const ready = found.year === year

@@ -1,9 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { clockOf, dateName, dateOf, monthName, yearName } from '../utils/calendar'
 import { addUnits, inRange, localTime, moveTime, unitStart } from '../utils/time'
-import CometPassages from './CometPassages'
-import Dropdown from './Dropdown'
-import EclipseList from './EclipseList'
 
 // `speed`: steps a second while an arrow is held. It is even, and slow enough to follow the
 // planets by eye: a day moves little but the Moon, the larger steps and hours move much more. Only minutes may be skipped, because the wheel hardly moves in one.
@@ -82,27 +79,6 @@ function Arrow({ direction, unit, disabled, onPress, onRelease, onStep }) {
   )
 }
 
-// A word between two small arrows, to the previous and the next event of that kind.
-// Instead of the word there can be a drop-down list, as `children`.
-function EventJump({ label, what, disabled, onJump, children }) {
-  return (
-    <div role="group" aria-label={label} className="flex items-center text-slate-300">
-      {[-1, 1].map(direction => {
-        const name = `${direction < 0 ? 'Previous' : 'Next'} ${what}`
-        return (
-          <button key={direction} type="button" disabled={disabled} onClick={() => onJump(direction)} aria-label={name} title={name}
-            className={'px-2 py-1.5 hover:text-slate-100 disabled:opacity-40 ' + (direction < 0 ? 'order-first' : 'order-last')}>
-            <svg viewBox="0 0 12 20" aria-hidden="true" className="w-1.5 h-2.5">
-              <path d={direction < 0 ? 'M10 2L2 10l8 8' : 'M2 2l8 8-8 8'} fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/>
-            </svg>
-          </button>
-        )
-      })}
-      {children || <span>{label}</span>}
-    </div>
-  )
-}
-
 /**
  * Moves the chart through time. `start` ({ instant }) is where it stands; a new object puts the line there.
  * `label`, if any, stands before the date and says what it is the date of.
@@ -110,11 +86,8 @@ function EventJump({ label, what, disabled, onJump, children }) {
  * `onMove(instant, { stepTime })` is called for every step on the way, with the time in ms for the wheel to get there.
  * `wheelAt()` gives the moment the wheel has reached, `haltWheel()` stops it there.
  * `onStop(instant)` is called when the line has come to rest.
- * `onEvent(kind, direction)` goes to the nearest 'eclipse', 'season' (a solstice or equinox) or 'comet' (nearest to the Sun), which are short enough to be stepped over.
- * `loadComets` and `onPickComet` are for the list of comets, see CometPassages.
- * `loadEclipses` and `onPickEclipse` are for the list of eclipses, see there.
  */
-export default function Timeline({ label, start, place, disabled, isBehind, wheelAt, haltWheel, onMove, onStop, onNow, onReturn, onEvent, searching, loadEclipses, onPickEclipse, loadComets, onPickComet, brightness }) {
+export default function Timeline({ label, start, place, disabled, isBehind, wheelAt, haltWheel, onMove, onStop, onNow, onReturn }) {
   const [unit, setUnit] = useState('hour')
   // The line is `position` steps away from the anchor; it is a whole number when at rest.
   // While an arrow is held, the wheel follows a little later, and the moment it has `reached` is shown.
@@ -329,7 +302,7 @@ export default function Timeline({ label, start, place, disabled, isBehind, whee
         </div>
         <Arrow direction={1} {...arrow}/>
       </div>
-      <div className="relative sm:static flex flex-wrap items-center justify-center gap-x-5 gap-y-1 mt-1 text-[11px]">
+      <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-1 mt-1 text-[11px]">
         <div role="group" aria-label="Size of one step" className="flex rounded-full border border-slate-500/60 p-0.5">
           {Object.entries(UNITS).map(([value, { label }]) => (
             <button key={value} type="button" aria-pressed={unit === value} onClick={() => changeUnit(value)}
@@ -339,19 +312,6 @@ export default function Timeline({ label, start, place, disabled, isBehind, whee
           ))}
         </div>
         <div className="flex flex-wrap justify-center gap-x-4">
-          <EventJump label="Eclipse" what="eclipse" disabled={disabled || searching} onJump={direction => onEvent('eclipse', direction)}>
-            <Dropdown center id="eclipse-panel" text="Eclipse" buttonLabel="Choose an eclipse by year" panelLabel="Eclipses of a year" panelClass="w-[19rem]" disabled={disabled}>
-              {close => <EclipseList instant={shown} place={place} brightness={brightness} disabled={disabled} load={loadEclipses}
-                onPick={eclipse => { close(); onPickEclipse(eclipse) }}/>}
-            </Dropdown>
-          </EventJump>
-          <EventJump label="Comet" what="passage of a comet by the Sun" disabled={disabled || searching} onJump={direction => onEvent('comet', direction)}>
-            <Dropdown center id="comet-passages" text="Comet" buttonLabel="Choose a comet" panelLabel="Comets by the Sun" panelClass="w-[19rem]" disabled={disabled}>
-              {close => <CometPassages instant={shown} brightness={brightness} disabled={disabled} load={loadComets}
-                onPick={(comet, passage) => { close(); onPickComet(comet, passage) }}/>}
-            </Dropdown>
-          </EventJump>
-          <EventJump label="Season" what="solstice or equinox" disabled={disabled || searching} onJump={direction => onEvent('season', direction)}/>
           <button type="button" disabled={disabled} onClick={onNow} className={link}>Now</button>
           <button type="button" disabled={disabled || !onReturn} onClick={onReturn} className={link} title={label ? 'Back to the moment the transits began with' : 'Back to the moment the chart was calculated for'}>Back to start</button>
         </div>
