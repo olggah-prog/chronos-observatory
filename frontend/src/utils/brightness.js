@@ -29,6 +29,8 @@ const ASPECTS = {
   sesquiquadrate: '#ff62c4',
   biquintile: '#45f0e6',
   quincunx: '#a77dff',
+  parallel: '#ccd6ff',
+  contraparallel: '#ffcdb8',
 }
 
 function channels(color) {

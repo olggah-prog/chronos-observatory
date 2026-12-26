@@ -8,6 +8,7 @@ from moments import Moment, parse_local
 from sky_engine import (
     BODY_MOTION,
     COSMOGRAM_STARS,
+    _get_declination_aspects,
     _get_major_aspects,
     _get_minor_aspects,
     _get_point_conjunctions,
@@ -430,6 +431,47 @@ class MinorAspectTests(unittest.TestCase):
     def test_major_aspects_are_not_minor(self):
         for angle in (0, 60, 90, 120, 180):
             self.assertEqual(self.kinds(angle), [])
+
+
+class DeclinationAspectTests(unittest.TestCase):
+    MOMENT = datetime(1990, 5, 20, 12, 30, tzinfo=timezone.utc)
+
+    def kinds(self, one, other):
+        return [(a["type"], a["orb"]) for a in _get_declination_aspects([
+            {"name": "Sun", "declination": one}, {"name": "Moon", "declination": other},
+        ])]
+
+    def test_side_of_the_equator_tells_the_two_apart(self):
+        self.assertEqual(self.kinds(20.0, 20.9), [("parallel", 0.9)])
+        self.assertEqual(self.kinds(-20.0, -19.5), [("parallel", 0.5)])
+        self.assertEqual(self.kinds(20.0, -20.9), [("contraparallel", 0.9)])
+        self.assertEqual(self.kinds(20.0, 21.1), [])
+        self.assertEqual(self.kinds(-20.0, 21.1), [])
+
+    def test_near_the_equator_there_is_only_one_of_them(self):
+        self.assertEqual(self.kinds(0.3, -0.2), [("contraparallel", 0.1)])
+        self.assertEqual(self.kinds(0.3, 0.2), [("parallel", 0.1)])
+
+    def test_declinations_follow_from_the_place_on_the_ecliptic(self):
+        jd = swe.julday(1990, 5, 20, 12.5)
+        obliquity = swe.calc_ut(jd, swe.ECL_NUT, 0)[0][0]
+        for zodiac in ("sidereal", "tropical"):
+            chart = get_cosmogram_snapshot(self.MOMENT, 54.35, 18.65, zodiac=zodiac)
+            for body in chart["planets"]:
+                if body["name"] == "SNode":
+                    continue
+                planet_id = swe.MEAN_NODE if body["name"] == "NNode" else getattr(swe, body["name"].upper())
+                longitude, latitude, distance = swe.calc_ut(jd, planet_id, swe.FLG_SWIEPH)[0][:3]
+                expected = swe.cotrans((longitude, latitude, distance), -obliquity)[1]
+                with self.subTest(body=body["name"], zodiac=zodiac):
+                    self.assertAlmostEqual(body["declination"], expected, delta=0.0001)
+
+    def test_south_node_mirrors_the_north_node_and_has_no_parallels(self):
+        chart = get_cosmogram_snapshot(self.MOMENT, 54.35, 18.65)
+        bodies = {body["name"]: body for body in chart["planets"]}
+        self.assertEqual(bodies["SNode"]["declination"], -bodies["NNode"]["declination"])
+        self.assertTrue(chart["declination_aspects"])
+        self.assertNotIn("SNode", {name for a in chart["declination_aspects"] for name in (a["planet1"], a["planet2"])})
 
 
 class PointConjunctionTests(unittest.TestCase):

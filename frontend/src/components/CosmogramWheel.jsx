@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { PLANET_META, ZODIAC_META } from '../utils/planets'
-import { ASPECT_TYPES, MAJOR_ASPECTS, MINOR_ASPECTS, aspectColor } from '../utils/aspects'
+import { ASPECT_TYPES, DECLINATION_ASPECTS, MAJOR_ASPECTS, MINOR_ASPECTS, aspectColor, isByDeclination } from '../utils/aspects'
 import { brightOpacity, brightPlanet, brightRetrograde, neutral, neutralPart } from '../utils/brightness'
 import { GLOW, aspectKey, bodyKey, cycle, distanceToLine, nearestFirst, seasonKey, signKey, starKey, toggle } from '../utils/highlight'
 import { signedArc } from '../utils/angles'
@@ -173,6 +173,13 @@ const ZODIACS = [
 ]
 
 function AspectSample({ type, brightness }) {
+  if (isByDeclination(type)) {
+    return (
+      <svg viewBox="0 0 16 8" aria-hidden="true" className="w-4 h-2 shrink-0" fill="none" stroke={aspectColor(type, brightness)}>
+        <path d={`M0,2.5 H16 M0,5.5 H16${type === 'contraparallel' ? ' M6.5,8 L9.5,0' : ''}`} strokeWidth="1.2"/>
+      </svg>
+    )
+  }
   return (
     <svg viewBox="0 0 16 4" aria-hidden="true" className="w-4 h-1 shrink-0">
       <line x1="0" y1="2" x2="16" y2="2" stroke={aspectColor(type, brightness)} strokeWidth={type === 'conjunction' ? 4 : 2}
@@ -203,6 +210,49 @@ function ConjunctionArc({ arc: { middle, half, r }, color, lit }) {
   )
 }
 
+// A parallel is drawn like its symbol, as two thin lines side by side; a contraparallel has a stroke across them.
+// Bodies near each other on the wheel, as the Sun and Mercury often are, leave no room for a line. They get
+// an arc between their degrees, clear of the circle, which is widened enough to be seen when they are very close.
+const PAIR_GAP = 1.4 // from the middle to each line
+const PAIR_STROKE = 4.5
+const PAIR_ARC_WITHIN = 15 // degrees
+const PAIR_ARC_HALF = 1.5
+const PAIR_ARC_INSET = 9
+
+function pairArc(first, second, radius) {
+  const arc = conjunctionArc(first, second, radius, PAIR_ARC_HALF)
+  return { ...arc, r: radius - PAIR_ARC_INSET }
+}
+
+function PairLine({ type, arc, from, to, color, opacity, lit }) {
+  let path
+  let stroke // across the middle, a little slanted
+  if (arc) {
+    const { middle, half, r } = arc
+    path = away => {
+      const [a, b] = [middle - half, middle + half].map(turn => point(turn, r + away))
+      return `M${a.x},${a.y} A${r + away},${r + away} 0 0 0 ${b.x},${b.y}`
+    }
+    stroke = [point(middle - 0.6, r - PAIR_STROKE), point(middle + 0.6, r + PAIR_STROKE)]
+  } else {
+    const length = Math.hypot(to.x - from.x, to.y - from.y) || 1
+    const [ux, uy] = [(to.x - from.x) / length, (to.y - from.y) / length]
+    path = away => `M${from.x - uy * away},${from.y + ux * away} L${to.x - uy * away},${to.y + ux * away}`
+    const [x, y] = [(from.x + to.x) / 2, (from.y + to.y) / 2]
+    stroke = [-1, 1].map(side => ({ x: x + side * (ux * 1.6 - uy * PAIR_STROKE), y: y + side * (uy * 1.6 + ux * PAIR_STROKE) }))
+  }
+  return (
+    <g data-aspect={type}>
+      {lit && <Glow as="path" d={path(0)} color={color}/>}
+      <g fill="none" stroke={color} strokeWidth={lit ? 1.5 : 0.7} opacity={opacity}>
+        <path d={path(-PAIR_GAP)}/>
+        <path d={path(PAIR_GAP)}/>
+        {type === 'contraparallel' && <polyline points={toPoints(stroke)} strokeWidth={lit ? 1.6 : 1}/>}
+      </g>
+    </g>
+  )
+}
+
 // Where the Moon can be on a day whose hour is not known.
 function DayArc({ moon, turn, radius, color }) {
   const [from, to] = [turn - dayRange(moon), turn + dayRange(moon)].map(end => point(end, radius))
@@ -230,7 +280,7 @@ function ZodiacControls({ shown, onShownChange, seasonsShown, onSeasonsShownChan
 }
 
 // One switch for all aspects, and a drop-down panel with a switch for each kind.
-function AspectControls({ aspects, brightness, minorOrb, shown, onToggleAll, onToggleType }) {
+function AspectControls({ aspects, brightness, minorOrb, declinationOrb, shown, onToggleAll, onToggleType }) {
   const row = type => (
     <div key={type} className="flex items-center gap-3">
       <Switch on={shown.includes(type)} onChange={() => onToggleType(type)}>{type}</Switch>
@@ -246,6 +296,10 @@ function AspectControls({ aspects, brightness, minorOrb, shown, onToggleAll, onT
         Minor{minorOrb && ` · orb ${minorOrb}°`}
       </div>
       {MINOR_ASPECTS.map(row)}
+      <div className="mt-2 pt-2 pb-1 border-t border-white/10 text-[9px] tracking-[0.2em] text-slate-500 uppercase">
+        By declination{declinationOrb && ` · orb ${declinationOrb}°`}
+      </div>
+      {DECLINATION_ASPECTS.map(row)}
     </Dropdown>
   )
 }
@@ -472,6 +526,9 @@ export default function CosmogramWheel({ data, natal, dayOnly, transitOrb, heade
       if (Math.abs(signedArc(second - first)) > WIDEST_CONJUNCTION) return []
       return [{ key, aspect, arc: conjunctionArc(turnOf(first), turnOf(second), contentRadius, natal ? TRANSIT_ARC_HALF : undefined) }]
     }
+    if (isByDeclination(aspect.type) && Math.abs(signedArc(second - first)) < PAIR_ARC_WITHIN) {
+      return [{ key, aspect, arc: pairArc(turnOf(first), turnOf(second), aspectRadius) }]
+    }
     return [{ key, aspect, from: point(turnOf(first), aspectRadius), to: point(turnOf(second), aspectRadius) }]
   })
 
@@ -496,7 +553,7 @@ export default function CosmogramWheel({ data, natal, dayOnly, transitOrb, heade
     }
   })
   // A moving planet stands outside, so a dotted line leads from its place on the ring to where its aspects begin.
-  const leading = natal ? drawnSymbols.filter(({ name }) => drawnAspects.some(({ aspect, arc }) => !arc && aspect.planet1 === name)) : []
+  const leading = natal ? drawnSymbols.filter(({ name }) => drawnAspects.some(({ aspect, arc }) => (!arc || isByDeclination(aspect.type)) && aspect.planet1 === name)) : []
   const retrogradeMarks = placeMarks(drawnSymbols)
   const shownSeasons = showSeasons ? seasons : []
   const seasonTurn = season => turnOf(drawn(seasonKey(season.name)).longitude)
@@ -552,7 +609,9 @@ export default function CosmogramWheel({ data, natal, dayOnly, transitOrb, heade
     const near = nearestFirst(drawnAspects, item => distanceToAspect(p, item))
     if (!near.length || near[0].distance > reach) return []
     // Arcs of a group of conjunctions lie on top of each other, and a long one can be fully covered.
-    const covered = near.slice(1).filter(({ item, distance }) => near[0].item.arc && item.arc && distance - near[0].distance < 0.5)
+    // So does a parallel with another aspect of the same two bodies.
+    const samePair = ({ aspect }) => aspect.planet1 === near[0].item.aspect.planet1 && aspect.planet2 === near[0].item.aspect.planet2
+    const covered = near.slice(1).filter(({ item, distance }) => Boolean(near[0].item.arc) === Boolean(item.arc) && (item.arc || samePair(item)) && distance - near[0].distance < 0.5)
     return [near[0], ...covered].map(({ item }) => item.key)
   }
 
@@ -654,7 +713,7 @@ export default function CosmogramWheel({ data, natal, dayOnly, transitOrb, heade
           <ZodiacControls shown={showZodiac} onShownChange={setShowZodiac} seasonsShown={showSeasons} onSeasonsShownChange={setShowSeasons} zodiac={zodiac} onZodiacChange={onZodiacChange}/>
           {angles && <Switch on={housesOn} onChange={setHousesOn}>Houses</Switch>}
           <PlanetControls natal={natal} planets={data.planets} eclipse={data.eclipse} brightness={brightness} angles={angles} hidden={hidden} onChange={onHiddenChange}/>
-          <AspectControls aspects={aspects} brightness={brightness} minorOrb={natal ? minorOrb(transitOrb) : data.meta.minor_aspect_orb} shown={shownAspects}
+          <AspectControls aspects={aspects} brightness={brightness} minorOrb={natal ? minorOrb(transitOrb) : data.meta.minor_aspect_orb} declinationOrb={natal ? minorOrb(transitOrb) : data.meta.declination_orb} shown={shownAspects}
             onToggleAll={on => onShownAspectsChange(on ? lastShownAspects.current : [])} onToggleType={toggleAspectType}/>
           {stars.length > 0 && <StarControls stars={stars} brightness={brightness} hidden={hiddenStars} onChange={changeHiddenStars}
             onToggleAll={on => onHiddenStarsChange(on ? lastHiddenStars.current : stars.map(star => star.name))}/>}
@@ -709,6 +768,10 @@ export default function CosmogramWheel({ data, natal, dayOnly, transitOrb, heade
           {[...drawnAspects].sort((a, b) => isLit(a.key) - isLit(b.key)).map(({ key, aspect, arc, from, to }) => {
             const lit = isLit(key)
             const color = aspectColor(aspect.type, lit ? 1 : brightness)
+            if (isByDeclination(aspect.type)) {
+              const widest = natal ? minorOrb(transitOrb) : data.meta.declination_orb
+              return <PairLine key={key} type={aspect.type} arc={arc} from={from} to={to} color={color} lit={lit} opacity={lit ? 1 : brightOpacity(1 - 0.4 * aspect.orb / widest, brightness)}/>
+            }
             if (arc) return <ConjunctionArc key={key} arc={arc} color={color} lit={lit}/>
             const minor = MINOR_ASPECTS.includes(aspect.type)
             const ends = { x1: from.x, y1: from.y, x2: to.x, y2: to.y }

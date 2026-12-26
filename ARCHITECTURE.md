@@ -430,6 +430,14 @@ To add a comet: a line in `COMETS` of `tools/build_comet_data.py`, run it, then 
   gets only the date and place, as for any chart.
 - Addresses: `/people`, `/cosmogram?person=Q937`, and with `&transits=1` the transits of today around that chart.
 
+## Parallels and contraparallels
+
+- `declination` of the planets and nodes is counted from the true equator of the date, so it is the same in both zodiacs.
+- `declination_aspects` in the answer of `/api/cosmogram` has the parallels (same side of the equator) and contraparallels
+  (opposite sides) within 1°. They have two declinations instead of an angle. The South Node mirrors the North Node and is left out,
+  and so are the angles and calculated points. Transits are compared on the page (`frontend/src/utils/transits.js`).
+- They are off until switched on in the Aspects menu, and are drawn as their symbol: a double line, for a contraparallel with a stroke across.
+
 ## Calculated points
 
 - `points` in the answer of `/api/cosmogram`: Black Moon Lilith (mean and true), Selena, the Parts of Fortune and Spirit, the Vertex.

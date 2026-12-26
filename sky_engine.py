@@ -140,6 +140,8 @@ MINOR_ASPECTS = tuple(
     )
 )
 
+DECLINATION_ORB = 1.0  # degrees, for parallels and contraparallels
+
 # Stars shown on the cosmogram, by their designation in ephe/sefstars.txt: the brightest
 # ones and those near the ecliptic or long used in astrology.
 COSMOGRAM_STARS = {
@@ -238,6 +240,26 @@ def _get_major_aspects(planet_data: list) -> list:
 
 def _get_minor_aspects(planet_data: list) -> list:
     return _get_aspects(planet_data, MINOR_ASPECTS)
+
+
+def _get_declination_aspects(planet_data: list) -> list:
+    """Parallels: two bodies equally far from the celestial equator on the same side of it.
+    Contraparallels: the same on opposite sides."""
+    aspects = []
+    for index, first in enumerate(planet_data):
+        for second in planet_data[index + 1:]:
+            one, other = first["declination"], second["declination"]
+            orb = round(abs(abs(one) - abs(other)), 4)
+            if orb <= DECLINATION_ORB:
+                aspects.append({
+                    "planet1": first["name"],
+                    "planet2": second["name"],
+                    "type": "parallel" if (one < 0) == (other < 0) else "contraparallel",
+                    "declination1": one,
+                    "declination2": other,
+                    "orb": orb,
+                })
+    return _sorted_aspects(aspects)
 
 
 def _sorted_aspects(aspects: list) -> list:
@@ -619,10 +641,13 @@ def get_cosmogram_snapshot(
         values, _ = swe.calc_ut(jd, planet_id, planet_flag)
         lon, lat, distance, speed = values[:4]
         exact_longitudes.append(float(lon) % 360.0)
+        # Counted from the equator of the date, whatever the zodiac.
+        declination = swe.calc_ut(jd, planet_id, swe.FLG_SWIEPH | swe.FLG_EQUATORIAL)[0][1]
         planets.append({
             "name": name,
             "longitude": round(lon % 360.0, 6),
             "latitude": round(lat, 6),
+            "declination": round(declination, 6),
             "distance_au": round(distance, 8),
             "speed_deg_per_day": round(speed, 8),
             "zodiac_sign": _zodiac_sign(lon % 360.0),
@@ -636,6 +661,7 @@ def get_cosmogram_snapshot(
             **node,
             "name": "SNode",
             "longitude": round((node["longitude"] + 180.0) % 360.0, 6),
+            "declination": -node["declination"],
             "zodiac_sign": _zodiac_sign((node["longitude"] + 180.0) % 360.0),
         })
 
@@ -691,6 +717,7 @@ def get_cosmogram_snapshot(
             "coordinate_frame": "geocentric",
             "aspect_set": "major",
             "minor_aspect_orb": MINOR_ASPECT_ORB,
+            "declination_orb": DECLINATION_ORB,
             "star_orb": STAR_ORB,
         },
         "planets": planets,
@@ -701,6 +728,7 @@ def get_cosmogram_snapshot(
             _get_major_aspects(aspect_bodies) + _get_point_conjunctions(planets, angles)
         ),
         "minor_aspects": _get_minor_aspects(aspect_bodies),
+        "declination_aspects": _get_declination_aspects(aspect_bodies),
         "stars": stars,
         "star_conjunctions": _get_star_conjunctions(stars, planets, angles),
         "eclipse": _get_eclipse(jd),
