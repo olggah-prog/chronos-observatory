@@ -541,6 +541,49 @@ def _get_season_points(jd: float, sidereal: bool) -> list:
     return points
 
 
+# The White Moon, or Selena, of astrologers: a second moon of the Earth that does not exist, on a perfect circle.
+# Mean longitude of date at J2000 and its motion in a Julian century, from seorbel.txt of Swiss Ephemeris.
+SELENA = (242.2205555, 5143.5418158)
+
+
+def _get_points(jd: float, flag: int, asc: float, vertex: float, geopos: tuple) -> list:
+    """Points used by astrologers that are calculated, with no body in the sky at them.
+
+    Those with `needs_place` are counted from the horizon, so without a time and place they mean nothing.
+    Black Moon Lilith is the apogee of the Moon's orbit: `Lilith` of its mean orbit, `TrueLilith`
+    of the orbit that the Moon would follow if nothing but the Earth pulled at it from this moment on.
+    """
+    points = []
+
+    def add(name, longitude, speed=None, **more):
+        longitude = round(longitude % 360.0, 6) % 360.0
+        points.append({
+            "name": name, "longitude": longitude, "zodiac_sign": _zodiac_sign(longitude),
+            "speed_deg_per_day": None if speed is None else round(speed, 8),
+            "needs_place": speed is None, **more,
+        })
+
+    for name, point_id in (("Lilith", swe.MEAN_APOG), ("TrueLilith", swe.OSCU_APOG)):
+        values = swe.calc_ut(jd, point_id, flag)[0]
+        add(name, values[0], values[3])
+
+    epoch, motion = SELENA
+    centuries = (jd + swe.deltat_ex(jd, swe.FLG_SWIEPH) - 2451545.0) / 36525.0
+    nutation = swe.calc_ut(jd, swe.ECL_NUT, 0)[0][2]
+    shift = swe.get_ayanamsa_ex_ut(jd, swe.FLG_SWIEPH)[1] if flag & swe.FLG_SIDEREAL else 0.0
+    add("Selena", epoch + motion * centuries + nutation - shift, motion / 36525.0)
+
+    sun, moon = (swe.calc_ut(jd, body, flag)[0][0] for body in (swe.SUN, swe.MOON))
+    place = swe.calc_ut(jd, swe.SUN, swe.FLG_SWIEPH)[0][:3]
+    # The true height of the Sun's centre, without refraction.
+    by_day = swe.azalt(jd, swe.ECL2HOR, geopos, 0.0, 0.0, place)[1] >= 0
+    ahead = moon - sun if by_day else sun - moon
+    add("Fortune", asc + ahead, by_day=by_day)
+    add("Spirit", asc - ahead, by_day=by_day)
+    add("Vertex", vertex)
+    return points
+
+
 def get_cosmogram_snapshot(
     dt: Union[datetime, Moment],
     observer_lat: float,
@@ -628,6 +671,10 @@ def get_cosmogram_snapshot(
         "mc": mc, "ic": round((mc + 180.0) % 360.0, 6),
     }
 
+    points = _get_points(jd, planet_flag, ascmc[0], ascmc[3], (observer_lon, observer_lat, 0.0))
+    for point in points:
+        point["house"] = _house_number(point["longitude"], raw_cusps)
+
     # The South Node mirrors the North Node, so it takes part only in conjunctions.
     aspect_bodies = [p for p in planets if p["name"] != "SNode"]
     stars = _get_cosmogram_stars(jd, planet_flag)
@@ -647,6 +694,7 @@ def get_cosmogram_snapshot(
             "star_orb": STAR_ORB,
         },
         "planets": planets,
+        "points": points,
         "angles": angles,
         "houses": houses,
         "aspects": _sorted_aspects(

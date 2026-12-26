@@ -70,6 +70,81 @@ class AncientTests(unittest.TestCase):
         self.assertEqual(get_cosmogram_snapshot(modern, 54.35, 18.65), before)
 
 
+JPL_APOGEES = (
+    (2415020.5, 136.759), (2451545.0, 252.994), (2461000.5, 239.143), (2461010.5, 253.009), (2461018.5, 234.497),
+)
+
+
+class PointTests(unittest.TestCase):
+    """Lilith, Selena, the Parts of Fortune and Spirit and the Vertex."""
+
+    def points(self, moment, lat=54.35, lon=18.65, zodiac="tropical"):
+        chart = get_cosmogram_snapshot(moment, lat, lon, zodiac=zodiac)
+        return chart, {point["name"]: point for point in chart["points"]}
+
+    def assertNear(self, first, second, delta):
+        self.assertLessEqual(abs((first - second + 180) % 360 - 180), delta)
+
+    def test_mean_lilith_is_opposite_the_mean_perigee(self):
+        # Meeus, Astronomical Algorithms, 47.7 for the perigee. It is counted along the Moon's orbit,
+        # which is up to 0.12 degrees away from the place on the ecliptic.
+        for year in (1600, 1900, 2000, 2026, 2300):
+            moment = datetime(year, 6, 1, tzinfo=timezone.utc)
+            t = (Moment.of(moment).julian_day - 2451545.0) / 36525
+            perigee = 83.3532465 + 4069.0137287 * t - 0.0103200 * t**2 - t**3 / 80053
+            with self.subTest(year=year):
+                self.assertNear(self.points(moment)[1]["Lilith"]["longitude"], perigee + 180, 0.13)
+
+    def test_true_lilith_agrees_with_jpl(self):
+        # The apogee from the osculating elements of the Moon around the Earth in JPL Horizons at these
+        # Julian days (TDB), brought to the ecliptic and equinox of date.
+        for julian_day, expected in JPL_APOGEES:
+            jd = julian_day - swe.deltat_ex(julian_day, swe.FLG_SWIEPH)
+            with self.subTest(julian_day=julian_day):
+                found = self.points(Moment.nearest_minute(jd))[1]["TrueLilith"]["longitude"]
+                self.assertNear(found, expected, 0.1)
+
+    def test_selena_goes_round_in_seven_years(self):
+        start = datetime(2000, 1, 1, 12, tzinfo=timezone.utc)
+        first = self.points(start)[1]["Selena"]["longitude"]
+        self.assertNear(first, 242.22, 0.01)
+        self.assertNear(self.points(start + timedelta(days=2556.4))[1]["Selena"]["longitude"], first, 0.1)
+
+    def test_part_of_fortune_changes_sides_at_sunrise(self):
+        for hour, by_day in ((11, True), (23, False)):
+            chart, points = self.points(datetime(2024, 3, 20, hour, tzinfo=timezone.utc))
+            sun, moon = (body["longitude"] for body in chart["planets"][:2])
+            asc = chart["angles"]["asc"]
+            ahead = moon - sun if by_day else sun - moon
+            with self.subTest(by_day=by_day):
+                self.assertIs(points["Fortune"]["by_day"], by_day)
+                self.assertNear(points["Fortune"]["longitude"], asc + ahead, 1e-5)
+                self.assertNear(points["Spirit"]["longitude"], asc - ahead, 1e-5)
+        # By day the Sun is in the upper half of the chart, on every hour and at both ends of the world.
+        for lat in (54.35, 0.0, -40.0):
+            for hour in range(24):
+                chart, points = self.points(datetime(2024, 6, 3, hour, 7, tzinfo=timezone.utc), lat=lat)
+                above = (chart["planets"][0]["longitude"] - chart["angles"]["asc"]) % 360 > 180
+                self.assertIs(points["Fortune"]["by_day"], above)
+
+    def test_vertex_stands_due_west(self):
+        for lat in (54.35, 30.0, -40.0):
+            moment = datetime(2024, 3, 20, 11, tzinfo=timezone.utc)
+            vertex = self.points(moment, lat=lat)[1]["Vertex"]["longitude"]
+            azimuth = swe.azalt(Moment.of(moment).julian_day, swe.ECL2HOR, (18.65, lat, 0.0), 0.0, 0.0, (vertex, 0.0, 1.0))[0]
+            self.assertAlmostEqual(azimuth, 90.0, delta=0.01)  # counted from the south to the west
+
+    def test_same_points_in_both_zodiacs_and_all_years(self):
+        for moment in (julian(-4000, 1, 31), julian(-1000, 7, 1), datetime(1990, 5, 1, tzinfo=timezone.utc), datetime(2999, 1, 1, tzinfo=timezone.utc)):
+            for lat in (54.35, 0.0, 65.0, -90.0):
+                args = dict(observer_lat=lat, observer_lon=18.65, house_system="W")
+                charts = [get_cosmogram_snapshot(moment, zodiac=zodiac, **args) for zodiac in ("tropical", "sidereal")]
+                shift = charts[0]["planets"][0]["longitude"] - charts[1]["planets"][0]["longitude"]
+                for first, second in zip(charts[0]["points"], charts[1]["points"]):
+                    with self.subTest(moment=moment, lat=lat, name=first["name"]):
+                        self.assertNear(first["longitude"] - second["longitude"], shift, 1e-3)
+
+
 class MomentTests(unittest.TestCase):
     def test_text_goes_there_and_back(self):
         for text in ("-003999-02-28T12:30:00+00:00", "0000-02-29T00:00:00+00:00", "0001-01-01T00:00:00+00:00", "2026-12-26T11:15:00+00:00"):

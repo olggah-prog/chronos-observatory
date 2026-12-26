@@ -87,6 +87,18 @@ export const ANGLE_FACTS = {
   IC: { title: 'Imum Coeli', what: 'The degree of the zodiac crossing the meridian below', meaning: 'home, roots, family' },
 }
 
+// The two kinds of Lilith differ in `what`, and `formula` is the sum for a birth by day and by night.
+export const POINT_FACTS = {
+  Lilith: {
+    title: 'Black Moon Lilith', circle: '8.85 years', meaning: 'the hidden and untamed side, what is refused',
+    what: { mean: 'The far end of the Moon’s orbit, evened out over time. An empty place, not a body', true: 'The far end of the Moon’s orbit as it is drawn at this very moment. An empty place, not a body; it swings to and fro within a month' },
+  },
+  Selena: { title: 'White Moon Selena', circle: '7 years', meaning: 'the bright side, conscience, protection; used mostly in Russian astrology', what: 'An imagined second moon on an even circle. Astronomy knows no such body' },
+  Fortune: { title: 'Part of Fortune', meaning: 'well-being, luck, the body', what: 'A sum of three places in the chart, known since antiquity. Nothing stands there in the sky', formula: { day: 'Ascendant + Moon − Sun', night: 'Ascendant + Sun − Moon' } },
+  Spirit: { title: 'Part of Spirit', meaning: 'intention, will, calling', what: 'The mirror image of the Part of Fortune across the Ascendant', formula: { day: 'Ascendant + Sun − Moon', night: 'Ascendant + Moon − Sun' } },
+  Vertex: { title: 'Vertex', meaning: 'meetings that seem fated; an idea of the 20th century', what: 'Where the ecliptic crosses the sky exactly in the west. It depends on the place and the minute' },
+}
+
 export const ASPECT_MEANINGS = {
   conjunction: 'the two act as one',
   sextile: 'harmonious, an opening',
