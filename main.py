@@ -9,7 +9,7 @@ from fastapi import FastAPI, Query, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 
 from city_search import city_near, local_utc_offsets, main_city_of_timezone, search_cities
-from sky_engine import get_sky_snapshot, get_cosmogram_snapshot, moment_when_moved
+from sky_engine import find_eclipse, get_sky_snapshot, get_cosmogram_snapshot, moment_when_moved
 
 app = FastAPI(
     title="Synchro Observatory",
@@ -55,6 +55,19 @@ def sky(
 
     return get_sky_snapshot(parsed_dt, observer_lat=lat, observer_lon=lon)
 
+def _parse_moment(dt: str) -> datetime:
+    try:
+        parsed_dt = datetime.fromisoformat(dt)
+        if parsed_dt.tzinfo is None:
+            raise ValueError("Datetime must include a timezone offset.")
+        return parsed_dt.astimezone(timezone.utc)
+    except (ValueError, OverflowError):
+        raise HTTPException(
+            status_code=422,
+            detail="Invalid datetime. Use ISO 8601 with timezone, e.g. 1990-05-20T14:30:00+02:00.",
+        )
+
+
 @app.get("/api/cosmogram")
 def cosmogram(
     dt: str = Query(..., description="Birth/event datetime in ISO 8601. Include timezone when known."),
@@ -66,17 +79,7 @@ def cosmogram(
     turn: float = Query(0.0, ge=-1080, le=1080, description="Degrees of longitude that body has moved since dt."),
     keep_horizon: bool = Query(False, description="With body: move by whole sidereal days, so that the Ascendant stays."),
 ):
-    try:
-        parsed_dt = datetime.fromisoformat(dt)
-        if parsed_dt.tzinfo is None:
-            raise ValueError("Datetime must include a timezone offset.")
-        parsed_dt = parsed_dt.astimezone(timezone.utc)
-    except ValueError:
-        raise HTTPException(
-            status_code=422,
-            detail="Invalid datetime. Use ISO 8601 with timezone, e.g. 1990-05-20T14:30:00+02:00.",
-        )
-
+    parsed_dt = _parse_moment(dt)
     try:
         if body:
             parsed_dt = moment_when_moved(parsed_dt, body, turn, zodiac=zodiac, keep_horizon=keep_horizon)
@@ -84,6 +87,18 @@ def cosmogram(
             parsed_dt, observer_lat=lat, observer_lon=lon, house_system=house_system.upper(),
             zodiac=zodiac,
         )
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
+
+
+@app.get("/api/eclipse")
+def eclipse(
+    dt: str = Query(..., description="Moment to search from, in ISO 8601 with a timezone."),
+    backwards: bool = Query(False, description="Search for the previous eclipse instead of the next one."),
+):
+    """The nearest solar or lunar eclipse anywhere on Earth."""
+    try:
+        return find_eclipse(_parse_moment(dt), backwards)
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc))
 

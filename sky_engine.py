@@ -380,6 +380,95 @@ def moment_when_moved(
     return dt + timedelta(minutes=round(days * 1440))
 
 
+ECLIPSE_NAMES = (
+    # Hybrid comes first: its bit stands for "annular here, total there".
+    (swe.ECL_ANNULAR_TOTAL, "hybrid"), (swe.ECL_TOTAL, "total"), (swe.ECL_ANNULAR, "annular"),
+    (swe.ECL_PARTIAL, "partial"), (swe.ECL_PENUMBRAL, "penumbral"),
+)
+
+
+def _eclipse_name(flags: int) -> str:
+    return next(name for bit, name in ECLIPSE_NAMES if flags & bit)
+
+
+def _find_eclipse(jd: float, body: str, backwards: bool = False) -> tuple:
+    """The nearest eclipse of the Sun or Moon anywhere on Earth: its type and the moment it is greatest."""
+    search = swe.sol_eclipse_when_glob if body == "Sun" else swe.lun_eclipse_when
+    flags, times = search(jd, swe.FLG_SWIEPH, 0, backwards)
+    return _eclipse_name(flags), times[0]
+
+
+def find_eclipse(dt: datetime, backwards: bool = False) -> dict:
+    """The next or previous eclipse of either kind, as seen from the whole Earth, to the nearest minute."""
+    dt = dt.astimezone(timezone.utc)
+    jd = swe.julday(dt.year, dt.month, dt.day, dt.hour + dt.minute / 60.0 + dt.second / 3600.0)
+    # A couple of minutes on, so that the eclipse found last time is not found again.
+    start = jd + (-0.002 if backwards else 0.002)
+    found = [(*_find_eclipse(start, body, backwards), body) for body in ("Sun", "Moon")]
+    name, greatest, body = min(found, key=lambda item: abs(item[1] - jd))
+    days = greatest - jd
+    if not (FIRST_MOMENT - dt) / timedelta(days=1) <= days <= (LAST_MOMENT - dt) / timedelta(days=1):
+        raise ValueError("The calendar of this page covers the years 1 to 2999.")
+    return {"body": body, "type": name, "greatest_utc": _minute_of_julian_day(greatest).isoformat()}
+
+
+def _get_eclipse(jd: float) -> Optional[dict]:
+    """The eclipse going on at this moment anywhere on Earth, or None.
+
+    `type` is what the eclipse becomes at its greatest, `now` what it is at this moment.
+    `cover` is the disc that hides the Sun (the Moon) or falls on the Moon (the Earth's umbra), in
+    radii of the eclipsed disc, with north up and east on the left; None while there is only penumbra.
+    The Sun is given as seen from the place on Earth where most of it is covered.
+    """
+    sun = swe.calc_ut(jd, swe.SUN, swe.FLG_SWIEPH)[0]
+    moon = swe.calc_ut(jd, swe.MOON, swe.FLG_SWIEPH)[0]
+    ahead = (moon[0] - sun[0] + 90.0) % 360.0 - 90.0  # -90 to 270: 0 new, 180 full
+    body = "Sun" if ahead < 90.0 else "Moon"
+    ahead -= 0.0 if body == "Sun" else 180.0
+    if abs(ahead) > 3.0 or abs(moon[1]) > 2.0:
+        return None
+
+    apart = math.hypot(ahead, moon[1])
+    if body == "Sun":
+        flags, _, how = swe.sol_eclipse_where(jd, swe.FLG_SWIEPH)
+        if not flags or how[0] <= 0:
+            return None
+        now, magnitude, penumbra = _eclipse_name(flags), how[0], None
+        radius = how[1]
+        # In a central eclipse the discs share one centre at the best place.
+        distance = 0.0 if now in ("total", "annular", "hybrid") else 1.0 + radius - 2.0 * magnitude
+        x, y = -ahead, -moon[1]
+    else:
+        # The returned flags depend on the place, the magnitudes do not.
+        _, how = swe.lun_eclipse_how(jd, (0.0, 0.0, 0.0), swe.FLG_SWIEPH)
+        magnitude, penumbra = how[0], how[1]
+        if penumbra <= 0:
+            return None
+        now = "total" if magnitude >= 1 else "partial" if magnitude > 0 else "penumbral"
+        moon_radius = math.degrees(math.asin(1737.4 / (moon[2] * 149597870.7)))
+        distance = apart / moon_radius
+        radius = 2.0 * magnitude - 1.0 + distance
+        x, y = ahead, moon[1]
+
+    name, greatest = _find_eclipse(jd - 0.5, body)
+    scale = distance / apart if apart else 0.0
+    return {
+        "body": body,
+        "type": name,
+        "now": now,
+        "greatest_utc": _minute_of_julian_day(greatest).isoformat(),
+        "magnitude": round(magnitude, 4),
+        "penumbral_magnitude": None if penumbra is None else round(penumbra, 4),
+        "cover": None if now == "penumbral" else {
+            "x": round(x * scale, 4), "y": round(y * scale, 4), "radius": round(radius, 4),
+        },
+    }
+
+
+def _minute_of_julian_day(jd: float) -> datetime:
+    return datetime(2000, 1, 1, 12, tzinfo=timezone.utc) + timedelta(minutes=round((jd - 2451545.0) * 1440))
+
+
 def get_cosmogram_snapshot(
     dt: datetime,
     observer_lat: float,
@@ -499,6 +588,7 @@ def get_cosmogram_snapshot(
         "minor_aspects": _get_minor_aspects(aspect_bodies),
         "stars": stars,
         "star_conjunctions": _get_star_conjunctions(stars, planets, angles),
+        "eclipse": _get_eclipse(jd),
     }
 
 def get_star_field_data(jd, lat, lon):
