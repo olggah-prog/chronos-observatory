@@ -54,6 +54,11 @@ function instantOf(local, place) {
   return local - (localTime(guess, place) - guess)
 }
 
+/** The instants at which a year begins and ends in the place. */
+export function yearSpan(year, place) {
+  return { start: instantOf(midnightOf(year, 1, 1), place), end: instantOf(midnightOf(year + 1, 1, 1), place) }
+}
+
 // What a clock in the place shows, as the date field and the server write it.
 export function clockAt(instant, place) {
   const whole = Math.floor(instant / 1000) * 1000

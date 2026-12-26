@@ -318,6 +318,7 @@ FIRST_MOMENT = Moment.parse("-004000-12-01T00:00:00+00:00")  # 3 January 4000 BC
 LAST_MOMENT = Moment.parse("2999-12-29T00:00:00+00:00")
 OUT_OF_CALENDAR = "The calendar of this page covers the years from 4000 BC to 2999 AD."
 MAX_TURN = 1080.0
+MAX_ECLIPSE_SPAN = timedelta(days=370)
 
 
 def moment_when_moved(
@@ -423,6 +424,26 @@ def find_eclipse(dt: Union[datetime, Moment], backwards: bool = False) -> dict:
     if not (FIRST_MOMENT - dt) / timedelta(days=1) <= days <= (LAST_MOMENT - dt) / timedelta(days=1):
         raise ValueError(OUT_OF_CALENDAR)
     return {"body": body, "type": name, "greatest_utc": Moment.nearest_minute(greatest).isoformat()}
+
+
+def list_eclipses(start: Union[datetime, Moment], end: Union[datetime, Moment]) -> list:
+    """All eclipses, as seen from the whole Earth, that are greatest from `start` until before `end`."""
+    start, end = max(Moment.of(start), FIRST_MOMENT), min(Moment.of(end), LAST_MOMENT)
+    if end - start > MAX_ECLIPSE_SPAN:
+        raise ValueError("Ask for the eclipses of no more than about a year at once.")
+    _use_ephemeris()
+    eclipses = []
+    for body in ("Sun", "Moon"):
+        jd = start.julian_day - 0.002  # the search may leave out an eclipse at its very start
+        while True:
+            name, greatest = _find_eclipse(jd, body)
+            moment = Moment.nearest_minute(greatest)
+            if moment >= end:
+                break
+            if moment >= start:
+                eclipses.append((moment, {"body": body, "type": name, "greatest_utc": moment.isoformat()}))
+            jd = greatest + 10.0  # the next one is at least a lunar month away
+    return [eclipse for _, eclipse in sorted(eclipses, key=lambda item: item[0])]
 
 
 def _get_eclipse(jd: float) -> Optional[dict]:

@@ -24,7 +24,27 @@ export function coveredPath(cover, radius) {
   return `M${from} A${fixed(radius)},${fixed(radius)} 0 ${largeDisc} 0 ${to} A${fixed(r)},${fixed(r)} 0 ${largeCover} 0 ${from}Z`
 }
 
+/** "Total lunar". */
+export function eclipseKind({ body, type }) {
+  return `${type[0].toUpperCase()}${type.slice(1)} ${body === 'Sun' ? 'solar' : 'lunar'}`
+}
+
 /** "Total lunar eclipse". */
-export function eclipseName({ body, type }) {
-  return `${type[0].toUpperCase()}${type.slice(1)} ${body === 'Sun' ? 'solar' : 'lunar'} eclipse`
+export const eclipseName = eclipse => `${eclipseKind(eclipse)} eclipse`
+
+// The same symbols as on the wheel, but alike for all eclipses of one kind.
+const PARTIAL_COVER = {
+  Sun: { x: 0.6, y: -0.35, radius: 1 },
+  Moon: { x: -2.2, y: 1.3, radius: 2.65 },
+}
+
+/** What the symbol of an eclipse in a list needs, as if from the server. */
+export function eclipseSymbol({ body, type }) {
+  const full = { x: 0, y: 0, radius: body === 'Sun' ? 1 : 2.65 }
+  return {
+    body,
+    now: type === 'hybrid' ? 'total' : type,
+    penumbral_magnitude: 1,
+    cover: type === 'penumbral' ? null : type === 'partial' ? PARTIAL_COVER[body] : full,
+  }
 }

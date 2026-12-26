@@ -734,7 +734,7 @@ export default function CosmogramWheel({ data, motion, wheel, pulled, onPull, ti
             </g>
           })}
         </svg>
-        <div style={neutralPart(brightness)}>{timeline}</div>
+        <div className="relative z-10" style={neutralPart(brightness)}>{timeline}</div>
       </div>
       <div className="flex flex-wrap items-center justify-center gap-x-4 mt-2 min-h-7 text-[11px] text-slate-300" style={neutralPart(brightness)}>
         <span role="status" className="text-center">

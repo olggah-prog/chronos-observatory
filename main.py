@@ -10,7 +10,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from city_search import city_near, local_utc_offsets, main_city_of_timezone, search_cities
 from moments import Moment, parse_local
-from sky_engine import OUT_OF_CALENDAR, FIRST_MOMENT, LAST_MOMENT, find_eclipse, find_season, get_sky_snapshot, get_cosmogram_snapshot, moment_when_moved
+from sky_engine import OUT_OF_CALENDAR, FIRST_MOMENT, LAST_MOMENT, find_eclipse, find_season, list_eclipses, get_sky_snapshot, get_cosmogram_snapshot, moment_when_moved
 
 app = FastAPI(
     title="Synchro Observatory",
@@ -102,6 +102,18 @@ def eclipse(
     """The nearest solar or lunar eclipse anywhere on Earth."""
     try:
         return find_eclipse(_parse_moment(dt), backwards)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
+
+
+@app.get("/api/eclipses")
+def eclipses(
+    start: str = Query(..., description="Beginning of the time to search, in ISO 8601 with a timezone."),
+    end: str = Query(..., description="End of it, about a year later at most."),
+):
+    """All solar and lunar eclipses anywhere on Earth in that time."""
+    try:
+        return {"eclipses": list_eclipses(_parse_moment(start), _parse_moment(end))}
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc))
 
