@@ -21,6 +21,9 @@ CHARACTERS = {
     'Libra': 'G', 'Scorpio': 'H', 'Sagittarius': 'I', 'Capricorn': 'J', 'Aquarius': 'K', 'Pisces': 'L',
     'Sun': 'Q', 'Moon': 'R', 'Mercury': 'S', 'Venus': 'T', 'Mars': 'U', 'Jupiter': 'V',
     'Saturn': 'W', 'Uranus': 'X', 'Neptune': 'Y', 'Pluto': '_', 'NNode': 'g', 'SNode': 'i',
+    'conjunction': '!', 'opposition': '"', 'square': '#', 'trine': '$', 'sextile': '%',
+    'quincunx': '&', 'semisextile': "'", 'semisquare': '(', 'sesquiquadrate': ')',
+    'biquintile': '*', 'quintile': '+',
 }
 OUTPUT = Path(__file__).parent.parent / 'frontend/src/data/astro_glyphs.json'
 

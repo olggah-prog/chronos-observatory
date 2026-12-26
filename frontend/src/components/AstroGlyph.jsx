@@ -2,7 +2,7 @@ import GLYPHS from '../data/astro_glyphs.json'
 import { GLOW } from '../utils/highlight'
 import { litMoonPath } from '../utils/moon'
 
-// Planet and sign symbols, drawn as outlines so they look the same on every device.
+// Planet, sign and aspect symbols, drawn as outlines so they look the same on every device.
 // Outlines: Astronomicon by Roberto Corona, SIL Open Font License 1.1
 // (public/licenses/astronomicon-OFL.txt), built by tools/build_glyphs.py.
 
@@ -42,10 +42,10 @@ export function GlyphPath({ name, at, size, fill, moonElongation, lit }) {
   )
 }
 
-/** A symbol in running HTML, in a square box of `size` pixels. */
-export default function AstroGlyph({ name, size, color, moonElongation }) {
+/** A symbol in running HTML, in a square box of `size` pixels. The box shows `reach` font units each way from the centre. */
+export default function AstroGlyph({ name, size, color, moonElongation, reach = 440 }) {
   return (
-    <svg viewBox="-440 -440 880 880" width={size} height={size} aria-hidden="true" className="inline-block shrink-0">
+    <svg viewBox={`${-reach} ${-reach} ${2 * reach} ${2 * reach}`} width={size} height={size} aria-hidden="true" className="inline-block shrink-0">
       <GlyphShape name={name} fill={color} moonElongation={moonElongation}/>
     </svg>
   )
