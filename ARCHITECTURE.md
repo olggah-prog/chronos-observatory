@@ -496,6 +496,18 @@ To add a comet: a line in `COMETS` of `tools/build_comet_data.py`, run it, then 
 - Unlike the mechanism in Prague, the hand of the Sun shows true Sun time and not that of the clock, and the Moon is drawn at its real latitude, so at eclipses it is on the ecliptic.
 - The dial can be made for the place of the chart or for Prague. Its zodiac is tropical as on the original, whatever the chart has; sidereal can be chosen in the window.
 
+## The Gdańsk clock window
+
+- Opened from the Zodiac menu, also when the time of birth is not known. It is the calendar disc of the astronomical clock in St Mary's Church in Gdańsk (Hans Düringer,
+  1464–1470), drawn anew on a canvas: `utils/gdanskClock.js` works out what is on it, `utils/gdanskPainter.js` draws, `components/GdanskClockWindow.jsx` is the window.
+- The rings and the new moons follow L. Gislén and W. Orchiston, Journal of Astronomical History and Heritage 25 (2022), 75–82: 365 days, Sunday letters, Roman dates,
+  Cisiojanus, four rings of 19 years with golden number, hour and minute of the mean new moon, feasts, the Sun, and the small disc of 76 years in the middle.
+- The original has 940 new moons for 1463–1538. The same reckoning (Alfonsine month, 19 January 1463) gives them here for the 76 years around the chart. The text beside the disc
+  compares them with the true new moon. The places of the Sun and Moon come from `/api/chinese-sky`, as for the astrolabe.
+- Dates are in the calendar of the page. 28 and 29 February share a place, as the disc has 365.
+- Not as on the original: the names of the months, the Moon in the middle (the Virgin Mary is there), and the rays and dots for the cycles of 28 and 19 years. The feasts are those that the verse
+  stands for, not a copy of the disc. The lunar letters are left out, because their use is not described in the source.
+
 ## Synastry
 
 - "Synastry" beside "Transits" on the cosmogram: the first person is the birth chart (`natal`, inside the ring, with its houses and

@@ -45,7 +45,7 @@ function fromEcliptic(longitude, latitude, obliquity) {
   return [norm(Math.atan2(y * cos - z * sin, x) / RAD), Math.asin(clamp(y * sin + z * cos)) / RAD]
 }
 
-function eclipticLongitude([ra, dec], obliquity) {
+export function eclipticLongitude([ra, dec], obliquity) {
   const [sin, cos] = [Math.sin(obliquity * RAD), Math.cos(obliquity * RAD)]
   return norm(Math.atan2(Math.sin(ra * RAD) * cos + Math.tan(dec * RAD) * sin, Math.cos(ra * RAD)) / RAD)
 }
