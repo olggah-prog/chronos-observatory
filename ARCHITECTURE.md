@@ -508,6 +508,17 @@ To add a comet: a line in `COMETS` of `tools/build_comet_data.py`, run it, then 
 - Not as on the original: the names of the months, the Moon in the middle (the Virgin Mary is there), and the rays and dots for the cycles of 28 and 19 years. The feasts are those that the verse
   stands for, not a copy of the disc. The lunar letters are left out, because their use is not described in the source.
 
+## The Egyptian night window
+
+- Opened from the Zodiac menu when the time is known. Nut, the sky, bends over the Earth; the 36 decans go by below her, and the Sun goes through the twelve hours of the
+  night in her body, as in the Book of the Night. `utils/decans.js` works out the night, `utils/nut.js` has the figure, `components/NutSky.jsx` draws, `components/EgyptWindow.jsx` is the window.
+- The names, meanings and order of the decans are those of the star tables on coffin lids of about 2100 BC, the "T" list of the Ancient Egyptian Astronomy Database (McMaster University).
+- Only Sopdet (Sirius) is certain. Khau (Pleiades) and Tjemes en Khentet (Antares) are probable; four more are proposals of J. Lull, Aula Orientalis 36 (2018), 257–277. These stand where
+  their stars are, with precession and proper motion. All others are put at even steps between them, so that they rise in that order over Luxor. The window says for every decan how sure it is.
+  A check on the order: at Thebes in 2100 BC these stars rise within 13° of where steps of 10° from Sirius would put them.
+- The twelve golden decans are the last one to rise before dawn (Sun at -12°, our choice) and the eleven before it. The hours in the body are twelfths of the time from sunset to sunrise, a later custom.
+- The places of the Sun come from `/api/chinese-sky`. The east is on the left, as in the chart.
+
 ## Synastry
 
 - "Synastry" beside "Transits" on the cosmogram: the first person is the birth chart (`natal`, inside the ring, with its houses and
