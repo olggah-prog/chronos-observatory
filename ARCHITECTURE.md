@@ -473,6 +473,19 @@ To add a comet: a line in `COMETS` of `tools/build_comet_data.py`, run it, then 
   Taking the same beginning for Garga is our choice: the table in Sewell and Dikshit counts his parts from 0° Aries, a later custom.
 - With the equal parts 22 of the 27 chief stars stand in their own nakshatra, with those of Garga 18. The card says where the others stand. Which star is the chief one is disputed for some.
 
+## The Chinese Sky window
+
+- Opened from the Mansions menu. A star map in the manner of the one cut in stone in Suzhou in 1247: the north pole in the middle, distances from it kept
+  true, the hour lines of the 28 mansions, the equator, the ecliptic and the Milky Way. Nothing is copied from the picture; all is drawn from data for the year of the chart.
+- `chinese_sky.py` (`/api/chinese-sky`) gives the seven luminaries of old China and bright comets day by day for a year; `frontend/src/utils/chineseSky.js` draws,
+  `components/ChineseSkyWindow.jsx` is the window. Uranus, Neptune and Pluto were not known and are left out.
+- The constellations are those of Chen Zhuo (3rd century, observed in the Han dynasty), restored by Yang Boshun, from Stellarium (CC BY-SA 4.0). They fit our mansions of the
+  Han dynasty: each of the 28 stars stands in the constellation of its mansion (`tests/test_chinese_sky.py`). The map of Suzhou is from the Song, with some figures changed.
+- `frontend/src/data/chinese_sky.json` is made by `tools/build_chinese_sky.py`, and keeps the licence CC BY-SA 4.0 of its source. The Milky Way in it is from d3-celestial (BSD).
+- The small circle holds the stars that never set in the place, as on the old map. The dashed line is the horizon at the hour of the chart; it does not whirl
+  while the days go by, because the same hour is shown on every day. Mansions where a luminary stands are filled.
+- Symbols that would cover each other are moved apart, with a dot at the real place.
+
 ## Synastry
 
 - "Synastry" beside "Transits" on the cosmogram: the first person is the birth chart (`natal`, inside the ring, with its houses and
