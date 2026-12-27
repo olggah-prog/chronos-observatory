@@ -440,10 +440,11 @@ function StarControls({ stars, brightness, hidden, onChange, onToggleAll }) {
  * `points` are the calculated points to be drawn, and `natalPoints` those of the birth chart, which take their place
  * with transits; `pointChoice` says which ones, see shownPoints(). They cannot be pulled either.
  * `onSelect(key)` is called with the item to tell about beside the wheel.
+ * `corner` stands in the free corner at the top right of the wheel.
  * `skyNote` is the line under the wheel when there is an eclipse, solstice or equinox and nothing is highlighted,
  * and `skyAction` a button beside it.
  */
-export default function CosmogramWheel({ data, natal, pair, dayOnly, outerDayOnly, transitOrb, motion, wheel, pulled, onPull, timeline, skyNote, skyAction, seasons, stars, starContacts, hiddenStars, onHiddenStarsChange, comets, cometChoice, onCometChoiceChange, cometPassages, points, natalPoints, pointChoice, onPointChoiceChange, aspects, shownAspects, onShownAspectsChange, hidden, onHiddenChange, onSelect, selectedPlanet, highlighted, onHighlightedChange, brightness, view, onViewChange, zodiac, onZodiacChange, houseSystem, houseSystemShown, onHouseSystemChange }) {
+export default function CosmogramWheel({ data, natal, pair, dayOnly, outerDayOnly, transitOrb, corner, motion, wheel, pulled, onPull, timeline, skyNote, skyAction, seasons, stars, starContacts, hiddenStars, onHiddenStarsChange, comets, cometChoice, onCometChoiceChange, cometPassages, points, natalPoints, pointChoice, onPointChoiceChange, aspects, shownAspects, onShownAspectsChange, hidden, onHiddenChange, onSelect, selectedPlanet, highlighted, onHighlightedChange, brightness, view, onViewChange, zodiac, onZodiacChange, houseSystem, houseSystemShown, onHouseSystemChange }) {
   const lastShownAspects = useRef(shownAspects)
   const lastHiddenStars = useRef([])
   const svg = useRef(null)
@@ -746,6 +747,7 @@ export default function CosmogramWheel({ data, natal, pair, dayOnly, outerDayOnl
           <CometControls comets={data.comets || []} shown={comets} choice={cometChoice} onChange={onCometChoiceChange} passages={cometPassages} brightness={brightness}/>
         </div>
       </div>
+      {corner && <div className="relative z-10 h-0" style={neutralPart(brightness)}><div className="absolute right-0 -top-4 sm:top-0">{corner}</div></div>}
       <div className="w-full max-w-[650px] mx-auto">
         <svg ref={svg} viewBox="6 6 588 588" role="img" aria-label={`${data.meta.zodiac === 'tropical' ? 'Tropical' : 'Sidereal'} cosmogram${angles ? ', Ascendant on the left' : ', without a place'}`} className="w-full h-auto overflow-visible select-none" style={{ WebkitTouchCallout: 'none' }}
           onClick={highlightAt} onPointerDown={press} onPointerMove={movePointer} onPointerUp={letGo} onPointerCancel={letGo} onLostPointerCapture={letGo}>

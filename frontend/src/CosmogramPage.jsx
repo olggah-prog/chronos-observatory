@@ -33,6 +33,7 @@ import { TRANSIT_ORBS, USUAL_SYNASTRY_ORB, houseOf, natalName, plainName, spoken
 
 // The stars and the drawing of the sky are loaded only when they are needed.
 const RealSkyBeside = lazy(() => import('./components/RealSkyBeside'))
+const SkyPorthole = lazy(() => import('./components/SkyPorthole'))
 const RealSkyWindow = lazy(() => import('./components/RealSkyWindow'))
 
 const API_BASE = import.meta.env.VITE_API_URL || ''
@@ -981,14 +982,6 @@ export default function CosmogramPage() {
     place: { name: caption.place, latitude: Number(shownMoment.current.lat), longitude: Number(shownMoment.current.lon) },
   }
 
-  const realSkyButton = sky && (
-    <button type="button" disabled={loading} onClick={() => skyBeside.fits ? skyBeside.setShown(!skyBeside.shown) : setSkyOpen(true)} aria-pressed={skyBeside.fits ? skyBeside.shown : undefined}
-      title={skyBeside.shown ? 'Hide the small sky' : 'See the sky as it is above this place'}
-      className="px-4 py-1.5 rounded-full border border-[#ffd36b]/60 text-[11px] tracking-[0.12em] uppercase whitespace-nowrap text-[#ffd36b] transition-colors hover:border-[#ffd36b] hover:bg-[#ffd36b]/10 aria-pressed:bg-[#ffd36b]/20 disabled:opacity-40">
-      Real Sky
-    </button>
-  )
-
   return (
     <main className="min-h-screen text-slate-100" style={{background:`radial-gradient(ellipse at 50% 30%, ${neutral('#101b29', brightness)} 0%, ${neutral('#070e18', brightness)} 54%, ${neutral('#03070d', brightness)} 100%)`}}>
       <header style={neutralPart(brightness)} className="max-w-7xl mx-auto px-5 pt-5 flex flex-wrap sm:flex-nowrap items-center justify-between gap-x-8 gap-y-3">
@@ -997,10 +990,7 @@ export default function CosmogramPage() {
           <h1 className="text-xl sm:text-2xl tracking-[0.18em] text-white mt-1">COSMOGRAM</h1>
           <p className="text-[9px] tracking-[0.2em] text-slate-500 uppercase mt-1">{zodiac === 'tropical' ? 'Tropical' : 'Sidereal · Fagan / Bradley'} · Swiss Ephemeris</p>
         </div>
-        <div className="w-full sm:w-auto flex flex-wrap items-center gap-x-8 gap-y-3">
-          {realSkyButton}
-          <BrightnessSlider value={brightnessPosition} onChange={changeBrightness}/>
-        </div>
+        <div className="w-full sm:w-auto"><BrightnessSlider value={brightnessPosition} onChange={changeBrightness}/></div>
       </header>
 
       <div className="max-w-7xl mx-auto px-5 pt-4 pb-5">
@@ -1122,6 +1112,8 @@ export default function CosmogramPage() {
           <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1.35fr)_minmax(300px,0.65fr)] gap-8 mt-6 items-start">
             <div className="rounded border border-white/10 bg-black/10 p-2 sm:p-4">
               <CosmogramWheel natal={natal?.data} pair={pair} dayOnly={dayOnly} outerDayOnly={outerDayOnly} transitOrb={orb}
+                corner={sky && <Suspense fallback={null}><SkyPorthole sky={sky} disabled={loading} pressed={skyBeside.fits ? skyBeside.shown : undefined}
+                  title={skyBeside.shown ? 'Hide the small sky' : 'See the sky as it is above this place'} onClick={() => skyBeside.fits ? skyBeside.setShown(!skyBeside.shown) : setSkyOpen(true)}/></Suspense>}
                 brightness={brightness} data={data} motion={motion} wheel={wheel} pulled={pulled} onPull={isPair ? undefined : pullPlanet} stars={stars} starContacts={starContacts} hiddenStars={hiddenStars} onHiddenStarsChange={setHiddenStars}
                 comets={comets} cometChoice={cometChoice} onCometChoiceChange={setCometChoice}
                 cometPassages={isPair ? undefined : { instant: Date.parse(data.timestamp_utc), disabled: loading, searching, load: loadComets, onPick: goToComet, onJump: direction => goToEvent('comet', direction) }}

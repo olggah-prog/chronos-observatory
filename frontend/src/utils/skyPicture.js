@@ -17,9 +17,10 @@ const calm = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').match
  * `camera` is a ref with { azimuth, height, field }, and `to`, where it glides. It is filled when the first picture is drawn.
  * `controls`: pixels at the bottom that are covered. A `small` picture has fewer words, is drawn only when something changes, and
  * turns by itself to the side where there is more to see, unless `camera.current.held`.
+ * A `bare` one has no lines, symbols and words but the horizon.
  * Returns `painted`, true when it can draw; `broken` ('browser', 'lost' or 'stars'); and the ref `picture` with { view, marks, direction } of the last frame.
  */
-export function useSkyPicture({ frame, camera, place, scene, controls, small = false }) {
+export function useSkyPicture({ frame, camera, place, scene, controls, small = false, bare = false }) {
   const [painter, setPainter] = useState(null) // { canvas, over, brush, stars }
   const [broken, setBroken] = useState('')
   const picture = useRef({})
@@ -107,13 +108,13 @@ export function useSkyPicture({ frame, camera, place, scene, controls, small = f
       }
       const view = viewOf(eye, width, tall)
       const light = lightOf(sky, show.daylight)
-      if (small && light.limit > 0) light.limit = Math.max(0, light.limit - 1.8) // too many stars would hide the planets
+      if (small && light.limit > 0) light.limit = Math.max(0, light.limit - (bare ? 3 : 1.8)) // too many stars would hide the planets
       const discs = discsOf(view, sky, small ? 7 : 12) // pixels: the Sun and Moon are not drawn smaller
       brush.paint({ view, sky, discs, light, daylight: show.daylight, ratio, field: eye.field, time: still || small ? 0 : time / 1000 % 1000 })
       pen.setTransform(ratio, 0, 0, ratio, 0, 0)
       const direction = index => turn(sky.stars, [places[index * 3], places[index * 3 + 1], places[index * 3 + 2]])
       const marks = drawOver(pen, {
-        view, sky, discs, light, stars: { direction, magnitudes: stars.magnitudes }, shift: state.shift, show, small,
+        view, sky, discs, light, stars: { direction, magnitudes: stars.magnitudes }, shift: state.shift, show, small, bare,
         houses: show.houses ? state.housesOf(sky, state.shift) : null, chosen: state.chosen?.star === undefined ? state.chosen?.name : null,
         path: state.path, brightness: state.brightness, field: eye.field,
       })
