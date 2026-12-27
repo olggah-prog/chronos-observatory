@@ -1154,7 +1154,7 @@ export default function CosmogramPage() {
                       <AstroGlyph name={a.type} size={14} reach={290} color={aspectColor(a.type, brightness)}/>
                       {a.type}
                     </span>
-                    <span className="text-right text-slate-600" style={isClose(a, natal && orb) ? { color: closeColor } : undefined}>{a.orb.toFixed(2)}°</span>
+                    <span className="text-right text-slate-100" style={isClose(a, natal && orb) ? { color: closeColor } : undefined}>{a.orb.toFixed(2)}°</span>
                   </div>)}
                   {!listedAspects.length && <div className="text-[9px] text-slate-600">No major aspects within selected orbs.</div>}
                 </div>
@@ -1165,7 +1165,7 @@ export default function CosmogramPage() {
                 <div className="space-y-2">
                   {listedStarContacts.map(c=><div key={c.star + c.body} className="flex items-center justify-between gap-2 text-[9px]">
                     <span className="text-slate-400">{c.star} — {c.body}</span>
-                    <span className="text-slate-600">{c.orb.toFixed(2)}°</span>
+                    <span className="text-slate-100" style={isClose(c, data.meta.star_orb) ? { color: closeColor } : undefined}>{c.orb.toFixed(2)}°</span>
                   </div>)}
                   {!listedStarContacts.length && <div className="text-[9px] text-slate-600">No stars within {data.meta.star_orb}° of a planet, node or angle.</div>}
                 </div>

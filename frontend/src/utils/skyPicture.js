@@ -109,7 +109,7 @@ export function useSkyPicture({ frame, camera, place, scene, controls, small = f
       const view = viewOf(eye, width, tall)
       const light = lightOf(sky, show.daylight)
       if (small && light.limit > 0) light.limit = Math.max(0, light.limit - (bare ? 3 : 1.8)) // too many stars would hide the planets
-      const discs = discsOf(view, sky, small ? 7 : 12) // pixels: the Sun and Moon are not drawn smaller
+      const discs = discsOf(view, sky, bare ? 4 : small ? 7 : 12) // pixels: the Sun and Moon are not drawn smaller
       brush.paint({ view, sky, discs, light, daylight: show.daylight, ratio, field: eye.field, time: still || small ? 0 : time / 1000 % 1000 })
       pen.setTransform(ratio, 0, 0, ratio, 0, 0)
       const direction = index => turn(sky.stars, [places[index * 3], places[index * 3 + 1], places[index * 3 + 2]])
