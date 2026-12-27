@@ -284,11 +284,12 @@ function WindowLink({ title, text, onClick }) {
 }
 
 // A click on the word opens the choice of where the signs are measured from, and the switches for the ring and the solstices.
-// `onOpenAstrolabe` and `onOpenGdanskClock` open the old clocks; without them there is no way to these.
-function ZodiacControls({ shown, onShownChange, seasonsShown, onSeasonsShownChange, zodiac, onZodiacChange, onOpenAstrolabe, onOpenGdanskClock }) {
+// `onOpenAstrolabe` and `onOpenGdanskClock` open the old clocks and `onOpenBabylonianSky` the sky of MUL.APIN; without them there is no way to these.
+function ZodiacControls({ shown, onShownChange, seasonsShown, onSeasonsShownChange, zodiac, onZodiacChange, onOpenBabylonianSky, onOpenAstrolabe, onOpenGdanskClock }) {
   return (
     <Dropdown below id="zodiac-panel" text="Zodiac" buttonLabel="Zodiac" panelLabel="Zodiac" panelClass="w-max">
       {close => <>
+      {onOpenBabylonianSky && <WindowLink title="Babylonian sky" text="The chart among the stars of MUL.APIN" onClick={() => { close(); onOpenBabylonianSky() }}/>}
       {onOpenAstrolabe && <WindowLink title="Prague astrolabe" text="The chart on the old clock of 1410" onClick={() => { close(); onOpenAstrolabe() }}/>}
       {onOpenGdanskClock && <WindowLink title="Gdansk clock" text="The day on a church calendar of 1470" onClick={() => { close(); onOpenGdanskClock() }}/>}
       <div className="flex"><Choice name="Zodiac type" options={ZODIACS} value={zodiac} onChange={onZodiacChange}/></div>
@@ -507,14 +508,14 @@ function StarControls({ stars, brightness, hidden, onChange, onToggleAll }) {
  * but take no part in aspects and cannot be pulled.
  * `points` are the calculated points to be drawn, and `natalPoints` those of the birth chart, which take their place
  * with transits; `pointChoice` says which ones, see shownPoints(). They cannot be pulled either.
- * `onOpenChineseSky` opens the Chinese star map, `onOpenAstrolabe` the Prague astrolabe, and `onOpenGdanskClock` the calendar of the Gdansk clock, where they can be shown.
+ * `onOpenChineseSky` opens the Chinese star map, `onOpenBabylonianSky` the Babylonian one, `onOpenAstrolabe` the Prague astrolabe, and `onOpenGdanskClock` the calendar of the Gdansk clock, where they can be shown.
  * `mansionRings` are the rings of lunar mansions to be drawn, see shownMansions(), and `mansionChoice` says which ones.
  * `onSelect(key)` is called with the item to tell about beside the wheel.
  * `corner` stands in the free corner at the top right of the wheel.
  * `skyNote` is the line under the wheel when there is an eclipse, solstice or equinox and nothing is highlighted,
  * and `skyAction` a button beside it.
  */
-export default function CosmogramWheel({ data, natal, pair, dayOnly, outerDayOnly, transitOrb, corner, motion, wheel, pulled, onPull, timeline, skyNote, skyAction, seasons, stars, starContacts, hiddenStars, onHiddenStarsChange, mansionRings, mansionChoice, onMansionChoiceChange, onOpenChineseSky, onOpenAstrolabe, onOpenGdanskClock, comets, cometChoice, onCometChoiceChange, cometPassages, points, natalPoints, pointChoice, onPointChoiceChange, aspects, shownAspects, onShownAspectsChange, hidden, onHiddenChange, onSelect, selectedPlanet, highlighted, onHighlightedChange, brightness, view, onViewChange, zodiac, onZodiacChange, houseSystem, houseSystemShown, onHouseSystemChange }) {
+export default function CosmogramWheel({ data, natal, pair, dayOnly, outerDayOnly, transitOrb, corner, motion, wheel, pulled, onPull, timeline, skyNote, skyAction, seasons, stars, starContacts, hiddenStars, onHiddenStarsChange, mansionRings, mansionChoice, onMansionChoiceChange, onOpenChineseSky, onOpenBabylonianSky, onOpenAstrolabe, onOpenGdanskClock, comets, cometChoice, onCometChoiceChange, cometPassages, points, natalPoints, pointChoice, onPointChoiceChange, aspects, shownAspects, onShownAspectsChange, hidden, onHiddenChange, onSelect, selectedPlanet, highlighted, onHighlightedChange, brightness, view, onViewChange, zodiac, onZodiacChange, houseSystem, houseSystemShown, onHouseSystemChange }) {
   const lastShownAspects = useRef(shownAspects)
   const lastHiddenStars = useRef([])
   const svg = useRef(null)
@@ -810,7 +811,7 @@ export default function CosmogramWheel({ data, natal, pair, dayOnly, outerDayOnl
       <div className="relative z-20 flex mb-3" style={neutralPart(brightness)}>
         <div className="relative flex items-center flex-wrap gap-x-5 lg:gap-x-2 xl:gap-x-[7px] gap-y-2">
           <Choice name="View" options={dayOnly ? VIEWS_WITHOUT_TIME : VIEWS} value={view} onChange={onViewChange}/>
-          <ZodiacControls shown={showZodiac} onShownChange={setShowZodiac} seasonsShown={showSeasons} onSeasonsShownChange={setShowSeasons} zodiac={zodiac} onZodiacChange={onZodiacChange} onOpenAstrolabe={onOpenAstrolabe} onOpenGdanskClock={onOpenGdanskClock}/>
+          <ZodiacControls shown={showZodiac} onShownChange={setShowZodiac} seasonsShown={showSeasons} onSeasonsShownChange={setShowSeasons} zodiac={zodiac} onZodiacChange={onZodiacChange} onOpenBabylonianSky={onOpenBabylonianSky} onOpenAstrolabe={onOpenAstrolabe} onOpenGdanskClock={onOpenGdanskClock}/>
           <MansionControls choice={mansionChoice} onChange={onMansionChoiceChange} onOpenSky={onOpenChineseSky}/>
           {angles && <HouseControls shown={housesOn} onShownChange={setHousesOn} system={houseSystem} systemShown={houseSystemShown} onSystemChange={onHouseSystemChange}/>}
           <PlanetControls natal={natal} pair={pair} planets={data.planets} eclipse={data.eclipse} brightness={brightness} angles={angles} hidden={hidden} onChange={onHiddenChange}/>
