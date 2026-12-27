@@ -39,6 +39,7 @@ const ChineseSkyWindow = lazy(() => import('./components/ChineseSkyWindow'))
 const BabylonianSkyWindow = lazy(() => import('./components/BabylonianSkyWindow'))
 const AstrolabeWindow = lazy(() => import('./components/AstrolabeWindow'))
 const GdanskClockWindow = lazy(() => import('./components/GdanskClockWindow'))
+const MayaWindow = lazy(() => import('./components/MayaWindow'))
 const YearAnimalsWindow = lazy(() => import('./components/YearAnimalsWindow'))
 const EgyptWindow = lazy(() => import('./components/EgyptWindow'))
 const RealSkyWindow = lazy(() => import('./components/RealSkyWindow'))
@@ -318,6 +319,7 @@ export default function CosmogramPage() {
   const [babylonianSkyOpen, setBabylonianSkyOpen] = useState(false)
   const [astrolabeOpen, setAstrolabeOpen] = useState(false)
   const [gdanskClockOpen, setGdanskClockOpen] = useState(false)
+  const [mayaOpen, setMayaOpen] = useState(false)
   const [yearAnimalsOpen, setYearAnimalsOpen] = useState(false)
   const [egyptOpen, setEgyptOpen] = useState(false)
   const [skyShow, setSkyShow] = useState({ figures: true, zodiac: true, houses: false, daylight: true })
@@ -1158,6 +1160,7 @@ export default function CosmogramPage() {
                 onOpenBabylonianSky={sky ? () => setBabylonianSkyOpen(true) : undefined}
                 onOpenYearAnimals={sky ? () => setYearAnimalsOpen(true) : undefined}
                 onOpenAstrolabe={isTimeKnown ? () => setAstrolabeOpen(true) : undefined} onOpenGdanskClock={sky ? () => setGdanskClockOpen(true) : undefined}
+                onOpenMaya={sky ? () => setMayaOpen(true) : undefined}
                 onOpenEgypt={isTimeKnown ? () => setEgyptOpen(true) : undefined}
                 points={natal ? NO_POINTS : points} natalPoints={natal ? points : NO_POINTS} pointChoice={pointChoice} onPointChoiceChange={setPointChoice}
                 aspects={aspects} shownAspects={shownAspects} onShownAspectsChange={setShownAspects}
@@ -1225,6 +1228,7 @@ export default function CosmogramPage() {
           load={loadSkyYear} onPick={jumpTo} onClose={() => setAstrolabeOpen(false)}/></Suspense>}
         {sky && gdanskClockOpen && <Suspense fallback={null}><GdanskClockWindow instant={sky.instant} clock={sky.clock} brightness={brightness}
           load={loadSkyYear} onPick={jumpTo} onClose={() => setGdanskClockOpen(false)}/></Suspense>}
+        {sky && mayaOpen && <Suspense fallback={null}><MayaWindow instant={sky.instant} clock={sky.clock} brightness={brightness} onPick={jumpTo} onClose={() => setMayaOpen(false)}/></Suspense>}
         {sky && yearAnimalsOpen && <Suspense fallback={null}><YearAnimalsWindow instant={sky.instant} clock={sky.clock} brightness={brightness}
           load={loadChineseYears} onPick={jumpTo} onClose={() => setYearAnimalsOpen(false)}/></Suspense>}
         {isTimeKnown && egyptOpen && <Suspense fallback={null}><EgyptWindow instant={sky.instant} place={sky.place} clock={sky.clock} brightness={brightness}

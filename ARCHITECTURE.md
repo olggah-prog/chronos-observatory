@@ -536,6 +536,19 @@ To add a comet: a line in `COMETS` of `tools/build_comet_data.py`, run it, then 
 - Not as on the original: the names of the months, the Moon in the middle (the Virgin Mary is there), and the rays and dots for the cycles of 28 and 19 years. The feasts are those that the verse
   stands for, not a copy of the disc. The lunar letters are left out, because their use is not described in the source.
 
+## The Maya calendar window
+
+- Opened from the Zodiac menu, also when the time of birth is not known. `utils/maya.js` is the calendar, `utils/venusCycle.js` Venus, `components/MayaPictures.jsx` draws the
+  three views (Wheels, Long Count, Venus) and `components/MayaWindow.jsx` is the window. Everything is worked out in the browser, without the server.
+- The Long Count is tied to our calendar by the GMT correlation 584283, which the K'iche' day keepers still use. Some scholars take 584285, two days later. Modern inventions
+  (Dreamspell) are left out. A day is taken from midnight to midnight, because it is not known for certain when the Maya began it.
+- The wheels are true to scale: 13 and 20 teeth turn against each other and against a wheel of 365, of which only the edge is seen. Going by years keeps the day of the 365.
+- After 13.0.0.0.0 in 2012 the count goes on with 13.0.0.0.1, as an inscription in Palenque counts beyond it. Before 3114 BC it is that of the world before, as in the Dresden Codex.
+- Venus: the band has the 236, 90, 250 and 8 days of the Dresden Codex. The line inside is the real distance of Venus from the Sun, from the orbits by Standish (JPL). A cycle is
+  taken to begin 4 days after Venus passes between the Earth and the Sun; the true first rising depends on the place and the season (`risings.py`).
+- `data/maya_glyphs.json` is made by `tools/build_maya_glyphs.py` from the Maya font of George Douros (free for any use, `public/licenses/maya-font.txt`). The meanings of the days are
+  those of the K'iche' day keepers Komon Tohil, published by the National Museum of the American Indian.
+
 ## The Egyptian night window
 
 - Opened from the Zodiac menu when the time is known. Nut, the sky, bends over the Earth; the 36 decans go by below her, and the Sun goes through the twelve hours of the
