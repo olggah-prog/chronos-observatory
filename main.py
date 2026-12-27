@@ -14,6 +14,7 @@ from comet_engine import (
     comet_conjunctions, comet_details, comet_ids, comet_list, comet_track, comets_at, find_perihelion, historical_records, lunar_mansions,
 )
 from eclipse_earth import eclipse_on_earth
+from mansions import mansions_at
 from moments import Moment, parse_local
 from people_search import find_people, person_details
 from planet_cycle import planet_cycle
@@ -101,6 +102,7 @@ def cosmogram(
         )
         chart["comets"] = comets_at(Moment.of(parsed_dt).julian_day, zodiac)
         chart["comet_conjunctions"] = comet_conjunctions(chart["comets"], chart["planets"], chart["stars"])
+        chart["mansions"] = mansions_at(chart["julian_day"], chart["planets"], zodiac)
         return chart
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc))

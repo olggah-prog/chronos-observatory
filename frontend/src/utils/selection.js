@@ -7,9 +7,10 @@ import { isNatal, natalName, plainName } from './transits'
  * What a key of the wheel (see highlight.js) stands for in the chart on the screen: { kind, ... }, or null if
  * it is not there, such as a planet that is switched off. `name` is there for what can have aspects.
  * `points` are the calculated ones on the wheel; with transits they are those of the birth chart.
+ * `mansionRings` are from shownMansions().
  * An aspect that has passed as time moved is still given, without `aspect`.
  */
-export function findSelected(key, { comets = [], points = [], planets, natalPlanets, angles, stars, seasons, aspects }) {
+export function findSelected(key, { mansionRings = [], comets = [], points = [], planets, natalPlanets, angles, stars, seasons, aspects }) {
   const [kind, ...rest] = key.split(':')
   const name = rest.join(':') // birth planets have a colon in their names
   if (kind === 'body' && isComet(name)) {
@@ -33,6 +34,10 @@ export function findSelected(key, { comets = [], points = [], planets, natalPlan
   if (kind === 'season') {
     const season = seasons.find(item => seasonKey(item.name) === key)
     return season ? { kind, season } : null
+  }
+  if (kind === 'mansion') {
+    const part = mansionRings.flatMap(ring => ring.parts).find(item => item.key === key)
+    return part ? { kind, part } : null
   }
   if (kind === 'aspect') {
     const [type, planet1, ...second] = rest

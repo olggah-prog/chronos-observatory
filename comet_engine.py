@@ -324,15 +324,23 @@ def lunar_mansions() -> list:
 
 @lru_cache(maxsize=256)
 def _mansion_edges(year: int) -> tuple:
-    """Right ascensions, in the equator of that year, of the stars at which the mansions begin."""
-    jd = 2451545.0 + (year - 2000) * 365.25
-    edges = []
-    for star in lunar_mansions():
-        declination = math.radians(star["dec_deg"])
-        moved = (year - 2000) / 3600000.0
-        place = _direction(star["ra_deg"] + star["pm_ra_mas"] * moved / math.cos(declination), star["dec_deg"] + star["pm_dec_mas"] * moved)
-        edges.append(_angles(_to_date(_to_ecliptic(place), jd, equatorial=True))[0])
+    """Right ascensions, in the equator of that year, of the stars at which the mansions begin.
+
+    Precession made Zi (20) ever narrower. In the 13th century its star passed that of Shen (21), and since then
+    it has no width: it begins where Shen does.
+    """
+    edges = [star_of_date(star, year, equatorial=True)[0] for star in lunar_mansions()]
+    if (edges[20] - edges[19]) % 360.0 > 180.0:
+        edges[19] = edges[20]
     return tuple(edges)
+
+
+def star_of_date(star: dict, year: float, equatorial: bool = False) -> tuple:
+    """Right ascension and declination, or tropical longitude and latitude, of a star of our tables in that year."""
+    declination = math.radians(star["dec_deg"])
+    moved = (year - 2000) / 3600000.0
+    place = _direction(star["ra_deg"] + star["pm_ra_mas"] * moved / math.cos(declination), star["dec_deg"] + star["pm_dec_mas"] * moved)
+    return _angles(_to_date(_to_ecliptic(place), 2451545.0 + (year - 2000) * 365.25, equatorial))
 
 
 def _to_ecliptic(vector) -> tuple:
@@ -341,11 +349,15 @@ def _to_ecliptic(vector) -> tuple:
     return (x, y * math.cos(tilt) + z * math.sin(tilt), z * math.cos(tilt) - y * math.sin(tilt))
 
 
+def year_of(jd: float) -> int:
+    return round(2000 + (jd - 2451545.0) / 365.25)
+
+
 def lunar_mansion(right_ascension: float, jd: float) -> dict:
     """The mansion of a right ascension of date. Each begins at its leading star and reaches to the next one."""
     _use_ephemeris()
-    past = [(right_ascension - edge) % 360.0 for edge in _mansion_edges(round(2000 + (jd - 2451545.0) / 365.25))]
-    index = past.index(min(past))
+    past = [(right_ascension - edge) % 360.0 for edge in _mansion_edges(year_of(jd))]
+    index = max(range(28), key=lambda i: (-past[i], i))  # the later one of two that begin together
     mansion = lunar_mansions()[index]
     return {**{key: mansion[key] for key in ("number", "chinese", "pinyin", "meaning")}, "degrees": round(past[index], 2)}
 
