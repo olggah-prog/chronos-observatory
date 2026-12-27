@@ -1,6 +1,8 @@
 import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 import AstroGlyph from './components/AstroGlyph'
 import BrightnessSlider from './components/BrightnessSlider'
+import ChartLine from './components/ChartLine'
 import CitySearch, { cityLabel } from './components/CitySearch'
 import CoordinateInput, { parseCoordinate } from './components/CoordinateInput'
 import CosmogramWheel from './components/CosmogramWheel'
@@ -329,6 +331,7 @@ export default function CosmogramPage() {
   const [globeOpen, setGlobeOpen] = useState(false) // the large globe with the eclipse
   const [searching, setSearching] = useState(false) // for the nearest eclipse, solstice or equinox
   const [error, setError] = useState('')
+  const [formOpen, setFormOpen] = useState(false) // the date and the city are one line until they are to be changed
 
   const [myCity, setMyCity] = useState(loadMyCity)
   const [locating, setLocating] = useState(false)
@@ -350,6 +353,7 @@ export default function CosmogramPage() {
   const beforeTransits = useRef(null) // what was switched off then
   const leftLocal = useRef(false) // the view was changed for want of the hour of birth
   const form = useRef(null)
+  const formLine = useRef(null) // the button that opens the form
   const birthPerson = useRef(null) // the same as `person`
 
   const lookup = useCityOffsets(manual ? null : city, datetime)
@@ -432,6 +436,32 @@ export default function CosmogramPage() {
 
   const houseSystemShown = (natal?.data || data)?.meta.house_system
 
+  // What the closed form says.
+  const birthPlace = person ? person.moment.place : manual ? [latitude, longitude].filter(Boolean).join(', ') : city && cityLabel(city)
+  const formText = pairForm
+    ? `${firstName} — ${second.record || secondComplete ? nameOf(second.record, 'Second') : t('Choose the second person')}`
+    : [person?.person.name, datetime && dateName(localOf(datetime)), datetime && !timeUnknown && clockOf(localOf(datetime)), birthPlace || t('Choose a city')].filter(Boolean).join(' · ')
+
+  // Over the wheel the form closes like a menu.
+  const formFloats = Boolean(data) && formOpen
+  useEffect(() => {
+    if (!formFloats) return
+    const onPointerDown = event => {
+      if (!form.current.contains(event.target) && !formLine.current.contains(event.target)) setFormOpen(false)
+    }
+    const onKeyDown = event => {
+      if (event.key !== 'Escape' || event.defaultPrevented) return
+      setFormOpen(false)
+      formLine.current.focus()
+    }
+    document.addEventListener('pointerdown', onPointerDown)
+    document.addEventListener('keydown', onKeyDown)
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown)
+      document.removeEventListener('keydown', onKeyDown)
+    }
+  }, [formFloats])
+
   function changeBrightness(next) {
     setBrightnessPosition(next)
     saveBrightness(next)
@@ -493,6 +523,8 @@ export default function CosmogramPage() {
   // The search for the first person can end after the second one has been chosen.
   const latestSecond = useRef(null)
   latestSecond.current = secondComplete ? secondRecord() : null
+  const choosingSecond = useRef(false) // the form stays open for that
+  choosingSecond.current = choosingPair && !secondComplete
 
   // The first person is the birth chart, with its houses, and the planets of the second one stand around it.
   function showPair(first, record) {
@@ -520,8 +552,9 @@ export default function CosmogramPage() {
     }
     touched.current = true
     setChoosingPair(true)
-    if (secondComplete && firstIsComplete()) showPair(momentOfForm(), secondRecord())
-    else if (natal) showBirthAlone()
+    if (secondComplete && firstIsComplete()) return showPair(momentOfForm(), secondRecord())
+    setFormOpen(true)
+    if (natal) showBirthAlone()
   }
 
   // A person chosen in one of the two rows of a synastry.
@@ -632,6 +665,7 @@ export default function CosmogramPage() {
           if (closed) return
           setLoading(false)
           setError(err.message)
+          setFormOpen(true)
           return
         }
       }
@@ -639,7 +673,8 @@ export default function CosmogramPage() {
       if (place && place !== myCity && saveMyCity(place)) setMyCity(place)
       if (!place && await locationAlreadyAllowed()) place = await locate().then(fetchCurrentCity).catch(() => null)
       if (!place) place = await fetchCurrentCity({ tz: Intl.DateTimeFormat().resolvedOptions().timeZone }).catch(() => null)
-      if (!place || closed || touched.current) return
+      if (closed || touched.current) return
+      if (!place) return setFormOpen(true)
       showNow(place, asked.instant)
       if (asked.comet) setSelectedKey(bodyKey(cometName(asked.comet)))
     }
@@ -994,6 +1029,7 @@ export default function CosmogramPage() {
       // A new chart starts without highlights; another zodiac or time is still the same chart.
       if (previous?.chart !== moment.chart) {
         setHighlighted([])
+        if (!choosingSecond.current) setFormOpen(false)
         setOrigin(instant)
         restingAt.current = instant
         setLine({ instant, clock: moment.clock })
@@ -1011,6 +1047,7 @@ export default function CosmogramPage() {
     } catch (err) {
       if (id !== lastRun.current) return
       dropPull()
+      if (!shownMoment.current) setFormOpen(true)
       setError(err.name === 'TimeoutError' ? 'The server did not answer in time. Try again.' : err.message || 'Unable to calculate cosmogram')
       // The chart on the screen has not changed, so the choice of zodiac and houses and the timeline go back to it.
       nextMoment.current = null
@@ -1068,27 +1105,20 @@ export default function CosmogramPage() {
 
   return (
     <main className="min-h-screen text-slate-100" style={{background:`radial-gradient(ellipse at 50% 30%, ${neutral('#101b29', brightness)} 0%, ${neutral('#070e18', brightness)} 54%, ${neutral('#03070d', brightness)} 100%)`}}>
-      <header style={neutralPart(brightness)} className="relative z-40 max-w-7xl mx-auto px-5 pt-5 flex flex-wrap sm:flex-nowrap items-center justify-between gap-x-8 gap-y-3">
-        <div className="flex-1 sm:flex-none">
-          <div className="text-[10px] tracking-[0.38em] text-slate-300 uppercase">Synchro Observatory</div>
-          <h1 className="text-xl sm:text-2xl tracking-[0.18em] text-white mt-1">COSMOGRAM</h1>
-          <p className="text-[9px] tracking-[0.2em] text-slate-500 uppercase mt-1">{zodiac === 'tropical' ? 'Tropical' : 'Sidereal · Fagan / Bradley'} · Swiss Ephemeris</p>
+      <header style={neutralPart(brightness)} className="relative z-40 max-w-7xl mx-auto px-5 pt-3 flex flex-wrap lg:flex-nowrap items-center gap-x-6 gap-y-2">
+        <div className="shrink-0">
+          <div className="text-[9px] tracking-[0.3em] text-slate-300 uppercase">Synchro Observatory</div>
+          <h1 className="text-lg leading-6 tracking-[0.18em] text-white">COSMOGRAM</h1>
         </div>
-        <div className="sm:order-last"><LanguageChoice onLeave={keepForReload}/></div>
-        <div className="w-full sm:w-auto sm:ml-auto"><BrightnessSlider value={brightnessPosition} onChange={changeBrightness}/></div>
+        <div className="order-last w-full lg:order-none lg:w-auto lg:flex-1 min-w-0 flex"><ChartLine buttonRef={formLine} text={formText} open={formOpen} onClick={() => setFormOpen(!formOpen)}/></div>
+        <div className="order-3 w-full sm:order-none sm:w-auto sm:ml-auto shrink-0"><BrightnessSlider value={brightnessPosition} onChange={changeBrightness}/></div>
+        <div className="ml-auto sm:ml-0 shrink-0"><LanguageChoice onLeave={keepForReload}/></div>
       </header>
 
-      <div className="max-w-7xl mx-auto px-5 pt-4 pb-5">
-        <TransitBar mode={mode} natal={natal} orb={orb} onOrbChange={isPair ? setSynastryOrb : setTransitOrb} disabled={loading || !ready} onChange={changeMode} brightness={brightness}>
-          {data && !isPair && <EventBar instant={Date.parse(data.timestamp_utc)} place={line.clock} disabled={loading} searching={searching} onEvent={goToEvent}
-            loadEclipses={loadEclipses} onPickEclipse={goToEclipse}
-            horizon={!caption.placeUnknown} stars={stars} loadParans={async (...span) => (await loadFromHorizon('parans', ...span)).parans} onPickParan={({ body1, middle_utc }) => goToRising({ body: body1, utc: middle_utc })}
-            loadRisings={(...span) => loadFromHorizon('risings', ...span)} onPickRising={goToRising} brightness={brightness}>
-            <PageLinks onOpenHall={hall.enter}/>
-          </EventBar>}
-          {(!data || isPair) && <PageLinks withComets={!data && !loading} onOpenHall={isPair ? undefined : hall.enter}/>}
-        </TransitBar>
-        <form ref={form} onSubmit={calculate} onInput={()=>{touched.current = true}} style={neutralPart(brightness)} className="relative z-30 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 items-end p-4 rounded border border-white/10 bg-white/[0.025]">
+      <div className="relative max-w-7xl mx-auto px-5 pt-3 pb-5">
+        <form ref={form} id="chart-form" hidden={!formOpen} onSubmit={calculate} onInput={()=>{touched.current = true}}
+          onInvalidCapture={() => { if (!formOpen) flushSync(() => setFormOpen(true)) }} // a field can only be pointed at when it is seen
+          style={neutralPart(brightness)} className={(formOpen ? 'grid px-4 ' : 'px-4 ') + (data ? 'absolute z-[38] inset-x-5 top-2 shadow-2xl bg-[#0b1726] border-white/20' : 'relative z-[38] mb-4 bg-white/[0.025] border-white/10') + '  grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 items-end py-4 rounded border'}>
           <div className={pairForm ? '' : 'lg:col-span-2'}>
             {pairForm ? <RowLabel name="First">inside the ring</RowLabel> : natal ? <RowLabel name={person?.event ? 'Event' : 'Birth'}>date, local time</RowLabel> : <span className={LABEL_CLASS}>Day, month, year, local time</span>}
             <DateTimeFields label={pairForm ? 'Date and local time, first person' : natal ? 'Birth date and local time' : undefined} value={datetime} timeUnknown={timeUnknown} onChange={edited(setDatetime)} className={INPUT_CLASS}/>
@@ -1180,12 +1210,21 @@ export default function CosmogramPage() {
             {!manual && <span className="sm:ml-auto">Cities: <a href="https://www.geonames.org/" target="_blank" rel="noreferrer" className="underline underline-offset-2 hover:text-slate-100">GeoNames</a>, CC BY 4.0</span>}
             <span className={manual ? 'sm:ml-auto' : ''}>Symbols: <a href="/licenses/astronomicon-OFL.txt" target="_blank" rel="noreferrer" className="underline underline-offset-2 hover:text-slate-100">Astronomicon</a>, OFL</span>
           </div>
+          {formFloats && error && <div className="sm:col-span-2 lg:col-span-6 text-red-300 text-xs">{error}</div>}
         </form>
-
+        <TransitBar mode={mode} natal={natal} orb={orb} onOrbChange={isPair ? setSynastryOrb : setTransitOrb} disabled={loading || !ready} onChange={changeMode} brightness={brightness}>
+          {data && !isPair && <EventBar instant={Date.parse(data.timestamp_utc)} place={line.clock} disabled={loading} searching={searching} onEvent={goToEvent}
+            loadEclipses={loadEclipses} onPickEclipse={goToEclipse}
+            horizon={!caption.placeUnknown} stars={stars} loadParans={async (...span) => (await loadFromHorizon('parans', ...span)).parans} onPickParan={({ body1, middle_utc }) => goToRising({ body: body1, utc: middle_utc })}
+            loadRisings={(...span) => loadFromHorizon('risings', ...span)} onPickRising={goToRising} brightness={brightness}>
+            <PageLinks onOpenHall={hall.enter}/>
+          </EventBar>}
+          {(!data || isPair) && <PageLinks withComets={!data && !loading} onOpenHall={isPair ? undefined : hall.enter}/>}
+        </TransitBar>
         {person && data && (person.event ? <HistoryBar event={person.event} dayOnly={dayOnly}/> : <PersonBar person={person.person} dayOnly={dayOnly} addressOf={id => chartAddress(id, hasTransits, natal?.second?.person?.id)}/>)}
         {isPair && natal.second.person && (natal.second.event ? <HistoryBar event={natal.second.event}/>
           : <PersonBar second person={natal.second.person} dayOnly={outerDayOnly} addressOf={id => person?.person && !person.event ? chartAddress(person.person.id, false, id) : chartAddress(id)}/>)}
-        {error && <div className="mt-4 p-3 border border-red-400/20 bg-red-400/5 text-red-300 text-xs">{error}</div>}
+        {error && !formFloats && <div className="mt-4 p-3 border border-red-400/20 bg-red-400/5 text-red-300 text-xs">{error}</div>}
 
         {!data && !error && (
           <div className="text-center py-24 text-slate-600 text-[10px] tracking-[0.25em] uppercase">
@@ -1194,8 +1233,8 @@ export default function CosmogramPage() {
         )}
 
         {data && (
-          <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1.35fr)_minmax(300px,0.65fr)] gap-8 mt-6 items-start">
-            <div className="rounded border border-white/10 bg-black/10 p-2 sm:p-4">
+          <div className={'grid grid-cols-1 xl:grid-cols-[minmax(0,1.35fr)_minmax(300px,0.65fr)] gap-8 items-start ' + (person || natal?.second?.person || error ? 'mt-4' : '')}>
+            <div className="rounded border border-white/10 bg-black/10 p-2 sm:px-4 sm:pt-3 sm:pb-4">
               <CosmogramWheel natal={natal?.data} pair={pair} dayOnly={dayOnly} outerDayOnly={outerDayOnly} transitOrb={orb}
                 corner={sky && <Suspense fallback={null}><SkyPorthole sky={sky} disabled={loading} pressed={skyBeside.fits ? skyBeside.shown : undefined}
                   title={skyBeside.shown ? 'Hide the small sky' : 'See the sky as it is above this place'} onClick={() => skyBeside.fits ? skyBeside.setShown(!skyBeside.shown) : setSkyOpen(true)}/></Suspense>}
@@ -1219,7 +1258,7 @@ export default function CosmogramPage() {
                   : <>{dateName(caption.local)}{dayOnly ? ', time not known' : t` ${clockOf(caption.local)} UTC${caption.offset}`}</>} · {view === 'local'
                   ? `${natal ? natal.moment.place : caption.place} · ${HOUSE_SYSTEM_LABELS[houseSystemShown] || houseSystemShown}`
                   : 'World'}{natal && <> · {pair ? pair.outer : 'Transits'} {dateName(caption.local)}{outerDayOnly ? ', time not known' : t` ${clockOf(caption.local)} UTC${caption.offset}`}</>} · {data.meta.zodiac}
-                {data.meta.ayanamsha && ` · ${t(data.meta.ayanamsha.replace('_', ' '))} ${data.meta.ayanamsha_value.toFixed(4)}°`}
+                {data.meta.ayanamsha && ` · ${t(data.meta.ayanamsha.replace('_', ' '))} ${data.meta.ayanamsha_value.toFixed(4)}°`} · Swiss Ephemeris
               </div>
             </div>
 

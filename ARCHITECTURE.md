@@ -627,3 +627,10 @@ The page that stood at `/`, with its own wheel and panorama, was removed in Dece
   Placidus, Regiomontanus and Campanus stand still over the horizon while the sky turns; Koch, Equal and Whole Sign move with the ecliptic.
 - `components/RealSkyBeside.jsx` is the small sky in the column beside the wheel (from 1280 px; on narrower screens the button opens the window). It follows the
   wheel while time runs slowly, and goes from chart to chart when it runs by days or more. It is drawn only when something changes. The choice is kept in the browser.
+
+## The first screen of the cosmogram
+
+- On a laptop the whole wheel and the timeline are seen without scrolling. The wheel takes the height that is left under the rows above it (`hooks/useTopOf.js`, `wheelWidth` in
+  `CosmogramWheel.jsx`), so anything new above the wheel makes it smaller. On a low window the wheel stays at 480 px and the timeline goes below the edge.
+- The form with the date and the city is one line in the header (`ChartLine`). It opens over the wheel, and closes when a new chart has come. It opens by itself when there is no chart,
+  when the second person of a synastry is to be chosen, and when a field is not right.
