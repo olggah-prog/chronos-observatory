@@ -980,7 +980,6 @@ export default function CosmogramPage() {
           <a href="/people" className="hover:text-slate-200">People</a>
           <a href="/events" className="hover:text-slate-200">Events</a>
           <a href="/comets" className="hover:text-slate-200">Comets</a>
-          <a href="/" className="hover:text-slate-200">← Real Sky</a>
         </nav>
       </header>
 

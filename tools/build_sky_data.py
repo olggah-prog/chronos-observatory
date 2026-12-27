@@ -42,7 +42,7 @@ def number(text, otherwise=0.0):
 def main():
     with open(os.path.join(ROOT, "data", "hyg.csv"), encoding="utf-8") as file:
         rows = [row for row in csv.DictReader(file) if row["proper"] != "Sol"]
-    with open(os.path.join(ROOT, "frontend", "src", "data", "constellations_v1.json"), encoding="utf-8") as file:
+    with open(os.path.join(ROOT, "data", "constellations_v1.json"), encoding="utf-8") as file:
         figures = json.load(file)
 
     needed = {hip for lines in figures.values() for line in lines for hip in line}
