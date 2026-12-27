@@ -271,13 +271,8 @@ function distanceToAspect(p, { arc, from, to }) {
   return Math.hypot(p.x - nearest.x, p.y - nearest.y)
 }
 
-const NAKSHATRAS = [
-  { value: false, label: 'Equal', hint: '27 equal parts, as in the Vedanga Jyotisha, the oldest Indian book on astronomy' },
-  { value: true, label: 'Unequal', hint: 'Parts of 6°40′, 13°20′ and 20°, as in the system of Garga' },
-]
-
-// A click on the word opens the choice of where the signs are measured from, and the switches for the ring, the solstices and the lunar mansions.
-function ZodiacControls({ mansionChoice, onMansionChoiceChange, shown, onShownChange, seasonsShown, onSeasonsShownChange, zodiac, onZodiacChange }) {
+// A click on the word opens the choice of where the signs are measured from, and the switches for the ring and the solstices.
+function ZodiacControls({ shown, onShownChange, seasonsShown, onSeasonsShownChange, zodiac, onZodiacChange }) {
   return (
     <Dropdown below id="zodiac-panel" text="Zodiac" buttonLabel="Zodiac" panelLabel="Zodiac" panelClass="w-max">
       <div className="flex"><Choice name="Zodiac type" options={ZODIACS} value={zodiac} onChange={onZodiacChange}/></div>
@@ -285,12 +280,21 @@ function ZodiacControls({ mansionChoice, onMansionChoiceChange, shown, onShownCh
         <Switch on={shown} onChange={onShownChange}>Show ring</Switch>
         <Switch on={seasonsShown} onChange={onSeasonsShownChange}>Solstices, equinoxes</Switch>
       </div>
-      <div role="group" aria-label="Lunar mansions" className="mt-2 pt-2 border-t border-white/10">
-        <div className="pb-1 text-[9px] tracking-[0.2em] text-slate-500 uppercase">Lunar mansions</div>
-        <Switch on={mansionChoice.chinese} onChange={chinese => onMansionChoiceChange({ ...mansionChoice, chinese })}>China, 28 xiu</Switch>
-        <Switch on={mansionChoice.indian} onChange={indian => onMansionChoiceChange({ ...mansionChoice, indian })}>India, 27 nakshatras</Switch>
-        {mansionChoice.indian && <div className="flex pl-9 py-1"><Choice name="Length of the nakshatras" options={NAKSHATRAS} value={mansionChoice.unequal} onChange={unequal => onMansionChoiceChange({ ...mansionChoice, unequal })}/></div>}
-      </div>
+    </Dropdown>
+  )
+}
+
+const NAKSHATRAS = [
+  { value: false, label: 'Equal', hint: '27 equal parts, as in the Vedanga Jyotisha, the oldest Indian book on astronomy' },
+  { value: true, label: 'Unequal', hint: 'Parts of 6°40′, 13°20′ and 20°, as in the system of Garga' },
+]
+
+function MansionControls({ choice, onChange }) {
+  return (
+    <Dropdown below id="mansion-panel" text="Mansions" buttonLabel="Lunar mansions" panelLabel="Lunar mansions" panelClass="w-max">
+      <Switch on={choice.chinese} onChange={chinese => onChange({ ...choice, chinese })}>China, 28 xiu</Switch>
+      <Switch on={choice.indian} onChange={indian => onChange({ ...choice, indian })}>India, 27 nakshatras</Switch>
+      {choice.indian && <div className="flex pl-9 py-1"><Choice name="Length of the nakshatras" options={NAKSHATRAS} value={choice.unequal} onChange={unequal => onChange({ ...choice, unequal })}/></div>}
     </Dropdown>
   )
 }
@@ -782,9 +786,10 @@ export default function CosmogramWheel({ data, natal, pair, dayOnly, outerDayOnl
   return (
     <section className="w-full">
       <div className="relative z-20 flex mb-3" style={neutralPart(brightness)}>
-        <div className="relative flex items-center flex-wrap gap-x-5 lg:gap-x-2 gap-y-2">
+        <div className="relative flex items-center flex-wrap gap-x-5 lg:gap-x-2 xl:gap-x-[7px] gap-y-2">
           <Choice name="View" options={dayOnly ? VIEWS_WITHOUT_TIME : VIEWS} value={view} onChange={onViewChange}/>
-          <ZodiacControls mansionChoice={mansionChoice} onMansionChoiceChange={onMansionChoiceChange} shown={showZodiac} onShownChange={setShowZodiac} seasonsShown={showSeasons} onSeasonsShownChange={setShowSeasons} zodiac={zodiac} onZodiacChange={onZodiacChange}/>
+          <ZodiacControls shown={showZodiac} onShownChange={setShowZodiac} seasonsShown={showSeasons} onSeasonsShownChange={setShowSeasons} zodiac={zodiac} onZodiacChange={onZodiacChange}/>
+          <MansionControls choice={mansionChoice} onChange={onMansionChoiceChange}/>
           {angles && <HouseControls shown={housesOn} onShownChange={setHousesOn} system={houseSystem} systemShown={houseSystemShown} onSystemChange={onHouseSystemChange}/>}
           <PlanetControls natal={natal} pair={pair} planets={data.planets} eclipse={data.eclipse} brightness={brightness} angles={angles} hidden={hidden} onChange={onHiddenChange}/>
           <AspectControls aspects={aspects} brightness={brightness} minorOrb={natal ? minorOrb(transitOrb) : data.meta.minor_aspect_orb} declinationOrb={natal ? minorOrb(transitOrb) : data.meta.declination_orb} shown={shownAspects}

@@ -464,7 +464,7 @@ To add a comet: a line in `COMETS` of `tools/build_comet_data.py`, run it, then 
 ## Lunar mansions
 
 - `mansions.py` adds `mansions` to the answer of `/api/cosmogram`: the 28 xiu of China and the 27 nakshatras of India. Both are tied to stars, not
-  to an ayanamsha, and are off until switched on in the Zodiac menu.
+  to an ayanamsha, and are off until switched on in the Mansions menu.
 - China: the system of the Han dynasty. Each mansion begins at its own star and is counted along the equator, so the edges on the wheel are where the
   hour circles of these stars cross the ecliptic. The widths of about 100 BC in the Huainanzi and the Han shu check the choice of the stars (`tests/test_mansions.py`).
   Until December 2026 the table had other stars, from a later list, for Xin, Kui, Zi and Shen. An older system, ascribed to Gan De, is left out: not all its stars are known.
