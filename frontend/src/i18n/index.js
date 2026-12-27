@@ -11,6 +11,7 @@ export const LANGUAGES = [
   { code: 'fr', short: 'FR', name: 'Français' },
   { code: 'it', short: 'IT', name: 'Italiano' },
   { code: 'pl', short: 'PL', name: 'Polski' },
+  { code: 'pt', short: 'PT', name: 'Português' },
   { code: 'uk', short: 'UA', name: 'Українська' },
   { code: 'ru', short: 'RU', name: 'Русский' },
 ]
