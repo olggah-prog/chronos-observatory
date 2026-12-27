@@ -108,9 +108,10 @@ function drawAcross(pen, view, points, color, [above, below], width) {
 
 /**
  * Lines, symbols and words over the painted sky. In a `small` picture the bodies have only their symbols, and stars and constellations no names.
+ * A `bare` one has only the horizon.
  * Returns what can be clicked: { name, star, x, y, reach }.
  */
-export function drawOver(pen, { view, sky, discs, light, stars, shift, houses, chosen, path, show, brightness, field, small }) {
+export function drawOver(pen, { view, sky, discs, light, stars, shift, houses, chosen, path, show, brightness, field, small, bare }) {
   const { width, tall } = view
   pen.clearRect(0, 0, width, tall)
   const room = makeRoom()
@@ -137,6 +138,7 @@ export function drawOver(pen, { view, sky, discs, light, stars, shift, houses, c
 
   // The horizon, with the directions of the compass.
   drawLine(pen, view, Array.from({ length: 181 }, (_, i) => towards(i * 2, 0)), 'rgba(200,214,235,0.34)', 1)
+  if (bare) return []
   WINDS.forEach((name, i) => {
     const [at, below] = [toScreen(view, towards(i * 45, 0)), toScreen(view, towards(i * 45, -0.4))]
     if (!inside(at, -10)) return
