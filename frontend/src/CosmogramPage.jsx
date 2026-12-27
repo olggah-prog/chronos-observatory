@@ -10,6 +10,7 @@ import EventBar from './components/EventBar'
 import HistoryBar from './components/HistoryBar'
 import PersonBar from './components/PersonBar'
 import PersonSearch from './components/PersonSearch'
+import RealSky from './components/RealSky'
 import SaveChart from './components/SaveChart'
 import SelectedCard from './components/SelectedCard'
 import Timeline from './components/Timeline'
@@ -790,6 +791,13 @@ export default function CosmogramPage() {
     return response.json()
   }
 
+  async function loadRealSky(from) {
+    const dt = new Date(from).toISOString().replace('Z', '+00:00')
+    const response = await fetch(`${API_BASE}/api/real-sky?${new URLSearchParams({ dt })}`, { signal: AbortSignal.timeout(TRAVEL_TIMEOUT) })
+    if (!response.ok) throw new Error('Sky not found')
+    return response.json()
+  }
+
   async function loadEclipses(from, to, signal) {
     const iso = instant => new Date(instant).toISOString().replace('Z', '+00:00')
     const response = await fetch(`${API_BASE}/api/eclipses?${new URLSearchParams({ start: iso(from), end: iso(to) })}`, { signal })
@@ -1090,7 +1098,10 @@ export default function CosmogramPage() {
                   {!isPair && <EventBar instant={Date.parse(data.timestamp_utc)} place={line.clock} disabled={loading} searching={searching} onEvent={goToEvent}
                     loadEclipses={loadEclipses} onPickEclipse={goToEclipse} loadComets={loadComets} onPickComet={goToComet}
                     horizon={!caption.placeUnknown} stars={stars} loadParans={async (...span) => (await loadFromHorizon('parans', ...span)).parans} onPickParan={({ body1, middle_utc }) => goToRising({ body: body1, utc: middle_utc })}
-                    loadRisings={(...span) => loadFromHorizon('risings', ...span)} onPickRising={goToRising} brightness={brightness}/>}
+                    loadRisings={(...span) => loadFromHorizon('risings', ...span)} onPickRising={goToRising} brightness={brightness}>
+                    {!caption.placeUnknown && <RealSky disabled={loading} instant={Date.parse(data.timestamp_utc)} clock={line.clock} zodiac={zodiac} brightness={brightness} load={loadRealSky} onPick={jumpTo}
+                      place={{ name: caption.place, latitude: Number(shownMoment.current.lat), longitude: Number(shownMoment.current.lon) }}/>}
+                  </EventBar>}
                 </TransitBar>}
                 brightness={brightness} data={data} motion={motion} wheel={wheel} pulled={pulled} onPull={isPair ? undefined : pullPlanet} stars={stars} starContacts={starContacts} hiddenStars={hiddenStars} onHiddenStarsChange={setHiddenStars}
                 comets={comets} cometChoice={cometChoice} onCometChoiceChange={setCometChoice}

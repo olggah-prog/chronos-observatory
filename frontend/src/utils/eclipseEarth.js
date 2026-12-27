@@ -48,7 +48,7 @@ function standingAt(latitude, longitude) {
 }
 
 // The part of the Sun's disc that is hidden, when the centres are `apart` and the radii are `sun` and `moon`.
-function hiddenPart(apart, sun, moon) {
+export function hiddenPart(apart, sun, moon) {
   if (apart >= sun + moon) return 0
   if (apart <= Math.abs(sun - moon)) return Math.min(1, (moon / sun) ** 2)
   const a = Math.acos((apart * apart + sun * sun - moon * moon) / (2 * apart * sun))
