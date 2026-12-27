@@ -433,6 +433,15 @@ To add a comet: a line in `COMETS` of `tools/build_comet_data.py`, run it, then 
   gets only the date and place, as for any chart.
 - Addresses: `/people`, `/cosmogram?person=Q937`, and with `&transits=1` the transits of today around that chart.
 
+## Events of history
+
+- `frontend/src/data/history.json` is written by hand and is a part of the page, so `/events` needs nothing from the server. To add an event,
+  put it in its place in time, with the page where its time was read as the `source`.
+- `local` is Gregorian like all dates in the code; `offset` is the clock that the source counts by, which is not always the one of the place
+  (Moscow time for the launches from Baikonur, Central European Time for the German surrender). Before time zones it is the mean time of the place.
+- `time` is `known`, `about` or `unknown`. An unknown time is midday, and the chart is drawn as for a person without a time of birth.
+- `/cosmogram?event=gagarin` opens the chart. On that page an event takes the place of the person (`findEvent`).
+
 ## Parallels and contraparallels
 
 - `declination` of the planets and nodes is counted from the true equator of the date, so it is the same in both zodiacs.

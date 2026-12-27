@@ -12,6 +12,10 @@
       "destination": "/index.html"
     },
     {
+      "source": "/events",
+      "destination": "/index.html"
+    },
+    {
       "source": "/people",
       "destination": "/index.html"
     }
