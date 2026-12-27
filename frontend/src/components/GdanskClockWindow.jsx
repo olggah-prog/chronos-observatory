@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useYears } from '../hooks/useYears'
 import { neutralPart } from '../utils/brightness'
 import { clockOf, dateName, dateOf, midnightOf, monthName, yearName } from '../utils/calendar'
-import { DAYS, DISC_YEARS, FEAST_OF, SLOTS, SYLLABLES, discNewMoons, discStart, elongationAt, letterOf, nearestNewMoon, positionAt, romanDate, slotOf, sundayLetter, sunLongitude, trueNewMoon, yearNumbers } from '../utils/gdanskClock'
+import { DAYS, DISC_YEARS, FEAST_OF, SLOTS, SYLLABLES, discNewMoons, discStart, elongationAt, letterOf, nearestNewMoon, positionAt, roman as toRoman, romanDate, slotOf, sundayLetter, sunLongitude, trueNewMoon, yearNumbers } from '../utils/gdanskClock'
 import { RADIUS, discContents, discView, drawDisc, drawPlate, partAt } from '../utils/gdanskPainter'
 import { moonPhase } from '../utils/moon'
 import { ZODIAC_META } from '../utils/planets'
@@ -22,7 +22,7 @@ const VIEWS = [
   { value: true, label: 'Close', hint: 'Near the pointer, to read what is written' },
 ]
 const ZODIACS = [
-  { value: 'tropical', label: 'Tropical', hint: 'As on the clock in Gdańsk' },
+  { value: 'tropical', label: 'Tropical', hint: 'As on the clock in Gdansk' },
   { value: 'sidereal', label: 'Sidereal', hint: 'Fagan / Bradley' },
 ]
 const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
@@ -39,7 +39,16 @@ function Arrow({ back, label, disabled, onClick }) {
 
 const shortDate = local => dateName(local).split(' ').slice(0, 2).join(' ')
 
-// What the disc tells for a day: { part, name, value, text }, where `text` says how to read it.
+const ordinal = number => `${number}${number > 10 && number < 14 ? 'th' : { 1: 'st', 2: 'nd', 3: 'rd' }[number % 10] || 'th'}`
+
+// The Roman name of a day in plain words.
+function romanInWords({ days, of, month }) {
+  const goal = `the ${of}, ${month}`
+  if (!days) return `This day is ${goal}.`
+  return days === 1 ? `This is the day before ${goal}.` : `This is the ${ordinal(days + 1)} day before ${goal}; both ends are counted.`
+}
+
+// What the disc tells for a day: { part, name, value, hint, text }; `hint` says what it is, and `text` how to read it.
 function readings({ local, slot, numbers, moon, trueMoon, clock, longitude, elongation }) {
   const letter = letterOf(slot)
   const sunday = sundayLetter(local)
@@ -47,26 +56,49 @@ function readings({ local, slot, numbers, moon, trueMoon, clock, longitude, elon
   const syllable = SYLLABLES[slot]
   const feast = FEAST_OF[slot]
   const { easter } = numbers
-  const easterText = easter && `${easter.day} ${monthName(easter.month)}`
   const isEaster = easter && slotOf(easter) === slot
+  const year = yearName(numbers.year)
+  const roman = romanDate(DAYS[slot])
+  const onClock = value => `${shortDate(localTime(value, clock))} at ${clockOf(localTime(value, clock))}`
   const rows = [
-    { part: 'letter', name: 'Letter of the day', value: `${letter}, ${weekday}`, text: `The days have the letters A to G in turn, the same in every year. Sundays now have the letter ${sunday}, so every golden ${sunday} on the edge is a Sunday.` },
-    { part: 'roman', name: 'Roman date', value: romanDate(DAYS[slot]).text, text: 'The Romans counted the days that were left until the Kalends (K, the 1st), the Nones (N, the 5th or 7th) and the Ides (I, the 13th or 15th), and took in both ends. The names of the months are our addition.' },
-    { part: 'verse', name: 'Syllable of the verse', value: syllable.text, line: syllable, text: `A verse with a syllable for every day, two lines a month, by which people learnt the feasts. ${feast ? `This syllable is in a word for a feast: ${feast}.` : 'This syllable only fills the line.'}` },
     {
-      part: 'moon', name: 'New moon', value: `${shortDate(moon.noon)}, ${moon.hours} h ${moon.minutes} min past noon`,
-      text: `Four rings for four times 19 years. A row has the golden number of a year, then the hour and minute of the new moon, counted from noon. Those of ${yearName(numbers.year)} are lit. The disc reckons with an even Moon; `
-        + (trueMoon ? `the true new moon is on ${shortDate(localTime(trueMoon, clock))} at ${clockOf(localTime(trueMoon, clock))}, and the disc says ${shortDate(localTime(moon.instant, clock))} at ${clockOf(localTime(moon.instant, clock))} on the same clock.` : 'the true one can be half a day away.'),
+      part: 'letter', name: 'Day of the week', value: `${weekday}, letter ${letter}`, hint: 'Which days are Sundays',
+      text: `Every date has a letter from A to G that never changes: 1 January is always A, 2 January is B, and so on. Only the letter of the Sundays changes from year to year. Now it is ${sunday}, so every ${sunday} on the edge is a Sunday and is marked in gold.`,
     },
-    { part: 'feast', name: 'Feast', value: isEaster ? 'Easter' : feast || '–', text: `The fixed feasts that the verse stands for. Easter moves, and is found with the golden number and the letter of Sundays${easter ? `: in ${numbers.year} it is on ${easterText}` : ''}. The disc in Gdańsk has more saints, which we could not read from its pictures.` },
+    {
+      part: 'roman', name: 'Roman date', value: roman.text, hint: 'The date as in ancient Rome',
+      text: `${romanInWords(roman)} The Romans did not number the days of a month from its beginning. They counted how many were left until one of three marked days: K, the Kalends (the 1st), N, the Nones (the 5th or 7th), or I, the Ides (the 13th or 15th).`,
+    },
+    {
+      part: 'verse', name: 'Memory verse', value: `“${syllable.text}”`, line: syllable, hint: 'A rhyme to learn the feasts by heart',
+      text: `${feast ? `The syllable “${syllable.text}” stands for the feast of this day: ${feast}.` : `The syllable “${syllable.text}” only fills the line, there is no feast in it.`} People without a calendar learnt a Latin verse with one syllable for each day of the year. The place of a syllable in its two lines is the day of the month.`,
+    },
+    {
+      part: 'moon', name: 'Nearest new moon', value: onClock(moon.instant), hint: 'As the old clock reckons it',
+      text: (trueMoon ? `The real new moon is on ${onClock(trueMoon)}. The clock can be wrong by some hours, because it takes the Moon to move always at the same speed. ` : '')
+        + `The four wide rings hold the new moons of 76 years. In each row the first number stands for the year, and the other two are the hours and minutes after noon. The new moons of ${year} are lit, and their first number is ${toRoman(numbers.golden)}, which is ${numbers.golden}.`,
+    },
+    {
+      part: 'feast', name: 'Saint or feast', value: isEaster ? 'Easter' : feast || 'None', hint: 'The church calendar of the day',
+      text: `Many days had the name of a saint, and people used it in place of the date.${easter ? ` Easter has no fixed date: in ${numbers.year} it is on ${easter.day} ${monthName(easter.month)}, written in white on this ring.` : ''} These are the feasts of the memory verse. The disc in Gdansk has more of them.`,
+    },
   ]
   if (longitude !== null) {
-    rows.push({ part: 'sun', name: 'Sun', value: `${ZODIAC_META[Math.floor(longitude / 30) % 12].name} ${Math.floor(longitude % 30)}°`, text: 'Where the Sun stands in the zodiac on each day. It goes on by about a degree a day, so one turn of the disc is its way through all the signs.' })
+    rows.push({
+      part: 'sun', name: 'Sun in the zodiac', value: `${ZODIAC_META[Math.floor(longitude / 30) % 12].name} ${Math.floor(longitude % 30)}°`, hint: 'Its sign and degree on this day',
+      text: 'The small numbers are the degrees of the Sun in its sign, one for each day. The Sun goes on by about a degree a day, so in one turn of the disc it goes through all twelve signs.',
+    })
   }
-  rows.push({ part: 'year', name: 'Year', value: `${yearName(numbers.year)}, golden number ${numbers.golden}`, text: `The small disc turns once a year. Year ${numbers.solar} of the 28 after which the days of the week come back (the white ray), letter ${numbers.letters} for Sundays, year ${numbers.golden} of the 19 after which the new moons come back (the white dot), and year ${numbers.indiction} of the 15 of the Roman tax.` })
+  rows.push({
+    part: 'year', name: 'Year', value: `${year}, number ${numbers.golden} of 19`, hint: 'Its place in the cycles of the Moon and Sun',
+    text: `The numbers in the small window, from left to right. ${year}: the year. ${numbers.solar}: its place in the 28 years after which dates fall on the same days of the week again. ${numbers.letters}: the letter of its Sundays. ${numbers.golden}: its place in the 19 years after which new moons come back to the same dates, called the golden number. ${numbers.indiction}: its place in the 15 years of an old Roman tax, by which documents were dated.`,
+  })
   if (elongation !== null) {
     const phase = moonPhase(elongation)
-    rows.push({ part: 'phase', name: 'Moon', value: `${phase.name}, ${phase.percent}%`, text: 'In Gdańsk the Virgin Mary stands here on the crescent Moon, with rays around her. In this drawing it is the Moon as it looks on the day.' })
+    rows.push({
+      part: 'phase', name: 'Moon', value: `${phase.name}, ${phase.percent}%`, hint: 'Its phase, and how much of it is lit',
+      text: 'The Moon as it looks in the sky on this day. In Gdansk a figure of the Virgin Mary stands in this place, on a crescent Moon and with rays around her.',
+    })
   }
   return rows
 }
@@ -215,13 +247,13 @@ export default function GdanskClockWindow({ instant: chartInstant, clock, bright
   const isMoved = Math.abs(settled - chartInstant) >= 30000
 
   return (
-    <dialog ref={dialog} aria-label="Gdańsk clock" onClose={onClose} style={{ ...neutralPart(brightness), width: '100vw', height: '100dvh' }}
+    <dialog ref={dialog} aria-label="Gdansk clock" onClose={onClose} style={{ ...neutralPart(brightness), width: '100vw', height: '100dvh' }}
       className="m-0 p-0 max-w-none max-h-none border-0 bg-[#03070d] text-slate-100 overflow-y-auto">
       <div className="min-h-full lg:h-full flex flex-col">
         <div className="p-4 sm:p-6 pb-0 sm:pb-0 flex items-start justify-between gap-4 lg:absolute lg:inset-x-0 lg:pointer-events-none">
           <div>
-            <h2 className="text-[17px] sm:text-xl tracking-[0.18em] uppercase">Gdańsk Clock</h2>
-            <p className="mt-1 text-[12px] text-slate-200">{dateName(local)} · The calendar disc of 1470</p>
+            <h2 className="text-[17px] sm:text-xl tracking-[0.18em] uppercase">Gdansk Clock</h2>
+            <p className="mt-1 text-[12px] text-slate-200">{dateName(local)} · A church calendar of 1470</p>
           </div>
           <button type="button" onClick={() => dialog.current.close()} aria-label="Close" className="pointer-events-auto -m-2 p-3 text-slate-200 hover:text-white">
             <svg viewBox="0 0 12 12" aria-hidden="true" className="w-4 h-4"><path d="M1 1l10 10M11 1L1 11" stroke="currentColor" strokeWidth="1.2"/></svg>
@@ -230,12 +262,13 @@ export default function GdanskClockWindow({ instant: chartInstant, clock, bright
 
         <div className="flex-1 min-h-0 flex flex-col lg:grid lg:grid-cols-[14rem_minmax(0,1fr)_14rem] xl:grid-cols-[17rem_minmax(0,1fr)_17rem] lg:gap-6 px-3 sm:px-6 pt-2 lg:pt-5">
           <ul className="order-2 lg:order-1 lg:self-center lg:mt-12 w-full max-w-xl mx-auto grid grid-cols-2 lg:grid-cols-1 gap-x-3">
-            {rows.map(({ part, name, value }) => (
+            {rows.map(({ part, name, value, hint }) => (
               <li key={part}>
                 <button type="button" aria-pressed={chosen === part} onClick={() => setChosen(chosen === part ? null : part)}
-                  className="w-full px-2 py-0.5 lg:py-1.5 rounded text-left hover:bg-white/5 aria-pressed:bg-white/10">
+                  className="w-full px-2 py-0.5 lg:py-1 rounded text-left hover:bg-white/5 aria-pressed:bg-white/10">
                   <span className="block text-[10px] text-slate-400">{name}</span>
                   <span className="block text-[13px] lg:text-[14px] tabular-nums text-slate-100">{value}</span>
+                  <span className="hidden lg:block text-[11px] text-slate-400">{hint}</span>
                 </button>
               </li>
             ))}
@@ -251,7 +284,10 @@ export default function GdanskClockWindow({ instant: chartInstant, clock, bright
               <p className="text-[14px] tracking-[0.08em] text-white">{told.name}</p>
               {told.line && <p className="mt-1 text-[13px] italic text-slate-300" style={{ fontFamily: 'Georgia, serif' }}>{told.line.line.map((word, i) => <span key={i} className={i === told.line.word ? 'text-white underline underline-offset-4' : ''}>{word}{' '}</span>)}</p>}
               <p className="mt-1 text-[12px] leading-relaxed text-slate-200">{told.text}</p>
-            </div> : <p className="text-[12px] leading-relaxed text-slate-400">Choose a line or a ring of the disc to see how it is read.</p>}
+            </div> : <div className="text-[12px] leading-relaxed text-slate-300">
+              <p>This is a calendar for the whole year. The disc has a row for each of the 365 days and turns by one row a day. The arrow on the left points to the day.</p>
+              <p className="mt-2">Everything in that row belongs to the day. The list tells it in plain words: choose a line, or a ring of the disc, to see what it means.</p>
+            </div>}
           </div>
         </div>
 
