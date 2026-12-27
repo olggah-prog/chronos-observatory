@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import { neutralPart } from '../utils/brightness'
-import { FIRST_YEAR, LAST_YEAR, clockOf, dateName, dateOf, yearName } from '../utils/calendar'
+import { FIRST_YEAR, LAST_YEAR, clockOf, dateName, dateOf, dayName, yearName } from '../utils/calendar'
 import { inRange, instantOf, localTime, moveTime } from '../utils/time'
 import { ANIMALS, CYCLE, ELEMENTS, cycleStart, endOf, friendsOf, jupiterAt, nameOfYear, rivalOf, startOf, yearAt } from '../utils/yearAnimals'
 import Choice from './Choice'
 import YearAnimalsDial, { CHINESE_FONT } from './YearAnimalsDial'
+import { t } from '../i18n'
 
 const DAY = 86400000
 const PLAY_DAY = 5 // ms for a day: the hand goes around the animals in about 22 seconds
@@ -26,7 +27,10 @@ function Arrow({ back, label, disabled, onClick }) {
 }
 
 const fullName = ({ element, animal }) => `${ELEMENTS[element].name} ${ANIMALS[animal].name}`
-const dayMonth = local => dateName(local).split(' ').slice(0, 2).join(' ')
+function dayMonth(local) {
+  const { month, day } = dateOf(local)
+  return dayName(month, day)
+}
 
 // What the dial tells: { part, name, value, hint, text }; `hint` says what it is, and `text` explains it.
 function readings({ now, other, cycleOf, clock, bySun, jupiter }) {
@@ -42,32 +46,32 @@ function readings({ now, other, cycleOf, clock, bySun, jupiter }) {
   const western = dateOf(start).year
   const [moonStart, sunStart] = [startOf(cycleOf, western, false), startOf(cycleOf, western, true)]
   const starts = moonStart !== null && sunStart !== null
-    ? ` In ${yearName(western)} the New Year was on ${dayMonth(moonStart)}, and spring began on ${dayMonth(localOf(sunStart, true))} at ${clockOf(localOf(sunStart, true))}.` : ''
+    ? t` In ${yearName(western)} the New Year was on ${dayMonth(moonStart)}, and spring began on ${dayMonth(localOf(sunStart, true))} at ${clockOf(localOf(sunStart, true))}.` : ''
   return [
     {
-      part: 'animal', name: 'Animal', value: `${animal.name} ${animal.chinese}`, hint: 'Of twelve years',
-      text: `Each year has one of twelve animals, always in the same order. The hand points to that of this year and goes around once in twelve years. The sign ${animal.chinese} (${animal.pinyin}) is much older than the animal: with twelve such signs people in China counted the days more than three thousand years ago. The oldest lists with animals are on bamboo strips from the 3rd century BC.`,
+      part: 'animal', name: 'Animal', value: `${t(animal.name)} ${animal.chinese}`, hint: 'Of twelve years',
+      text: t`Each year has one of twelve animals, always in the same order. The hand points to that of this year and goes around once in twelve years. The sign ${animal.chinese} (${animal.pinyin}) is much older than the animal: with twelve such signs people in China counted the days more than three thousand years ago. The oldest lists with animals are on bamboo strips from the 3rd century BC.`,
     },
     {
-      part: 'element', name: 'Element', value: `${element}, ${name.isYang ? 'yang' : 'yin'}`, hint: 'Of five, each for two years',
-      text: `The five elements are wood, fire, earth, metal and water, and the lines under the years have their colours. Each one rules two years in a row, first as yang, the active side, and then as yin, the quiet one. ${element} has ${yearName(pair[0])} and ${yearName(pair[1])}.`,
+      part: 'element', name: 'Element', value: `${t(element)}, ${t(name.isYang ? 'yang' : 'yin')}`, hint: 'Of five, each for two years',
+      text: t`The five elements are wood, fire, earth, metal and water, and the lines under the years have their colours. Each one rules two years in a row, first as yang, the active side, and then as yin, the quiet one. ${element} has ${yearName(pair[0])} and ${yearName(pair[1])}.`,
     },
     {
       part: 'number', name: 'Year of the sixty', value: `${name.place + 1}, ${name.chinese}`, hint: `${name.pinyin}, ${fullName(name)}`,
-      text: `Twelve animals and five elements come together in the same way only after sixty years. All sixty are on the spiral, from its inner end outwards. So the ${fullName(name)} comes back in ${yearName(year + CYCLE)}, and a 60th birthday closes a whole circle.${year < COUNTED_SINCE ? ' Years so early did not have these names yet everywhere: they are counted back here.' : ''}`,
+      text: t`Twelve animals and five elements come together in the same way only after sixty years. All sixty are on the spiral, from its inner end outwards. So the ${fullName(name)} comes back in ${yearName(year + CYCLE)}, and a 60th birthday closes a whole circle.${year < COUNTED_SINCE ? ' Years so early did not have these names yet everywhere: they are counted back here.' : ''}`,
     },
     {
       part: 'start', name: 'From and to', value: `${dateName(start)} – ${dateName(end)}`, hint: bySun ? 'From one start of spring to the next' : 'From one New Year to the next',
-      text: `A Chinese year does not begin on 1 January. By custom the animal changes at the New Year, which is nearly always the second new moon after the winter solstice. Many Chinese astrologers change it at the start of spring, when the Sun is halfway between the winter solstice and the spring equinox.${starts}${year < TRUE_SUN_SINCE ? ' The New Year in calendars of that time can differ by a day, and rarely by a month.' : ''}`,
-      warning: other && other.year !== year ? `This day lies between the two beginnings. It is in the year of the ${fullName(nameOfYear(bySun ? other.year : year))} by the New Year, and of the ${fullName(nameOfYear(bySun ? year : other.year))} by the start of spring.` : null,
+      text: t`A Chinese year does not begin on 1 January. By custom the animal changes at the New Year, which is nearly always the second new moon after the winter solstice. Many Chinese astrologers change it at the start of spring, when the Sun is halfway between the winter solstice and the spring equinox.${starts}${year < TRUE_SUN_SINCE ? ' The New Year in calendars of that time can differ by a day, and rarely by a month.' : ''}`,
+      warning: other && other.year !== year ? t`This day lies between the two beginnings. It is in the year of the ${fullName(nameOfYear(bySun ? other.year : year))} by the New Year, and of the ${fullName(nameOfYear(bySun ? year : other.year))} by the start of spring.` : null,
     },
     {
       part: 'friends', name: 'Friends and rival', value: `${friends.join(', ')}; ${rival}`, hint: 'By their places in the circle',
-      text: `In Chinese astrology three animals that are a third of the circle apart are friends, like planets in a trine: ${[animal.name, ...friends].join(', ')}. The animal straight across is the rival, as in an opposition: here it is the ${rival}.`,
+      text: t`In Chinese astrology three animals that are a third of the circle apart are friends, like planets in a trine: ${[animal.name, ...friends].join(', ')}. The animal straight across is the rival, as in an opposition: here it is the ${rival}.`,
     },
     {
-      part: 'jupiter', name: 'Jupiter', value: `At the ${ANIMALS[jupiter.animal].name}`, hint: `In its station ${jupiter.station}`,
-      text: `At first the years were told by Jupiter, the Year Star. It goes around the sky in nearly twelve years, one part a year, but against the order of the animals. So a double was thought up that goes the other way, and the place of the double gave the year its name. Jupiter needs only 11.86 years and gets ahead by one part in about 86 years. That is why since the 1st century the years are simply counted, and the hand no longer follows Jupiter.`,
+      part: 'jupiter', name: 'Jupiter', value: t`At the ${ANIMALS[jupiter.animal].name}`, hint: t`In its station ${jupiter.station}`,
+      text: t`At first the years were told by Jupiter, the Year Star. It goes around the sky in nearly twelve years, one part a year, but against the order of the animals. So a double was thought up that goes the other way, and the place of the double gave the year its name. Jupiter needs only 11.86 years and gets ahead by one part in about 86 years. That is why since the 1st century the years are simply counted, and the hand no longer follows Jupiter.`,
     },
   ]
 }
@@ -143,7 +147,7 @@ export default function YearAnimalsWindow({ instant: chartInstant, clock, bright
   const told = rows?.find(row => row.part === chosen)
   const warning = rows?.find(row => row.warning)?.warning
   const local = localTime(instant, clock)
-  const label = now ? `${yearName(now.year)}, year of the ${fullName(nameOfYear(now.year))}` : ''
+  const label = now ? t`${yearName(now.year)}, year of the ${fullName(nameOfYear(now.year))}` : ''
 
   // Whole days from the chart, so that the hour stays that of the chart.
   const settled = instantOf(Math.floor(local / DAY) * DAY + (localTime(chartInstant, clock) % DAY + DAY) % DAY, clock)
@@ -201,7 +205,7 @@ export default function YearAnimalsWindow({ instant: chartInstant, clock, bright
         <div className="p-4 sm:p-6 pb-0 sm:pb-0 flex items-start justify-between gap-4 lg:absolute lg:inset-x-0 lg:pointer-events-none">
           <div>
             <h2 className="text-[17px] sm:text-xl tracking-[0.18em] uppercase">Year Animals</h2>
-            <p className="mt-1 text-[12px] text-slate-200">{dateName(local)}{now && ` · Year of the ${fullName(nameOfYear(now.year))}`}</p>
+            <p className="mt-1 text-[12px] text-slate-200">{dateName(local)}{now && t` · Year of the ${fullName(nameOfYear(now.year))}`}</p>
           </div>
           <button type="button" onClick={() => dialog.current.close()} aria-label="Close" className="pointer-events-auto -m-2 p-3 text-slate-200 hover:text-white">
             <svg viewBox="0 0 12 12" aria-hidden="true" className="w-4 h-4"><path d="M1 1l10 10M11 1L1 11" stroke="currentColor" strokeWidth="1.2"/></svg>

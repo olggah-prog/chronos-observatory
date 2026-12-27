@@ -7,6 +7,8 @@ import { neutral, neutralPart } from '../utils/brightness'
 import { clockOf, dateName, dateOf, yearName } from '../utils/calendar'
 import { inRange, localTime } from '../utils/time'
 import { cycleStart } from '../utils/yearAnimals'
+import { t } from '../i18n'
+import LanguageChoice from './LanguageChoice'
 
 const HallPicture = lazy(() => import('./HallPicture'))
 const WINDOWS = {
@@ -97,7 +99,7 @@ function Exhibit({ item, chart, brightness, yearOf, cycleOf, isActive, onDone, o
         <p aria-hidden="true" className="h-5 mt-1 text-[10px] leading-5 tabular-nums text-slate-400">{part > 0 && !isFaded && WRITTEN[item.shows](localTime(instant, chart.clock))}</p>
         <h2 className="text-[13px] tracking-[0.14em] uppercase text-white underline-offset-4 group-hover:underline">{item.name}</h2>
         <p className="mt-1 text-[10px] text-slate-400">{item.from}</p>
-        <p className="mt-2 mx-auto max-w-[17rem] text-[12px] leading-relaxed text-slate-300">{missing ? `To set it, ${missing} must be known.` : item.text}</p>
+        <p className="mt-2 mx-auto max-w-[17rem] text-[12px] leading-relaxed text-slate-300">{missing ? t`To set it, ${missing} must be known.` : item.text}</p>
       </Tag>
     </li>
   )
@@ -109,7 +111,7 @@ function Exhibit({ item, chart, brightness, yearOf, cycleOf, isActive, onDone, o
  * `note` is said when there is no chart. `hall` is from useHall(). `loadYear` and `loadCycle` ask the server, see chinese_sky.py and chinese_year.py.
  * `onPick(instant)` moves the chart.
  */
-export default function AncientSkiesHall({ chart, note, hall, brightness, loadYear, loadCycle, onPick }) {
+export default function AncientSkiesHall({ chart, note, hall, brightness, loadYear, loadCycle, onPick, onLeave }) {
   const dialog = useRef(null)
   const [turn, setTurn] = useState(0) // whose turn it is to move; only one does at a time
   const [pointed, setPointed] = useState(null)
@@ -155,11 +157,14 @@ export default function AncientSkiesHall({ chart, note, hall, brightness, loadYe
             <div className="text-[10px] tracking-[0.38em] text-slate-300 uppercase">Synchro Observatory</div>
             <h1 className="text-xl sm:text-2xl tracking-[0.18em] text-white mt-1">ANCIENT SKIES</h1>
             <p className="mt-1 text-[11px] leading-relaxed text-slate-400">
-              {chart ? `Set for ${dateName(local)}${chart.time ? `, ${clockOf(local)}` : ''}${chart.place ? `, ${chart.place.name.split(',')[0]}` : ''}` : note}
+              {chart ? t`Set for ${dateName(local)}${chart.time ? `, ${clockOf(local)}` : ''}${chart.place ? `, ${chart.place.name.split(',')[0]}` : ''}` : note}
               {(years.failed || cycles.failed) && <span role="status" className="block text-slate-200">Some instruments could not be loaded. <button type="button" onClick={wantAll} className="underline underline-offset-2 hover:text-white">Try again</button></span>}
             </p>
           </div>
-          <a href="/cosmogram" onClick={openHere(hall.leave)} className="shrink-0 -my-2 py-2 text-[11px] tracking-[0.12em] uppercase text-slate-200 underline-offset-4 hover:text-white hover:underline">← Cosmogram</a>
+          <div className="shrink-0 -my-2 flex flex-col-reverse sm:flex-row items-end sm:items-center gap-x-5">
+            <LanguageChoice onLeave={onLeave}/>
+            <a href="/cosmogram" onClick={openHere(hall.leave)} className="py-2 text-[11px] tracking-[0.12em] uppercase text-slate-200 underline-offset-4 hover:text-white hover:underline">← Cosmogram</a>
+          </div>
         </header>
         <ul className="max-w-7xl mx-auto px-5 pt-8 lg:pt-3 pb-12 lg:pb-6 flex flex-wrap justify-center gap-x-8 gap-y-14 lg:gap-x-[3%] lg:gap-y-7">
           {INSTRUMENTS.map((item, i) => (

@@ -1,6 +1,7 @@
 import { neutralPart } from '../utils/brightness'
 import { TRANSIT_ORBS } from '../utils/transits'
 import Choice from './Choice'
+import { t } from '../i18n'
 
 const MODES = [
   { value: 'one', label: 'One chart', hint: 'The chart of one moment' },
@@ -10,7 +11,7 @@ const MODES = [
 
 const DAY = 86400000
 
-const ORBS = TRANSIT_ORBS.map(orb => ({ value: orb, label: `${orb}°`, hint: `Show aspects up to ${orb}° from exact` }))
+const ORBS = TRANSIT_ORBS.map(orb => ({ value: orb, label: `${orb}°`, hint: t`Show aspects up to ${orb}° from exact` }))
 
 /**
  * Chooses between one chart, transits and a synastry, and sets the orb of the last two. `mode` is what is chosen; a synastry

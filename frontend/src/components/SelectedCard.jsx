@@ -19,19 +19,24 @@ import CometGlyph from './CometGlyph'
 import PlanetCycle from './PlanetCycle'
 import RetrogradeLetter from './RetrogradeLetter'
 import { StarSample } from './StarDot'
+import { t } from '../i18n'
 
 const KM_PER_AU = 149597870.7
 const SIGN_COLOR = 'rgba(214,223,236,0.85)' // as on the wheel, a little stronger
 
-const capital = text => text[0].toUpperCase() + text.slice(1)
-const declinationText = degrees => `${Math.abs(degrees).toFixed(2)}° ${degrees < 0 ? 'south' : 'north'}`
+function capital(text) {
+  const own = t(text)
+  return own[0].toUpperCase() + own.slice(1)
+}
+const sideOf = degrees => t(degrees < 0 ? 'south@side' : 'north@side')
+const declinationText = degrees => `${Math.abs(degrees).toFixed(2)}° ${sideOf(degrees)}`
 const place = longitude => `${signAt(longitude)} · ${longitude.toFixed(4)}°`
 
 // Without the hour of birth: the signs that the body can be in, and how far it can be from the middle.
 function placeOnDay(body) {
   const range = dayRange(body)
   const signs = [...new Set([-range, range].map(away => signAt(body.longitude + away)))]
-  return `${signs.join(' or ')} · ${body.longitude.toFixed(range < 0.1 ? 2 : 1)}° ± ${range.toFixed(range < 0.1 ? 2 : 1)}°`
+  return `${signs.length > 1 ? t`${signs[0]} or ${signs.at(-1)}` : signs[0]} · ${body.longitude.toFixed(range < 0.1 ? 2 : 1)}° ± ${range.toFixed(range < 0.1 ? 2 : 1)}°`
 }
 
 function bodyCard({ body, name, natal }, { chart, natalChart, pair, dayOnly, outerDayOnly, angles, starContacts, season, mansionRings, brightness }) {
@@ -49,20 +54,20 @@ function bodyCard({ body, name, natal }, { chart, natalChart, pair, dayOnly, out
     title: facts.title || body.name,
     mark: isMarkedRetrograde(body) && <RetrogradeLetter color={brightRetrograde(brightness)}/>,
     lines: [
-      unsure ? placeOnDay(body) : `${body.zodiac_sign} · ${body.longitude.toFixed(4)}°${angles ? ` · House ${body.house ?? '—'}` : ''}`,
-      `${body.retrograde ? 'Retrograde' : 'Direct'} · ${body.speed_deg_per_day.toFixed(4)}°/day`,
+      unsure ? placeOnDay(body) : `${body.zodiac_sign} · ${body.longitude.toFixed(4)}°${angles ? t` · House ${body.house ?? '—'}` : ''}`,
+      t`${body.retrograde ? 'Retrograde' : 'Direct'} · ${body.speed_deg_per_day.toFixed(4)}°/day`,
     ],
     notes: [
-      phase && phase.name + (eclipse ? '' : ` · ${phase.percent}% lit`),
+      phase && phase.name + (eclipse ? '' : t` · ${phase.percent}% lit`),
       eclipse && eclipseName(eclipse),
       body.name === 'Sun' && !natal && !pair && season?.name,
     ],
     rows: [
       ['What it is', facts.what],
       ['Distance', !isNode && (body.name === 'Moon'
-        ? `${(Math.round(body.distance_au * KM_PER_AU / 1000) * 1000).toLocaleString('en-US')} km`
-        : `${body.distance_au.toFixed(2)} × Earth to Sun`)],
-      ['Declination', !(unsure && body.name === 'Moon') && body.declination !== undefined && `${declinationText(body.declination)} of the celestial equator`],
+        ? t`${(Math.round(body.distance_au * KM_PER_AU / 1000) * 1000).toLocaleString('en-US')} km`
+        : t`${body.distance_au.toFixed(2)} × Earth to Sun`)],
+      ['Declination', !(unsure && body.name === 'Moon') && body.declination !== undefined && t`${declinationText(body.declination)} of the celestial equator`],
       ...(unsure && body.name === 'Moon' ? [] : mansionRings.map(ring => [MANSION_KIND[ring.culture], mansionTitle(partOfPlanet(ring, body, own.mansions.places))])),
       ['Full circle', facts.circle],
       ['Near stars', contacts.map(contact => `${contact.star} ${contact.orb.toFixed(2)}°`).join(', ')],
@@ -80,15 +85,15 @@ function pointCard({ point }, { natalChart, angles, dayOnly, brightness }) {
     symbol: <AstroGlyph name={point.name} size={40} color={neutral(POINT_COLOR, brightness)}/>,
     title: facts.title,
     lines: [
-      dayOnly ? placeOnDay(point) : `${place(point.longitude)}${angles ? ` · House ${point.house}` : ''}`,
+      dayOnly ? placeOnDay(point) : `${place(point.longitude)}${angles ? t` · House ${point.house}` : ''}`,
       isLilith && (point.osculating ? 'True Lilith' : 'Mean Lilith'),
     ].filter(Boolean),
     rows: [
       ['What it is', isLilith ? facts.what[point.osculating ? 'true' : 'mean'] : facts.what],
-      ['Calculated', facts.formula && `${point.by_day ? `By day: ${facts.formula.day}` : `By night: ${facts.formula.night}`}. ${point.by_day ? 'By night' : 'By day'} the Sun and Moon change places`],
+      ['Calculated', facts.formula && t`${point.by_day ? t`By day: ${facts.formula.day}` : t`By night: ${facts.formula.night}`}. ${point.by_day ? 'By night' : 'By day'} the Sun and Moon change places`],
       [point.osculating ? 'Mean Lilith' : 'True Lilith', isLilith && `${signAt(point.other.longitude)} · ${point.other.longitude.toFixed(2)}°`],
       ['Full circle', facts.circle],
-      ['Aspects', dayOnly && point.osculating ? 'Left out, as the hour is not known' : `Only conjunctions${natalChart ? '' : `, up to ${POINT_ORB}°`}`],
+      ['Aspects', dayOnly && point.osculating ? 'Left out, as the hour is not known' : t`Only conjunctions${natalChart ? '' : t`, up to ${POINT_ORB}°`}`],
       ['In astrology', capital(facts.meaning)],
     ],
   }
@@ -117,14 +122,14 @@ function starCard({ star }, { chart, starContacts, brightness }) {
     title: star.name,
     lines: [place(star.longitude)],
     rows: [
-      ['What it is', facts.cluster || (facts.spectrum && `${capital(SPECTRUM_COLOR[facts.spectrum])} star`)],
+      ['What it is', facts.cluster || (facts.spectrum && t`${capital(SPECTRUM_COLOR[facts.spectrum])} star`)],
       ['Constellation', facts.constellation],
-      ['Brightness', `Magnitude ${star.magnitude.toFixed(2)}${star.name === 'Pleiades' ? ' (Alcyone, the brightest)' : ''}`],
-      ['Distance', facts.ly && `About ${facts.ly.toLocaleString('en-US')} light years`],
+      ['Brightness', t`Magnitude ${star.magnitude.toFixed(2)}${star.name === 'Pleiades' ? ' (Alcyone, the brightest)' : ''}`],
+      ['Distance', facts.ly && t`About ${facts.ly.toLocaleString('en-US')} light years`],
       ['Name', facts.name && capital(facts.name)],
       ['Conjunct', starContacts.filter(contact => contact.star === star.name).map(contact => `${contact.body} ${contact.orb.toFixed(2)}°`).join(', ')
-        || `Nothing within ${chart.meta.star_orb}°`],
-      ['In astrology', facts.ptolemy && `Like ${facts.ptolemy} (Ptolemy, 2nd century)`],
+        || t`Nothing within ${chart.meta.star_orb}°`],
+      ['In astrology', facts.ptolemy && t`Like ${facts.ptolemy} (Ptolemy, 2nd century)`],
     ],
   }
 }
@@ -141,7 +146,7 @@ function signCard({ sign }, { natalChart, pair, planets, natalPlanets, points, a
     rows: [
       ['Element', capital(sign.element)],
       ['Quality', capital(quality)],
-      ['Ruler', modernRuler ? `${ruler}, in modern astrology ${modernRuler}` : ruler],
+      ['Ruler', modernRuler ? t`${ruler}, in modern astrology ${modernRuler}` : ruler],
       [pair ? pair.outer : natalChart ? 'Transits here' : 'Planets here', inSign(planets) || 'None'],
       [pair ? pair.inner : 'Birth planets', natalChart && (inSign(natalPlanets) || 'None')],
       ['Points here', inSign(points)],
@@ -162,16 +167,16 @@ function mansionCard({ part }, { chart, natalChart, pair, dayOnly, outerDayOnly,
   const angleList = Object.entries(angles || {}).map(([name, longitude]) => ({ name: name.toUpperCase(), longitude }))
   const starHome = !isChinese && partAt(ring, part.starAt)
   return {
-    kind: isChinese ? `Lunar mansion of China · ${part.number} of 28` : `Nakshatra of India · ${part.number} of 27`,
+    kind: isChinese ? t`Lunar mansion of China · ${part.number} of 28` : t`Nakshatra of India · ${part.number} of 27`,
     symbol: <span lang={isChinese ? 'zh-Hant' : undefined} className={'w-10 text-center text-slate-200 ' + (isChinese ? 'text-2xl' : 'text-base')}>{isChinese ? part.chinese : part.short}</span>,
     title: isChinese ? part.pinyin : part.name,
-    lines: [isChinese ? part.meaning : part.sanskrit, part.span ? `${place(part.longitude)}, ${part.span.toFixed(1)}° long` : place(part.longitude)],
+    lines: [isChinese ? part.meaning : part.sanskrit, part.span ? t`${place(part.longitude)}, ${part.span.toFixed(1)}° long` : place(part.longitude)],
     notes: [!part.span && 'It has no width now: precession has moved its star past that of the next mansion'],
     rows: [
-      ['Begins at', isChinese && `The star ${part.star}`],
-      ['Width', isChinese && `${part.width.toFixed(1)}° along the equator. In the Han dynasty it was measured as ${part.han_width} of 365¼ degrees`],
+      ['Begins at', isChinese && t`The star ${part.star}`],
+      ['Width', isChinese && t`${part.width.toFixed(1)}° along the equator. In the Han dynasty it was measured as ${part.han_width} of 365¼ degrees`],
       ['Palace', isChinese && palaceOf(part)],
-      ['Its star', !isChinese && `${part.star}${starHome.key === part.key ? '' : `; it stands in ${starHome.name} in this division`}`],
+      ['Its star', !isChinese && `${part.star}${starHome.key === part.key ? '' : t`; it stands in ${starHome.name} in this division`}`],
       ['Deity', !isChinese && capital(part.deity)],
       ['Division', !isChinese && (unequalNakshatras ? 'Unequal, as in Garga' : 'Equal, as in the Vedanga Jyotisha')],
       [pair ? pair.outer : natalChart ? 'Transits here' : 'Planets here', inside(planets, chart, natalChart ? outerDayOnly : dayOnly)],
@@ -207,12 +212,12 @@ function aspectCard({ type, planet1, planet2, aspect }, { pair, brightness }) {
     title: capital(type),
     lines: [`${spokenName(planet1, pair)} — ${spokenName(planet2, pair)}`],
     rows: isByDeclination(type) ? [
-      ['What it is', `Equally far from the celestial equator, on ${type === 'parallel' ? 'the same side' : 'opposite sides'} of it`],
-      ['Now', aspect ? `${declinationText(aspect.declination1)} and ${declinationText(aspect.declination2)}, orb ${aspect.orb.toFixed(2)}°` : 'Not in aspect at this moment'],
+      ['What it is', t`Equally far from the celestial equator, on ${type === 'parallel' ? 'the same side' : 'opposite sides'} of it`],
+      ['Now', aspect ? t`${declinationText(aspect.declination1)} and ${declinationText(aspect.declination2)}, orb ${aspect.orb.toFixed(2)}°` : 'Not in aspect at this moment'],
       ['In astrology', capital(ASPECT_MEANINGS[type])],
     ] : [
       ['Exact at', `${ANGLE_OF[type]}°`],
-      ['Now', aspect ? `${aspect.separation.toFixed(2)}° apart, orb ${aspect.orb.toFixed(2)}°` : 'Not in aspect at this moment'],
+      ['Now', aspect ? t`${aspect.separation.toFixed(2)}° apart, orb ${aspect.orb.toFixed(2)}°` : 'Not in aspect at this moment'],
       ['In astrology', capital(ASPECT_MEANINGS[type])],
     ],
   }
@@ -227,16 +232,16 @@ function cometCard({ comet }, { chart, cometContacts, brightness }) {
     title: comet.name,
     lines: [
       place(comet.longitude),
-      `${Math.abs(comet.latitude).toFixed(1)}° ${comet.latitude < 0 ? 'south' : 'north'} of the ecliptic`,
+      t`${Math.abs(comet.latitude).toFixed(1)}° ${sideOf(comet.latitude)} of the ecliptic`,
     ],
     notes: [whyUnseen(comet), comet.quality !== 'measured' && QUALITY[comet.quality]],
     rows: [
-      ['From Earth', `${comet.distance_au.toFixed(2)} × Earth to Sun`],
-      ['From Sun', `${comet.sun_distance_au.toFixed(2)} × Earth to Sun, ${comet.elongation_from_sun.toFixed(0)}° away in the sky`],
+      ['From Earth', t`${comet.distance_au.toFixed(2)} × Earth to Sun`],
+      ['From Sun', t`${comet.sun_distance_au.toFixed(2)} × Earth to Sun, ${comet.elongation_from_sun.toFixed(0)}° away in the sky`],
       ['Nearest Sun', utcDate(comet.perihelion_utc)],
-      ['Brightness', comet.magnitude !== null && `Magnitude ${comet.magnitude.toFixed(1)}, estimated${comet.bright ? '; within reach of the naked eye' : ''}`],
-      ['Same degree', contacts.map(contact => `${contact.body} ${contact.orb.toFixed(2)}°, in the sky ${contact.separation.toFixed(0)}° apart`).join('; ') || `Nothing within ${chart.meta.star_orb}°`],
-      ['Lunar mansion', `${mansion.pinyin} ${mansion.chinese}, ${mansion.meaning} (${mansion.number} of 28), ${mansion.degrees.toFixed(1)}° inside`],
+      ['Brightness', comet.magnitude !== null && t`Magnitude ${comet.magnitude.toFixed(1)}, estimated${comet.bright ? '; within reach of the naked eye' : ''}`],
+      ['Same degree', contacts.map(contact => t`${contact.body} ${contact.orb.toFixed(2)}°, in the sky ${contact.separation.toFixed(0)}° apart`).join('; ') || t`Nothing within ${chart.meta.star_orb}°`],
+      ['Lunar mansion', t`${mansion.pinyin} ${mansion.chinese}, ${mansion.meaning} (${mansion.number} of 28), ${mansion.degrees.toFixed(1)}° inside`],
     ],
     link: { href: `/comets?comet=${encodeURIComponent(comet.id)}`, text: 'Orbit and history →' },
   }

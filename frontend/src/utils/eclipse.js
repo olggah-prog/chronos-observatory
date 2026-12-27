@@ -1,3 +1,5 @@
+import { t } from '../i18n'
+
 // What the server says about an eclipse: { body, type, now, greatest_utc, penumbral_magnitude, cover }.
 // `cover` is the disc over the eclipsed one: the Moon over the Sun, or the Earth's shadow over the Moon.
 
@@ -26,11 +28,11 @@ export function coveredPath(cover, radius) {
 
 /** "Total lunar". */
 export function eclipseKind({ body, type }) {
-  return `${type[0].toUpperCase()}${type.slice(1)} ${body === 'Sun' ? 'solar' : 'lunar'}`
+  return t(`${type[0].toUpperCase()}${type.slice(1)} ${body === 'Sun' ? 'solar' : 'lunar'}`)
 }
 
 /** "Total lunar eclipse". */
-export const eclipseName = eclipse => `${eclipseKind(eclipse)} eclipse`
+export const eclipseName = eclipse => t`${eclipseKind(eclipse)} eclipse`
 
 // The same symbols as on the wheel, but alike for all eclipses of one kind.
 const PARTIAL_COVER = {

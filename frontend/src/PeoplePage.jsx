@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
+import LanguageChoice from './components/LanguageChoice'
 import { dateName, localOf, clockOf } from './utils/calendar'
 import { FIELDS, addFromFile, chartAddress, chartsAsFile, deleteChart, knownDate, lifeYears, loadCharts } from './utils/people'
+import { language, t } from './i18n'
 
 const API_BASE = import.meta.env.VITE_API_URL || ''
 const SEARCH_DELAY_MS = 200
@@ -19,7 +21,7 @@ function usePeople(query, field, withTime) {
     const { signal } = request.current = new AbortController()
     setState(before => ({ ...before, status: 'loading' }))
     try {
-      const params = new URLSearchParams({ q: query, start, with_time: withTime, ...(field && { field }) })
+      const params = new URLSearchParams({ q: query, start, lang: language, with_time: withTime, ...(field && { field }) })
       const response = await fetch(`${API_BASE}/api/people?${params}`, { signal })
       if (!response.ok) throw new Error('Search failed')
       const { people, more } = await response.json()
@@ -50,11 +52,11 @@ function PersonWithProposedDates({ person: { name, matched_name, life, descripti
       <ul className="mt-1 pl-3 border-l border-white/10">
         {proposed.map(({ id, birth, by, why }) => (
           <li key={id} className="grid grid-cols-[minmax(0,1fr)_auto] sm:grid-cols-[minmax(0,1fr)_5.5rem] items-center gap-x-4">
-            <a href={chartAddress(id)} title={`Chart for ${knownDate(birth)}`} className="min-w-0 py-1.5 sm:grid sm:grid-cols-[6.5rem_minmax(0,1fr)] hover:bg-white/[0.04]">
+            <a href={chartAddress(id)} title={t`Chart for ${knownDate(birth)}`} className="min-w-0 py-1.5 sm:grid sm:grid-cols-[6.5rem_minmax(0,1fr)] hover:bg-white/[0.04]">
               <span className="block text-[12px] text-slate-200">{knownDate(birth)}</span>
               <span className="block text-[11px] leading-relaxed text-slate-400">{by}<span className="block text-slate-500">{why}</span></span>
             </a>
-            <a href={chartAddress(id, true)} title={`Today’s planets around the chart for ${knownDate(birth)}`} className={TRANSITS}>Transits</a>
+            <a href={chartAddress(id, true)} title={t`Today’s planets around the chart for ${knownDate(birth)}`} className={TRANSITS}>Transits</a>
           </li>
         ))}
       </ul>
@@ -74,9 +76,9 @@ function Person({ person }) {
   const exact = precision === 'day'
   return (
     <li className={ROW}>
-      {exact ? <a href={chartAddress(id)} title={`Chart of ${name}`} className="min-w-0 py-2.5 hover:bg-white/[0.04]">{text}</a> : <div className="min-w-0 py-2.5 opacity-60">{text}</div>}
+      {exact ? <a href={chartAddress(id)} title={t`Chart of ${name}`} className="min-w-0 py-2.5 hover:bg-white/[0.04]">{text}</a> : <div className="min-w-0 py-2.5 opacity-60">{text}</div>}
       <span className="hidden sm:block text-[11px] text-slate-400">{knownDate(birth)}<span className="block text-slate-500">{!exact ? 'day not known, no chart' : time_known ? 'time known' : ''}</span></span>
-      {exact ? <a href={chartAddress(id, true)} title={`Today’s planets around the chart of ${name}`} className={TRANSITS}>Transits</a> : <span className="sm:hidden text-[11px] text-slate-500">no chart</span>}
+      {exact ? <a href={chartAddress(id, true)} title={t`Today’s planets around the chart of ${name}`} className={TRANSITS}>Transits</a> : <span className="sm:hidden text-[11px] text-slate-500">no chart</span>}
     </li>
   )
 }
@@ -100,7 +102,7 @@ function MyCharts() {
     if (!file) return
     try {
       const added = await addFromFile(file)
-      setNote(added ? `Added: ${added}` : 'All charts of this file are here already.')
+      setNote(added ? t`Added: ${added}` : 'All charts of this file are here already.')
     } catch {
       setNote('No charts could be read from this file.')
     }
@@ -157,13 +159,16 @@ export default function PeoplePage() {
           <h1 className="text-xl sm:text-2xl tracking-[0.18em] text-white mt-1">PEOPLE</h1>
           <p className="text-[9px] tracking-[0.2em] text-slate-500 uppercase mt-1">Birth charts from open sources</p>
         </div>
-        <a href="/cosmogram" className="text-[9px] tracking-[0.18em] text-slate-500 hover:text-slate-200 uppercase">← Cosmogram</a>
+        <div className="flex flex-col-reverse sm:flex-row items-end sm:items-center gap-x-5 gap-y-1">
+          <LanguageChoice/>
+          <a href="/cosmogram" className="text-[9px] tracking-[0.18em] text-slate-500 hover:text-slate-200 uppercase whitespace-nowrap">← Cosmogram</a>
+        </div>
       </header>
       <div className="max-w-7xl mx-auto px-5 py-6 grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_19rem] gap-8 items-start">
         <section aria-label="People">
           <input type="search" value={text} autoFocus autoComplete="off" spellCheck="false" aria-label="Name" placeholder="Type a name, in English or Russian"
             onChange={event => setText(event.target.value)} className="w-full bg-[#091321] border border-white/15 rounded px-3 py-2.5 text-sm text-slate-100 outline-none focus:border-white/40"/>
-          <div role="group" aria-label="Field" className="mt-3 flex flex-wrap gap-1.5">
+          <div role="group" aria-label={t('Field@people')} className="mt-3 flex flex-wrap gap-1.5">
             {[['', 'All'], ...Object.entries(FIELDS)].map(([value, label]) => (
               <button key={value} type="button" aria-pressed={field === value} onClick={() => setField(value)} className={chip(field === value)}>{label}</button>
             ))}

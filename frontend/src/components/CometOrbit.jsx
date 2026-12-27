@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { neutral } from '../utils/brightness'
 import { cometColor, utcDate } from '../utils/comets'
+import { t } from '../i18n'
 
 const SIZE = 300 // half of the drawing
 const DAY = 86400000
@@ -83,7 +84,7 @@ export default function CometOrbit({ passage, load }) {
       <input type="range" min="0" max="1" step="0.002" value={position} disabled={!points} onChange={event => setPosition(Number(event.target.value))}
         aria-label="Moment on the orbit" aria-valuetext={now ? utcDate(now.utc) : ''} className="quiet-range" style={{ width: '100%' }}/>
       <div className="min-h-5 text-center text-[12px] text-slate-300 tabular-nums">
-        {now && `${utcDate(now.utc)} · ${length(now.comet).toFixed(2)} from the Sun, ${gap.toFixed(2)} from the Earth (1 = Earth to Sun)`}
+        {now && t`${utcDate(now.utc)} · ${length(now.comet).toFixed(2)} from the Sun, ${gap.toFixed(2)} from the Earth (1 = Earth to Sun)`}
       </div>
     </div>
   )

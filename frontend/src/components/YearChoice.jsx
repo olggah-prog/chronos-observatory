@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { FIRST_YEAR, LAST_YEAR } from '../utils/calendar'
+import { t } from '../i18n'
 
 const isYear = year => year >= FIRST_YEAR && year <= LAST_YEAR
 const digitsOf = year => String(year < 1 ? 1 - year : year)
@@ -42,7 +43,7 @@ export default function YearChoice({ year, onChange }) {
           onKeyDown={event => { if (event.key === 'Enter' && typed) take(typed) }}
           onBlur={() => { if (typed !== null) take(typed) }}
           className="w-16 py-1 text-center text-[14px] tabular-nums text-slate-100 bg-[#091321] border border-white/15 rounded outline-none focus:border-white/40"/>
-        <button type="button" onClick={() => { setTyped(null); onChange(otherEra) }} aria-label={`Era: ${eraOf(year)}`} title="Click to change between AD and BC (before our era)"
+        <button type="button" onClick={() => { setTyped(null); onChange(otherEra) }} aria-label={t`Era: ${eraOf(year)}`} title="Click to change between AD and BC (before our era)"
           className="px-1 rounded-sm text-[10px] text-slate-300 bg-white/10 hover:bg-white/20">
           {eraOf(year)}
         </button>

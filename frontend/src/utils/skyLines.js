@@ -1,5 +1,6 @@
 import GLYPHS from '../data/astro_glyphs.json'
 import FIGURES from '../data/sky_figures.json'
+import { CANVAS_FONT, t } from '../i18n'
 import { brightPlanet } from './brightness'
 import { PLANET_META, ZODIAC_META } from './planets'
 import { SKY_BODIES, azimuthOf, heightOf, onEcliptic, toScreen, towards, turn, viewOf } from './realSky'
@@ -7,7 +8,6 @@ import { SKY_BODIES, azimuthOf, heightOf, onEcliptic, toScreen, towards, turn, v
 export const FIELD = 110 // degrees across the longer side, at first
 const VIOLET = '190,168,255'
 const GOLD = '255,211,107'
-const FONT = '"Share Tech Mono", ui-monospace, monospace'
 const WINDS = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW']
 const SHAPES = Object.fromEntries(Object.entries(GLYPHS).map(([name, path]) => [name, new Path2D(path)]))
 
@@ -117,7 +117,7 @@ export function drawOver(pen, { view, sky, discs, light, stars, shift, houses, c
   const room = makeRoom()
   const inside = ({ x, y, depth }, margin = 0) => depth > -0.5 && x > -margin && x < width + margin && y > -margin && y < tall + margin
   const write = (text, x, y, color, size = 11, align = 'center') => {
-    pen.font = `${size}px ${FONT}`
+    pen.font = `${size}px ${CANVAS_FONT}`
     pen.textAlign = align
     pen.textBaseline = 'middle'
     pen.lineJoin = 'round'
@@ -150,7 +150,7 @@ export function drawOver(pen, { view, sky, discs, light, stars, shift, houses, c
     pen.strokeStyle = 'rgba(200,214,235,0.6)'
     pen.lineWidth = 1
     pen.stroke()
-    write(name, at.x + x * 17, at.y + y * 17, i % 2 ? 'rgba(170,184,205,0.6)' : 'rgba(226,232,240,0.95)', i % 2 ? 10 : 13)
+    write(t(`${name}@wind`), at.x + x * 17, at.y + y * 17, i % 2 ? 'rgba(170,184,205,0.6)' : 'rgba(226,232,240,0.95)', i % 2 ? 10 : 13)
     room.take([at.x + x * 17 - 10, at.y + y * 17 - 8, 20, 16])
   })
 
@@ -216,7 +216,7 @@ export function drawOver(pen, { view, sky, discs, light, stars, shift, houses, c
       pen.fillStyle = `rgb(${GOLD})`
       pen.fill()
       const box = room.find([[at.x - 34, at.y - 21, 28, 14], [at.x + 7, at.y - 21, 28, 14], [at.x + 7, at.y + 6, 28, 14], [at.x - 34, at.y + 6, 28, 14]])
-      if (box) write(name, box[0] + 14, box[1] + 7, `rgba(${GOLD},0.95)`)
+      if (box) write(t(name), box[0] + 14, box[1] + 7, `rgba(${GOLD},0.95)`)
     }
   }
 
@@ -270,7 +270,7 @@ export function drawOver(pen, { view, sky, discs, light, stars, shift, houses, c
     pen.arc(0, 0, 11, 0, 2 * Math.PI)
     pen.fill()
     pen.restore()
-    write(comet.name, at.x, at.y + 19, `rgba(170,255,222,${0.9 * strength})`)
+    write(t(comet.name), at.x, at.y + 19, `rgba(170,255,222,${0.9 * strength})`)
     room.take([at.x - 40, at.y - 10, 80, 38])
   }
 
@@ -289,8 +289,8 @@ export function drawOver(pen, { view, sky, discs, light, stars, shift, houses, c
     marks.push({ name, x, y, reach: Math.max(20, radius) })
     const color = name === chosen ? '#fff' : brightPlanet(name, PLANET_META[name].color, Math.max(0.55, brightness))
     pen.globalAlpha = above ? 1 : 0.5
-    pen.font = `11px ${FONT}`
-    const wide = small ? 16 : 21 + pen.measureText(name).width
+    pen.font = `11px ${CANVAS_FONT}`
+    const wide = small ? 16 : 21 + pen.measureText(t(name)).width
     const box = room.find([
       [x + radius + 5, y - 10, wide, 20], [x - radius - 5 - wide, y - 10, wide, 20],
       [x - wide / 2, y - radius - 25, wide, 20], [x - wide / 2, y + radius + 5, wide, 20],
@@ -298,7 +298,7 @@ export function drawOver(pen, { view, sky, discs, light, stars, shift, houses, c
     ])
     if (box) {
       drawGlyph(pen, name, box[0] + 8, box[1] + 10, small ? 14 : 17, color)
-      if (!small) write(name, box[0] + 20, box[1] + 10.5, name === chosen ? '#fff' : 'rgb(222,230,242)', 11, 'left')
+      if (!small) write(t(name), box[0] + 20, box[1] + 10.5, name === chosen ? '#fff' : 'rgb(222,230,242)', 11, 'left')
       marks.push({ name, x: box[0] + wide / 2, y: box[1] + 10, reach: 16 })
     }
     if (name === 'Moon' && sky.moonLit < 0.06 && sky.hidden < 0.01) {
@@ -329,10 +329,10 @@ export function drawOver(pen, { view, sky, discs, light, stars, shift, houses, c
     const at = toScreen(view, v)
     if (!inside(at)) continue
     marks.push({ star: index, name, x: at.x, y: at.y, reach: 14 })
-    pen.font = `10px ${FONT}`
-    const wide = pen.measureText(name).width
+    pen.font = `10px ${CANVAS_FONT}`
+    const wide = pen.measureText(t(name)).width
     const box = room.find([[at.x + 8, at.y - 6, wide, 12], [at.x - 8 - wide, at.y - 6, wide, 12]])
-    if (box) write(name, box[0], box[1] + 6.5, 'rgba(190,204,226,0.72)', 10, 'left')
+    if (box) write(t(name), box[0], box[1] + 6.5, 'rgba(190,204,226,0.72)', 10, 'left')
   }
 
   if (show.figures && light.dark > 0.4) {
@@ -340,8 +340,8 @@ export function drawOver(pen, { view, sky, discs, light, stars, shift, houses, c
       const v = turn(sky.stars, centre)
       const at = toScreen(view, v)
       if (v[2] < 0.03 || !inside(at)) continue
-      const text = name.toUpperCase().split('').join('\u200a')
-      pen.font = `9px ${FONT}`
+      const text = t(name).toUpperCase().split('').join('\u200a')
+      pen.font = `9px ${CANVAS_FONT}`
       const wide = pen.measureText(text).width
       const box = room.find([[at.x - wide / 2, at.y - 6, wide, 12], [at.x - wide / 2, at.y + 10, wide, 12]])
       if (box) write(text, at.x, box[1] + 6, `rgba(140,166,208,${0.62 * light.dark})`, 9)

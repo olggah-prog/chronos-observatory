@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react'
+import { t } from '../i18n'
 
 // The number as the server takes it, or '' when it is not one. A decimal comma is as good as a point.
 export function parseCoordinate(text) {
@@ -12,7 +13,7 @@ export default function CoordinateInput({ value, onChange, limit, ...rest }) {
   useEffect(() => {
     const number = parseCoordinate(value)
     const right = number && Math.abs(number) <= limit
-    input.current.setCustomValidity(!value || right ? '' : `Enter a number from -${limit} to ${limit}.`)
+    input.current.setCustomValidity(!value || right ? '' : t`Enter a number from -${limit} to ${limit}.`)
   }, [value, limit])
   return <input ref={input} required type="text" autoComplete="off" value={value} onChange={e=>onChange(e.target.value)} {...rest}/>
 }

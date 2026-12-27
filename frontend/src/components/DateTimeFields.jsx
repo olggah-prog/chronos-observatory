@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { FIRST_YEAR, LAST_YEAR, isRealDate, isoOf, midnightOf, partsOf } from '../utils/calendar'
+import { t } from '../i18n'
 
 // Five plain text boxes instead of the browser's own date and time field: Safari restarts or
 // replaces a number there while it is still being typed.
@@ -24,7 +25,7 @@ function findProblem(draft) {
   const year = yearOf(draft)
   if (+month < 1 || +month > 12) return { part: 'month', text: 'The month is a number from 01 to 12.' }
   if (!+draft.year) return { part: 'year', text: 'There was no year 0: 1 BC was followed by 1 AD.' }
-  if (year < FIRST_YEAR || year > LAST_YEAR) return { part: 'year', text: `The years go from ${1 - FIRST_YEAR} BC to ${LAST_YEAR} AD.` }
+  if (year < FIRST_YEAR || year > LAST_YEAR) return { part: 'year', text: t`The years go from ${1 - FIRST_YEAR} BC to ${LAST_YEAR} AD.` }
   if (year === 1582 && +month === 10 && +day > 4 && +day < 15) return { part: 'day', text: 'The days from 5 to 14 October 1582 were left out when the calendar changed.' }
   if (!isRealDate(year, +month, +day)) return { part: 'day', text: 'There is no such day in this month.' }
   if (+hour > 23) return { part: 'hour', text: 'The hour is a number from 00 to 23.' }
@@ -157,7 +158,7 @@ export default function DateTimeFields({ label = 'Date and local time', value, t
               onFocus={e=>e.target.select()} onClick={e=>e.target.select()} onBlur={()=>handleBlur(part)}
               className={part.width + ' shrink-0 p-0 text-center tabular-nums bg-transparent rounded-sm outline-none focus:bg-white/15 placeholder:text-slate-600'}/>
             {part.name === 'year' && (
-              <button type="button" onClick={changeEra} aria-label={`Era: ${draft.era}`} title="Click to change between AD and BC (before our era)"
+              <button type="button" onClick={changeEra} aria-label={t`Era: ${draft.era}`} title="Click to change between AD and BC (before our era)"
                 className="shrink-0 ml-1 px-1 rounded-sm text-[10px] text-slate-300 bg-white/10 hover:bg-white/20 focus:outline-none focus-visible:ring-1 focus-visible:ring-white/40">
                 {draft.era}
               </button>

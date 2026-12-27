@@ -25,4 +25,7 @@ frontend/dist/
 data/cities.sqlite
 # Built from data/people
 data/people.sqlite
+# Built from data/names
+data/names/*.sqlite
+data/names/*.tmp
 data/*.tmp

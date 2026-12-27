@@ -8,13 +8,14 @@ import { covers, norm } from '../utils/skyYear'
 import { inRange, instantOf, localTime, moveTime, yearSpan } from '../utils/time'
 import BabylonianMap from './BabylonianMap'
 import Choice from './Choice'
+import { t } from '../i18n'
 
 const DAY = 86400000
 const PLAY_DAY = 260 // ms for a day
 const CLOSE = 2.4 // how much larger the map is when it is near
 const VIEWS = [
   { value: false, label: 'Whole', hint: 'The whole sky' },
-  { value: true, label: 'Close', hint: 'Larger, to be moved around' },
+  { value: true, label: t('Close@view'), hint: 'Larger, to be moved around' },
 ]
 const ROUND = 'h-9 shrink-0 flex items-center justify-center rounded-full text-slate-100 hover:bg-white/10 disabled:opacity-40 '
 
@@ -27,8 +28,8 @@ function Arrow({ back, label, disabled, onClick }) {
 }
 
 const signOf = longitude => ZODIAC_META[Math.floor(norm(longitude) / 30) % 12].name
-const the = name => ['Anunitu', 'Pabilsag', 'Shupa', 'Zababa', 'Dignity', 'Eridu'].includes(name) ? name : `the ${name}`
-const listed = items => items.length > 1 ? `${items.slice(0, -1).join(', ')} and ${items.at(-1)}` : items[0]
+const the = name => ['Anunitu', 'Pabilsag', 'Shupa', 'Zababa', 'Dignity', 'Eridu'].includes(name) ? t(name) : t`the ${name}`
+const listed = items => items.length > 1 ? t`${items.slice(0, -1).join(', ')} and ${items.at(-1)}` : items[0]
 const dayText = ([month, day]) => `${day} ${MONTHS[month - 1]}`
 
 // What the map tells: { part, name, value, hint, lines }; `hint` says what it is, and `lines` how to read it.
@@ -44,10 +45,10 @@ function readings(bodies, date, shift, dayOnly) {
       ],
     },
     {
-      part: 'sun', name: 'Path of the Sun', value: `${path}: ${SEASONS[path]}`, hint: 'Three roads of the sky, three gods',
+      part: 'sun', name: 'Path of the Sun', value: t(path) + ': ' + t(SEASONS[path]), hint: 'Three roads of the sky, three gods',
       lines: [
         'The sky was shared by three gods. The blue zones are their paths: Enlil has the stars around the north pole, Anu the middle, Ea the south.',
-        `The Sun goes from path to path, and this makes the seasons. In the path of Enlil the text gives “${SEASONS.Enlil}”, in that of Anu “${SEASONS.Anu}”, in that of Ea “${SEASONS.Ea}”.`,
+        t`The Sun goes from path to path, and this makes the seasons. In the path of Enlil the text gives “${SEASONS.Enlil}”, in that of Anu “${SEASONS.Anu}”, in that of Ea “${SEASONS.Ea}”.`,
         'The text gives no borders in degrees. We draw them where its Sun changes paths, about 16° from the equator. With these borders, 39 of the 42 constellations drawn here that have a path in the text stood in it in 1000 BC.',
       ],
     },
@@ -68,7 +69,7 @@ function readings(bodies, date, shift, dayOnly) {
       ],
     },
     {
-      part: 'signs', name: 'Twelve equal signs', value: `Sun in ${signOf(sun.longitude - shift)}`, hint: 'They came later, about 400 BC',
+      part: 'signs', name: 'Twelve equal signs', value: t`Sun in ${signOf(sun.longitude - shift)}`, hint: 'They came later, about 400 BC',
       lines: [
         'Some centuries after this text the Babylonians divided the same road into twelve equal parts of 30°, and named them after constellations on it. That is the zodiac. Its signs are now drawn in white.',
         'It was tied to the stars, not to the seasons. The sidereal zodiac of this site, Fagan / Bradley, was made in the 20th century to bring it back, and it agrees with the one reckoned from clay tablets (P. Huber, 1958) to a hundredth of a degree.',
@@ -78,7 +79,7 @@ function readings(bodies, date, shift, dayOnly) {
       part: 'planets', name: 'Planets', value: 'Five, with old names', hint: 'Where each of them stands now',
       lines: [
         'The text knows five planets, which “change their place and cross the sky”.',
-        ...bodies.filter(({ name }) => PLANETS.includes(name)).map(({ name, path: own, near }) => `${name}, ${OLD_NAMES[name]}: near ${the(near.name)}, path of ${own}.`),
+        ...bodies.filter(({ name }) => PLANETS.includes(name)).map(({ name, path: own, near }) => t`${name}, ${OLD_NAMES[name]}: near ${the(near.name)}, path of ${own}.`),
       ],
     },
   ]
@@ -87,20 +88,20 @@ function readings(bodies, date, shift, dayOnly) {
 function aboutFigure({ name, old, moon, god, path, rises, sky, note, unsure, middle }, border) {
   const now = pathAt(middle, border)
   return {
-    name, under: `${old}${moon ? ` · ${moon} of 18 on the path of the Moon` : ''}`,
+    name, under: `${old}${moon ? t` · ${moon} of 18 on the path of the Moon` : ''}`,
     lines: [
-      `${sky}.`, note, god && `In the text: ${god}.`,
-      path ? `Path of ${path} in the text.${now === path ? '' : ` In the year of this map its middle is in the path of ${now}, because the axis of the Earth turns slowly and the stars shift.`}` : 'It is only in the list of the path of the Moon.',
-      rises && `By the text it comes back to the morning sky on ${dayText(rises)}.`,
-      unsure && `Not certain. ${unsure}`,
+      `${t(sky)}.`, note, god && t`In the text: ${god}.`,
+      path ? t`Path of ${path} in the text.${now === path ? '' : t` In the year of this map its middle is in the path of ${now}, because the axis of the Earth turns slowly and the stars shift.`}` : 'It is only in the list of the path of the Moon.',
+      rises && t`By the text it comes back to the morning sky on ${dayText(rises)}.`,
+      unsure && t`Not certain. ${unsure}`,
     ],
   }
 }
 
 function aboutBody({ name, path, near }) {
   return {
-    name, under: `${OLD_NAMES[name]} in Babylonia`,
-    lines: [`Near ${the(near.name)}, in the path of ${path}.`, 'The white line is its way through this year.'],
+    name, under: t`${OLD_NAMES[name]} in Babylonia`,
+    lines: [t`Near ${the(near.name)}, in the path of ${path}.`, 'The white line is its way through this year.'],
   }
 }
 
@@ -108,9 +109,9 @@ function aboutMonth(month) {
   const risings = risingsOf(month)
   const path = PATH_OF_MONTH[month]
   return {
-    name: MONTHS[month], under: `Month ${month + 1} of 12`,
+    name: MONTHS[month], under: t`Month ${month + 1} of 12`,
     lines: [
-      `The Sun is in the path of ${path}: “${SEASONS[path]}”.`,
+      t`The Sun is in the path of ${path}: “${SEASONS[path]}”.`,
       risings.length ? 'Stars that come back to the morning sky, by the text:' : 'The text has no stars for it that are drawn here.',
       ...risings.map(({ day, names }) => `${day} ${MONTHS[month]}: ${listed(names.map(the))}.`),
       risings.length > 0 && 'For some weeks the Sun had hidden them. The first morning when a star is seen again told people the time of the year.',
@@ -240,7 +241,7 @@ export default function BabylonianSkyWindow({ instant: chartInstant, clock, dayO
             <div ref={frame} className={'absolute inset-0 ' + (near ? 'overflow-auto' : 'overflow-hidden flex items-center justify-center')} style={{ scrollbarWidth: 'none' }}>
               {bodies && wide > 0 && <div className="shrink-0" style={{ width: large, height: large }}>
                 <BabylonianMap sky={year.sky} bodies={bodies} elongation={norm(bodies[1].longitude - bodies[0].longitude)} way={way} shift={year.ayanamsha} chosen={onMap} lit={lit}
-                  brightness={Math.max(0, brightness)} scale={large / 584} onChoose={choose.current} label={`Babylonian star map for ${dateName(local)}`}/>
+                  brightness={Math.max(0, brightness)} scale={large / 584} onChoose={choose.current} label={t`Babylonian star map for ${dateName(local)}`}/>
               </div>}
             </div>
             {(years.failed || !bodies) && <div role="status" className="absolute inset-0 flex flex-col items-center justify-center gap-3 px-6 text-center text-[12px] text-slate-200">

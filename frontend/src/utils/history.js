@@ -1,5 +1,6 @@
 import EVENTS from '../data/history.json'
 import { clockOf, dateName, localOf } from './calendar'
+import { t } from '../i18n'
 
 // Events of history, the oldest first. `local` is the time by the clock of `offset`, Gregorian like everywhere in the
 // code. `time` is "known", "about", or "unknown": then `local` is the middle of the day.
@@ -12,7 +13,7 @@ export const eventAddress = id => '/cosmogram?' + new URLSearchParams({ event: i
 export const eventDate = ({ local }) => dateName(localOf(local))
 
 /** "09:07", "about 04:47", or nothing when only the day is known. */
-export const eventTime = ({ local, time }) => time === 'unknown' ? '' : (time === 'about' ? 'about ' : '') + clockOf(localOf(local))
+export const eventTime = ({ local, time }) => time === 'unknown' ? '' : time === 'about' ? t`about ${clockOf(localOf(local))}` : clockOf(localOf(local))
 
 export const eventPlace = ({ place }) => [place.name, place.country].filter(Boolean).join(', ')
 

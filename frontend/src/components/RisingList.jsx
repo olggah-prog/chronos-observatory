@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { clockOf, dateOf, monthName } from '../utils/calendar'
+import { clockOf, dateOf, dayName } from '../utils/calendar'
 import { localTime, yearSpan } from '../utils/time'
 import Choice from './Choice'
 import SkyMark from './SkyMark'
@@ -72,7 +72,7 @@ export default function RisingList({ instant, place, stars, brightness, disabled
             <button key={rising.kind + rising.body + rising.utc} type="button" disabled={disabled || !ready} data-nearest={rising === nearest || undefined}
               aria-current={current || undefined} onClick={() => onPick(rising)}
               className={'w-full h-8 px-1.5 flex items-center gap-2 rounded text-left text-[11px] whitespace-nowrap hover:bg-white/10 ' + (current ? 'bg-white/10 text-white' : 'text-slate-300')}>
-              <span className="w-12 text-right tabular-nums">{day} {monthName(month)}</span>
+              <span className="w-12 text-right tabular-nums">{dayName(month, day)}</span>
               <span className="tabular-nums text-slate-500">{clockOf(local)}</span>
               <SkyMark name={rising.body} stars={stars} brightness={brightness}/>
               <span className="truncate">{rising.body}</span>

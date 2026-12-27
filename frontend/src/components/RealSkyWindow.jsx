@@ -10,6 +10,7 @@ import { useSkyPicture } from '../utils/skyPicture'
 import { instantOf, localTime, moveTime } from '../utils/time'
 import AstroGlyph from './AstroGlyph'
 import Switch from './Switch'
+import { t } from '../i18n'
 
 const HOUR = 3600000
 const PLAY_TIME = 60000 // ms for a day: slow enough to follow a planet by eye
@@ -58,16 +59,16 @@ function useDays(load, clock, instant) {
 function describe({ day, sky, houses, chosen, place, clock, zodiac, start, next, stars }) {
   const v = chosen.star === undefined ? sky.bodies[chosen.name].direction : stars.direction(chosen.star)
   const height = Math.round(heightOf(v))
-  const lines = [`${height === 0 ? 'On the horizon' : `${Math.abs(height)}° ${height > 0 ? 'above' : 'below'} the horizon`} · ${windOf(azimuthOf(v))}`]
+  const lines = [`${height === 0 ? 'On the horizon' : t`${Math.abs(height)}° ${height > 0 ? 'above' : 'below'} the horizon`} · ${windOf(azimuthOf(v))}`]
   if (chosen.star !== undefined) return ['Star', ...lines]
   const longitude = longitudeOf(sky, chosen.name, zodiac === 'tropical' ? 0 : day.ayanamsha)
   const [whole, minutes] = [Math.floor(longitude % 30), Math.floor(longitude % 1 * 60)]
-  lines.unshift(`${ZODIAC_META[Math.floor(longitude / 30)].name} ${whole}°${String(minutes).padStart(2, '0')}′${houses ? ` · house ${houseAt(houses, longitude + (zodiac === 'tropical' ? 0 : day.ayanamsha))}` : ''}`)
-  const found = crossings(day, place, chosen.name, start, next).map(({ rises, instant }) => `${rises ? 'rises' : 'sets'} ${clockOf(localTime(instant, clock))}`)
-  const text = found.length ? found.join(' · ') : v[2] > 0 ? 'does not set this day' : 'does not rise this day'
+  lines.unshift(`${ZODIAC_META[Math.floor(longitude / 30)].name} ${whole}°${String(minutes).padStart(2, '0')}′${houses ? t` · house ${houseAt(houses, longitude + (zodiac === 'tropical' ? 0 : day.ayanamsha))}` : ''}`)
+  const found = crossings(day, place, chosen.name, start, next).map(({ rises, instant }) => `${t(rises ? 'rises' : 'sets')} ${clockOf(localTime(instant, clock))}`)
+  const text = t(found.length ? found.join(' · ') : v[2] > 0 ? 'does not set this day' : 'does not rise this day')
   lines.push(text[0].toUpperCase() + text.slice(1))
-  if (chosen.name === 'Moon') lines.push(`${Math.round(sky.moonLit * 100)}% lit`)
-  if (chosen.name === 'Sun' && sky.hidden > 0.001) lines.push(`${sky.hidden > 0.9995 ? 'All' : `${Math.min(99, Math.round(sky.hidden * 100))}%`} of it is behind the Moon`)
+  if (chosen.name === 'Moon') lines.push(t`${Math.round(sky.moonLit * 100)}% lit`)
+  if (chosen.name === 'Sun' && sky.hidden > 0.001) lines.push(t`${sky.hidden > 0.9995 ? t('All@sun') : `${Math.min(99, Math.round(sky.hidden * 100))}%`} of it is behind the Moon`)
   if (UNSEEN[chosen.name]) lines.push(UNSEEN[chosen.name])
   return lines
 }
@@ -221,7 +222,7 @@ export default function RealSkyWindow({ instant: chartInstant, place, clock, zod
   return (
     <dialog ref={dialog} aria-label="Real sky" onClose={onClose} style={{ ...neutralPart(brightness), width: '100vw', height: '100dvh' }}
       className="m-0 p-0 max-w-none max-h-none border-0 bg-[#03070d] text-slate-100 overflow-hidden">
-      <div ref={frame} {...pointer} tabIndex={0} role="img" aria-label={`The sky above ${name}, ${dateName(local)}, ${time}. Drag to look around.`}
+      <div ref={frame} {...pointer} tabIndex={0} role="img" aria-label={t`The sky above ${name}, ${dateName(local)}, ${time}. Drag to look around.`}
         className="absolute inset-0 touch-none select-none cursor-grab active:cursor-grabbing outline-none"/>
 
       <div className="absolute top-0 inset-x-0 p-4 sm:p-6 flex items-start justify-between gap-4 pointer-events-none" style={{ textShadow: '0 0 6px rgba(3,7,13,0.8)' }}>
@@ -248,9 +249,9 @@ export default function RealSkyWindow({ instant: chartInstant, place, clock, zod
           <div role="group" aria-label="Find in the sky" className="flex justify-center gap-0.5 sm:gap-2">
             {SKY_BODIES.map(body => {
               const above = sky && sky.bodies[body].direction[2] > 0
-              const label = `${body}, ${above ? 'above' : 'below'} the horizon`
+              const label = t`${body}, ${above ? 'above' : 'below'} the horizon`
               return (
-                <button key={body} type="button" onClick={() => find(body)} aria-label={`Find ${label}`} title={label} aria-pressed={chosen?.name === body && chosen.star === undefined}
+                <button key={body} type="button" onClick={() => find(body)} aria-label={t`Find ${label}`} title={label} aria-pressed={chosen?.name === body && chosen.star === undefined}
                   className={'w-8 h-8 sm:w-9 sm:h-9 flex items-center justify-center rounded-full hover:bg-white/10 aria-pressed:bg-white/15 ' + (above ? '' : 'opacity-40')}>
                   <AstroGlyph name={body} size={19} color="#e2e8f0"/>
                 </button>

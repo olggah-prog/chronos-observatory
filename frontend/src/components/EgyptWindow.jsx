@@ -7,6 +7,7 @@ import { covers, siderealAt, turnedAt } from '../utils/skyYear'
 import { inRange, instantOf, localTime, moveTime, yearSpan } from '../utils/time'
 import Choice from './Choice'
 import NutSky from './NutSky'
+import { language, t } from '../i18n'
 
 const [MINUTE, DAY] = [60000, 86400000]
 const PLAY_DAY = { day: 60000, year: 260 } // ms for a day
@@ -27,11 +28,11 @@ function Arrow({ back, label, disabled, onClick }) {
   )
 }
 
-const ordinal = number => `${number}${{ 1: 'st', 2: 'nd', 3: 'rd' }[number] || 'th'}`
+const ordinal = number => language !== 'en' ? String(number) : `${number}${{ 1: 'st', 2: 'nd', 3: 'rd' }[number] || 'th'}`
 const SURE = {
-  sure: title => `We know this one: it is ${title}.`,
-  probable: title => `It is most probably ${title}.`,
-  proposed: title => `One proposal is that it is ${title}. This is not certain.`,
+  sure: title => t`We know this one: it is ${title}.`,
+  probable: title => t`It is most probably ${title}.`,
+  proposed: title => t`One proposal is that it is ${title}. This is not certain.`,
 }
 
 /** What is known about a decan, in plain words. */
@@ -41,18 +42,18 @@ function aboutDecan({ name, star, part, unread, note, half }) {
     unread ? 'Its Egyptian name cannot be read with certainty.' : '',
     which,
     note,
-    half === 0 ? `${name} never rises at this place.` : half === 180 ? `${name} never sets at this place.` : '',
-  ].filter(Boolean).join(' ')
+    half === 0 ? t`${name} never rises at this place.` : half === 180 ? t`${name} never sets at this place.` : '',
+  ].filter(Boolean).map(t).join(' ')
 }
 
 // What the picture tells: { part, name, value, hint, text }; `hint` says what it is, and `text` how to read it.
 function readings(night, timeOf) {
   const { hour, isNight, hourLength, last, highest, dawn, twelve, hidden } = night
-  const ofTables = decan => decan.hour ? ` In the old star tables its rising marks the ${ordinal(decan.hour)} hour of this night.` : ''
+  const ofTables = decan => decan.hour ? t` In the old star tables its rising marks the ${ordinal(decan.hour)} hour of this night.` : ''
   return [
     {
-      part: 'hour', name: 'Hour of the night', value: hour === null ? 'No sunrise or sunset' : isNight ? `${ordinal(hour)} of 12` : 'It is day', hint: 'Twelve equal parts from sunset to sunrise',
-      text: `The twelve boxes in the body of Nut are the hours of the night. The first begins at sunset, the last ends at sunrise.${hourLength === null ? '' : ` Tonight each of them lasts ${Math.round(hourLength)} minutes. In winter they are longer, in summer shorter.`}`,
+      part: 'hour', name: 'Hour of the night', value: hour === null ? 'No sunrise or sunset' : isNight ? t`${ordinal(hour)} of 12` : 'It is day', hint: 'Twelve equal parts from sunset to sunrise',
+      text: t`The twelve boxes in the body of Nut are the hours of the night. The first begins at sunset, the last ends at sunrise.${hourLength === null ? '' : t` Tonight each of them lasts ${Math.round(hourLength)} minutes. In winter they are longer, in summer shorter.`}`,
     },
     {
       part: 'sun', name: 'The Sun', value: hour === null ? 'Does not rise or set' : isNight ? 'Inside Nut' : 'In the sky', hint: 'Swallowed at sunset, born at sunrise',
@@ -60,7 +61,7 @@ function readings(night, timeOf) {
     },
     {
       part: 'last', name: 'Rose last', value: last?.name || 'None', hint: 'The star clock: who has just come up',
-      text: `The decans are 36 stars or groups of stars that rise one after another, a new one about every 40 minutes. Whoever saw which one had just come up in the east knew the hour.${last ? ofTables(last) : ''}`,
+      text: t`The decans are 36 stars or groups of stars that rise one after another, a new one about every 40 minutes. Whoever saw which one had just come up in the east knew the hour.${last ? ofTables(last) : ''}`,
     },
     {
       part: 'highest', name: 'Highest now', value: highest?.name || 'None', hint: 'Half of its way is behind it',
@@ -68,14 +69,14 @@ function readings(night, timeOf) {
     },
     {
       part: 'dawn', name: 'Decan of the day', value: dawn?.name || 'None', hint: 'The last to rise before dawn',
-      text: dawn ? `It comes up at about ${timeOf(dawn.rises)}, just before the sky gets light. It keeps this place for about ten days, then the next decan takes over. 36 decans of ten days make 360 days, and the Egyptians added five more to the year.` : 'At this place the night does not get dark now, so no decan can be seen before dawn.',
+      text: dawn ? t`It comes up at about ${timeOf(dawn.rises)}, just before the sky gets light. It keeps this place for about ten days, then the next decan takes over. 36 decans of ten days make 360 days, and the Egyptians added five more to the year.` : 'At this place the night does not get dark now, so no decan can be seen before dawn.',
     },
     {
-      part: 'twelve', name: 'Decans of the hours', value: twelve.length ? `${twelve[0].name} to ${twelve.at(-1).name}` : 'None', hint: 'Marked in gold, twelve for a night',
-      text: `The old star tables give twelve decans for each night. The last of them rises just before dawn, and the others are the eleven that rise before it.${twelve.length && twelve.length < 12 ? ` This night is so short that only ${twelve.length} of them rise in the dark.` : ''} Many historians think that this is why the night has twelve hours.`,
+      part: 'twelve', name: 'Decans of the hours', value: twelve.length ? t`${twelve[0].name} to ${twelve.at(-1).name}` : 'None', hint: 'Marked in gold, twelve for a night',
+      text: t`The old star tables give twelve decans for each night. The last of them rises just before dawn, and the others are the eleven that rise before it.${twelve.length && twelve.length < 12 ? t` This night is so short that only ${twelve.length} of them rise in the dark.` : ''} Many historians think that this is why the night has twelve hours.`,
     },
     {
-      part: 'hidden', name: 'Resting in the Duat', value: `${hidden.length} ${hidden.length === 1 ? 'decan' : 'decans'}`, hint: 'Too near the Sun to be seen',
+      part: 'hidden', name: 'Resting in the Duat', value: hidden.length === 1 ? '1 decan' : t`${hidden.length} decans`, hint: 'Too near the Sun to be seen',
       text: 'These decans are too near to the Sun and are up only by day. How many there are changes with the season and the place. The Egyptians said that a decan spends 70 days in the Duat, the world below, and is then born again. Making a mummy took 70 days too.',
     },
   ]
@@ -217,7 +218,7 @@ export default function EgyptWindow({ instant: chartInstant, place: chartPlace, 
             ))}
           </ul>
           <div ref={frame} className="order-1 lg:order-2 relative w-full max-w-[44rem] lg:max-w-none mx-auto aspect-[380/246] lg:aspect-auto lg:h-full min-h-0">
-            {night && <NutSky night={night} chosen={chosen} onChoose={choose} pixels={pixels} label={`The sky goddess Nut over ${name}, ${dateName(local)}, ${time}`}/>}
+            {night && <NutSky night={night} chosen={chosen} onChoose={choose} pixels={pixels} label={t`The sky goddess Nut over ${name}, ${dateName(local)}, ${time}`}/>}
             {(years.failed || !night) && <div role="status" className="absolute inset-0 flex flex-col items-center justify-center gap-3 px-6 text-center text-[12px] text-slate-200">
               {years.failed ? <>Could not load this year.<button type="button" onClick={() => years.want(number)} className="underline underline-offset-2 hover:text-white">Try again</button></> : 'Calculating…'}
             </div>}
@@ -250,9 +251,9 @@ export default function EgyptWindow({ instant: chartInstant, place: chartPlace, 
               <button type="button" disabled={!night} onClick={play} aria-label={playing ? 'Stop' : 'Let time go by'} className={ROUND + 'w-9 border border-slate-500/60'}>
                 <svg viewBox="0 0 12 12" aria-hidden="true" className="w-3 h-3" fill="currentColor"><path d={playing ? 'M2 1h3v10H2zM7 1h3v10H7z' : 'M2.5 0.5l9 5.5-9 5.5z'}/></svg>
               </button>
-              <Arrow back label={`A ${step} back`} disabled={!inRange(move(-1))} onClick={() => goTo(move(-1))}/>
+              <Arrow back label={t`A ${step} back`} disabled={!inRange(move(-1))} onClick={() => goTo(move(-1))}/>
               <input type="range" min={0} {...slider} className="quiet-range flex-1 min-w-0" style={{ width: '100%' }}/>
-              <Arrow label={`A ${step} on`} disabled={!inRange(move(1))} onClick={() => goTo(move(1))}/>
+              <Arrow label={t`A ${step} on`} disabled={!inRange(move(1))} onClick={() => goTo(move(1))}/>
               <span className="w-24 text-right text-[12px] tabular-nums whitespace-nowrap">{step === 'day' ? time : dateName(local)}</span>
             </div>
             <div className="mt-2 flex flex-wrap items-center justify-center gap-x-5 gap-y-1">

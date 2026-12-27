@@ -1,4 +1,5 @@
 import { POINTS } from './points'
+import { t } from '../i18n'
 
 // Transits: the planets of a chosen moment around a birth chart that stands still.
 // Only longitudes that the server has calculated are compared here.
@@ -29,7 +30,7 @@ export const plainName = name => isNatal(name) ? name.slice(NATAL.length) : name
  * the names of both people, { inner, outer }: "Moon (Marie Curie)". The angles are only those of the inner chart.
  */
 export const spokenName = (name, pair) => pair && !ANGLES.includes(name) ? `${plainName(name)} (${isNatal(name) ? pair.inner : pair.outer})`
-  : isNatal(name) ? `birth ${plainName(name)}` : name
+  : isNatal(name) ? t`birth ${plainName(name)}` : name
 
 export const minorOrb = orb => Math.min(orb, WIDEST_MINOR_ORB)
 

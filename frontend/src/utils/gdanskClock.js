@@ -3,7 +3,8 @@
 // Calendar Disk of the Astronomical Clock in Gdansk, Poland", Journal of Astronomical History and Heritage 25 (2022), 75–82.
 
 import { eclipticLongitude } from './astrolabe'
-import { dateOf, isJulian, isRealDate, midnightOf, monthName } from './calendar'
+import { t } from '../i18n'
+import { dateOf, dayName, isJulian, isRealDate, midnightOf } from './calendar'
 import { between, dayOf, norm } from './skyYear'
 
 const [MINUTE, HOUR, DAY] = [60000, 3600000, 86400000]
@@ -44,7 +45,7 @@ export function romanDate({ month, day }) {
       : day <= nones + 8 ? ['Id.', 'I', nones + 8 - day, month]
         : ['Kal.', 'K', LENGTHS[month - 1] + 1 - day, month % 12 + 1]
   const count = days === 0 ? '' : days === 1 ? 'prid. ' : `${roman(days + 1)} `
-  return { mark: days ? null : letter, text: `${count}${name} ${LATIN_MONTHS[of - 1]}`, days, of: { K: 'Kalends', N: 'Nones', I: 'Ides' }[letter], month: `${letter === 'K' ? 1 : letter === 'N' ? nones : nones + 8} ${monthName(of)}` }
+  return { mark: days ? null : letter, text: `${count}${name} ${LATIN_MONTHS[of - 1]}`, days, of: { K: 'Kalends', N: 'Nones', I: 'Ides' }[letter], month: dayName(of, letter === 'K' ? 1 : letter === 'N' ? nones : nones + 8) }
 }
 
 // Cisiojanus, the verse by which the feasts were learnt, with a syllable for every day; two lines for a month. The second line of January
@@ -85,7 +86,7 @@ const FEASTS = [
 ]
 /** The feast of every day of the disc, or null. */
 export const FEAST_OF = Array(SLOTS).fill(null)
-FEASTS.forEach((list, i) => list.split(', ').forEach(entry => {
+FEASTS.forEach((list, i) => t(list).split(', ').forEach(entry => {
   const [, day, name] = entry.match(/^(\d+) (.+)$/)
   FEAST_OF[slotOf({ month: i + 1, day: Number(day) })] = name
 }))

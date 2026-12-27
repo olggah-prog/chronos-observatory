@@ -1,5 +1,7 @@
 // The instruments of the hall of ancient skies, from the oldest to the youngest.
 
+import { t } from '../i18n'
+
 const DAY = 86400000
 
 /**
@@ -42,5 +44,6 @@ const WORDS = { place: 'the place', time: 'the hour', mansions: 'the lunar mansi
 /** What the chart lacks for an instrument, in words, or null. */
 export function lacking({ needs }, chart) {
   const missing = needs.filter(need => !chart[need])
-  return missing.length ? missing.map(need => WORDS[need]).join(' and ') : null
+  const [first, second] = missing.map(need => WORDS[need])
+  return second ? t`${first} and ${second}` : first || null
 }
