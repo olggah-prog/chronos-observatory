@@ -57,8 +57,8 @@ const EDGES = {
 }
 const RIGHT = 312
 
-/** The wheels of the sacred days and of the year. `turn` { number, sign, haab } are the steps that they have gone on from the `day`. */
-export function MayaWheels({ day, turn, chosen, onChoose, label }) {
+/** The wheels of the sacred days and of the year. `turn` { number, sign, haab } are the steps that they have gone on from the `day`. `bare` is for a small picture without words. */
+export function MayaWheels({ day, turn, chosen, bare, onChoose, label }) {
   const { number, sign } = sacredDay(day)
   const year = haabDay(day)
   const strength = part => !chosen || chosen === part || chosen === 'round' ? 1 : 0.35
@@ -105,7 +105,7 @@ export function MayaWheels({ day, turn, chosen, onChoose, label }) {
             <g key={day + away} transform={`translate(${YEAR.x + x} ${y})`} opacity={now ? 1 : 0.5}>
               <Numeral value={place % 20} width={22}/>
               <g transform="translate(36)"><Sign path={GLYPHS.months[Math.floor(place / 20)]} size={32} color={now ? '#fff' : GOLD}/></g>
-              <text x="59" y="4" fontSize="11" fill={now ? '#fff' : PALE}>{place % 20} {HAAB_MONTHS[Math.floor(place / 20)]}</text>
+              {!bare && <text x="59" y="4" fontSize="11" fill={now ? '#fff' : PALE}>{place % 20} {HAAB_MONTHS[Math.floor(place / 20)]}</text>}
             </g>
           )
         })}

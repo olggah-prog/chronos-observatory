@@ -25,9 +25,9 @@ const Figure = memo(function Figure({ lit }) {
 /**
  * Nut over the Earth, with the decans of `night` (see utils/decans.js) going by below her and the hours of the night in her body.
  * `chosen` is a reading ('hour', 'last', 'highest', 'dawn', 'twelve', 'hidden', 'sun') or the number of a decan.
- * `pixels` is how large a unit of the drawing is on the screen.
+ * `pixels` is how large a unit of the drawing is on the screen. `bare` is for a small picture without words.
  */
-export default function NutSky({ night, chosen, onChoose, pixels, label }) {
+export default function NutSky({ night, chosen, onChoose, pixels, bare, label }) {
   const { decans, twelve, isNight, part, hour, darkness } = night
   const pointed = { last: night.last, highest: night.highest, dawn: night.dawn }[chosen]
   const isLit = decan => chosen === decan.id || pointed?.id === decan.id
@@ -37,10 +37,11 @@ export default function NutSky({ night, chosen, onChoose, pixels, label }) {
   const size = roomy ? Math.max(6.4, 11 / pixels) : 11 / pixels
 
   const labels = useMemo(() => {
+    if (bare) return []
     const words = decans.filter(decan => decan.isUp && (roomy || isLit(decan) || decan.id === night.last?.id || decan.id === night.highest?.id)).sort((a, b) => a.at - b.at)
     const angles = spread(words.map(({ at }) => at), size * 1.15 / (RING - 12) * 180 / Math.PI)
     return words.map((decan, i) => ({ decan, angle: Math.max(3.5, Math.min(176.5, angles[i])) }))
-  }, [decans, chosen, roomy, size])
+  }, [decans, chosen, roomy, size, bare])
 
   const sunFade = part === null ? 1 : Math.min(1, part / FADE, (1 - part) / FADE)
   const [sunX, sunY] = part === null ? [0, 0] : isNight ? insideNut(part) : onRing(part * 180, SUN_WAY)
@@ -64,18 +65,18 @@ export default function NutSky({ night, chosen, onChoose, pixels, label }) {
           return (
             <g key={i}>
               <path d={path} fill={GOLD} fillOpacity={isNow ? 0.34 : isPast ? 0.14 : 0} stroke={SKIN} strokeWidth="0.4" strokeOpacity={chosen === 'hour' ? 0.9 : 0.45}/>
-              {(roomy || (i + 1) % 3 === 0 || isNow) && <text x={middle[0]} y={middle[1]} fontSize={roomy ? 6.4 : 8} textAnchor="middle" dominantBaseline="central" fill={isNow ? '#fff' : SKIN} fillOpacity={isNow ? 1 : 0.7}>{i + 1}</text>}
+              {!bare && (roomy || (i + 1) % 3 === 0 || isNow) && <text x={middle[0]} y={middle[1]} fontSize={roomy ? 6.4 : 8} textAnchor="middle" dominantBaseline="central" fill={isNow ? '#fff' : SKIN} fillOpacity={isNow ? 1 : 0.7}>{i + 1}</text>}
             </g>
           )
         })}
       </g>
 
       <path d="M-190,0H190" stroke={SKIN} strokeWidth="0.7" strokeOpacity="0.7"/>
-      <g fontSize={roomy ? 6.6 : 10} fill={QUIET} letterSpacing="0.8">
+      {!bare && <g fontSize={roomy ? 6.6 : 10} fill={QUIET} letterSpacing="0.8">
         <text x="-190" y={roomy ? 10 : 14}>EAST</text>
         <text x="190" y={roomy ? 10 : 14} textAnchor="end">WEST</text>
         <text x="0" y="24" textAnchor="middle" fillOpacity="0.8">DUAT, THE WORLD BELOW</text>
-      </g>
+      </g>}
 
       {labels.map(({ decan, angle }) => {
         const [x, y] = onRing(angle, RING - 11)

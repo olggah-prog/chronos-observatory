@@ -10,14 +10,15 @@ const PALE = '#a9bbdc'
 const LINE = 'rgba(150,176,226,0.55)'
 const PATH_COLORS = { Ea: '#0b1a33', Anu: '#12284d', Enlil: '#1a3768' } // lapis lazuli, lighter to the pole
 const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII']
+const NO_NAMES = { figures: [], paths: [] }
 const ROUND = Array.from({ length: 121 }, (_, i) => i * 3)
 
 const pathOf = points => points.map(({ x, y }, i) => `${i ? 'L' : 'M'}${x.toFixed(2)},${y.toFixed(2)}`).join('')
 const circle = r => `M0,${-r}A${r},${r} 0 1 1 0,${r}A${r},${r} 0 1 1 0,${-r}Z`
 const press = choose => ({ onClick: choose, style: { cursor: 'pointer' } })
 
-// The zones, the way of the Moon and the ring of months. `lit` is { path, month, road, signs }.
-const Ground = memo(function Ground({ sky, names, shift, size, lit, brightness, onChoose }) {
+// The zones, the way of the Moon and the ring of months. `lit` is { path, month, road, signs }; `bare` leaves out the words.
+const Ground = memo(function Ground({ sky, names, shift, size, lit, bare, brightness, onChoose }) {
   const id = useId()
   const { obliquity } = sky
   const clay = neutral(CLAY, brightness)
@@ -56,7 +57,7 @@ const Ground = memo(function Ground({ sky, names, shift, size, lit, brightness, 
             <title>{`${name}, month ${ROMAN[month]}`}</title>
             <path d={`M${a.x},${a.y}L${b.x},${b.y}A${RIM},${RIM} 0 0 1 ${c.x},${c.y}L${d.x},${d.y}A${RADIUS},${RADIUS} 0 0 0 ${a.x},${a.y}Z`} fill={isLit ? clay : '#000'} fillOpacity={isLit ? 0.28 : 0.01}/>
             <line x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke={line} strokeWidth="0.8"/>
-            <text transform={`translate(${at.x} ${at.y}) rotate(${turned})`} textAnchor="middle" dominantBaseline="central" fontSize={size} fill={isLit ? '#fff' : neutral(PALE, brightness)}>{long ? name : ROMAN[month]}</text>
+            {!bare && <text transform={`translate(${at.x} ${at.y}) rotate(${turned})`} textAnchor="middle" dominantBaseline="central" fontSize={size} fill={isLit ? '#fff' : neutral(PALE, brightness)}>{long ? name : ROMAN[month]}</text>}
           </g>
         )
       })}
@@ -107,10 +108,11 @@ const Figures = memo(function Figures({ sky, names, size, chosen, lit, brightnes
 /**
  * The map. `chosen` is what is bright: "part:…", "figure:…", "month:…" or "body:…"; `lit` is what of the ground belongs to it. `shift` is
  * how far the signs are from the equinox, `way` the places of the chosen body through the year, `scale` how many pixels a unit has.
+ * `bare` is for a small picture without words.
  */
-export default function BabylonianMap({ sky, bodies, elongation, way, shift, chosen, lit, brightness, scale, label, onChoose }) {
+export default function BabylonianMap({ sky, bodies, elongation, way, shift, chosen, lit, brightness, scale, bare, label, onChoose }) {
   const size = Math.max(scale > 1.1 ? 11 : 9, Math.min(12.5, 9.5 * scale)) / scale
-  const names = useMemo(() => placeNames(sky, size), [sky, size])
+  const names = useMemo(() => bare ? NO_NAMES : placeNames(sky, size), [sky, size, bare])
   const [kind, value] = chosen?.split(':') || []
   const glyph = Math.max(17, Math.min(27, 19 * scale)) / scale
   const real = bodies.map(({ place }) => toMap(place))
@@ -122,7 +124,7 @@ export default function BabylonianMap({ sky, bodies, elongation, way, shift, cho
   const gold = brightPlanet('Sun', PLANET_META.Sun.color, Math.max(0.75, brightness))
   return (
     <svg viewBox="-292 -292 584 584" role="img" aria-label={label} className="block w-full h-full select-none">
-      <Ground sky={sky} names={names.paths} shift={shift} size={size} lit={lit} brightness={brightness} onChoose={onChoose}/>
+      <Ground sky={sky} names={names.paths} shift={shift} size={size} lit={lit} bare={bare} brightness={brightness} onChoose={onChoose}/>
       <Figures sky={sky} names={names.figures} size={size} chosen={kind === 'figure' ? Number(value) : null} lit={lit} brightness={brightness} onChoose={onChoose}/>
       {way && <path data-way d={pathOf(way.filter(isOnMap).map(toMap))} fill="none" stroke="#fff" strokeOpacity="0.7" strokeWidth="1" style={{ pointerEvents: 'none' }}/>}
       <line x1={from.x} y1={from.y} x2={to.x} y2={to.y} stroke={gold} strokeWidth="0.9" strokeOpacity="0.8" style={{ pointerEvents: 'none' }}/>

@@ -473,9 +473,20 @@ To add a comet: a line in `COMETS` of `tools/build_comet_data.py`, run it, then 
   Taking the same beginning for Garga is our choice: the table in Sewell and Dikshit counts his parts from 0° Aries, a later custom.
 - With the equal parts 22 of the 27 chief stars stand in their own nakshatra, with those of Garga 18. The card says where the others stand. Which star is the chief one is disputed for some.
 
+## The hall of ancient skies
+
+- `/ancient-skies`, "Ancient skies" in the upper row of the cosmogram: the seven old instruments side by side, from the oldest to the youngest, each set for the chart. It is the only
+  way to them; before, they were in the Zodiac and Mansions menus. `utils/ancientSkies.js` is the list, `components/AncientSkiesHall.jsx` the page.
+- It is a dialog over the cosmogram, which stays mounted under it, and so are the windows (`/ancient-skies/maya-calendar`). `hooks/useHall.js` keeps the address, so Back leads from an instrument to
+  the hall and from there to the same chart. Opened directly, the address shows the hall for the chart with which the cosmogram would open. New addresses need a rewrite in `vercel.json`.
+- The small pictures (`components/HallPicture.jsx`) are drawn by the components of the windows, with `bare` for no words. Only one of them moves at a time, the one under the mouse or else the next
+  in turn that is on the screen (`hooks/useRun.js`), at most 30 times a second; none does when the system asks for less motion. What goes by is written under it, and then it is back at the chart.
+- An instrument for which the chart lacks the hour or the place is dim and cannot be opened. In a synastry there is no way to the hall.
+- All answers of the server are kept while the hall is open (`useKept`), so a window opens with the year that its picture has.
+
 ## The Chinese Sky window
 
-- Opened from the Mansions menu. A star map in the manner of the one cut in stone in Suzhou in 1247: the north pole in the middle, distances from it kept
+- Opened from the hall of ancient skies. A star map in the manner of the one cut in stone in Suzhou in 1247: the north pole in the middle, distances from it kept
   true, the hour lines of the 28 mansions, the equator, the ecliptic and the Milky Way. Nothing is copied from the picture; all is drawn from data for the year of the chart.
 - `chinese_sky.py` (`/api/chinese-sky`) gives the seven luminaries of old China and bright comets day by day for a year; `frontend/src/utils/chineseSky.js` draws,
   `components/ChineseSkyWindow.jsx` is the window. Uranus, Neptune and Pluto were not known and are left out.
@@ -488,7 +499,7 @@ To add a comet: a line in `COMETS` of `tools/build_comet_data.py`, run it, then 
 
 ## The Babylonian Sky window
 
-- Opened from the Zodiac menu, also when the time is not known. It is the sky of MUL.APIN, two tablets compiled about 1000 BC: `utils/babylonianSky.js` works out the map and what it
+- Opened from the hall of ancient skies, also when the time is not known. It is the sky of MUL.APIN, two tablets compiled about 1000 BC: `utils/babylonianSky.js` works out the map and what it
   tells, `components/BabylonianMap.jsx` draws it as SVG, `components/BabylonianSkyWindow.jsx` is the window. The days come from `/api/chinese-sky`.
 - MUL.APIN has no zodiac of twelve signs. It has a list of 18 constellations (or 17, if the Tails belong to the Swallow) in the path of the Moon, and three paths of Enlil, Anu and Ea.
   The twelve equal signs are some centuries younger; the line "Twelve equal signs" draws them, sidereal by Fagan/Bradley, which agrees with P. Huber's Babylonian zodiac within 0.01°.
@@ -501,7 +512,7 @@ To add a comet: a line in `COMETS` of `tools/build_comet_data.py`, run it, then 
 
 ## The Year Animals window
 
-- Opened from the Mansions menu, also when the time of birth is not known. A dial with the twelve animals of the Chinese years and, on a spiral of five turns, the sixty years
+- Opened from the hall of ancient skies, also when the time of birth is not known. A dial with the twelve animals of the Chinese years and, on a spiral of five turns, the sixty years
   of the cycle in the colours of the five elements. `utils/yearAnimals.js` works out the names and places, `components/YearAnimalsDial.jsx` draws, `components/YearAnimalsWindow.jsx` is the window.
 - `chinese_year.py` (`/api/chinese-years`) gives for sixty years both beginnings: the New Year, and the start of spring (lichun, the Sun at 315°), which many astrologers use. The New Year is
   the default. It is a day in the calendar of the chart's place; the start of spring is an instant.
@@ -516,7 +527,7 @@ To add a comet: a line in `COMETS` of `tools/build_comet_data.py`, run it, then 
 
 ## The Prague astrolabe window
 
-- Opened from the Zodiac menu, when the time and place are known. It is the dial of the Prague astronomical clock (1410), drawn anew as SVG and set for the chart: `utils/astrolabe.js` works out
+- Opened from the hall of ancient skies, when the time and place are known. It is the dial of the Prague astronomical clock (1410), drawn anew as SVG and set for the chart: `utils/astrolabe.js` works out
   the geometry and what the dial tells, `components/AstrolabeDial.jsx` draws, `components/AstrolabeWindow.jsx` is the window.
 - A stereographic projection from the north pole, as on the original: the south pole in the middle, noon at the top, east on the left. The horizon and the twilight line (-18°) are circles.
 - It takes the year of `/api/chinese-sky`, so time moves without asking the server; `utils/skyYear.js` and `hooks/useYears.js` are shared with the Chinese sky.
@@ -526,7 +537,7 @@ To add a comet: a line in `COMETS` of `tools/build_comet_data.py`, run it, then 
 
 ## The Gdańsk clock window
 
-- Opened from the Zodiac menu, also when the time of birth is not known. It is the calendar disc of the astronomical clock in St Mary's Church in Gdańsk (Hans Düringer,
+- Opened from the hall of ancient skies, also when the time of birth is not known. It is the calendar disc of the astronomical clock in St Mary's Church in Gdańsk (Hans Düringer,
   1464–1470), drawn anew on a canvas: `utils/gdanskClock.js` works out what is on it, `utils/gdanskPainter.js` draws, `components/GdanskClockWindow.jsx` is the window.
 - The rings and the new moons follow L. Gislén and W. Orchiston, Journal of Astronomical History and Heritage 25 (2022), 75–82: 365 days, Sunday letters, Roman dates,
   Cisiojanus, four rings of 19 years with golden number, hour and minute of the mean new moon, feasts, the Sun, and the small disc of 76 years in the middle.
@@ -538,7 +549,7 @@ To add a comet: a line in `COMETS` of `tools/build_comet_data.py`, run it, then 
 
 ## The Maya calendar window
 
-- Opened from the Zodiac menu, also when the time of birth is not known. `utils/maya.js` is the calendar, `utils/venusCycle.js` Venus, `components/MayaPictures.jsx` draws the
+- Opened from the hall of ancient skies, also when the time of birth is not known. `utils/maya.js` is the calendar, `utils/venusCycle.js` Venus, `components/MayaPictures.jsx` draws the
   three views (Wheels, Long Count, Venus) and `components/MayaWindow.jsx` is the window. Everything is worked out in the browser, without the server.
 - The Long Count is tied to our calendar by the GMT correlation 584283, which the K'iche' day keepers still use. Some scholars take 584285, two days later. Modern inventions
   (Dreamspell) are left out. A day is taken from midnight to midnight, because it is not known for certain when the Maya began it.
@@ -551,7 +562,7 @@ To add a comet: a line in `COMETS` of `tools/build_comet_data.py`, run it, then 
 
 ## The Egyptian night window
 
-- Opened from the Zodiac menu when the time is known. Nut, the sky, bends over the Earth; the 36 decans go by below her, and the Sun goes through the twelve hours of the
+- Opened from the hall of ancient skies when the time is known. Nut, the sky, bends over the Earth; the 36 decans go by below her, and the Sun goes through the twelve hours of the
   night in her body, as in the Book of the Night. `utils/decans.js` works out the night, `utils/nut.js` has the figure, `components/NutSky.jsx` draws, `components/EgyptWindow.jsx` is the window.
 - The names, meanings and order of the decans are those of the star tables on coffin lids of about 2100 BC, the "T" list of the Ancient Egyptian Astronomy Database (McMaster University).
 - Only Sopdet (Sirius) is certain. Khau (Pleiades) and Tjemes en Khentet (Antares) are probable; four more are proposals of J. Lull, Aula Orientalis 36 (2018), 257–277. These stand where

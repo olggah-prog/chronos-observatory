@@ -28,8 +28,8 @@ function Figure({ angle, radius, size, children, ...rest }) {
   return <text transform={`translate(${at.x} ${at.y}) rotate(${angle})`} textAnchor="middle" dominantBaseline="central" fontSize={size} fontFamily={SERIF} {...rest}>{children}</text>
 }
 
-// Everything that stands still while time goes by.
-const Plate = memo(function Plate({ latitude, obliquity, chosen, brightness }) {
+// Everything that stands still while time goes by. `bare` leaves out the smallest words.
+const Plate = memo(function Plate({ latitude, obliquity, chosen, bare, brightness }) {
   const id = useId()
   const gold = neutral(GOLD, brightness)
   const [cancer, capricorn] = [radiusOf(obliquity), radiusOf(-obliquity)]
@@ -58,11 +58,11 @@ const Plate = memo(function Plate({ latitude, obliquity, chosen, brightness }) {
 
       <g data-part="day" className="cursor-pointer" opacity={strength(chosen, 'day')} clipPath={`url(#${id}paths)`}>
         {lines.map((line, i) => <polyline key={i} points={line.map(({ x, y }) => `${x},${y}`).join(' ')} fill="none" stroke={gold} strokeWidth={chosen === 'day' ? 1.1 : 0.6} strokeOpacity={chosen === 'day' ? 1 : 0.6}/>)}
-        {numbers.map(({ number, at }) => <text key={number} x={at.x} y={at.y} textAnchor="middle" dominantBaseline="central" fontSize="8" fontFamily={SERIF} fill={neutral(PALE, brightness)} fillOpacity={chosen === 'day' ? 1 : 0.7}>{number}</text>)}
+        {!bare && numbers.map(({ number, at }) => <text key={number} x={at.x} y={at.y} textAnchor="middle" dominantBaseline="central" fontSize="8" fontFamily={SERIF} fill={neutral(PALE, brightness)} fillOpacity={chosen === 'day' ? 1 : 0.7}>{number}</text>)}
       </g>
 
       <g opacity={strength(chosen, 'ascendant')} fontSize="6" letterSpacing="1.3" fontFamily={SERIF} fill={neutral(PALE, brightness)} fillOpacity="0.85" style={{ pointerEvents: 'none' }}>
-        {words.map(({ word, path }) => (
+        {!bare && words.map(({ word, path }) => (
           <g key={word}>
             <path id={id + word} d={path} fill="none"/>
             <text textAnchor="middle"><textPath href={`#${id}${word}`} startOffset="50%">{word}</textPath></text>
@@ -117,8 +117,9 @@ function planetsApart({ sun, moon, planets }) {
 /**
  * The dial itself. `dial` is what it shows, see readDial(); `shift` is where the first sign of the zodiac begins, from the equinox.
  * `chosen` is the part that is told about: 'sun', 'czech', 'day', 'star', 'ascendant', 'moon' or 'sign'; a click on a part calls `onChoose`.
+ * `bare` is for a small picture.
  */
-export default function AstrolabeDial({ dial, latitude, obliquity, shift, chosen, withPlanets, brightness, label, onChoose }) {
+export default function AstrolabeDial({ dial, latitude, obliquity, shift, chosen, withPlanets, bare, brightness, label, onChoose }) {
   const { sun, moon, half, sidereal, rising, elongation } = dial
   const gold = neutral(GOLD, brightness)
   const [sunColor, moonColor] = ['Sun', 'Moon'].map(name => brightPlanet(name, name === 'Sun' ? '#e9bb55' : '#cfd8e2', brightness))
@@ -127,7 +128,7 @@ export default function AstrolabeDial({ dial, latitude, obliquity, shift, chosen
   return (
     <svg viewBox="-203 -203 406 406" role="img" aria-label={label} className="w-full h-full select-none"
       onClick={event => onChoose(event.target.closest('[data-part]')?.dataset.part || null)}>
-      <Plate latitude={latitude} obliquity={obliquity} chosen={chosen} brightness={brightness}/>
+      <Plate latitude={latitude} obliquity={obliquity} chosen={chosen} bare={bare} brightness={brightness}/>
 
       <g data-part="czech" className="cursor-pointer" opacity={strength(chosen, 'czech')}>
         <circle r={(CZECH_RING.inner + CZECH_RING.outer) / 2} fill="none" stroke={neutral('#05070b', brightness)} strokeWidth={CZECH_RING.outer - CZECH_RING.inner}/>

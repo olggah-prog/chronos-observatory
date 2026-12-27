@@ -18,6 +18,14 @@
     {
       "source": "/people",
       "destination": "/index.html"
+    },
+    {
+      "source": "/ancient-skies",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/ancient-skies/:instrument",
+      "destination": "/index.html"
     }
   ]
 }
