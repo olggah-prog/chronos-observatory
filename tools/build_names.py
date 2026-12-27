@@ -6,7 +6,8 @@ Usage:
 Asks the Wikidata Query Service (CC0). Answers are kept in WORK_FOLDER, so that a run that was cut short goes on where it
 stopped, and a new language asks only for itself; allow about half an hour for one. The two JSON files are those of
 tools/build_city_data.py, of the same version as data/cities.tsv.gz. Names of countries come from the Unicode CLDR
-through Node.js.
+through Node.js. Chinese needs `pip install opencc-python-reimplemented`, as Wikidata mixes simplified and traditional
+characters and the site has the simplified ones.
 """
 import gzip
 import json
@@ -77,6 +78,15 @@ def fetch(path, keys, at_once, question):
             output.writelines("\t".join(map(plain, line)) + "\n" for line in question(part))
             output.write(f"#{part[0]}\n")
             output.flush()
+
+
+def one_script(language):
+    """What makes a name of the language be in its one way of writing."""
+    if language != "zh":
+        return lambda name: name
+    from opencc import OpenCC
+
+    return OpenCC("t2s").convert
 
 
 def lines_of(path):
@@ -200,19 +210,20 @@ def main(folder, cities_path, countries_path, *languages):
     regions = sorted({(city["countrycode"], place[1]) for city, place in zip(cities, places) if place[1]})
 
     for language in languages:
+        write = one_script(language)
         lines = set()
         for item, name, about in people_names(folder, language, list(people)):
             if name == people.get(item):
                 name = ""
             if name or about:
-                lines.add(("person", item, name, about))
+                lines.add(("person", item, write(name), write(about)))
         lines.update(("country", english, name, "") for english, name in country_names(language, countries).items() if name != english)
-        lines.update(("region", f"{country}|{region}", name, "") for (country, region), name in region_names(folder, language, regions, countries).items() if name != region)
+        lines.update(("region", f"{country}|{region}", write(name), "") for (country, region), name in region_names(folder, language, regions, countries).items() if name != region)
         names = city_names(folder, language, cities)
         for city, (name, _, _, latitude, longitude) in zip(cities, places):
             own = names.get(str(city["geonameid"]))
             if own and own != name:
-                lines.add(("city", place_key(name, float(latitude), float(longitude)), own, ""))
+                lines.add(("city", place_key(name, float(latitude), float(longitude)), write(own), ""))
         unique = {line[:2]: line for line in sorted(lines)}
         # A fixed mtime keeps the file identical when the data has not changed.
         with open(os.path.join(ROOT, "data", "names", f"{language}.tsv.gz"), "wb") as raw, gzip.GzipFile(fileobj=raw, mode="wb", mtime=0) as packed:
