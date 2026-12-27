@@ -797,7 +797,7 @@ export default function CosmogramWheel({ data, natal, pair, dayOnly, outerDayOnl
   return (
     <section className="w-full">
       <div className="relative z-20 flex mb-1" style={neutralPart(brightness)}>
-        <div className="relative flex items-center flex-wrap gap-x-5 lg:gap-x-2 xl:gap-x-[7px] gap-y-2">
+        <div className="menu-row relative flex items-center flex-wrap gap-x-5 lg:gap-x-2 xl:gap-x-[7px] gap-y-2">
           <Choice name="View" options={dayOnly ? VIEWS_WITHOUT_TIME : VIEWS} value={view} onChange={onViewChange}/>
           <ZodiacControls shown={showZodiac} onShownChange={setShowZodiac} seasonsShown={showSeasons} onSeasonsShownChange={setShowSeasons} zodiac={zodiac} onZodiacChange={onZodiacChange}/>
           <MansionControls choice={mansionChoice} onChange={onMansionChoiceChange}/>

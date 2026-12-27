@@ -6,6 +6,13 @@
 // `short` stands on the button. Each language needs a folder with its texts, and a line here.
 export const LANGUAGES = [
   { code: 'en', short: 'EN', name: 'English' },
+  { code: 'de', short: 'DE', name: 'Deutsch' },
+  { code: 'es', short: 'ES', name: 'Español' },
+  { code: 'fr', short: 'FR', name: 'Français' },
+  { code: 'it', short: 'IT', name: 'Italiano' },
+  { code: 'pl', short: 'PL', name: 'Polski' },
+  { code: 'pt', short: 'PT', name: 'Português' },
+  { code: 'uk', short: 'UA', name: 'Українська' },
   { code: 'ru', short: 'RU', name: 'Русский' },
 ]
 
@@ -61,7 +68,7 @@ function find(text) {
   const small = text.toLowerCase()
   const found = inSmall.get(small)
   if (found === undefined) return undefined
-  if (text === small) return found.toLowerCase()
+  if (text === small && language !== 'de') return found.toLowerCase() // German writes nouns with a capital letter
   if (text === text.toUpperCase()) return found.toUpperCase()
   return found
 }
@@ -79,7 +86,18 @@ const LONGEST = 160 // a sentence without a translation is left alone
 
 function inParts(text) {
   const parts = text.split(BETWEEN)
-  if (parts.length > 1) return text.length > LONGEST && !text.includes(' · ') ? undefined : parts.map(part => BETWEEN.test(part) ? part : translate(part)).join('')
+  if (parts.length > 1) {
+    if (text.length > LONGEST && !text.includes(' · ')) return undefined
+    let done = ''
+    for (let i = 0; i < parts.length; i++) {
+      // "Gdansk, Westerplatte" is one text of "Gdansk, Westerplatte, Poland".
+      let last = Math.min(i + 4, parts.length - 1)
+      while (last > i && !(last - i < parts.length - 1 && !BETWEEN.test(parts[i]) && find(parts.slice(i, last + 1).join('')))) last--
+      done += last > i ? find(parts.slice(i, last + 1).join('')) : BETWEEN.test(parts[i]) ? parts[i] : translate(parts[i])
+      i = last
+    }
+    return done
+  }
   const [, first = '', words, last = ''] = text.match(WITH_NUMBERS)
   const found = (first || last) && find(words)
   return found ? first + found + last : undefined
