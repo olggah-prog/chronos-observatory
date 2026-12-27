@@ -4,6 +4,7 @@ import { ASPECT_TYPES, DECLINATION_ASPECTS, MAJOR_ASPECTS, MINOR_ASPECTS, aspect
 import { brightOpacity, brightPlanet, brightRetrograde, neutral, neutralPart } from '../utils/brightness'
 import { GLOW, aspectKey, bodyKey, cycle, distanceToLine, nearestFirst, seasonKey, signKey, starKey, toggle } from '../utils/highlight'
 import { signedArc } from '../utils/angles'
+import { HOUSE_SYSTEMS } from '../utils/houses'
 import { POINT_FACTS } from '../data/facts'
 import { dayRange } from '../utils/people'
 import { cometColor, cometName, isComet, tailSide, whyUnseen } from '../utils/comets'
@@ -279,6 +280,25 @@ function ZodiacControls({ shown, onShownChange, seasonsShown, onSeasonsShownChan
   )
 }
 
+// Choosing a house system also shows the houses, as nothing else on the wheel would change.
+function HouseControls({ shown, onShownChange, system, systemShown, onSystemChange }) {
+  return (
+    <Dropdown below id="house-panel" text="Houses" buttonLabel="Houses" panelLabel="Houses" panelClass="w-52">
+      <Switch on={shown} onChange={onShownChange}>Show houses</Switch>
+      <div role="group" aria-label="House system" className="mt-2 pt-1 border-t border-white/10">
+        {HOUSE_SYSTEMS.map(({ value, label }) => (
+          <button key={value} type="button" aria-pressed={value === system} onClick={() => { onSystemChange(value); onShownChange(true) }}
+            className={'flex items-center gap-2 w-full py-1.5 text-[11px] tracking-[0.12em] uppercase ' + (value === system ? 'text-slate-100' : 'text-slate-400 hover:text-slate-200')}>
+            <span aria-hidden="true" className={'w-2 h-2 rounded-full border ' + (value === system ? 'bg-slate-100 border-slate-100' : 'border-slate-500/60')}/>
+            {label}
+          </button>
+        ))}
+      </div>
+      {system !== 'W' && systemShown === 'W' && <p className="mt-1 text-[10px] text-slate-400">This system does not work near the poles, so Whole Sign is used.</p>}
+    </Dropdown>
+  )
+}
+
 // One switch for all aspects, and a drop-down panel with a switch for each kind.
 function AspectControls({ aspects, brightness, minorOrb, declinationOrb, shown, onToggleAll, onToggleType }) {
   const row = type => (
@@ -422,13 +442,13 @@ function StarControls({ stars, brightness, hidden, onChange, onToggleAll }) {
  * `onSelect(key)` is called with the item to tell about beside the wheel.
  * `skyNote` is the line under the wheel when there is an eclipse, solstice or equinox and nothing is highlighted.
  */
-export default function CosmogramWheel({ data, natal, pair, dayOnly, outerDayOnly, transitOrb, header, motion, wheel, pulled, onPull, timeline, skyNote, seasons, stars, starContacts, hiddenStars, onHiddenStarsChange, comets, cometChoice, onCometChoiceChange, points, natalPoints, pointChoice, onPointChoiceChange, aspects, shownAspects, onShownAspectsChange, hidden, onHiddenChange, onSelect, selectedPlanet, highlighted, onHighlightedChange, brightness, view, onViewChange, zodiac, onZodiacChange }) {
+export default function CosmogramWheel({ data, natal, pair, dayOnly, outerDayOnly, transitOrb, header, motion, wheel, pulled, onPull, timeline, skyNote, seasons, stars, starContacts, hiddenStars, onHiddenStarsChange, comets, cometChoice, onCometChoiceChange, points, natalPoints, pointChoice, onPointChoiceChange, aspects, shownAspects, onShownAspectsChange, hidden, onHiddenChange, onSelect, selectedPlanet, highlighted, onHighlightedChange, brightness, view, onViewChange, zodiac, onZodiacChange, houseSystem, houseSystemShown, onHouseSystemChange }) {
   const lastShownAspects = useRef(shownAspects)
   const lastHiddenStars = useRef([])
   const svg = useRef(null)
   const pull = useRef(null) // the planet under the pressed pointer, and how far it has been moved
   const wasPulled = useRef(false)
-  const [housesOn, setHousesOn] = useState(true)
+  const [housesOn, setHousesOn] = useState(false)
   const [showZodiac, setShowZodiac] = useState(true)
   const [showSeasons, setShowSeasons] = useState(true)
   const line = neutral(LINE, brightness)
@@ -715,7 +735,7 @@ export default function CosmogramWheel({ data, natal, pair, dayOnly, outerDayOnl
         <div className="relative flex items-center flex-wrap gap-x-5 lg:gap-x-2 gap-y-2">
           <Choice name="View" options={dayOnly ? VIEWS_WITHOUT_TIME : VIEWS} value={view} onChange={onViewChange}/>
           <ZodiacControls shown={showZodiac} onShownChange={setShowZodiac} seasonsShown={showSeasons} onSeasonsShownChange={setShowSeasons} zodiac={zodiac} onZodiacChange={onZodiacChange}/>
-          {angles && <Switch on={housesOn} onChange={setHousesOn}>Houses</Switch>}
+          {angles && <HouseControls shown={housesOn} onShownChange={setHousesOn} system={houseSystem} systemShown={houseSystemShown} onSystemChange={onHouseSystemChange}/>}
           <PlanetControls natal={natal} pair={pair} planets={data.planets} eclipse={data.eclipse} brightness={brightness} angles={angles} hidden={hidden} onChange={onHiddenChange}/>
           <AspectControls aspects={aspects} brightness={brightness} minorOrb={natal ? minorOrb(transitOrb) : data.meta.minor_aspect_orb} declinationOrb={natal ? minorOrb(transitOrb) : data.meta.declination_orb} shown={shownAspects}
             onToggleAll={on => onShownAspectsChange(on ? lastShownAspects.current : [])} onToggleType={toggleAspectType}/>
