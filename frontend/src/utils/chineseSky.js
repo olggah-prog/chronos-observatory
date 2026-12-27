@@ -6,9 +6,9 @@ import SKY from '../data/chinese_sky.json'
 import { brightComet, brightPlanet } from './brightness'
 import { PLANET_META } from './planets'
 import { turn, unit } from './realSky'
+import { between, dayOf, direction, equatorial, norm } from './skyYear'
 
 const RAD = Math.PI / 180
-const DAY = 86400000
 const EDGE = 152 // degrees from the pole to the rim: the farthest stars of the old constellations are inside
 const RIM = 0.062 // width of the ring with the mansions, as a part of the radius
 const TOP_MANSION = 11 // Xu stands for the north, and is at the top as in Suzhou
@@ -30,10 +30,6 @@ export const LUMINARIES = {
 }
 const ENCLOSURES = { P: 'Purple Forbidden Enclosure 紫微垣', S: 'Supreme Palace Enclosure 太微垣', H: 'Heavenly Market Enclosure 天市垣' }
 
-const norm = angle => ((angle % 360) + 360) % 360
-const direction = ([ra, dec]) => [Math.cos(dec * RAD) * Math.cos(ra * RAD), Math.cos(dec * RAD) * Math.sin(ra * RAD), Math.sin(dec * RAD)]
-const equatorial = v => [norm(Math.atan2(v[1], v[0]) / RAD), Math.asin(Math.max(-1, Math.min(1, v[2]))) / RAD]
-
 /** The stars, the names and the Milky Way in the equator of the year, as [right ascension, declination]. */
 export function skyOfYear(year) {
   const moved = year.years_from_2000 / 3600000
@@ -47,21 +43,6 @@ export function skyOfYear(year) {
   return { stars, figures, milkyWay: SKY.milky_way.map(ring => ring.map(ofDate)), mansions: year.mansions, obliquity: year.obliquity }
 }
 
-// By a curve through the four nearest days.
-function between(places, position) {
-  const first = Math.max(0, Math.min(places.length - 4, Math.floor(position) - 1))
-  const near = places.slice(first, first + 4)
-  const sum = [0, 0, 0]
-  near.forEach((place, i) => {
-    const weight = near.reduce((all, _, j) => i === j ? all : all * (position - first - j) / (i - j), 1)
-    direction(place).forEach((value, axis) => { sum[axis] += weight * value })
-  })
-  return equatorial(unit(sum))
-}
-
-const dayOf = (year, instant) => (instant - year.start) / DAY
-export const covers = (year, instant) => Boolean(year) && dayOf(year, instant) >= 0 && dayOf(year, instant) <= year.places.Sun.length - 1
-
 /** The luminaries and comets at an instant: { name, place, comet }. */
 export function bodiesAt(year, instant) {
   const day = dayOf(year, instant)
@@ -74,16 +55,6 @@ export function bodiesAt(year, instant) {
 
 /** The way of a luminary or comet through the year. */
 export const wayOf = (year, name) => (year.places[name] || year.comets.find(comet => comet.name === name)?.places || []).slice(0, 367)
-
-/**
- * The angle by which the sky over the place is turned. Between whole days from the moment of the chart it goes on evenly, so that
- * the map shows the same hour of the clock on every day and does not whirl.
- */
-export function siderealAt(year, instant, chartInstant, longitude) {
-  const days = (instant - chartInstant) / DAY
-  const whole = Math.floor(days)
-  return norm(year.sidereal + 360.98564736629 * dayOf(year, chartInstant + whole * DAY) + 0.98564736629 * (days - whole) + longitude)
-}
 
 /** Degrees above the horizon. */
 export function heightAt([ra, dec], sidereal, latitude) {

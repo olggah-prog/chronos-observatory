@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { useYears } from '../hooks/useYears'
 import { neutralPart } from '../utils/brightness'
 import { clockOf, dateName, dateOf } from '../utils/calendar'
-import { LUMINARIES, areaOf, bodiesAt, covers, drawGround, drawMoving, fromMap, heightAt, mansionAt, mapView, nearestFigure, siderealAt, skyOfYear, wayOf } from '../utils/chineseSky'
+import { LUMINARIES, areaOf, bodiesAt, drawGround, drawMoving, fromMap, heightAt, mansionAt, mapView, nearestFigure, skyOfYear, wayOf } from '../utils/chineseSky'
+import { covers, siderealAt } from '../utils/skyYear'
 import { inRange, localTime, moveTime, yearSpan } from '../utils/time'
 import AstroGlyph from './AstroGlyph'
 import Switch from './Switch'
@@ -11,30 +13,6 @@ const PLAY_DAY = 260 // ms for a day: the Moon goes around in 7 seconds, the yea
 const WIDEST_ZOOM = 9
 const CONTROLS = { wide: 150, narrow: 186 } // pixels at the bottom of the window
 const ROUND = 'h-9 shrink-0 flex items-center justify-center rounded-full text-slate-100 hover:bg-white/10 disabled:opacity-40 '
-
-// The years around the chart, each loaded once.
-function useYears(load, clock) {
-  const years = useRef(new Map())
-  const [, setLoaded] = useState(0)
-  const [failed, setFailed] = useState(false)
-  return {
-    failed,
-    of: number => years.current.get(number) || null,
-    want: number => {
-      if (years.current.has(number)) return
-      years.current.set(number, null)
-      setFailed(false)
-      const { start } = yearSpan(number, clock)
-      load(start).then(year => {
-        years.current.set(number, { ...year, start, sky: skyOfYear(year) })
-        setLoaded(count => count + 1)
-      }).catch(() => {
-        years.current.delete(number)
-        setFailed(true)
-      })
-    },
-  }
-}
 
 // Where the map lies in the window when it is not brought nearer.
 function layoutOf(width, tall) {
@@ -76,7 +54,7 @@ export default function ChineseSkyWindow({ instant: chartInstant, place, clock, 
   const [chosen, setChosen] = useState(null) // { body }, { figure } or { mansion }
   const [withHorizon, setWithHorizon] = useState(!dayOnly)
   const [fonts, setFonts] = useState(0)
-  const years = useYears(load, clock)
+  const years = useYears(load, clock, year => ({ sky: skyOfYear(year) }))
   const labels = useRef([])
   const marks = useRef([])
 

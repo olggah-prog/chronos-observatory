@@ -1,7 +1,8 @@
 """The sky of a year around the north pole, for the page to draw as the old Chinese star maps do.
 
 The server gives the places of the seven luminaries and of bright comets day by day; the page puts them among the
-constellations of `frontend/src/data/chinese_sky.json` (frontend/src/utils/chineseSky.js).
+constellations of `frontend/src/data/chinese_sky.json` (frontend/src/utils/chineseSky.js). The Prague astrolabe is drawn
+from the same year (frontend/src/utils/astrolabe.js).
 """
 from datetime import datetime, timedelta
 from functools import lru_cache
@@ -55,7 +56,8 @@ def _comet_days(start: float, days: int) -> list:
 def chinese_sky(dt: Union[datetime, Moment]) -> dict:
     """A year from `dt`, with a step for every day. Places are right ascension and declination of the date, from the centre of the Earth.
 
-    `sidereal` is the angle by which the Greenwich meridian is turned from the equinox at the beginning. `mansions` are the right
+    `sidereal` is the angle by which the Greenwich meridian is turned from the equinox at the beginning. `ayanamsha` is what the
+    Fagan/Bradley zodiac is behind the tropical one in the middle of the year. `mansions` are the right
     ascensions at which the 28 lunar mansions of the Han dynasty begin.
     """
     return _year(Moment.of(dt).isoformat())
@@ -69,11 +71,13 @@ def _year(start_utc: str) -> dict:
     days = min(DAYS, int((LAST_MOMENT + timedelta(days=MARGIN) - first_moment) / timedelta(days=1)))
     middle = start + days / 2.0
     equatorial = swe.FLG_SWIEPH | swe.FLG_EQUATORIAL
+    swe.set_sid_mode(swe.SIDM_FAGAN_BRADLEY)
     return {
         "start_utc": start_utc,
         "years_from_2000": round((middle - 2451545.0) / 365.25, 3),
         "from_j2000": [[round(value, 9) for value in row] for row in equator_of_date(middle)],
         "obliquity": round(swe.calc_ut(middle, swe.ECL_NUT)[0][0], 6),
+        "ayanamsha": round(swe.get_ayanamsa_ex_ut(middle, swe.FLG_SWIEPH)[1], 6),
         "sidereal": round(swe.sidtime(start) * 15.0, 5),
         "places": {
             name: [[round(value, 4) for value in swe.calc_ut(start + day, body, equatorial)[0][:2]] for day in range(days + 1)]

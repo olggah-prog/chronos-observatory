@@ -149,7 +149,7 @@ export function skyAt(day, instant, place) {
 }
 
 // Longitudes from the equinox of the points where the ecliptic rises and where it is highest or lowest on the meridian.
-function anglesAt(degrees, latitude, obliquity) {
+export function anglesAt(degrees, latitude, obliquity) {
   const [sin, cos] = [Math.sin(degrees * RAD), Math.cos(degrees * RAD)]
   const [sinTilt, cosTilt] = [Math.sin(obliquity * RAD), Math.cos(obliquity * RAD)]
   const asc = Math.atan2(cos, -(sin * cosTilt + Math.tan(latitude * RAD) * sinTilt)) / RAD
