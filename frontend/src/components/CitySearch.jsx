@@ -101,7 +101,7 @@ export default function CitySearch({ city, onSelect, className }) {
         onChange={e=>handleChange(e.target.value)} onKeyDown={handleKeyDown}
         onFocus={()=>setOpen(true)} onBlur={()=>setOpen(false)} className={className}/>
       {showList && (
-        <div className="absolute z-20 left-0 right-0 mt-1 max-h-72 overflow-auto rounded border border-white/15 bg-[#0b1726] shadow-xl"
+        <div className="absolute z-20 start-0 end-0 mt-1 max-h-72 overflow-auto rounded border border-white/15 bg-[#0b1726] shadow-xl"
           onMouseDown={e=>e.preventDefault()}>
           <ul id={listId} role="listbox" aria-label="Cities">
             {results.map((item, i) => (

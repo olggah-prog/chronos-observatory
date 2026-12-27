@@ -278,7 +278,7 @@ export default function ChineseSkyWindow({ instant: chartInstant, place, clock, 
               </button>
             ))}
           </div>
-          <div className="mt-1 flex items-center gap-1 sm:gap-2">
+          <div className="time-row mt-1 flex items-center gap-1 sm:gap-2">
             <button type="button" disabled={!bodies} onClick={() => { if (playing) setInstant(settled); setPlaying(!playing) }} aria-label={playing ? 'Stop' : 'Let the days go by'} className={ROUND + 'w-9 border border-slate-500/60'}>
               <svg viewBox="0 0 12 12" aria-hidden="true" className="w-3 h-3" fill="currentColor"><path d={playing ? 'M2 1h3v10H2zM7 1h3v10H7z' : 'M2.5 0.5l9 5.5-9 5.5z'}/></svg>
             </button>
@@ -286,7 +286,7 @@ export default function ChineseSkyWindow({ instant: chartInstant, place, clock, 
             <input type="range" min={0} max={lastDay} step={1} value={Math.max(0, Math.min(lastDay, dayNumber))} onChange={event => goTo(settled + (Number(event.target.value) - Math.floor((settled - span.start) / DAY)) * DAY)}
               aria-label="Day of the year" aria-valuetext={dateName(local)} className="quiet-range flex-1 min-w-0" style={{ width: '100%' }}/>
             <Arrow label="A year on" disabled={!inRange(moveTime(instant, 'year', 1, clock))} onClick={() => goTo(moveTime(settled, 'year', 1, clock))}/>
-            <span className="w-24 text-right text-[12px] tabular-nums whitespace-nowrap">{dateName(local)}</span>
+            <span className="w-24 text-end text-[12px] tabular-nums whitespace-nowrap">{dateName(local)}</span>
           </div>
           <div className="mt-1 flex flex-wrap items-center justify-center gap-x-5">
             {!dayOnly && <Switch on={withHorizon} onChange={setWithHorizon}>Horizon</Switch>}

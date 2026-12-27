@@ -22,9 +22,26 @@
     letter-spacing: 0 !important;
   }
 
+  /* Courier New has Arabic letters too, but they are hard to read. */
+  html[lang='ar'] body {
+    font-family: Iosevka, 'Geeza Pro', 'Segoe UI', Tahoma, 'Noto Sans Arabic', sans-serif;
+  }
+
   * {
     box-sizing: border-box;
   }
+}
+
+/* In Arabic the page goes from right to left. Pictures, maps and sliders stay as they are, and so does time:
+   the earlier is on the left, as on the line under the wheel. Each text still has its own direction. */
+[dir='rtl'] :is(svg, canvas, input[type='range']) {
+  direction: ltr;
+}
+[dir='rtl'] svg text {
+  unicode-bidi: plaintext;
+}
+[dir='rtl'] .time-row {
+  flex-direction: row-reverse;
 }
 
 /* Range input - cross-browser */

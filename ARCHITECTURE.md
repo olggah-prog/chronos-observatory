@@ -409,6 +409,9 @@ The code is written in English, and the English text is the key to its translati
 - A new language needs its folder and a line in `LANGUAGES` in `src/i18n/index.js`, and names of people and places: `tools/build_names.py` gets them
   from Wikidata into `data/names`, and `names.py` puts them into the answers of the server (`lang=ru`) and finds people and cities by them. What has no name stays in English.
 - The language is that of the browser until another is chosen. A change loads the page again; `utils/keptChart.js` keeps the chart meanwhile.
+- Arabic is written from right to left (`rtl` in `LANGUAGES`, `dir` on the page). So classes say `ms-`, `me-`, `text-start`, `end-0` and the like, not
+  left and right. Pictures, maps and sliders are not turned round, and time runs from left to right everywhere: a row with arrows to the earlier and
+  the later has the class `time-row`.
 - Share Tech Mono has only the letters of English, so other languages use Iosevka (SIL OFL, `public/licenses`). Names that are Latin in the original,
   such as those on the dials in Prague and Gdansk, and titles of sources are not translated.
 

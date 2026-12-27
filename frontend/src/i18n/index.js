@@ -3,7 +3,8 @@
 // of the code knows nothing about languages. Only sentences with something put into them, and text drawn on a canvas,
 // go through t(). How to add a text or a language: ARCHITECTURE.md, "Languages".
 
-// `short` stands on the button. Each language needs a folder with its texts, and a line here.
+// `short` stands on the button, and `rtl` is for a language written from right to left. Each language needs a folder
+// with its texts, and a line here.
 export const LANGUAGES = [
   { code: 'en', short: 'EN', name: 'English' },
   { code: 'de', short: 'DE', name: 'Deutsch' },
@@ -17,6 +18,7 @@ export const LANGUAGES = [
   { code: 'zh', short: '中', name: '中文' },
   { code: 'ja', short: '日', name: '日本語' },
   { code: 'hi', short: 'हि', name: 'हिन्दी' },
+  { code: 'ar', short: 'ع', name: 'العربية', rtl: true },
 ]
 
 const KEY = 'chronos.language' // the prefix of all the other saved things
@@ -36,6 +38,7 @@ function wantedLanguage() {
 }
 
 export const language = wantedLanguage()
+const isRightToLeft = Boolean(LANGUAGES.find(({ code }) => code === language).rtl)
 const plural = new Intl.PluralRules(language)
 const ORDER = ['zero', 'one', 'two', 'few', 'many', 'other']
 const FORMS = plural.resolvedOptions().pluralCategories.sort((a, b) => ORDER.indexOf(a) - ORDER.indexOf(b))
@@ -50,6 +53,7 @@ const known = new Map() // what has been looked up
 /** To be waited for before the rest of the code is loaded, as its constants are translated at once. */
 export async function loadTexts() {
   document.documentElement.lang = language
+  if (isRightToLeft) document.documentElement.dir = 'rtl'
   if (language === 'en') return
   const parts = await Promise.all(Object.entries(FILES).filter(([path]) => path.startsWith(`./${language}/`)).map(([, load]) => load()))
   texts = new Map(parts.flatMap(part => Object.entries(part)))
@@ -69,6 +73,7 @@ export function changeLanguage(code) {
 function find(text) {
   if (texts.has(text)) return texts.get(text)
   const small = text.toLowerCase()
+  if (/^[IVX]+$/.test(text)) return undefined // a Roman number, not the Maya day Ix
   const found = inSmall.get(small)
   if (found === undefined) return undefined
   if (text === small && language !== 'de') return found.toLowerCase() // German writes nouns with a capital letter
@@ -78,12 +83,15 @@ function find(text) {
 
 function lookUp(text) {
   const [, before, middle, after] = text.match(/^(\s*)([\s\S]*?)(\s*)$/)
-  if (!/[a-z]/i.test(middle)) return text
-  return before + (find(middle) ?? inParts(middle) ?? middle) + after
+  if (!/[a-z]/i.test(middle)) return text.replaceAll(', ', comma(', '))
+  return before + (find(middle) ?? inParts(middle) ?? (isRightToLeft ? withItsEnd(middle) : middle)) + after
 }
 
 // "Sun — Moon · trine · 2.31°" and "Vega 0.52°, Deneb 1.10°" are made of texts of their own, with numbers beside them.
 const BETWEEN = /(^· | · | — | – |, |; |: | \(|\))/
+const comma = between => isRightToLeft ? between.replace(',', '،').replace(';', '؛') : between
+// The full stop of Latin words would go to their other end without this unseen mark.
+const withItsEnd = latin => /[a-z][.)]$/i.test(latin) ? latin + '\u200e' : latin
 const WITH_NUMBERS = /^(\d[\d.]* )?(.*?)( [\d.+-]+[°%]?)?$/
 const LONGEST = 160 // a sentence without a translation is left alone
 
@@ -96,7 +104,7 @@ function inParts(text) {
       // "Gdansk, Westerplatte" is one text of "Gdansk, Westerplatte, Poland".
       let last = Math.min(i + 4, parts.length - 1)
       while (last > i && !(last - i < parts.length - 1 && !BETWEEN.test(parts[i]) && find(parts.slice(i, last + 1).join('')))) last--
-      done += last > i ? find(parts.slice(i, last + 1).join('')) : BETWEEN.test(parts[i]) ? parts[i] : translate(parts[i])
+      done += last > i ? find(parts.slice(i, last + 1).join('')) : BETWEEN.test(parts[i]) ? comma(parts[i]) : translate(parts[i])
       i = last
     }
     return done

@@ -43,10 +43,10 @@ export default function CometPassages({ instant, brightness, disabled, searching
           return (
             <button key={comet.id + passage.perihelion_utc} type="button" disabled={disabled} data-nearest={comet === nearest.comet && at === nearest.at ? true : undefined}
               aria-current={current || undefined} onClick={() => onPick(comet.id, passage.perihelion_utc)}
-              className={'w-full h-8 px-1.5 flex items-center gap-2 rounded text-left text-[11px] whitespace-nowrap hover:bg-white/10 ' + (current ? 'bg-white/10 text-white' : 'text-slate-300')}>
+              className={'w-full h-8 px-1.5 flex items-center gap-2 rounded text-start text-[11px] whitespace-nowrap hover:bg-white/10 ' + (current ? 'bg-white/10 text-white' : 'text-slate-300')}>
               <CometGlyph size={18} color={cometColor(brightness)}/>
-              <span className="w-24 text-right tabular-nums text-slate-400">{shortDate(passage.perihelion_utc)}</span>
-              <span className="ml-1 truncate">{comet.name}</span>
+              <span className="w-24 text-end tabular-nums text-slate-400">{shortDate(passage.perihelion_utc)}</span>
+              <span className="ms-1 truncate">{comet.name}</span>
             </button>
           )
         })}

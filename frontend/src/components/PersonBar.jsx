@@ -35,7 +35,7 @@ export default function PersonBar({ person, dayOnly, addressOf, second }) {
         <h2 className="text-lg text-white">{person.name}</h2>
         <span className="text-[12px] text-slate-400">{own ? 'My chart, kept only in this browser' : [lifeYears(person), person.description || FIELDS[person.field]].join(' · ')}</span>
       </div>
-      {!second && <a href="/people" className={'sm:ml-auto text-[11px] text-slate-300 ' + LINK}>All people</a>}
+      {!second && <a href="/people" className={'sm:ms-auto text-[11px] text-slate-300 ' + LINK}>All people</a>}
       <p className="w-full text-[12px] leading-relaxed text-slate-400">
         {proposal && <>
           <span className="text-slate-300">The date of birth is not known; {born} is a hypothesis.</span> {proposal.by}: {proposal.why}. Source: <Source source={proposal.source}/>.{' '}

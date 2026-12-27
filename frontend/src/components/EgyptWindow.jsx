@@ -209,7 +209,7 @@ export default function EgyptWindow({ instant: chartInstant, place: chartPlace, 
             {rows?.map(({ part, name: title, value, hint }) => (
               <li key={part} className="last:col-span-2 lg:last:col-span-1">
                 <button type="button" aria-pressed={chosen === part} onClick={() => choose(part)}
-                  className="w-full px-2 py-0.5 lg:py-1 rounded text-left hover:bg-white/5 aria-pressed:bg-white/10">
+                  className="w-full px-2 py-0.5 lg:py-1 rounded text-start hover:bg-white/5 aria-pressed:bg-white/10">
                   <span className="block text-[10px] text-slate-400">{title}</span>
                   <span className="block text-[13px] lg:text-[14px] tabular-nums text-slate-100">{value}</span>
                   <span className="hidden lg:block text-[11px] text-slate-400">{hint}</span>
@@ -247,14 +247,14 @@ export default function EgyptWindow({ instant: chartInstant, place: chartPlace, 
 
         <div className="sticky bottom-0 bg-[#03070d]/95 px-3 sm:px-6 pt-2 pb-3 sm:pb-4">
           <div className="mx-auto max-w-[900px]">
-            <div className="flex items-center gap-1 sm:gap-2">
+            <div className="time-row flex items-center gap-1 sm:gap-2">
               <button type="button" disabled={!night} onClick={play} aria-label={playing ? 'Stop' : 'Let time go by'} className={ROUND + 'w-9 border border-slate-500/60'}>
                 <svg viewBox="0 0 12 12" aria-hidden="true" className="w-3 h-3" fill="currentColor"><path d={playing ? 'M2 1h3v10H2zM7 1h3v10H7z' : 'M2.5 0.5l9 5.5-9 5.5z'}/></svg>
               </button>
               <Arrow back label={t`A ${step} back`} disabled={!inRange(move(-1))} onClick={() => goTo(move(-1))}/>
               <input type="range" min={0} {...slider} className="quiet-range flex-1 min-w-0" style={{ width: '100%' }}/>
               <Arrow label={t`A ${step} on`} disabled={!inRange(move(1))} onClick={() => goTo(move(1))}/>
-              <span className="w-24 text-right text-[12px] tabular-nums whitespace-nowrap">{step === 'day' ? time : dateName(local)}</span>
+              <span className="w-24 text-end text-[12px] tabular-nums whitespace-nowrap">{step === 'day' ? time : dateName(local)}</span>
             </div>
             <div className="mt-2 flex flex-wrap items-center justify-center gap-x-5 gap-y-1">
               <Choice name="What goes by" options={STEPS} value={step} onChange={next => { goTo(settled); setStep(next) }}/>

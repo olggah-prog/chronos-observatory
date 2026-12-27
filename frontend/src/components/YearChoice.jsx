@@ -35,7 +35,7 @@ export default function YearChoice({ year, onChange }) {
   // The other era at the same number, or at its last year.
   const otherEra = Math.min(LAST_YEAR, Math.max(FIRST_YEAR, 1 - year))
   return (
-    <div className="flex items-center justify-between">
+    <div className="time-row flex items-center justify-between">
       {arrow(-1)}
       <div className="flex items-center gap-1.5">
         <input type="text" inputMode="numeric" autoComplete="off" aria-label="Year" title="Type a year" value={typed ?? digitsOf(year)}

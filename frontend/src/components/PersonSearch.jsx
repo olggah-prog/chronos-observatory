@@ -87,7 +87,7 @@ export default function PersonSearch({ label, name, onPick, className }) {
         onChange={event => { setText(event.target.value); setActive(0); setOpen(true) }} onKeyDown={handleKeyDown}
         onFocus={event => { setOpen(true); setActive(0); event.target.select() }} onClick={() => setOpen(true)} onBlur={close} className={className}/>
       {open && (
-        <div className="absolute z-20 left-0 right-0 lg:left-auto lg:w-72 mt-1 max-h-72 overflow-auto rounded border border-white/15 bg-[#0b1726] shadow-xl"
+        <div className="absolute z-20 start-0 end-0 lg:start-auto lg:w-72 mt-1 max-h-72 overflow-auto rounded border border-white/15 bg-[#0b1726] shadow-xl"
           onMouseDown={event => event.preventDefault()}>
           <ul id={listId} role="listbox" aria-label="People">
             {items.map((item, i) => (

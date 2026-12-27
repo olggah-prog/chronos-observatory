@@ -34,7 +34,7 @@ function CycleWindow({ body, cycle, instant, clock, color, brightness, onPick, o
       {(size, close) => <>
         <CycleFigure cycle={cycle} part={play.part} color={color} size={size} detailed label={t`${title}: a figure of ${loops} loops. ${date}: ${sign} ${degree}°`}/>
         <PlayBar play={play} name="Draw the figure" label="Moment of the cycle" text={date}>
-          <span className="w-[6.5rem] text-right text-[12px] tabular-nums whitespace-nowrap text-slate-100">{date}</span>
+          <span className="w-[6.5rem] text-end text-[12px] tabular-nums whitespace-nowrap text-slate-100">{date}</span>
         </PlayBar>
         <div className="mt-3 text-center text-[11px] leading-relaxed text-slate-400">
           <p className="text-[12px] text-slate-100 tabular-nums">{sign} {degree}° · {retrograde ? 'retrograde' : 'direct'} · {distance.toFixed(2)} × Earth to Sun</p>

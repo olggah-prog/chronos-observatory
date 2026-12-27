@@ -258,7 +258,7 @@ export default function RealSkyWindow({ instant: chartInstant, place, clock, zod
               )
             })}
           </div>
-          <div className="mt-1 flex items-center gap-1 sm:gap-2">
+          <div className="time-row mt-1 flex items-center gap-1 sm:gap-2">
             <button type="button" disabled={!ready} onClick={() => setPlaying(!playing)} aria-label={playing ? 'Stop' : 'Let the sky move'} className={ROUND + ' border border-slate-500/60'}>
               <svg viewBox="0 0 12 12" aria-hidden="true" className="w-3 h-3" fill="currentColor"><path d={playing ? 'M2 1h3v10H2zM7 1h3v10H7z' : 'M2.5 0.5l9 5.5-9 5.5z'}/></svg>
             </button>
@@ -269,7 +269,7 @@ export default function RealSkyWindow({ instant: chartInstant, place, clock, zod
                 aria-label="Time of the day" aria-valuetext={time} className="quiet-range bare-range relative" style={{ width: '100%' }}/>
             </div>
             <Arrow label="A day on" onClick={() => goTo(moveTime(instant, 'day', 1, clock))}/>
-            <span className="w-11 text-right text-[14px] tabular-nums">{time}</span>
+            <span className="w-11 text-end text-[14px] tabular-nums">{time}</span>
           </div>
           <div className="mt-1 flex flex-wrap items-center justify-center gap-x-5">
             <Switch on={show.figures} onChange={on => onShowChange({ ...show, figures: on })}>Constellations</Switch>

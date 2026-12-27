@@ -40,7 +40,7 @@ export default function TransitBar({ mode, natal, orb, onOrbChange, disabled, on
           <Choice name="Orb" options={ORBS} value={orb} onChange={onOrbChange}/>
         </div>
       )}
-      {children && <div className="sm:ml-auto">{children}</div>}
+      {children && <div className="sm:ms-auto">{children}</div>}
       {advice && <span className="text-[11px] text-slate-300">{advice}</span>}
     </div>
   )

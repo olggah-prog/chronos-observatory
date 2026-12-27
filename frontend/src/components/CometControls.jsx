@@ -28,7 +28,7 @@ export default function CometControls({ comets, shown, choice, onChange, passage
         {passages && <div className="flex py-1.5"><Choice name="Comets" options={PARTS} value={part} onChange={setPart}/></div>}
         {passages && part === 'dates' ? <CometPassages {...passages} brightness={brightness} onPick={(...comet) => { close(); passages.onPick(...comet) }}/> : <>
           <Switch on={choice.bright} onChange={on => onChange({ ...choice, bright: on })}>
-            <span className="text-left tracking-[0.04em] normal-case">Bright comets appear by themselves</span>
+            <span className="text-start tracking-[0.04em] normal-case">Bright comets appear by themselves</span>
           </Switch>
           <div className="mt-1 pt-2 pb-1 border-t border-white/10 text-[9px] tracking-[0.2em] text-slate-500 uppercase">On the wheel at this time</div>
           <div className="max-h-[45vh] overflow-y-auto">
@@ -36,9 +36,9 @@ export default function CometControls({ comets, shown, choice, onChange, passage
               <div key={comet.id} className="flex items-center gap-2">
                 <Switch on={isShown(comet.id)} onChange={() => onChange(switchComet(choice, comet, !isShown(comet.id)))}>
                   <CometGlyph size={16} color={cometColor(brightness)}/>
-                  <span className="text-left tracking-[0.04em] normal-case">{comet.name}</span>
+                  <span className="text-start tracking-[0.04em] normal-case">{comet.name}</span>
                 </Switch>
-                <span className="ml-auto text-[10px] tabular-nums text-slate-500">{comet.magnitude === null ? '' : t`mag ${comet.magnitude.toFixed(0)}`}</span>
+                <span className="ms-auto text-[10px] tabular-nums text-slate-500">{comet.magnitude === null ? '' : t`mag ${comet.magnitude.toFixed(0)}`}</span>
               </div>
             ))}
             {!comets.length && <p className="py-1 text-[11px] text-slate-400">No comet of the catalogue has a reliable orbit for this date.</p>}

@@ -8,7 +8,7 @@ const PARTS = [
   { name: 'day', label: 'Day', length: 2, placeholder: 'DD', width: 'w-5', after: '.' },
   { name: 'month', label: 'Month', length: 2, placeholder: 'MM', width: 'w-5', after: '.' },
   { name: 'year', label: 'Year', length: 4, placeholder: 'YYYY', width: 'w-9' },
-  { name: 'hour', label: 'Hour', length: 2, placeholder: 'HH', width: 'w-5 ml-auto', after: ':' },
+  { name: 'hour', label: 'Hour', length: 2, placeholder: 'HH', width: 'w-5 ms-auto', after: ':' },
   { name: 'minute', label: 'Minute', length: 2, placeholder: 'MM', width: 'w-5' },
 ]
 const MIDDAY = { hour: '12', minute: '00' }
@@ -149,7 +149,7 @@ export default function DateTimeFields({ label = 'Date and local time', value, t
   return (
     <div role="group" aria-label={label} onFocus={()=>setInUse(true)}
       onBlur={e=>{ if (!e.currentTarget.contains(e.relatedTarget)) setInUse(false) }}>
-      <div className={className + ' flex items-center focus-within:border-white/40'}>
+      <div dir="ltr" className={className + ' flex items-center focus-within:border-white/40'}>
         {parts.map((part, index) => (
           <span key={part.name} className="contents">
             <input ref={node=>{inputs.current[part.name] = node}} required type="text" inputMode="numeric" autoComplete="off"
@@ -159,14 +159,14 @@ export default function DateTimeFields({ label = 'Date and local time', value, t
               className={part.width + ' shrink-0 p-0 text-center tabular-nums bg-transparent rounded-sm outline-none focus:bg-white/15 placeholder:text-slate-600'}/>
             {part.name === 'year' && (
               <button type="button" onClick={changeEra} aria-label={t`Era: ${draft.era}`} title="Click to change between AD and BC (before our era)"
-                className="shrink-0 ml-1 px-1 rounded-sm text-[10px] text-slate-300 bg-white/10 hover:bg-white/20 focus:outline-none focus-visible:ring-1 focus-visible:ring-white/40">
+                className="shrink-0 ms-1 px-1 rounded-sm text-[10px] text-slate-300 bg-white/10 hover:bg-white/20 focus:outline-none focus-visible:ring-1 focus-visible:ring-white/40">
                 {draft.era}
               </button>
             )}
             {part.after && <span aria-hidden="true" className="text-slate-500">{part.after}</span>}
           </span>
         ))}
-        {timeUnknown && <span className="ml-auto text-slate-500">no time</span>}
+        {timeUnknown && <span className="ms-auto text-slate-500">no time</span>}
       </div>
       {problem && !inUse && <span role="status" className="block text-[10px] text-amber-200 mt-1">{problem.text}</span>}
     </div>

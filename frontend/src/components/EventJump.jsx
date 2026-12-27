@@ -4,7 +4,7 @@ import { t } from '../i18n'
 // Instead of the word there can be a drop-down list, as `children`. With `wide`, the arrows stand at the ends of the row.
 export default function EventJump({ label, what, wide, disabled, onJump, children }) {
   return (
-    <div role="group" aria-label={label} className={'flex items-center text-slate-300 ' + (wide ? 'justify-between' : '')}>
+    <div role="group" aria-label={label} className={'time-row flex items-center text-slate-300 ' + (wide ? 'justify-between' : '')}>
       {[-1, 1].map(direction => {
         const name = t(`${direction < 0 ? 'Previous' : 'Next'} ${what}`)
         return (

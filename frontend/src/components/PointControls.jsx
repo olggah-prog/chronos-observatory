@@ -26,7 +26,7 @@ export default function PointControls({ choice, onChange, onShow, noHorizon, bri
     return (
       <Switch key={name} on={shown.includes(name) && !disabled} disabled={disabled} onChange={on => toggle(name, on)}>
         <AstroGlyph name={name} size={18} color={neutral(POINT_COLOR, brightness)}/>
-        <span className="text-left tracking-[0.04em] normal-case">{POINT_FACTS[name].title}</span>
+        <span className="text-start tracking-[0.04em] normal-case">{POINT_FACTS[name].title}</span>
       </Switch>
     )
   }
@@ -34,14 +34,14 @@ export default function PointControls({ choice, onChange, onShow, noHorizon, bri
     <Dropdown id="point-panel" text="Points" buttonLabel="Choose calculated points" panelLabel="Calculated points shown on the wheel" panelClass="w-72 max-w-full">
       <p className="pt-1 pb-2 text-[11px] leading-relaxed text-slate-400">Calculated by astrologers. Nothing stands in the sky at these places.</p>
       {row('Lilith')}
-      {shown.includes('Lilith') && <div className="flex pl-9 pb-1"><Choice name="Kind of Lilith" options={LILITHS} value={trueLilith} onChange={value => { onChange({ ...choice, trueLilith: value }); onShow('Lilith') }}/></div>}
+      {shown.includes('Lilith') && <div className="flex ps-9 pb-1"><Choice name="Kind of Lilith" options={LILITHS} value={trueLilith} onChange={value => { onChange({ ...choice, trueLilith: value }); onShow('Lilith') }}/></div>}
       {row('Selena')}
       <div className="mt-2 pt-1 border-t border-white/10">
         {noHorizon && <p className="pt-1 text-[11px] leading-relaxed text-slate-400">{noHorizon}</p>}
         {HORIZON_POINTS.map(row)}
       </div>
       <button type="button" disabled={!shown.length} onClick={() => onChange({ ...choice, shown: [] })}
-        className="mt-2 pt-2 pb-1 w-full border-t border-white/10 text-left text-[10px] text-slate-300 underline underline-offset-2 hover:text-slate-100 disabled:text-slate-600 disabled:no-underline">
+        className="mt-2 pt-2 pb-1 w-full border-t border-white/10 text-start text-[10px] text-slate-300 underline underline-offset-2 hover:text-slate-100 disabled:text-slate-600 disabled:no-underline">
         Hide all
       </button>
     </Dropdown>

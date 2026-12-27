@@ -9,7 +9,7 @@ const SEARCH_DELAY_MS = 200
 const TITLE = 'text-[10px] tracking-[0.25em] text-slate-500 uppercase'
 const LINK = 'underline underline-offset-2 hover:text-slate-100 disabled:opacity-40'
 const ROW = 'border-b border-white/[0.06] grid grid-cols-[minmax(0,1fr)_auto] sm:grid-cols-[minmax(0,1fr)_9.5rem_5.5rem] items-center gap-x-4'
-const TRANSITS = 'text-right text-[11px] text-slate-400 underline underline-offset-2 hover:text-slate-100'
+const TRANSITS = 'text-end text-[11px] text-slate-400 underline underline-offset-2 hover:text-slate-100'
 
 // The list of the server for this search; `more()` adds the next part to it.
 function usePeople(query, field, withTime) {
@@ -49,7 +49,7 @@ function PersonWithProposedDates({ person: { name, matched_name, life, descripti
       <span className="block text-[14px] text-slate-100">{name}{matched_name && <span className="text-slate-400"> · {matched_name}</span>}</span>
       <span className="block text-[11px] text-slate-400">{life} · {description}</span>
       <p className="mt-1.5 text-[11px] text-slate-400">The date of birth is not known. These dates have been proposed; each has its own chart:</p>
-      <ul className="mt-1 pl-3 border-l border-white/10">
+      <ul className="mt-1 ps-3 border-s border-white/10">
         {proposed.map(({ id, birth, by, why }) => (
           <li key={id} className="grid grid-cols-[minmax(0,1fr)_auto] sm:grid-cols-[minmax(0,1fr)_5.5rem] items-center gap-x-4">
             <a href={chartAddress(id)} title={t`Chart for ${knownDate(birth)}`} className="min-w-0 py-1.5 sm:grid sm:grid-cols-[6.5rem_minmax(0,1fr)] hover:bg-white/[0.04]">
@@ -172,7 +172,7 @@ export default function PeoplePage() {
             {[['', 'All'], ...Object.entries(FIELDS)].map(([value, label]) => (
               <button key={value} type="button" aria-pressed={field === value} onClick={() => setField(value)} className={chip(field === value)}>{label}</button>
             ))}
-            <button type="button" aria-pressed={withTime} onClick={() => setWithTime(!withTime)} className={chip(withTime) + ' sm:ml-auto'}>Birth time known</button>
+            <button type="button" aria-pressed={withTime} onClick={() => setWithTime(!withTime)} className={chip(withTime) + ' sm:ms-auto'}>Birth time known</button>
           </div>
           <ul className="mt-3" aria-busy={status === 'loading'}>{people.map(person => person.proposed.length ? <PersonWithProposedDates key={person.id} person={person}/> : <Person key={person.id} person={person}/>)}</ul>
           <p role="status" className="mt-4 text-[12px] text-slate-400">

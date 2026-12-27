@@ -293,12 +293,12 @@ export default function Timeline({ label, start, place, dayOnly, disabled, isBeh
 
   return (
     <div role="group" aria-label="Timeline" className="mt-1">
-      <div className="flex items-center">
+      <div className="time-row flex items-center">
         <Arrow direction={-1} {...arrow}/>
         <div className="flex-1 min-w-0 cursor-grab active:cursor-grabbing select-none" style={{ touchAction: 'pan-y' }}
           onPointerDown={startDrag} onPointerMove={drag} onPointerUp={endDrag} onPointerCancel={endDrag}>
           <div className="text-center text-[13px] text-slate-100 whitespace-nowrap">
-            {label && <span className="mr-2 text-[10px] tracking-[0.15em] uppercase text-slate-400">{label}</span>}{WEEKDAYS[new Date(local).getUTCDay()]} {dateName(local)} · {dayOnly && shown === start.instant ? 'time not known' : clockOf(local)}
+            {label && <span className="me-2 text-[10px] tracking-[0.15em] uppercase text-slate-400">{label}</span>}{WEEKDAYS[new Date(local).getUTCDay()]} {dateName(local)} · {dayOnly && shown === start.instant ? 'time not known' : clockOf(local)}
           </div>
           <Ruler local={localTime(reached ?? shown, place)} unit={unit} aside={reached === null ? position - steps : 0}/>
         </div>

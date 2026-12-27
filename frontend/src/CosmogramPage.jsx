@@ -282,7 +282,7 @@ function OldDateNote({ local }) {
 
 // Says which of the two charts a row of the form is for.
 function RowLabel({ name, children }) {
-  return <span className={LABEL_CLASS}><span className="mr-1.5 text-[11px] text-slate-100">{name}</span>{children}</span>
+  return <span className={LABEL_CLASS}><span className="me-1.5 text-[11px] text-slate-100">{name}</span>{children}</span>
 }
 
 export default function CosmogramPage() {
@@ -1111,8 +1111,8 @@ export default function CosmogramPage() {
           <h1 className="text-lg leading-6 tracking-[0.18em] text-white">COSMOGRAM</h1>
         </div>
         <div className="order-last w-full lg:order-none lg:w-auto lg:flex-1 min-w-0 flex"><ChartLine buttonRef={formLine} text={formText} open={formOpen} onClick={() => setFormOpen(!formOpen)}/></div>
-        <div className="order-3 w-full sm:order-none sm:w-auto sm:ml-auto shrink-0"><BrightnessSlider value={brightnessPosition} onChange={changeBrightness}/></div>
-        <div className="ml-auto sm:ml-0 shrink-0"><LanguageChoice onLeave={keepForReload}/></div>
+        <div className="order-3 w-full sm:order-none sm:w-auto sm:ms-auto shrink-0"><BrightnessSlider value={brightnessPosition} onChange={changeBrightness}/></div>
+        <div className="ms-auto sm:ms-0 shrink-0"><LanguageChoice onLeave={keepForReload}/></div>
       </header>
 
       <div className="relative max-w-7xl mx-auto px-5 pt-3 pb-5">
@@ -1207,8 +1207,8 @@ export default function CosmogramPage() {
             {!manual && city && (isSameCity(city, myCity)
               ? <span role="status" className="text-slate-300">✓ This is your city</span>
               : <button type="button" onClick={rememberCity} className="underline underline-offset-2 hover:text-slate-100">Remember this city</button>)}
-            {!manual && <span className="sm:ml-auto">Cities: <a href="https://www.geonames.org/" target="_blank" rel="noreferrer" className="underline underline-offset-2 hover:text-slate-100">GeoNames</a>, CC BY 4.0</span>}
-            <span className={manual ? 'sm:ml-auto' : ''}>Symbols: <a href="/licenses/astronomicon-OFL.txt" target="_blank" rel="noreferrer" className="underline underline-offset-2 hover:text-slate-100">Astronomicon</a>, OFL</span>
+            {!manual && <span className="sm:ms-auto">Cities: <a href="https://www.geonames.org/" target="_blank" rel="noreferrer" className="underline underline-offset-2 hover:text-slate-100">GeoNames</a>, CC BY 4.0</span>}
+            <span className={manual ? 'sm:ms-auto' : ''}>Symbols: <a href="/licenses/astronomicon-OFL.txt" target="_blank" rel="noreferrer" className="underline underline-offset-2 hover:text-slate-100">Astronomicon</a>, OFL</span>
           </div>
           {formFloats && error && <div className="sm:col-span-2 lg:col-span-6 text-red-300 text-xs">{error}</div>}
         </form>
@@ -1280,7 +1280,7 @@ export default function CosmogramPage() {
                       <AstroGlyph name={a.type} size={14} reach={290} color={aspectColor(a.type, brightness)}/>
                       {a.type}
                     </span>
-                    <span className="text-right text-slate-100" style={isClose(a, natal && orb) ? { color: closeColor } : undefined}>{a.orb.toFixed(2)}°</span>
+                    <span className="text-end text-slate-100" style={isClose(a, natal && orb) ? { color: closeColor } : undefined}>{a.orb.toFixed(2)}°</span>
                   </div>)}
                   {!listedAspects.length && <div className="text-[9px] text-slate-600">No major aspects within selected orbs.</div>}
                 </div>
