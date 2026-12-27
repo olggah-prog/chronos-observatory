@@ -492,8 +492,11 @@ The page that stood at `/`, with its own wheel and panorama, was removed in Dece
 
 - `real_sky.py` gives the places of the bodies for 24 hours, one step an hour, and the rotation from J2000 to the equator of the date. The page
   works out from them what is above any place at any moment (`frontend/src/utils/realSky.js`), so time moves without asking the server.
-- `frontend/src/utils/skyPainter.js` draws the light (air, Milky Way, stars, Sun, Moon) with WebGL 2, `components/RealSkyWindow.jsx` the lines and words.
+- `frontend/src/utils/skyPainter.js` draws the light (air, Milky Way, stars, Sun, Moon) with WebGL 2, `frontend/src/utils/skyLines.js` the lines and words;
+  `frontend/src/utils/skyPicture.js` runs both for the large window (`components/RealSkyWindow.jsx`) and the small sky.
 - The Sun and Moon are enlarged in a wide view. Near each other their distance grows by the same factor, so that eclipses look right.
 - `tools/build_sky_data.py` builds the stars and constellations of the page from `data/hyg.csv` and `data/constellations_v1.json`.
 - `utils/skyHouses.js` has the boundaries of the houses in the sky for each system. The cusps of the chart are where they cross the ecliptic. Those of
   Placidus, Regiomontanus and Campanus stand still over the horizon while the sky turns; Koch, Equal and Whole Sign move with the ecliptic.
+- `components/RealSkyBeside.jsx` is the small sky in the column beside the wheel (from 1280 px; on narrower screens the button opens the window). It follows the
+  wheel while time runs slowly, and goes from chart to chart when it runs by days or more. It is drawn only when something changes. The choice is kept in the browser.
