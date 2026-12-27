@@ -21,3 +21,12 @@ export default function ListsMenu() {
     </Dropdown>
   )
 }
+
+/** The same pages as plain links, for when there is no chart and so no row of menus. */
+export function ListsLinks() {
+  return (
+    <nav aria-label="Pages" className="flex justify-center gap-6 pb-16 text-[11px] tracking-[0.12em] uppercase text-slate-300">
+      {PAGES.map(({ href, name, about }) => <a key={href} href={href} title={about} className="underline underline-offset-4 hover:text-slate-100">{name}</a>)}
+    </nav>
+  )
+}

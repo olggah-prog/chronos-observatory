@@ -8,6 +8,7 @@ import DateTimeFields from './components/DateTimeFields'
 import EclipseOnEarth from './components/EclipseOnEarth'
 import EventBar from './components/EventBar'
 import HistoryBar from './components/HistoryBar'
+import { ListsLinks } from './components/ListsMenu'
 import PersonBar from './components/PersonBar'
 import PersonSearch from './components/PersonSearch'
 import SaveChart from './components/SaveChart'
@@ -1096,6 +1097,8 @@ export default function CosmogramPage() {
             {loading ? 'Calculating…' : 'Choose a city to see the chart'}
           </div>
         )}
+
+        {!data && !loading && <div className={error ? 'pt-10' : ''}><ListsLinks/></div>}
 
         {data && (
           <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1.35fr)_minmax(300px,0.65fr)] gap-8 mt-6 items-start">
