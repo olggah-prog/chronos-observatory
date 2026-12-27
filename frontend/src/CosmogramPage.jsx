@@ -39,6 +39,7 @@ const ChineseSkyWindow = lazy(() => import('./components/ChineseSkyWindow'))
 const AstrolabeWindow = lazy(() => import('./components/AstrolabeWindow'))
 const GdanskClockWindow = lazy(() => import('./components/GdanskClockWindow'))
 const YearAnimalsWindow = lazy(() => import('./components/YearAnimalsWindow'))
+const EgyptWindow = lazy(() => import('./components/EgyptWindow'))
 const RealSkyWindow = lazy(() => import('./components/RealSkyWindow'))
 
 const API_BASE = import.meta.env.VITE_API_URL || ''
@@ -316,6 +317,7 @@ export default function CosmogramPage() {
   const [astrolabeOpen, setAstrolabeOpen] = useState(false)
   const [gdanskClockOpen, setGdanskClockOpen] = useState(false)
   const [yearAnimalsOpen, setYearAnimalsOpen] = useState(false)
+  const [egyptOpen, setEgyptOpen] = useState(false)
   const [skyShow, setSkyShow] = useState({ figures: true, zodiac: true, houses: false, daylight: true })
   const skyBeside = useSkyBeside()
   const [globeOpen, setGlobeOpen] = useState(false) // the large globe with the eclipse
@@ -818,7 +820,7 @@ export default function CosmogramPage() {
     return response.json()
   }
 
-  // For the Chinese sky, the astrolabe and the Gdansk clock.
+  // For the Chinese sky, the astrolabe, the Gdansk clock and the Egyptian night.
   async function loadSkyYear(from) {
     const dt = new Date(from).toISOString().replace('Z', '+00:00')
     const response = await fetch(`${API_BASE}/api/chinese-sky?${new URLSearchParams({ dt })}`, { signal: AbortSignal.timeout(TRAVEL_TIMEOUT) })
@@ -1153,6 +1155,7 @@ export default function CosmogramPage() {
                 mansionRings={mansionRings} mansionChoice={mansionChoice} onMansionChoiceChange={setMansionChoice} onOpenChineseSky={sky && data.mansions ? () => setChineseSkyOpen(true) : undefined}
                 onOpenYearAnimals={sky ? () => setYearAnimalsOpen(true) : undefined}
                 onOpenAstrolabe={isTimeKnown ? () => setAstrolabeOpen(true) : undefined} onOpenGdanskClock={sky ? () => setGdanskClockOpen(true) : undefined}
+                onOpenEgypt={isTimeKnown ? () => setEgyptOpen(true) : undefined}
                 points={natal ? NO_POINTS : points} natalPoints={natal ? points : NO_POINTS} pointChoice={pointChoice} onPointChoiceChange={setPointChoice}
                 aspects={aspects} shownAspects={shownAspects} onShownAspectsChange={setShownAspects}
                 hidden={hidden} onHiddenChange={setHidden} selectedPlanet={selectedBody} onSelect={setSelectedKey}
@@ -1219,6 +1222,8 @@ export default function CosmogramPage() {
           load={loadSkyYear} onPick={jumpTo} onClose={() => setGdanskClockOpen(false)}/></Suspense>}
         {sky && yearAnimalsOpen && <Suspense fallback={null}><YearAnimalsWindow instant={sky.instant} clock={sky.clock} brightness={brightness}
           load={loadChineseYears} onPick={jumpTo} onClose={() => setYearAnimalsOpen(false)}/></Suspense>}
+        {isTimeKnown && egyptOpen && <Suspense fallback={null}><EgyptWindow instant={sky.instant} place={sky.place} clock={sky.clock} brightness={brightness}
+          load={loadSkyYear} onPick={jumpTo} onClose={() => setEgyptOpen(false)}/></Suspense>}
       </div>
     </main>
   )
