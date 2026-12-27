@@ -70,8 +70,10 @@ export default function PersonSearch({ label, name, onPick, className }) {
     if (event.key === 'Enter') {
       event.preventDefault() // not the whole form
       if (open && items[index]) pick(items[index])
-    } else if (event.key === 'Escape') close()
-    else if (items.length && (event.key === 'ArrowDown' || event.key === 'ArrowUp')) {
+    } else if (event.key === 'Escape') {
+      if (open) event.preventDefault() // it closes only the list, not the form
+      close()
+    } else if (items.length && (event.key === 'ArrowDown' || event.key === 'ArrowUp')) {
       event.preventDefault()
       setActive((index + (event.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length)
     }

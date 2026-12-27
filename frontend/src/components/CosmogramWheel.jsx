@@ -13,6 +13,7 @@ import { eclipseName } from '../utils/eclipse'
 import { moonElongation } from '../utils/moon'
 import { POINT_COLOR, isPoint } from '../utils/points'
 import { useGlide } from '../hooks/useGlide'
+import { useTopOf } from '../hooks/useTopOf'
 import { MARK_SIZE, isMarkedRetrograde, placeMarks } from '../utils/retrograde'
 import { isEquinox } from '../utils/seasons'
 import { placeInnerSymbols, placeSymbols } from '../utils/wheelLayout'
@@ -27,6 +28,13 @@ import PointControls from './PointControls'
 import Switch from './Switch'
 import StarDot, { StarSample } from './StarDot'
 import { t } from '../i18n'
+
+// The wheel takes the height that the screen has left under `top`, with room for the timeline. On a low screen it would
+// become too small, so there the timeline goes below the edge, and the wheel is whole as long as it is not smaller than LEAST_WHEEL.
+const TIMELINE_ROOM = 104
+const USEFUL_WHEEL = 480
+const LEAST_WHEEL = 360
+const wheelWidth = top => `min(100%, max(${LEAST_WHEEL}px, min(${USEFUL_WHEEL}px, 100svh - ${top + 4}px), 100svh - ${top + TIMELINE_ROOM}px))`
 
 const CX = 300
 const CY = 300
@@ -497,6 +505,8 @@ export default function CosmogramWheel({ data, natal, pair, dayOnly, outerDayOnl
   const lastShownAspects = useRef(shownAspects)
   const lastHiddenStars = useRef([])
   const svg = useRef(null)
+  const place = useRef(null) // of the wheel, whose top does not depend on its size
+  const top = useTopOf(place)
   const pull = useRef(null) // the planet under the pressed pointer, and how far it has been moved
   const wasPulled = useRef(false)
   const [housesOn, setHousesOn] = useState(false)
@@ -786,7 +796,7 @@ export default function CosmogramWheel({ data, natal, pair, dayOnly, outerDayOnl
 
   return (
     <section className="w-full">
-      <div className="relative z-20 flex mb-3" style={neutralPart(brightness)}>
+      <div className="relative z-20 flex mb-1" style={neutralPart(brightness)}>
         <div className="relative flex items-center flex-wrap gap-x-5 lg:gap-x-2 xl:gap-x-[7px] gap-y-2">
           <Choice name="View" options={dayOnly ? VIEWS_WITHOUT_TIME : VIEWS} value={view} onChange={onViewChange}/>
           <ZodiacControls shown={showZodiac} onShownChange={setShowZodiac} seasonsShown={showSeasons} onSeasonsShownChange={setShowSeasons} zodiac={zodiac} onZodiacChange={onZodiacChange}/>
@@ -804,136 +814,138 @@ export default function CosmogramWheel({ data, natal, pair, dayOnly, outerDayOnl
       </div>
       {corner && <div className="relative z-10 h-0" style={neutralPart(brightness)}><div className="absolute right-0 -top-4 sm:top-0">{corner}</div></div>}
       <div className="w-full max-w-[650px] mx-auto">
-        <svg ref={svg} viewBox="6 6 588 588" role="img" aria-label={t`${data.meta.zodiac === 'tropical' ? 'Tropical' : 'Sidereal'} cosmogram${angles ? ', Ascendant on the left' : ', without a place'}`} className="w-full h-auto overflow-visible select-none" style={{ WebkitTouchCallout: 'none' }}
-          onClick={highlightAt} onPointerDown={press} onPointerMove={movePointer} onPointerUp={letGo} onPointerCancel={letGo} onLostPointerCapture={letGo}>
-          <circle cx={CX} cy={CY} r={RING_OUTER_R} fill="none" stroke={line} strokeWidth="1"/>
-          {showZodiac && <circle cx={CX} cy={CY} r={RING_INNER_R} fill="none" stroke={line} strokeWidth="1"/>}
+        <div ref={place} className="mx-auto" style={{ width: wheelWidth(top) }}>
+          <svg ref={svg} viewBox="6 6 588 588" role="img" aria-label={t`${data.meta.zodiac === 'tropical' ? 'Tropical' : 'Sidereal'} cosmogram${angles ? ', Ascendant on the left' : ', without a place'}`} className="w-full h-auto overflow-visible select-none" style={{ WebkitTouchCallout: 'none' }}
+            onClick={highlightAt} onPointerDown={press} onPointerMove={movePointer} onPointerUp={letGo} onPointerCancel={letGo} onLostPointerCapture={letGo}>
+            <circle cx={CX} cy={CY} r={RING_OUTER_R} fill="none" stroke={line} strokeWidth="1"/>
+            {showZodiac && <circle cx={CX} cy={CY} r={RING_INNER_R} fill="none" stroke={line} strokeWidth="1"/>}
 
-          {showZodiac && ZODIAC_META.map((sign, i) => {
-            const center = point(turnOf(i * 30 + 15), SIGN_R)
-            return (
-              <g key={sign.name}>
-                <RadialLine turn={turnOf(i * 30)} from={RING_INNER_R} to={RING_OUTER_R} stroke={line} strokeWidth="1"/>
-                <GlyphPath name={sign.name} at={center} size={18} lit={isLit(signKey(sign.name))}
-                  fill={isLit(signKey(sign.name)) ? '#fff' : neutral('rgba(214,223,236,0.6)', brightness)}/>
+            {showZodiac && ZODIAC_META.map((sign, i) => {
+              const center = point(turnOf(i * 30 + 15), SIGN_R)
+              return (
+                <g key={sign.name}>
+                  <RadialLine turn={turnOf(i * 30)} from={RING_INNER_R} to={RING_OUTER_R} stroke={line} strokeWidth="1"/>
+                  <GlyphPath name={sign.name} at={center} size={18} lit={isLit(signKey(sign.name))}
+                    fill={isLit(signKey(sign.name)) ? '#fff' : neutral('rgba(214,223,236,0.6)', brightness)}/>
+                </g>
+              )
+            })}
+
+            <g transform={`rotate(${leftLongitude} ${CX} ${CY})`} stroke={neutral(DEGREE_LINE, brightness)}>{showZodiac ? DEGREE_MARKS_BETWEEN_SIGNS : DEGREE_MARKS}</g>
+
+            {mansionRings.map((ring, i) => <MansionRing key={ring.culture} ring={ring} outer={mansionOuter - i * MANSION_RING_WIDTH} turnOf={turnOf} isLit={isLit} line={line} brightness={brightness}/>)}
+            {!showZodiac && mansionRings.length > 0 && <circle cx={CX} cy={CY} r={mansionOuter} fill="none" stroke={line} strokeWidth="1"/>}
+
+            {shownStars.length > 0 && <circle cx={CX} cy={CY} r={contentRadius} fill="none" stroke={line} strokeWidth="1"/>}
+
+            {showHouses && houses.map((house, index) => {
+              const next = houses[(index + 1) % houses.length]
+              const label = point(turnOf(midAngle(cuspOf(house), cuspOf(next))), natal ? houseInner + NATAL_HOUSE_WIDTH / 2 : (contentRadius + houseInner) / 2)
+              return (
+                <g key={house.number} className="transition-opacity duration-300" opacity={showAngles ? 1 : 0}>
+                  <RadialLine turn={turnOf(cuspOf(house))} from={contentRadius} to={houseInner} stroke={neutral(HOUSE_LINE, brightness)} strokeWidth="1"/>
+                  <text x={label.x} y={label.y} textAnchor="middle" dominantBaseline="central"
+                    fontSize={natal ? 11 : 13} fill={neutral('rgba(170,184,204,0.85)', brightness)}>{house.number}</text>
+                </g>
+              )
+            })}
+
+            {showAngles && ANGLES.filter(name => !hidden.includes(name)).map(name => (
+              <RadialLine key={name} data-axis={name} turn={turnOf(longitudeOf(name))} from={0} to={aspectRadius}
+                stroke={isLit(bodyKey(name)) ? '#fff' : neutral(AXIS_THROUGH_LINE, brightness)} strokeWidth={isLit(bodyKey(name)) ? 1.6 : 1} strokeDasharray="4 5" strokeDashoffset="-2.5"/>
+            ))}
+
+            {leading.map(({ name, turn }) => (
+              <RadialLine key={name} data-lead={name} turn={turn} from={contentRadius} to={aspectRadius} stroke={planetColor(name, brightness)} strokeWidth="0.9" strokeDasharray="1.5 3" strokeOpacity={TRANSIT_LEAD_OPACITY}/>
+            ))}
+
+            {/* Highlighted ones are drawn last, over the others. */}
+            {[...drawnAspects].sort((a, b) => isLit(a.key) - isLit(b.key)).map(({ key, aspect, arc, from, to }) => {
+              const lit = isLit(key)
+              const color = aspectColor(aspect.type, lit ? 1 : brightness)
+              if (isByDeclination(aspect.type)) {
+                const widest = natal ? minorOrb(transitOrb) : data.meta.declination_orb
+                return <PairLine key={key} type={aspect.type} arc={arc} from={from} to={to} color={color} lit={lit} opacity={lit ? 1 : brightOpacity(1 - 0.4 * aspect.orb / widest, brightness)}/>
+              }
+              if (arc) return <ConjunctionArc key={key} arc={arc} color={color} lit={lit}/>
+              const minor = MINOR_ASPECTS.includes(aspect.type)
+              const ends = { x1: from.x, y1: from.y, x2: to.x, y2: to.y }
+              return <g key={key}>
+                {lit && <Glow as="line" {...ends} color={color}/>}
+                <line data-aspect={aspect.type} {...ends} stroke={color}
+                strokeDasharray={minor ? MINOR_DASH : undefined}
+                strokeOpacity={minor && !lit ? brightOpacity(0.7, brightness) : undefined}
+                strokeWidth={lit ? 2.4 : 1.1} opacity={lit ? 1 : brightOpacity(Math.max(0.4, 1 - aspect.orb / (natal ? 2.5 * transitOrb : 10)), brightness)}/>
               </g>
-            )
-          })}
+            })}
 
-          <g transform={`rotate(${leftLongitude} ${CX} ${CY})`} stroke={neutral(DEGREE_LINE, brightness)}>{showZodiac ? DEGREE_MARKS_BETWEEN_SIGNS : DEGREE_MARKS}</g>
+            {shownSeasons.map(season => (
+              <SeasonMark key={season.name} season={season} turn={seasonTurn(season)} lit={isLit(seasonKey(season.name))} brightness={brightness}/>
+            ))}
 
-          {mansionRings.map((ring, i) => <MansionRing key={ring.culture} ring={ring} outer={mansionOuter - i * MANSION_RING_WIDTH} turnOf={turnOf} isLit={isLit} line={line} brightness={brightness}/>)}
-          {!showZodiac && mansionRings.length > 0 && <circle cx={CX} cy={CY} r={mansionOuter} fill="none" stroke={line} strokeWidth="1"/>}
+            {shownStars.map(star => (
+              <StarMark key={star.name} star={star} turn={starTurn(star)} middle={starMiddle}
+                active={isLit(starKey(star.name))} brightness={brightness}/>
+            ))}
 
-          {shownStars.length > 0 && <circle cx={CX} cy={CY} r={contentRadius} fill="none" stroke={line} strokeWidth="1"/>}
+            {uncertainMoon && <DayArc moon={uncertainMoon} turn={turnOf(uncertainMoon.longitude)} radius={natal ? contentRadius - DAY_ARC_WIDTH / 2 : RING_OUTER_R + DAY_ARC_WIDTH / 2 + 1}
+              color={natal ? neutral(NATAL_COLOR, brightness) : planetColor('Moon', brightness)}/>}
 
-          {showHouses && houses.map((house, index) => {
-            const next = houses[(index + 1) % houses.length]
-            const label = point(turnOf(midAngle(cuspOf(house), cuspOf(next))), natal ? houseInner + NATAL_HOUSE_WIDTH / 2 : (contentRadius + houseInner) / 2)
-            return (
-              <g key={house.number} className="transition-opacity duration-300" opacity={showAngles ? 1 : 0}>
-                <RadialLine turn={turnOf(cuspOf(house))} from={contentRadius} to={houseInner} stroke={neutral(HOUSE_LINE, brightness)} strokeWidth="1"/>
-                <text x={label.x} y={label.y} textAnchor="middle" dominantBaseline="central"
-                  fontSize={natal ? 11 : 13} fill={neutral('rgba(170,184,204,0.85)', brightness)}>{house.number}</text>
+            {uncertainOuterMoon && <DayArc moon={uncertainOuterMoon} turn={turnOf(uncertainOuterMoon.longitude)} radius={RING_OUTER_R + DAY_ARC_WIDTH / 2 + 1} color={planetColor('Moon', brightness)}/>}
+
+            {drawnNatal.map(item => {
+              const lit = isLit(item.key)
+              const { name, at } = item
+              const color = lit ? planetColor(name, 1) : neutral(NATAL_COLOR, brightness)
+              return <g key={item.key} data-natal={name} opacity={isPoint(name) && !lit ? QUIET_OPACITY : undefined}>
+                <title>{`${pair ? spokenName(natalName(name), pair) : t`Birth ${name}`} · ${placeText(item, true)} · ${item.zodiac_sign}${angles ? t` · House ${item.house}` : ''}${isMarkedRetrograde(item) ? ' · Retrograde' : ''}`}</title>
+                <circle cx={at.x} cy={at.y} r="11" fill="transparent"/>
+                <polyline points={toPoints(item.pointer)} fill="none" stroke={color} strokeWidth={lit ? 1.4 : 0.6}/>
+                <GlyphPath name={name} at={at} size={NATAL_SYMBOL} fill={color} lit={lit} moonElongation={moonElongation(natal.planets)} eclipse={natal.eclipse} brightness={lit ? 1 : brightness}/>
               </g>
-            )
-          })}
+            })}
 
-          {showAngles && ANGLES.filter(name => !hidden.includes(name)).map(name => (
-            <RadialLine key={name} data-axis={name} turn={turnOf(longitudeOf(name))} from={0} to={aspectRadius}
-              stroke={isLit(bodyKey(name)) ? '#fff' : neutral(AXIS_THROUGH_LINE, brightness)} strokeWidth={isLit(bodyKey(name)) ? 1.6 : 1} strokeDasharray="4 5" strokeDashoffset="-2.5"/>
-          ))}
-
-          {leading.map(({ name, turn }) => (
-            <RadialLine key={name} data-lead={name} turn={turn} from={contentRadius} to={aspectRadius} stroke={planetColor(name, brightness)} strokeWidth="0.9" strokeDasharray="1.5 3" strokeOpacity={TRANSIT_LEAD_OPACITY}/>
-          ))}
-
-          {/* Highlighted ones are drawn last, over the others. */}
-          {[...drawnAspects].sort((a, b) => isLit(a.key) - isLit(b.key)).map(({ key, aspect, arc, from, to }) => {
-            const lit = isLit(key)
-            const color = aspectColor(aspect.type, lit ? 1 : brightness)
-            if (isByDeclination(aspect.type)) {
-              const widest = natal ? minorOrb(transitOrb) : data.meta.declination_orb
-              return <PairLine key={key} type={aspect.type} arc={arc} from={from} to={to} color={color} lit={lit} opacity={lit ? 1 : brightOpacity(1 - 0.4 * aspect.orb / widest, brightness)}/>
-            }
-            if (arc) return <ConjunctionArc key={key} arc={arc} color={color} lit={lit}/>
-            const minor = MINOR_ASPECTS.includes(aspect.type)
-            const ends = { x1: from.x, y1: from.y, x2: to.x, y2: to.y }
-            return <g key={key}>
-              {lit && <Glow as="line" {...ends} color={color}/>}
-              <line data-aspect={aspect.type} {...ends} stroke={color}
-              strokeDasharray={minor ? MINOR_DASH : undefined}
-              strokeOpacity={minor && !lit ? brightOpacity(0.7, brightness) : undefined}
-              strokeWidth={lit ? 2.4 : 1.1} opacity={lit ? 1 : brightOpacity(Math.max(0.4, 1 - aspect.orb / (natal ? 2.5 * transitOrb : 10)), brightness)}/>
-            </g>
-          })}
-
-          {shownSeasons.map(season => (
-            <SeasonMark key={season.name} season={season} turn={seasonTurn(season)} lit={isLit(seasonKey(season.name))} brightness={brightness}/>
-          ))}
-
-          {shownStars.map(star => (
-            <StarMark key={star.name} star={star} turn={starTurn(star)} middle={starMiddle}
-              active={isLit(starKey(star.name))} brightness={brightness}/>
-          ))}
-
-          {uncertainMoon && <DayArc moon={uncertainMoon} turn={turnOf(uncertainMoon.longitude)} radius={natal ? contentRadius - DAY_ARC_WIDTH / 2 : RING_OUTER_R + DAY_ARC_WIDTH / 2 + 1}
-            color={natal ? neutral(NATAL_COLOR, brightness) : planetColor('Moon', brightness)}/>}
-
-          {uncertainOuterMoon && <DayArc moon={uncertainOuterMoon} turn={turnOf(uncertainOuterMoon.longitude)} radius={RING_OUTER_R + DAY_ARC_WIDTH / 2 + 1} color={planetColor('Moon', brightness)}/>}
-
-          {drawnNatal.map(item => {
-            const lit = isLit(item.key)
-            const { name, at } = item
-            const color = lit ? planetColor(name, 1) : neutral(NATAL_COLOR, brightness)
-            return <g key={item.key} data-natal={name} opacity={isPoint(name) && !lit ? QUIET_OPACITY : undefined}>
-              <title>{`${pair ? spokenName(natalName(name), pair) : t`Birth ${name}`} · ${placeText(item, true)} · ${item.zodiac_sign}${angles ? t` · House ${item.house}` : ''}${isMarkedRetrograde(item) ? ' · Retrograde' : ''}`}</title>
-              <circle cx={at.x} cy={at.y} r="11" fill="transparent"/>
-              <polyline points={toPoints(item.pointer)} fill="none" stroke={color} strokeWidth={lit ? 1.4 : 0.6}/>
-              <GlyphPath name={name} at={at} size={NATAL_SYMBOL} fill={color} lit={lit} moonElongation={moonElongation(natal.planets)} eclipse={natal.eclipse} brightness={lit ? 1 : brightness}/>
-            </g>
-          })}
-
-          {drawnSymbols.map(item => {
-            const { at, name } = item
-            const lit = isLit(bodyKey(name))
-            const pointer = toPoints(item.pointer)
-            if (item.label) {
-              const axis = lit ? '#fff' : neutral(AXIS_LINE, brightness)
-              return <g key={name}>
-                {showHouses && <RadialLine turn={item.turn} from={contentRadius} to={houseInner} stroke={axis} strokeWidth="1.6"/>}
-                {lit && <Glow as="polyline" points={pointer} color={axis}/>}
-                <polyline points={pointer} fill="none" stroke={axis} strokeWidth={lit ? 2.4 : 1.6}/>
-                <text x={at.x} y={at.y} textAnchor="middle" dominantBaseline="central" fontSize="13" fontWeight={lit ? 700 : undefined}
-                  fill={lit ? '#fff' : neutral(AXIS_NAME, brightness)}>{name}</text>
+            {drawnSymbols.map(item => {
+              const { at, name } = item
+              const lit = isLit(bodyKey(name))
+              const pointer = toPoints(item.pointer)
+              if (item.label) {
+                const axis = lit ? '#fff' : neutral(AXIS_LINE, brightness)
+                return <g key={name}>
+                  {showHouses && <RadialLine turn={item.turn} from={contentRadius} to={houseInner} stroke={axis} strokeWidth="1.6"/>}
+                  {lit && <Glow as="polyline" points={pointer} color={axis}/>}
+                  <polyline points={pointer} fill="none" stroke={axis} strokeWidth={lit ? 2.4 : 1.6}/>
+                  <text x={at.x} y={at.y} textAnchor="middle" dominantBaseline="central" fontSize="13" fontWeight={lit ? 700 : undefined}
+                    fill={lit ? '#fff' : neutral(AXIS_NAME, brightness)}>{name}</text>
+                </g>
+              }
+              if (isComet(name)) {
+                const color = cometColor(lit ? 1 : brightness)
+                // The tail lies along the zodiac, on the side away from the Sun.
+                const next = point(turnOf(drawn(bodyKey(name)).longitude) + item.tail, RING_OUTER_R)
+                const here = point(item.turn, RING_OUTER_R)
+                // One that cannot be seen now is pale.
+                return <g key={name} data-comet={name} opacity={item.unseen && !lit ? UNSEEN_OPACITY : undefined}>
+                  <title>{[item.title, `${item.longitude.toFixed(2)}°`, item.zodiac_sign, item.unseen].filter(Boolean).join(' · ')}</title>
+                  <circle cx={at.x} cy={at.y} r="15" fill="transparent"/>
+                  <polyline points={pointer} fill="none" stroke={color} strokeWidth={lit ? 1.6 : 0.5} strokeDasharray="2 2.5" vectorEffect="non-scaling-stroke"/>
+                  <CometPath at={at} size={28} fill={color} lit={lit} angle={Math.atan2(next.y - here.y, next.x - here.x) * 180 / Math.PI}/>
+                </g>
+              }
+              const active = selectedPlanet === name
+              const quiet = isQuiet(name) && !lit
+              // Like the angles, quiet marks lose their colour with the slider but do not get brighter.
+              const color = planetColor(name, lit ? 1 : quiet ? Math.min(0, brightness) : brightness)
+              return <g key={name} data-body={name} opacity={quiet ? QUIET_OPACITY : undefined}>
+                <title>{pair ? spokenName(name, pair) : item.title || name} · {placeText(item, false)} · {item.zodiac_sign}{angles && t` · House ${(natal ? houseOf(item.longitude, houses) : item.house) ?? '—'}`}{isMarkedRetrograde(item) && ' · Retrograde'}{data.eclipse?.body === name && ` · ${eclipseName(data.eclipse)}`}</title>
+                <circle cx={at.x} cy={at.y} r="15" fill="transparent" style={isPoint(name) || !onPull ? undefined : { touchAction: 'none' }}/>
+                <polyline points={pointer} fill="none" stroke={color} strokeWidth={lit ? 1.6 : active ? 0.9 : 0.5} vectorEffect="non-scaling-stroke"/>
+                <GlyphPath name={name} at={at} size={28} fill={color} lit={lit} moonElongation={moonElongation(data.planets)} eclipse={data.eclipse} brightness={lit ? 1 : brightness}/>
+                {retrogradeMarks[name] && <RetrogradeMark at={at} offset={retrogradeMarks[name]} color={brightRetrograde(lit ? 1 : brightness)}/>}
               </g>
-            }
-            if (isComet(name)) {
-              const color = cometColor(lit ? 1 : brightness)
-              // The tail lies along the zodiac, on the side away from the Sun.
-              const next = point(turnOf(drawn(bodyKey(name)).longitude) + item.tail, RING_OUTER_R)
-              const here = point(item.turn, RING_OUTER_R)
-              // One that cannot be seen now is pale.
-              return <g key={name} data-comet={name} opacity={item.unseen && !lit ? UNSEEN_OPACITY : undefined}>
-                <title>{[item.title, `${item.longitude.toFixed(2)}°`, item.zodiac_sign, item.unseen].filter(Boolean).join(' · ')}</title>
-                <circle cx={at.x} cy={at.y} r="15" fill="transparent"/>
-                <polyline points={pointer} fill="none" stroke={color} strokeWidth={lit ? 1.6 : 0.5} strokeDasharray="2 2.5" vectorEffect="non-scaling-stroke"/>
-                <CometPath at={at} size={28} fill={color} lit={lit} angle={Math.atan2(next.y - here.y, next.x - here.x) * 180 / Math.PI}/>
-              </g>
-            }
-            const active = selectedPlanet === name
-            const quiet = isQuiet(name) && !lit
-            // Like the angles, quiet marks lose their colour with the slider but do not get brighter.
-            const color = planetColor(name, lit ? 1 : quiet ? Math.min(0, brightness) : brightness)
-            return <g key={name} data-body={name} opacity={quiet ? QUIET_OPACITY : undefined}>
-              <title>{pair ? spokenName(name, pair) : item.title || name} · {placeText(item, false)} · {item.zodiac_sign}{angles && t` · House ${(natal ? houseOf(item.longitude, houses) : item.house) ?? '—'}`}{isMarkedRetrograde(item) && ' · Retrograde'}{data.eclipse?.body === name && ` · ${eclipseName(data.eclipse)}`}</title>
-              <circle cx={at.x} cy={at.y} r="15" fill="transparent" style={isPoint(name) || !onPull ? undefined : { touchAction: 'none' }}/>
-              <polyline points={pointer} fill="none" stroke={color} strokeWidth={lit ? 1.6 : active ? 0.9 : 0.5} vectorEffect="non-scaling-stroke"/>
-              <GlyphPath name={name} at={at} size={28} fill={color} lit={lit} moonElongation={moonElongation(data.planets)} eclipse={data.eclipse} brightness={lit ? 1 : brightness}/>
-              {retrogradeMarks[name] && <RetrogradeMark at={at} offset={retrogradeMarks[name]} color={brightRetrograde(lit ? 1 : brightness)}/>}
-            </g>
-          })}
-        </svg>
+            })}
+          </svg>
+        </div>
         <div className="relative z-10" style={neutralPart(brightness)}>{timeline}</div>
       </div>
       <div className="flex flex-wrap items-center justify-center gap-x-4 mt-2 min-h-7 text-[11px] text-slate-300" style={neutralPart(brightness)}>

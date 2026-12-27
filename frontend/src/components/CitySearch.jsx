@@ -73,6 +73,7 @@ export default function CitySearch({ city, onSelect, className }) {
   function handleKeyDown(event) {
     if (!open || !searching) return
     if (event.key === 'Escape') {
+      event.preventDefault() // it closes only the list, not the form
       setOpen(false)
     } else if (event.key === 'Enter') {
       event.preventDefault()
