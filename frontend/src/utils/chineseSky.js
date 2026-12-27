@@ -6,7 +6,7 @@ import SKY from '../data/chinese_sky.json'
 import { brightComet, brightPlanet } from './brightness'
 import { PLANET_META } from './planets'
 import { turn, unit } from './realSky'
-import { between, dayOf, direction, equatorial, norm } from './skyYear'
+import { between, dayOf, direction, equatorial, norm, spread } from './skyYear'
 
 const RAD = Math.PI / 180
 const EDGE = 152 // degrees from the pole to the rim: the farthest stars of the old constellations are inside
@@ -284,25 +284,6 @@ function drawCell(pen, view, mansions, i, names, full) {
   pen.textBaseline = 'middle'
   pen.fillStyle = full ? '#15110c' : `rgb(${GOLD})`
   pen.fillText(names[i].chinese, view.x + r * Math.cos(middle), view.y + r * Math.sin(middle) + size * 0.04)
-}
-
-// Symbols that would cover each other move apart: [{ x, y }], in the order of `places`.
-function spread(places, apart) {
-  const spots = places.map(({ x, y }) => ({ x, y }))
-  for (let round = 0; round < 12; round++) {
-    spots.forEach((a, i) => spots.slice(i + 1).forEach(b => {
-      let [dx, dy] = [b.x - a.x, b.y - a.y]
-      const far = Math.hypot(dx, dy)
-      if (far >= apart) return
-      if (far < 0.01) [dx, dy] = [1, 0]
-      const push = (apart - far) / 2 / (Math.hypot(dx, dy) || 1)
-      a.x -= dx * push
-      a.y -= dy * push
-      b.x += dx * push
-      b.y += dy * push
-    }))
-  }
-  return spots
 }
 
 /**

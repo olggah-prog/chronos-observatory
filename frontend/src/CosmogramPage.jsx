@@ -36,6 +36,7 @@ import { TRANSIT_ORBS, USUAL_SYNASTRY_ORB, houseOf, natalName, plainName, spoken
 const RealSkyBeside = lazy(() => import('./components/RealSkyBeside'))
 const SkyPorthole = lazy(() => import('./components/SkyPorthole'))
 const ChineseSkyWindow = lazy(() => import('./components/ChineseSkyWindow'))
+const BabylonianSkyWindow = lazy(() => import('./components/BabylonianSkyWindow'))
 const AstrolabeWindow = lazy(() => import('./components/AstrolabeWindow'))
 const GdanskClockWindow = lazy(() => import('./components/GdanskClockWindow'))
 const MayaWindow = lazy(() => import('./components/MayaWindow'))
@@ -315,6 +316,7 @@ export default function CosmogramPage() {
   const [loading, setLoading] = useState(false)
   const [skyOpen, setSkyOpen] = useState(false) // the window with the large sky
   const [chineseSkyOpen, setChineseSkyOpen] = useState(false)
+  const [babylonianSkyOpen, setBabylonianSkyOpen] = useState(false)
   const [astrolabeOpen, setAstrolabeOpen] = useState(false)
   const [gdanskClockOpen, setGdanskClockOpen] = useState(false)
   const [mayaOpen, setMayaOpen] = useState(false)
@@ -822,7 +824,7 @@ export default function CosmogramPage() {
     return response.json()
   }
 
-  // For the Chinese sky, the astrolabe, the Gdansk clock and the Egyptian night.
+  // For the Chinese and the Babylonian sky, the astrolabe, the Gdansk clock and the Egyptian night.
   async function loadSkyYear(from) {
     const dt = new Date(from).toISOString().replace('Z', '+00:00')
     const response = await fetch(`${API_BASE}/api/chinese-sky?${new URLSearchParams({ dt })}`, { signal: AbortSignal.timeout(TRAVEL_TIMEOUT) })
@@ -1155,6 +1157,7 @@ export default function CosmogramPage() {
                 comets={comets} cometChoice={cometChoice} onCometChoiceChange={setCometChoice}
                 cometPassages={isPair ? undefined : { instant: Date.parse(data.timestamp_utc), disabled: loading, searching, load: loadComets, onPick: goToComet, onJump: direction => goToEvent('comet', direction) }}
                 mansionRings={mansionRings} mansionChoice={mansionChoice} onMansionChoiceChange={setMansionChoice} onOpenChineseSky={sky && data.mansions ? () => setChineseSkyOpen(true) : undefined}
+                onOpenBabylonianSky={sky ? () => setBabylonianSkyOpen(true) : undefined}
                 onOpenYearAnimals={sky ? () => setYearAnimalsOpen(true) : undefined}
                 onOpenAstrolabe={isTimeKnown ? () => setAstrolabeOpen(true) : undefined} onOpenGdanskClock={sky ? () => setGdanskClockOpen(true) : undefined}
                 onOpenMaya={sky ? () => setMayaOpen(true) : undefined}
@@ -1219,6 +1222,8 @@ export default function CosmogramPage() {
         {sky && skyOpen && <Suspense fallback={null}><RealSkyWindow {...sky} onShowChange={setSkyShow} onPick={jumpTo} onClose={() => setSkyOpen(false)}/></Suspense>}
         {sky && data.mansions && chineseSkyOpen && <Suspense fallback={null}><ChineseSkyWindow instant={sky.instant} place={sky.place} clock={sky.clock} mansions={data.mansions.chinese}
           dayOnly={!natal && dayOnly} brightness={brightness} load={loadSkyYear} onPick={jumpTo} onClose={() => setChineseSkyOpen(false)}/></Suspense>}
+        {sky && babylonianSkyOpen && <Suspense fallback={null}><BabylonianSkyWindow instant={sky.instant} clock={sky.clock} dayOnly={!isTimeKnown} brightness={brightness}
+          load={loadSkyYear} onPick={jumpTo} onClose={() => setBabylonianSkyOpen(false)}/></Suspense>}
         {isTimeKnown && astrolabeOpen && <Suspense fallback={null}><AstrolabeWindow instant={sky.instant} place={sky.place} clock={sky.clock} brightness={brightness}
           load={loadSkyYear} onPick={jumpTo} onClose={() => setAstrolabeOpen(false)}/></Suspense>}
         {sky && gdanskClockOpen && <Suspense fallback={null}><GdanskClockWindow instant={sky.instant} clock={sky.clock} brightness={brightness}

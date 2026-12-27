@@ -113,7 +113,8 @@ on the cosmogram). Its stars come from `data/hyg.csv` ([HYG](https://www.astrone
 
 The Sun, Moon, five planets and bright comets day by day for a year, for the Chinese star map (the Chinese Sky window on the cosmogram).
 Its constellations are by Yang Boshun from [Stellarium](https://github.com/Stellarium/stellarium/tree/master/skycultures/chinese_chenzhuo), CC BY-SA 4.0;
-`tools/build_chinese_sky.py` builds the file for the page.
+`tools/build_chinese_sky.py` builds the file for the page. The Babylonian Sky window takes the same days; its constellations
+are built by `tools/build_babylonian_sky.py`.
 
 ### `GET /api/chinese-years?first=1984`
 

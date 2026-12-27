@@ -37,3 +37,22 @@ export function siderealAt(year, instant, chartInstant, longitude) {
   const whole = Math.floor(days)
   return norm(turnedAt(year, chartInstant + whole * DAY, longitude) + (DAILY_TURN - 360) * (days - whole))
 }
+
+/** Symbols that would cover each other move apart: [{ x, y }], in the order of `places`. */
+export function spread(places, apart) {
+  const spots = places.map(({ x, y }) => ({ x, y }))
+  for (let round = 0; round < 12; round++) {
+    spots.forEach((a, i) => spots.slice(i + 1).forEach(b => {
+      let [dx, dy] = [b.x - a.x, b.y - a.y]
+      const far = Math.hypot(dx, dy)
+      if (far >= apart) return
+      if (far < 0.01) [dx, dy] = [1, 0]
+      const push = (apart - far) / 2 / (Math.hypot(dx, dy) || 1)
+      a.x -= dx * push
+      a.y -= dy * push
+      b.x += dx * push
+      b.y += dy * push
+    }))
+  }
+  return spots
+}

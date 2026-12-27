@@ -486,6 +486,19 @@ To add a comet: a line in `COMETS` of `tools/build_comet_data.py`, run it, then 
   while the days go by, because the same hour is shown on every day. Mansions where a luminary stands are filled.
 - Symbols that would cover each other are moved apart, with a dot at the real place.
 
+## The Babylonian Sky window
+
+- Opened from the Zodiac menu, also when the time is not known. It is the sky of MUL.APIN, two tablets compiled about 1000 BC: `utils/babylonianSky.js` works out the map and what it
+  tells, `components/BabylonianMap.jsx` draws it as SVG, `components/BabylonianSkyWindow.jsx` is the window. The days come from `/api/chinese-sky`.
+- MUL.APIN has no zodiac of twelve signs. It has a list of 18 constellations (or 17, if the Tails belong to the Swallow) in the path of the Moon, and three paths of Enlil, Anu and Ea.
+  The twelve equal signs are some centuries younger; the line "Twelve equal signs" draws them, sidereal by Fagan/Bradley, which agrees with P. Huber's Babylonian zodiac within 0.01°.
+- `frontend/src/data/babylonian_sky.json` is made by `tools/build_babylonian_sky.py`, which holds the table of constellations with its sources. The lines between the stars are ours: the
+  tablets have no drawings, and those of Stellarium (babylonian_mulapin) are CC BY-ND, so they are not used. Doubtful identifications are dashed and explained. Names whose stars are quite
+  unknown (the Wolf, the Fox, the Pig, the Horse, the Stag, Numushda and others) are left out.
+- The text gives no borders of the paths in degrees. Ours are where the Sun stands when the text makes it change paths, 45° from the equinoxes, so about 16° from the equator. In 1000 BC
+  all but three of the drawn constellations stood in the path that the text gives (`tests/test_babylonian_sky.py`); since then precession has moved many of them.
+- The ring is the ideal year of the text: 12 months of 30 days, with the spring equinox on 15 Nisannu. Real months were lunar.
+
 ## The Year Animals window
 
 - Opened from the Mansions menu, also when the time of birth is not known. A dial with the twelve animals of the Chinese years and, on a spiral of five turns, the sixty years
