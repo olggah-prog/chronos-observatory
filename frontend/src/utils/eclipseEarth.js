@@ -8,7 +8,7 @@ const POLAR = 1 - 1 / 298.257 // the Earth is a little flat
 // The Sun and Moon are up while their upper edge is seen, lifted a little by the air.
 const HORIZON = Math.sin(-0.833 * RAD)
 
-const GRID = 1 // degrees between the points of the grid
+const GRID = 0.5 // degrees between the points of the grid
 const COLUMNS = 360 / GRID + 1
 const ROWS = 180 / GRID + 1
 
@@ -110,7 +110,7 @@ const pause = () => new Promise(resolve => setTimeout(resolve))
 /**
  * What is seen from everywhere, on a grid from the south pole up and from 180° west to the east.
  * There are two layers. For the Sun: how much of it is hidden, from 0 to 1, and a value that is above zero wherever
- * any of it is, which gives a smooth edge. For the Moon they are above zero where all of the eclipse is seen and where some of it is. It takes a quarter of a second, so it lets the page
+ * any of it is, which gives a smooth edge. For the Moon they are above zero where all of the eclipse is seen and where some of it is. It takes about a second, so it lets the page
  * move in between.
  */
 export async function seenFromEarth(map) {
@@ -119,7 +119,7 @@ export async function seenFromEarth(map) {
   // The heights of the Moon change slowly, so every third step will do, and the last one.
   const few = steps.filter((_, i) => i % 3 === 0 || i === steps.length - 1)
   for (let row = 0; row < ROWS; row++) {
-    if (row % 8 === 7) await pause()
+    if (row % 6 === 5) await pause()
     for (let column = 0; column < COLUMNS; column++) {
       const [latitude, longitude] = [row * GRID - 90, column * GRID - 180]
       const i = row * COLUMNS + column
@@ -158,8 +158,7 @@ export function seenFrom(map, latitude, longitude) {
   return { seen: least > 0 ? 'all' : greatest > 0 ? 'part' : 'none' }
 }
 
-const instantAt = (map, part) => Date.parse(map.start_utc) + part * (Date.parse(map.end_utc) - Date.parse(map.start_utc))
-const partAt = (map, instant) => (instant - Date.parse(map.start_utc)) / (Date.parse(map.end_utc) - Date.parse(map.start_utc))
+const lengthOf = map => Date.parse(map.end_utc) - Date.parse(map.start_utc)
 
 const asPlace = ([x, y, z]) => [Math.atan2(y, x) / RAD, Math.atan2(z, Math.hypot(x, y) * POLAR * POLAR) / RAD]
 
@@ -200,7 +199,7 @@ function darkSpot({ sun, moon }) {
 /** The dark shadow of a solar eclipse every half a minute, as { centre, edge, part }; empty when it misses the Earth. */
 export function darkPath(map) {
   if (map.body !== 'Sun') return []
-  const count = Math.round((Date.parse(map.end_utc) - Date.parse(map.start_utc)) / 30000)
+  const count = Math.round(lengthOf(map) / 30000)
   return Array.from({ length: count + 1 }, (_, i) => i / count)
     .map(part => ({ part, ...darkSpot(stepAt(map, part)) }))
     .filter(spot => spot.edge)
@@ -212,10 +211,60 @@ export function middleOf(map) {
   return map.body === 'Sun' ? meetEarth(moon, minus(moon, sun), true) : asPlace(moon)
 }
 
-/** Where the middle of the shadow is at this instant, or null when it is not on the Earth. */
-export function shadowAt(map, instant) {
-  const part = partAt(map, instant)
-  if (map.body !== 'Sun' || part < 0 || part > 1) return null
+/** The moment of the eclipse at `part` (0 to 1) of it, and the other way round, kept between 0 and 1. */
+export const instantAt = (map, part) => Date.parse(map.start_utc) + part * lengthOf(map)
+export const partAt = (map, instant) => Math.min(1, Math.max(0, (instant - Date.parse(map.start_utc)) / lengthOf(map)))
+
+/** The dark shadow at `part` of the eclipse, as in darkPath(), or null when it is not on the Earth. */
+export const spotAt = (map, part) => map.body === 'Sun' ? darkSpot(stepAt(map, part)) : null
+
+const smooth = (from, to, value) => {
+  const t = Math.min(1, Math.max(0, (value - from) / (to - from)))
+  return t * t * (3 - 2 * t)
+}
+
+/**
+ * How the Earth is lit at `part` of the eclipse: a function that says for a direction from its centre how dark it is there,
+ * from 0 to 1. The light is that of the Sun, with the Moon's shadow in it, or in a lunar eclipse that of the Moon.
+ */
+export function darknessAt(map, part) {
   const { sun, moon } = stepAt(map, part)
-  return meetEarth(moon, minus(moon, sun), false)
+  if (map.body === 'Moon') {
+    const light = unit(moon)
+    return (x, y, z) => 1 - smooth(-0.02, 0.05, x * light[0] + y * light[1] + z * light[2])
+  }
+  const light = unit(sun)
+  const sunRadius = SUN_RADIUS / Math.hypot(...sun)
+  return (x, y, z) => {
+    const height = x * light[0] + y * light[1] + z * light[2]
+    const day = smooth(-0.06, 0.16, height)
+    if (!day) return 1
+    const [mx, my, mz] = [moon[0] - x, moon[1] - y, moon[2] - z]
+    const away = Math.sqrt(mx * mx + my * my + mz * mz)
+    const apart = Math.sqrt((mx / away - light[0]) ** 2 + (my / away - light[1]) ** 2 + (mz / away - light[2]) ** 2) / sunRadius
+    return 1 - day * (1 - hiddenPart(apart, 1, MOON_RADIUS / away / sunRadius))
+  }
+}
+
+/** The line on which a layer of seenFromEarth() has the value `level`: pieces as pairs of directions from the centre of the Earth. */
+export function contour(layer, level) {
+  const pieces = []
+  const corner = (row, column) => ({ latitude: row * GRID - 90, longitude: column * GRID - 180, value: layer[row * COLUMNS + column] - level })
+  for (let row = 0; row < ROWS - 1; row++) {
+    for (let column = 0; column < COLUMNS - 1; column++) {
+      const i = row * COLUMNS + column
+      const above = (layer[i] > level) + (layer[i + 1] > level) + (layer[i + COLUMNS] > level) + (layer[i + COLUMNS + 1] > level)
+      if (above === 0 || above === 4) continue
+      const corners = [corner(row, column), corner(row, column + 1), corner(row + 1, column + 1), corner(row + 1, column)]
+      const crossings = []
+      corners.forEach((a, i) => {
+        const b = corners[(i + 1) % 4]
+        if (a.value > 0 === b.value > 0) return
+        const t = a.value / (a.value - b.value)
+        crossings.push(standingAt(a.latitude + (b.latitude - a.latitude) * t, a.longitude + (b.longitude - a.longitude) * t).up)
+      })
+      for (let i = 0; i + 1 < crossings.length; i += 2) pieces.push([crossings[i], crossings[i + 1]])
+    }
+  }
+  return pieces
 }

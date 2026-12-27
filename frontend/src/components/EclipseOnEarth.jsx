@@ -2,16 +2,17 @@ import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react'
 import { neutralPart } from '../utils/brightness'
 import { clockError, clockOf, dateName } from '../utils/calendar'
 import { eclipseName } from '../utils/eclipse'
-import { darkPath, seenFrom, seenFromEarth } from '../utils/eclipseEarth'
+import { darkPath, instantAt, partAt, seenFrom, seenFromEarth } from '../utils/eclipseEarth'
 import { localTime } from '../utils/time'
 
 // The outlines of the land are large, so they are loaded only when there is an eclipse.
 const EclipseGlobe = lazy(() => import('./EclipseGlobe'))
 
 const SMALL = 220
+const PLAY_TIME = 14000 // ms for the whole eclipse
 const SETTLE = 600 // ms: the wheel comes to rest first
 
-const ON_PATH = { total: 'The total eclipse is', annular: 'The ring is', hybrid: 'The total eclipse, or in some places a ring, is' }
+const ON_PATH = { total: 'a total eclipse', annular: 'a ring', hybrid: 'a total eclipse, or in some places a ring' }
 
 const percent = part => part >= 0.9995 ? '100%' : part >= 0.995 ? 'over 99%' : part < 0.01 ? 'under 1%' : `${Math.round(part * 100)}%`
 
@@ -28,12 +29,61 @@ function seenText(map, place, clock) {
 }
 
 function windowSize() {
-  return Math.floor(Math.max(220, Math.min(620, window.innerWidth - 48, window.innerHeight - 230)))
+  return Math.floor(Math.max(220, Math.min(620, window.innerWidth - 48, window.innerHeight - 275)))
 }
 
-function GlobeWindow({ title, when, seen, map, clock, brightness, onClose, children }) {
+// The moment shown on the large globe. It starts where the chart is and does not move the chart.
+function useMoment(map, instant) {
+  const [part, setPart] = useState(null)
+  const [playing, setPlaying] = useState(false)
+  const shown = part ?? (map ? partAt(map, instant) : 0)
+  const latest = useRef(shown)
+  latest.current = shown
+
+  useEffect(() => {
+    if (!playing) return
+    let frame
+    let before = performance.now()
+    const step = now => {
+      const next = Math.min(1, latest.current + (now - before) / PLAY_TIME)
+      before = now
+      setPart(next)
+      if (next < 1) frame = requestAnimationFrame(step)
+      else setPlaying(false)
+    }
+    frame = requestAnimationFrame(step)
+    return () => cancelAnimationFrame(frame)
+  }, [playing])
+
+  return {
+    part: shown, playing,
+    move: next => { setPlaying(false); setPart(next) },
+    toggle: () => {
+      if (!playing && latest.current >= 1) setPart(0)
+      setPlaying(!playing)
+    },
+  }
+}
+
+function MomentBar({ map, clock, moment }) {
+  const { part, playing, move, toggle } = moment
+  const time = map ? clockOf(localTime(instantAt(map, part), clock)) : ''
+  return (
+    <div className="mt-3 mx-auto max-w-[420px] flex items-center gap-3">
+      <button type="button" disabled={!map} onClick={toggle} aria-label={playing ? 'Stop' : 'Play the eclipse'} className="w-9 h-9 shrink-0 flex items-center justify-center rounded-full border border-slate-500/60 text-slate-100 hover:bg-white/10 disabled:opacity-40">
+        <svg viewBox="0 0 12 12" aria-hidden="true" className="w-3 h-3" fill="currentColor"><path d={playing ? 'M2 1h3v10H2zM7 1h3v10H7z' : 'M2.5 0.5l9 5.5-9 5.5z'}/></svg>
+      </button>
+      <input type="range" min="0" max="1" step="0.001" value={part} disabled={!map} onChange={event => move(Number(event.target.value))}
+        aria-label="Moment of the eclipse" aria-valuetext={time} className="quiet-range" style={{ flex: 1, minWidth: 0 }}/>
+      <span className="w-10 text-right text-[12px] tabular-nums text-slate-100">{time}</span>
+    </div>
+  )
+}
+
+function GlobeWindow({ title, when, seen, map, instant, clock, brightness, onClose, children }) {
   const dialog = useRef(null)
   const [size, setSize] = useState(windowSize)
+  const moment = useMoment(map, instant)
 
   useEffect(() => {
     dialog.current.showModal()
@@ -56,12 +106,13 @@ function GlobeWindow({ title, when, seen, map, clock, brightness, onClose, child
             <svg viewBox="0 0 12 12" aria-hidden="true" className="w-3.5 h-3.5"><path d="M1 1l10 10M11 1L1 11" stroke="currentColor" strokeWidth="1.3"/></svg>
           </button>
         </div>
-        {children(size)}
+        {children(size, map ? instantAt(map, moment.part) : instant)}
+        <MomentBar map={map} clock={clock} moment={moment}/>
         <div className="mt-3 text-center text-[11px] leading-relaxed text-slate-400">
           {seen && <p className="text-[12px] text-slate-100">{seen}</p>}
           {map && <p style={{ textWrap: 'balance' }}>{map.body === 'Sun'
-            ? `The numbers are how much of the Sun is hidden. ${ON_PATH[map.type] ? `${ON_PATH[map.type]} seen only from the dark band. ` : ''}Drag to turn.`
-            : 'Dark red: all of the eclipse is seen. Light red: the Moon rises or sets during it. Drag to turn.'}</p>}
+            ? `The lines show how much of the Sun is hidden at most. ${ON_PATH[map.type] ? `On the golden path there is ${ON_PATH[map.type]}. ` : ''}Drag the globe to turn it.`
+            : 'The Moon shines on the red side. Within the bright line all of the eclipse is seen, and up to the faint one a part of it. Drag the globe to turn it.'}</p>}
           {degrees >= 1 && <p>So long ago the turning of the Earth is not known exactly: all of it may lie about {degrees}° farther east or west.</p>}
         </div>
       </div>
@@ -104,10 +155,10 @@ export default function EclipseOnEarth({ eclipse, instant, clock, place, brightn
   const map = drawn?.map
   const seen = useMemo(() => map ? seenText(map, place, clock) : '', [map, place?.name, place?.latitude, place?.longitude, clock])
 
-  const globe = (size, detailed) => {
+  const globe = (size, detailed, moment) => {
     const waiting = <div style={{ width: size, height: size }} className="mx-auto flex items-center justify-center rounded-full border border-white/10 text-[11px] text-slate-500">{failed ? 'Could not load the globe' : 'Calculating…'}</div>
     return drawn
-      ? <Suspense fallback={waiting}><EclipseGlobe {...drawn} place={place} instant={instant} size={size} detailed={detailed} label={`${title} on the globe. ${seen}`}/></Suspense>
+      ? <Suspense fallback={waiting}><EclipseGlobe {...drawn} place={place} instant={moment} size={size} detailed={detailed} label={`${title} on the globe. ${seen}`}/></Suspense>
       : waiting
   }
 
@@ -115,12 +166,12 @@ export default function EclipseOnEarth({ eclipse, instant, clock, place, brightn
     <section className="border border-white/10 rounded p-4 bg-white/[0.025]">
       <div className="text-[9px] tracking-[0.25em] text-slate-500 uppercase mb-3">{title} · where it is seen</div>
       <button type="button" onClick={() => onOpenChange(true)} title="Open the large globe" className="block mx-auto rounded-full hover:brightness-110">
-        {globe(SMALL, false)}
+        {globe(SMALL, false, instant)}
       </button>
       {seen && <p className="mt-3 text-center text-[11px] leading-relaxed text-slate-300">{seen}</p>}
       <div className="text-center"><button type="button" onClick={() => onOpenChange(true)} className="mt-1 py-1 text-[11px] text-slate-400 underline underline-offset-2 hover:text-slate-100">Open the large globe</button></div>
-      {open && <GlobeWindow title={title} when={`${dateName(local)} · greatest at ${clockOf(local)}`} seen={seen} map={map} clock={clock} brightness={brightness} onClose={() => onOpenChange(false)}>
-        {size => globe(size, true)}
+      {open && <GlobeWindow title={title} when={`${dateName(local)} · greatest at ${clockOf(local)}`} seen={seen} map={map} instant={instant} clock={clock} brightness={brightness} onClose={() => onOpenChange(false)}>
+        {(size, moment) => globe(size, true, moment)}
       </GlobeWindow>}
     </section>
   )

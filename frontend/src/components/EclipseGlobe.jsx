@@ -2,23 +2,21 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { geoOrthographic, geoPath } from 'd3-geo'
 import { feature } from 'topojson-client'
 import landAtlas from 'world-atlas/land-50m.json'
-import { middleOf, shadowAt, valueAt } from '../utils/eclipseEarth'
+import { contour, darknessAt, middleOf, partAt, spotAt, valueAt } from '../utils/eclipseEarth'
 
 const RAD = Math.PI / 180
 const LAND = feature(landAtlas, landAtlas.objects.land)
 
-const SEA_COLOR = '#41639c'
-const LAND_COLOR = '#b3cbe4'
-const PATH_COLOR = 'rgba(4,8,16,0.88)'
-const ARROW_COLOR = '#ff4a36'
+// The lit Earth: by the Sun, or by the eclipsed Moon. The dark side is the same everywhere.
+const LOOKS = {
+  Sun: { sea: '#1b3047', land: '#3d5670', coast: 'rgba(200,216,235,0.38)', line: '236,205,130' },
+  Moon: { sea: '#3a1d1e', land: '#6d3a33', coast: 'rgba(235,200,185,0.36)', line: '240,150,120' },
+}
+const NIGHT = [3, 7, 13]
+const NIGHT_DEPTH = 0.84 // the land can still be made out in the dark
+const GOLD = '#ffd36b'
 
-// Bands of the hidden part of the Sun: from how much on, and how dark.
-const SUN_BANDS = [[0, 0.12], [0.1, 0.24], [0.3, 0.36], [0.5, 0.47], [0.75, 0.58], [0.9, 0.68]]
-const LABELLED = SUN_BANDS.slice(1).map(([from]) => from)
-// The red of the shadowed Moon, where all of the eclipse is seen and where only its beginning or end is.
-const MOON_RED = [150, 28, 16]
-const [ALL_SEEN, PART_SEEN] = [0.52, 0.22]
-
+const LABELLED = [0.1, 0.3, 0.5, 0.75, 0.9]
 const EDGE = 1.5 // pixels left free around the globe
 
 const onSphere = ([longitude, latitude]) => {
@@ -35,31 +33,25 @@ function viewFrom([longitude, latitude]) {
 
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
 
-function shade(map, layers, view, size, radius) {
-  const image = new ImageData(size, size)
+function drawDarkness(layer, darkness, view, grain, radius) {
+  layer.width = layer.height = grain
+  const image = new ImageData(grain, grain)
   const { right, up, front } = view
-  const sun = map.body === 'Sun'
-  for (let row = 0; row < size; row++) {
-    const y = (size / 2 - row - 0.5) / radius
-    for (let column = 0; column < size; column++) {
-      const x = (column + 0.5 - size / 2) / radius
-      const rest = 1 - x * x - y * y
-      if (rest <= 0) continue
-      const z = Math.sqrt(rest)
-      const latitude = Math.asin(Math.max(-1, Math.min(1, x * right[2] + y * up[2] + z * front[2]))) / RAD
-      const longitude = Math.atan2(x * right[1] + y * up[1] + z * front[1], x * right[0] + y * up[0] + z * front[0]) / RAD
-      let alpha = 0
-      if (valueAt(layers[1], latitude, longitude) <= 0) continue
-      if (sun) {
-        const hidden = valueAt(layers[0], latitude, longitude)
-        for (const [from, dark] of SUN_BANDS) if (hidden >= from) alpha = dark
-      } else alpha = valueAt(layers[0], latitude, longitude) > 0 ? ALL_SEEN : PART_SEEN
-      const i = 4 * (row * size + column)
-      if (!sun) image.data.set(MOON_RED, i)
-      image.data[i + 3] = alpha * 255
+  for (let row = 0; row < grain; row++) {
+    const y = (grain / 2 - row - 0.5) / radius
+    for (let column = 0; column < grain; column++) {
+      const x = (column + 0.5 - grain / 2) / radius
+      // A little more than the globe, so that its edge is covered too.
+      const across = x * x + y * y
+      if (across > 1.06) continue
+      const z = Math.sqrt(Math.max(0, 1 - across))
+      const i = 4 * (row * grain + column)
+      image.data.set(NIGHT, i)
+      image.data[i + 3] = 255 * NIGHT_DEPTH * darkness(
+        x * right[0] + y * up[0] + z * front[0], x * right[1] + y * up[1] + z * front[1], x * right[2] + y * up[2] + z * front[2])
     }
   }
-  return image
+  layer.getContext('2d').putImageData(image, 0, 0)
 }
 
 // The smallest convex outline around points.
@@ -82,7 +74,7 @@ function hull(points) {
 
 // Where to write the percentages: along one line from the middle of the eclipse outwards, the one
 // on which they stand farthest apart.
-function labelPlaces(map, layer, path) {
+function labelPlaces(map, layer) {
   const start = middleOf(map)
   const { right, up, front } = viewFrom(start)
   let best = { places: [], room: 0 }
@@ -103,139 +95,181 @@ function labelPlaces(map, layer, path) {
     const room = Math.min(...places.map(({ away }, i) => away - (places[i - 1]?.away ?? 0)))
     if (places.length > best.places.length || (places.length === best.places.length && room > best.room)) best = { places, room }
   }
-  // The whole Sun is hidden only on the path; the arrow stands on its first half.
-  const rest = path.filter(({ centre, part }) => centre && part > map.greatest_at)
-  if (map.type === 'total' && rest.length > 8) best.places.push({ place: rest[Math.floor(rest.length / 2)].centre, text: '100%' })
   return best.places
 }
 
+// The lines between the parts of the Earth that see more and less, each with its strength.
+function linesOf(map, layers) {
+  if (map.body === 'Moon') return [{ pieces: contour(layers[1], 0), strength: 0.4 }, { pieces: contour(layers[0], 0), strength: 0.85 }]
+  return [{ pieces: contour(layers[1], 0), strength: 0.28 }, ...LABELLED.map((level, i) => ({ pieces: contour(layers[0], level), strength: 0.36 + i * 0.1 }))]
+}
+
 /**
- * The Earth with the part of it from which an eclipse is seen. `map` is what the server says, `layers` and `path`
- * are from seenFromEarth() and darkPath(). `place` is marked with a dot: { name, latitude, longitude }.
+ * The Earth in the light of the moment `instant`, with the part of it from which an eclipse is seen. `map` is what the
+ * server says, `layers` and `path` are from seenFromEarth() and darkPath(). `place` is marked with a dot: { name, latitude, longitude }.
  * With `detailed` it can be turned, and has percentages and the name of the place.
  */
 export default function EclipseGlobe({ map, layers, path, place, instant, size, detailed, label }) {
   const canvas = useRef(null)
+  const still = useRef(null) // what stays the same while time moves: { ground, lines } as canvases
   const drag = useRef(null)
   const [centre, setCentre] = useState(() => {
     const [longitude, latitude] = middleOf(map)
     return [longitude, latitude * 0.75]
   })
-  const [turning, setTurning] = useState(false)
-  const labels = useMemo(() => detailed && map.body === 'Sun' ? labelPlaces(map, layers[0], path) : [], [detailed, map, layers, path])
+  const labels = useMemo(() => detailed && map.body === 'Sun' ? labelPlaces(map, layers[0]) : [], [detailed, map, layers])
+  const lines = useMemo(() => linesOf(map, layers), [map, layers])
+  const look = LOOKS[map.body]
+  const ratio = window.devicePixelRatio || 1
+  const middle = size / 2
+  const radius = middle - EDGE
+  const view = viewFrom(centre)
+  const seen = p => ({ x: middle + radius * dot(p, view.right), y: middle - radius * dot(p, view.up), depth: dot(p, view.front) })
+  const at = point => seen(onSphere(point))
+  const pixels = Math.round(size * ratio)
 
-  useEffect(() => {
-    const context = canvas.current.getContext('2d')
-    const ratio = window.devicePixelRatio || 1
-    const pixels = Math.round(size * ratio)
-    if (canvas.current.width !== pixels) canvas.current.width = canvas.current.height = pixels
+  function sheet(canvas) {
+    if (canvas.width !== pixels) canvas.width = canvas.height = pixels
+    const context = canvas.getContext('2d')
     context.setTransform(ratio, 0, 0, ratio, 0, 0)
     context.clearRect(0, 0, size, size)
-    const middle = size / 2
-    const radius = middle - EDGE
-    const view = viewFrom(centre)
-    const at = point => {
-      const p = onSphere(point)
-      return { x: middle + radius * dot(p, view.right), y: middle - radius * dot(p, view.up), depth: dot(p, view.front) }
-    }
-    const circle = () => { context.beginPath(); context.arc(middle, middle, radius, 0, 2 * Math.PI) }
+    return context
+  }
 
-    circle()
-    context.fillStyle = SEA_COLOR
-    context.fill()
+  useEffect(() => {
+    still.current ||= { ground: document.createElement('canvas'), lines: document.createElement('canvas'), darkness: document.createElement('canvas') }
+    const ground = sheet(still.current.ground)
+    ground.beginPath()
+    ground.arc(middle, middle, radius, 0, 2 * Math.PI)
+    ground.fillStyle = look.sea
+    ground.fill()
     const projection = geoOrthographic().rotate([-centre[0], -centre[1]]).translate([middle, middle]).scale(radius).clipAngle(90)
-    context.beginPath()
-    geoPath(projection, context)(LAND)
-    context.fillStyle = LAND_COLOR
-    context.fill()
+    ground.beginPath()
+    geoPath(projection, ground)(LAND)
+    ground.fillStyle = look.land
+    ground.fill()
 
-    // Coarser while the globe turns, so that it follows the hand.
-    const grain = Math.round(turning ? size / 2 : pixels)
-    const layer = document.createElement('canvas')
-    layer.width = layer.height = grain
-    layer.getContext('2d').putImageData(shade(map, layers, view, grain, radius * grain / size), 0, 0)
-    context.save()
-    circle()
-    context.clip()
-    context.drawImage(layer, 0, 0, size, size)
+    const above = sheet(still.current.lines)
+    above.beginPath()
+    geoPath(projection, above)(LAND)
+    above.strokeStyle = look.coast
+    above.lineWidth = detailed ? 0.6 : 0.4
+    above.stroke()
+    above.beginPath()
+    above.arc(middle, middle, radius, 0, 2 * Math.PI)
+    above.strokeStyle = 'rgba(200,214,235,0.28)'
+    above.lineWidth = 0.8
+    above.stroke()
+
+    above.lineCap = 'round'
+    above.lineWidth = detailed ? 1 : 0.7
+    for (const { pieces, strength } of lines) {
+      above.beginPath()
+      for (const [a, b] of pieces) {
+        const [from, to] = [seen(a), seen(b)]
+        if (from.depth < 0 || to.depth < 0) continue
+        above.moveTo(from.x, from.y)
+        above.lineTo(to.x, to.y)
+      }
+      above.strokeStyle = `rgba(${look.line},${strength})`
+      above.stroke()
+    }
 
     // The path of the dark shadow is all that lies between one place of it and the next.
-    context.beginPath()
+    above.beginPath()
     for (let i = 1; i < path.length; i++) {
-      const points = [...path[i - 1].edge, ...path[i].edge].map(at).filter(({ depth }) => depth > -0.02).map(({ x, y }) => [x, y])
+      const points = [...path[i - 1].edge, ...path[i].edge].map(at).filter(({ depth }) => depth > 0).map(({ x, y }) => [x, y])
       if (points.length < 3) continue
-      hull(points).forEach(([x, y], corner) => corner ? context.lineTo(x, y) : context.moveTo(x, y))
-      context.closePath()
+      hull(points).forEach(([x, y], corner) => corner ? above.lineTo(x, y) : above.moveTo(x, y))
+      above.closePath()
     }
-    context.fillStyle = PATH_COLOR
-    context.fill()
-    context.restore()
+    above.fillStyle = 'rgba(255,211,107,0.24)'
+    above.fill()
 
-    // The arrow goes the way of the shadow, and its tip is where the eclipse is greatest.
-    const way = path.filter(({ centre: middle, part }) => middle && part <= map.greatest_at).map(({ centre: middle }) => at(middle)).filter(({ depth }) => depth > 0)
-    if (way.length > 2) {
-      const tip = way.at(-1)
-      const length = detailed ? 11 : 7
-      const back = way.findLast(({ x, y }) => Math.hypot(x - tip.x, y - tip.y) >= length)
-      if (back) {
-        context.beginPath()
-        way.slice(0, way.indexOf(back) + 1).forEach(({ x, y }, i) => i ? context.lineTo(x, y) : context.moveTo(x, y))
-        context.strokeStyle = context.fillStyle = ARROW_COLOR
-        context.lineWidth = detailed ? 1.5 : 1
-        context.stroke()
-        const [dx, dy] = [(tip.x - back.x) * 0.4, (tip.y - back.y) * 0.4]
-        context.beginPath()
-        context.moveTo(tip.x, tip.y)
-        context.lineTo(back.x - dy, back.y + dx)
-        context.lineTo(back.x + dy, back.y - dx)
-        context.fill()
-      }
+    above.textBaseline = 'middle'
+    above.lineJoin = 'round'
+    const write = (text, x, y, align, color) => {
+      above.textAlign = align
+      above.strokeStyle = 'rgba(5,11,20,0.8)'
+      above.lineWidth = 3.5
+      above.strokeText(text, x, y)
+      above.fillStyle = color
+      above.fillText(text, x, y)
     }
-
-    // Where the shadow is at the moment of the chart, when that is not the greatest eclipse.
-    const shadow = Math.abs(instant - Date.parse(map.greatest_utc)) > 60000 && shadowAt(map, instant)
-    const spot = shadow && at(shadow)
-    if (spot && spot.depth > 0) {
-      context.beginPath()
-      context.arc(spot.x, spot.y, detailed ? 5 : 3.5, 0, 2 * Math.PI)
-      context.fillStyle = '#000'
-      context.fill()
-      context.strokeStyle = '#fff'
-      context.lineWidth = 1.5
-      context.stroke()
-    }
-
-    const write = (text, x, y, align) => {
-      context.textAlign = align
-      context.strokeStyle = 'rgba(8,16,30,0.75)'
-      context.lineWidth = 3
-      context.lineJoin = 'round'
-      context.strokeText(text, x, y)
-      context.fillStyle = '#fff'
-      context.fillText(text, x, y)
-    }
-    context.font = '13px ui-sans-serif, system-ui, sans-serif'
-    context.textBaseline = 'middle'
+    above.font = '11px "Share Tech Mono", ui-monospace, monospace'
     for (const { place: spot, text } of labels) {
       const { x, y, depth } = at(spot)
-      if (depth > 0.2) write(text, x, y, 'center')
+      if (depth > 0.2) write(text, x, y, 'center', `rgb(${look.line})`)
     }
-
     const home = place && at([place.longitude, place.latitude])
     if (home && home.depth > 0) {
-      context.beginPath()
-      context.arc(home.x, home.y, detailed ? 3.5 : 2.5, 0, 2 * Math.PI)
-      context.fillStyle = '#fff'
-      context.fill()
-      context.strokeStyle = 'rgba(8,16,30,0.9)'
-      context.lineWidth = 1
-      context.stroke()
-      if (detailed) {
-        const left = home.x > size * 0.7
-        write(place.name.split(',')[0], home.x + (left ? -8 : 8), home.y, left ? 'right' : 'left')
-      }
+      above.beginPath()
+      above.arc(home.x, home.y, detailed ? 3 : 2.2, 0, 2 * Math.PI)
+      above.fillStyle = '#fff'
+      above.fill()
+      above.font = '12px "Share Tech Mono", ui-monospace, monospace'
+      const left = home.x > size * 0.7
+      if (detailed) write(place.name.split(',')[0], home.x + (left ? -8 : 8), home.y, left ? 'right' : 'left', '#fff')
     }
-  }, [map, layers, path, labels, place?.name, place?.latitude, place?.longitude, instant, size, detailed, centre, turning])
+  }, [map, layers, path, lines, labels, place?.name, place?.latitude, place?.longitude, size, detailed, centre])
+
+  useEffect(() => {
+    const context = sheet(canvas.current)
+    const part = partAt(map, instant)
+    const { ground, lines: above, darkness } = still.current
+    context.drawImage(ground, 0, 0, size, size)
+
+    // The light changes softly, so it is worked out coarsely. The globe itself is its outline.
+    const grain = Math.round(size / 2)
+    drawDarkness(darkness, darknessAt(map, part), view, grain, radius / 2)
+    context.save()
+    context.beginPath()
+    context.arc(middle, middle, radius, 0, 2 * Math.PI)
+    context.clip()
+    context.drawImage(darkness, 0, 0, size, size)
+    context.restore()
+    context.drawImage(above, 0, 0, size, size)
+
+    const spot = spotAt(map, part)
+    // The middle line of the path glows where the shadow has been, and is faint where it is still to come.
+    const middles = path.filter(({ centre }) => centre)
+    const now = spot?.centre && { part, centre: spot.centre }
+    const way = (points, color, glow) => {
+      context.beginPath()
+      let on = false
+      for (const { centre: point } of points) {
+        const { x, y, depth } = at(point)
+        if (depth > 0 && on) context.lineTo(x, y)
+        else if (depth > 0) context.moveTo(x, y)
+        on = depth > 0
+      }
+      context.save()
+      context.strokeStyle = color
+      context.lineWidth = detailed ? 1.6 : 1.1
+      context.shadowColor = GOLD
+      context.shadowBlur = glow * ratio
+      context.stroke()
+      context.restore()
+    }
+    way([now, ...middles.filter(point => point.part > part)].filter(Boolean), 'rgba(255,211,107,0.45)', 0)
+    way([...middles.filter(point => point.part <= part), now].filter(Boolean), GOLD, detailed ? 9 : 5)
+
+    const edge = spot && spot.edge.map(at).filter(({ depth }) => depth > 0)
+    if (edge?.length > 2) {
+      context.beginPath()
+      hull(edge.map(({ x, y }) => [x, y])).forEach(([x, y], corner) => corner ? context.lineTo(x, y) : context.moveTo(x, y))
+      context.closePath()
+      context.lineJoin = 'round'
+      context.strokeStyle = GOLD
+      context.lineWidth = detailed ? 3.5 : 2.5
+      context.stroke()
+      context.fillStyle = '#000'
+      context.strokeStyle = '#000'
+      context.lineWidth = 1.2
+      context.fill()
+      context.stroke()
+    }
+  })
 
   function turn(right, up) {
     setCentre(([longitude, latitude]) => [(longitude + right + 540) % 360 - 180, Math.max(-90, Math.min(90, latitude + up))])
@@ -245,7 +279,6 @@ export default function EclipseGlobe({ map, layers, path, place, instant, size, 
     onPointerDown: event => {
       event.currentTarget.setPointerCapture(event.pointerId)
       drag.current = { id: event.pointerId, x: event.clientX, y: event.clientY }
-      setTurning(true)
     },
     onPointerMove: event => {
       if (drag.current?.id !== event.pointerId) return
@@ -253,7 +286,7 @@ export default function EclipseGlobe({ map, layers, path, place, instant, size, 
       turn((drag.current.x - event.clientX) * degrees, (event.clientY - drag.current.y) * degrees)
       drag.current = { id: event.pointerId, x: event.clientX, y: event.clientY }
     },
-    onLostPointerCapture: () => { drag.current = null; setTurning(false) },
+    onLostPointerCapture: () => { drag.current = null },
     onKeyDown: event => {
       const step = { ArrowLeft: [-10, 0], ArrowRight: [10, 0], ArrowUp: [0, 10], ArrowDown: [0, -10] }[event.key]
       if (!step) return
