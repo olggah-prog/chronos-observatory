@@ -115,6 +115,12 @@ The Sun, Moon, five planets and bright comets day by day for a year, for the Chi
 Its constellations are by Yang Boshun from [Stellarium](https://github.com/Stellarium/stellarium/tree/master/skycultures/chinese_chenzhuo), CC BY-SA 4.0;
 `tools/build_chinese_sky.py` builds the file for the page.
 
+### `GET /api/chinese-years?first=1984`
+
+When the sixty Chinese years from a year of the Wood Rat begin, by the New Year (days from 1 January 1970) and by the start of spring (seconds),
+and Jupiter's place in its twelve stations for every tenth day. For the Year Animals window on the cosmogram.
+The drawings of the animals are from [OpenMoji](https://openmoji.org), CC BY-SA 4.0, and the dragon from Noto Emoji, SIL OFL 1.1.
+
 ### `GET /api/planet-cycle?dt=2026-12-27T12:00:00Z&body=Venus&zodiac=sidereal`
 
 Where a planet stands as seen from the Earth, with its distance, step by step through one whole cycle around the given moment:
