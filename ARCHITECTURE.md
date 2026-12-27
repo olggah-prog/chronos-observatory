@@ -499,6 +499,21 @@ To add a comet: a line in `COMETS` of `tools/build_comet_data.py`, run it, then 
   all but three of the drawn constellations stood in the path that the text gives (`tests/test_babylonian_sky.py`); since then precession has moved many of them.
 - The ring is the ideal year of the text: 12 months of 30 days, with the spring equinox on 15 Nisannu. Real months were lunar.
 
+## The Year Animals window
+
+- Opened from the Mansions menu, also when the time of birth is not known. A dial with the twelve animals of the Chinese years and, on a spiral of five turns, the sixty years
+  of the cycle in the colours of the five elements. `utils/yearAnimals.js` works out the names and places, `components/YearAnimalsDial.jsx` draws, `components/YearAnimalsWindow.jsx` is the window.
+- `chinese_year.py` (`/api/chinese-years`) gives for sixty years both beginnings: the New Year, and the start of spring (lichun, the Sun at 315°), which many astrologers use. The New Year is
+  the default. It is a day in the calendar of the chart's place; the start of spring is an instant.
+- The New Year follows the rules of the calendar (https://ytliu0.github.io/ChineseCalendar/rules.html): the winter solstice is in the eleventh month, the first month without a solar term is a leap month, days
+  are those of Beijing until 1928 and of 120° East since then. From 1645 the solar terms follow the true Sun, before that the year is cut into equal parts. Compared with the calendar
+  library sxtwl: the same in every year from 1645 to 2099, in 357 of 364 from 1281, and in about four of five from 104 BC to 1280; the others mostly differ by a day,
+  some by a month, also because some dynasties began the year in another month. Before 104 BC the dates are only counted back.
+- Jupiter stands in its twelve stations of the Han dynasty, which begin at the mansions and degrees given in the Book of Han, chapter 21, and stay with the stars. The first, Xingji, has the
+  place of the Ox, and they go against the clock, so Jupiter meets the hand. In the Later Han the years were cut loose from Jupiter and only counted (National Astronomical Observatory of Japan,
+  https://eco.mtk.nao.ac.jp/koyomi/wiki/BDBDC6F3BCA1.html).
+- The drawings are from OpenMoji (CC BY-SA 4.0), and the dragon from Noto Emoji (OFL): `frontend/src/data/year_animals.json`, made by `tools/build_year_animals.py`, keeps these licences.
+
 ## The Prague astrolabe window
 
 - Opened from the Zodiac menu, when the time and place are known. It is the dial of the Prague astronomical clock (1410), drawn anew as SVG and set for the chart: `utils/astrolabe.js` works out
