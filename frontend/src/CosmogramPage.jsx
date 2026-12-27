@@ -988,12 +988,7 @@ export default function CosmogramPage() {
           <h1 className="text-xl sm:text-2xl tracking-[0.18em] text-white mt-1">COSMOGRAM</h1>
           <p className="text-[9px] tracking-[0.2em] text-slate-500 uppercase mt-1">{zodiac === 'tropical' ? 'Tropical' : 'Sidereal · Fagan / Bradley'} · Swiss Ephemeris</p>
         </div>
-        <div className="order-last sm:order-none w-full sm:w-auto sm:ml-auto"><BrightnessSlider value={brightnessPosition} onChange={changeBrightness}/></div>
-        <nav className="flex gap-5 text-[9px] tracking-[0.18em] text-slate-500 uppercase">
-          <a href="/people" className="hover:text-slate-200">People</a>
-          <a href="/events" className="hover:text-slate-200">Events</a>
-          <a href="/comets" className="hover:text-slate-200">Comets</a>
-        </nav>
+        <div className="w-full sm:w-auto"><BrightnessSlider value={brightnessPosition} onChange={changeBrightness}/></div>
       </header>
 
       <div className="max-w-7xl mx-auto px-5 py-5">
