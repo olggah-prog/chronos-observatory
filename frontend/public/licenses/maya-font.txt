@@ -1,0 +1,11 @@
+Maya, version 4.17, by George Douros, 2017 (http://users.teilar.gr/~g1951d/).
+Taken from the package fonts-ancient-scripts 2.60 of Debian and Ubuntu.
+
+The licence as stated in the font: "Fonts in this site are free for any use."
+
+The licence as stated in the package:
+"Fonts are free for any use; they may be opened, edited, modified, regenerated,
+packaged and redistributed."
+
+Synchro Observatory uses the outlines of the signs of the 20 days and the
+19 months, and of the shell that stands for nought.
