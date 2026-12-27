@@ -26,6 +26,10 @@
     {
       "source": "/ancient-skies/:instrument",
       "destination": "/index.html"
+    },
+    {
+      "source": "/jyotish",
+      "destination": "/index.html"
     }
   ]
 }

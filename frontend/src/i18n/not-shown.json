@@ -106,5 +106,9 @@
  "ISON",
  "ATLAS (C/2024 G3)",
  "2I/Borisov",
- "3I/ATLAS"
+ "3I/ATLAS",
+ "cursor-pointer outline-none [&:focus-visible>.area]:stroke-white",
+ "Node",
+ "{0}, {1}",
+ "{0} · {1}"
 ]
