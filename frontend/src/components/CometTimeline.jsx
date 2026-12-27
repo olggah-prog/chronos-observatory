@@ -1,5 +1,6 @@
 import { dateOf } from '../utils/calendar'
 import { cometColor, utcDate } from '../utils/comets'
+import { t } from '../i18n'
 
 const WIDTH = 1000
 const ROW = 24
@@ -20,12 +21,12 @@ export default function CometTimeline({ comet, chosen, onChoose }) {
       {centuries.map(year => (
         <g key={year}>
           <line x1={xOf(year)} x2={xOf(year)} y1={ROW * 2} y2={ROW * 2 + 4} stroke="rgba(210,220,235,0.4)"/>
-          <text x={xOf(year)} y={ROW * 3.6} textAnchor="middle" fontSize="11" fill="rgb(100,116,139)">{year < 0 ? `${-year} BC` : year || '1 BC'}</text>
+          <text x={xOf(year)} y={ROW * 3.6} textAnchor="middle" fontSize="11" fill="rgb(100,116,139)">{year < 0 ? t`${-year} BC` : year || '1 BC'}</text>
         </g>
       ))}
       {comet.records.map(record => (
         <line key={record.id} data-record x1={xOf(record.date.from[0])} x2={xOf(record.date.from[0])} y1={ROW * 0.7} y2={ROW * 1.5} stroke="rgba(226,232,242,0.7)" strokeWidth="1.5">
-          <title>{`${record.region}, ${record.primary_source.work}`}</title>
+          <title>{`${t(record.region)}, ${t(record.primary_source.work)}`}</title>
         </line>
       ))}
       {comet.passages.map((passage, i) => (

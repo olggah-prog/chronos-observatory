@@ -1,3 +1,5 @@
+import { t } from '../i18n'
+
 // The calendar that people read and type: Julian before 15 October 1582, Gregorian from then on.
 // Everywhere else local times are milliseconds or ISO text, which are Gregorian at all times.
 // Years are counted through zero: 1 is 1 AD, 0 is 1 BC, -1 is 2 BC.
@@ -71,23 +73,26 @@ export const clockOf = local => new Date(local).toISOString().slice(-13, -8)
 
 /** "44 BC", "79 AD", "1990". */
 export function yearName(year) {
-  if (year < 1) return `${1 - year} BC`
-  return year < 1000 ? `${year} AD` : String(year)
+  if (year < 1) return t`${1 - year} BC`
+  return year < 1000 ? t`${year} AD` : String(year)
 }
 
 export const monthName = month => MONTHS[month - 1]
 
+/** "15 Mar" */
+export const dayName = (month, day) => t`${day} ${monthName(month)}`
+
+const wholeName = ({ year, month, day }) => t`${day} ${monthName(month)} ${yearName(year)}`
+
 /** "15 Mar 44 BC" */
 export function dateName(local) {
-  const { year, month, day } = dateOf(local)
-  return `${day} ${monthName(month)} ${yearName(year)}`
+  return wholeName(dateOf(local))
 }
 
 /** The same date in the Julian calendar, for countries that kept it after 1582; null before, when all dates are in it. */
 export function julianDateName(local) {
   if (isJulian(local)) return null
-  const { year, month, day } = julianDateOf(local)
-  return `${day} ${monthName(month)} ${yearName(year)}`
+  return wholeName(julianDateOf(local))
 }
 
 /** As in the date boxes: { day, month, year, era, hour, minute }, all as text. */

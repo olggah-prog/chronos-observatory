@@ -3,6 +3,8 @@
 // The radiocarbon dates of a lintel from Tikal support it (Kennett et al., Scientific Reports 3, 1597, 2013),
 // and the day keepers in the highlands of Guatemala still count the sacred days by it.
 
+import { t } from '../i18n'
+
 const DAY = 86400000
 const CORRELATION = 584283
 const UNIX_DAY = 2440588 // Julian day number of 1 January 1970
@@ -55,8 +57,8 @@ export function haabDay(day) {
   return { place, number: place % 20, month: Math.floor(place / 20) }
 }
 
-export const sacredName = day => `${sacredDay(day).number} ${DAY_SIGNS[sacredDay(day).sign].name}`
-export const haabName = day => `${haabDay(day).number} ${HAAB_MONTHS[haabDay(day).month]}`
+export const sacredName = day => `${sacredDay(day).number} ${t(DAY_SIGNS[sacredDay(day).sign].name)}`
+export const haabName = day => `${haabDay(day).number} ${t(HAAB_MONTHS[haabDay(day).month])}`
 
 // The parts of the Long Count, the largest first: how many days each has, and how many of it make one of the next.
 export const PERIODS = [

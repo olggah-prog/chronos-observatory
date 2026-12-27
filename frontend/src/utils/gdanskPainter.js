@@ -7,6 +7,7 @@ import { CYCLE, DAYS, DISC_YEARS, FEAST_OF, SLOTS, SYLLABLES, letterOf, roman, r
 import { litMoonPath } from './moon'
 import { ZODIAC_META } from './planets'
 import { norm } from './skyYear'
+import { t } from '../i18n'
 
 export const RADIUS = 200
 const MARGIN = 9 // for the pointer, outside of the disc
@@ -218,7 +219,7 @@ export function drawDisc(pen, contents, position, { slots, small }) {
   pen.restore()
 }
 
-const yearText = year => year < 1 ? `${1 - year} BC` : String(year)
+const yearText = year => year < 1 ? t`${1 - year} BC` : String(year)
 
 /** What stands still on the disc: the pointer with the day of today, and the plate over the small disc with the years. */
 export function drawPlate(pen, contents, { position, turning, numbersOf, elongation, chosen, brightness, near }) {

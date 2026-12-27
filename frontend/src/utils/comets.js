@@ -1,6 +1,7 @@
 import { brightComet } from './brightness'
 import { signedArc } from './angles'
-import { dateOf, dateName, monthName, yearName } from './calendar'
+import { dateOf, dateName, dayName, monthName, yearName } from './calendar'
+import { t } from '../i18n'
 
 // On the wheel a comet is a body like the planets, with a name of its own kind so that the two are never mixed.
 const COMET = 'comet:'
@@ -62,20 +63,20 @@ export const QUALITY = {
 export const utcDate = iso => dateName(Date.parse(iso))
 export function shortDate(iso) {
   const { year, month } = dateOf(Date.parse(iso))
-  return `${monthName(month)} ${yearName(year)}`
+  return `${t(monthName(month))} ${yearName(year)}`
 }
 
 // Dates in the records are [year, month, day] of the Julian calendar, with 0 for 1 BC.
 export function recordDate({ from, to, precision }) {
-  const [a, b] = [from, to].map(([year, month, day]) => ({ year: yearName(year), month: monthName(month), day }))
+  const [a, b] = [from, to].map(([year, month, day]) => ({ year: yearName(year), month: monthName(month), day, date: day && dayName(month, day) }))
   if (precision !== 'day') {
-    const about = precision === 'season' ? 'About ' : ''
-    if (a.month === b.month && a.year === b.year) return `${about}${a.month} ${a.year}`
-    return about + (a.year === b.year ? `${a.month} to ${b.month} ${a.year}` : `${a.month} ${a.year} to ${b.month} ${b.year}`)
+    const span = a.year !== b.year ? t`${`${t(a.month)} ${a.year}`} to ${`${t(b.month)} ${b.year}`}`
+      : a.month !== b.month ? t`${a.month} to ${b.month} ${a.year}` : `${t(a.month)} ${a.year}`
+    return precision === 'season' ? t`About ${span}` : span
   }
-  if (a.year !== b.year) return `${a.day} ${a.month} ${a.year} to ${b.day} ${b.month} ${b.year}`
-  if (a.month !== b.month) return `${a.day} ${a.month} to ${b.day} ${b.month} ${a.year}`
-  return a.day === b.day ? `${a.day} ${a.month} ${a.year}` : `${a.day} to ${b.day} ${a.month} ${a.year}`
+  if (a.year !== b.year) return t`${`${a.date} ${a.year}`} to ${`${b.date} ${b.year}`}`
+  if (a.month !== b.month) return t`${a.date} to ${b.date} ${a.year}`
+  return a.day === b.day ? `${a.date} ${a.year}` : t`${a.day} to ${b.date} ${a.year}`
 }
 
 /** The address of the cosmogram at that instant, with this comet on the wheel. */

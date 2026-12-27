@@ -6,9 +6,11 @@
   "scripts": {
     "dev": "vite --port 3000",
     "build": "vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "texts": "node scripts/texts.mjs"
   },
   "dependencies": {
+    "@fontsource/iosevka": "^6.0.0",
     "d3-geo": "^3.1.1",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",

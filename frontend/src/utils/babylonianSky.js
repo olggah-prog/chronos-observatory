@@ -2,6 +2,7 @@
 // the text are three zones: that of Enlil inside, of Anu around it, of Ea at the edge. Everything here is without a drawing;
 // components/BabylonianMap.jsx draws. The constellations come from tools/build_babylonian_sky.py, the places from chinese_sky.py.
 
+import { t } from '../i18n'
 import SKY from '../data/babylonian_sky.json'
 import { dot, turn, unit } from './realSky'
 import { between, dayOf, direction, equatorial, norm } from './skyYear'
@@ -18,6 +19,9 @@ export const OLD_NAMES = {
 }
 export const BODIES = Object.keys(OLD_NAMES)
 export const PLANETS = BODIES.slice(2)
+/** What stands on the map along a path. */
+export const pathTitle = path => t`Path of ${path}`.toUpperCase()
+
 export const MONTHS = ['Nisannu', 'Ayyaru', 'Simanu', "Du'uzu", 'Abu', 'Ululu', 'Tashritu', 'Arahsamnu', 'Kislimu', 'Tebetu', 'Shabatu', 'Addaru']
 
 /** The path of the Sun in a month of the ideal year, as the second tablet has it. */
@@ -130,7 +134,7 @@ export function placeNames(sky, size) {
 
   const paths = zonesOf(sky).map(({ path, outer }) => {
     const r = outer - size * 1.15
-    const half = `PATH OF ${path}`.length * size * (LETTER + SPACING) / 2 / r / RAD
+    const half = pathTitle(path).length * size * (LETTER + SPACING) / 2 / r / RAD
     const boxes = angle => Array.from({ length: 9 }, (_, i) => {
       const { x, y } = atAngle(angle + (i / 4 - 1) * half, r + size * 0.3)
       return boxAt(x, y, size * 1.5, size * 1.5)

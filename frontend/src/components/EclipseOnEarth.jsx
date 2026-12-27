@@ -6,6 +6,7 @@ import { darkPath, instantAt, partAt, seenFrom, seenFromEarth } from '../utils/e
 import { localTime } from '../utils/time'
 import PictureWindow from './PictureWindow'
 import PlayBar from './PlayBar'
+import { t } from '../i18n'
 
 // The outlines of the land are large, so they are loaded only when there is an eclipse.
 const EclipseGlobe = lazy(() => import('./EclipseGlobe'))
@@ -23,11 +24,11 @@ function seenText(map, place, clock) {
   const name = place.name.split(',')[0]
   const seen = seenFrom(map, place.latitude, place.longitude)
   if (map.body === 'Moon') {
-    if (seen.seen === 'none') return `${name}: not seen, the Moon is below the horizon`
+    if (seen.seen === 'none') return t`${name}: not seen, the Moon is below the horizon`
     return `${name}: ${seen.seen === 'all' ? 'all of the eclipse is seen' : 'a part of the eclipse is seen, as the Moon rises or sets'}`
   }
-  if (seen.hidden < 0.0005) return `${name}: not seen`
-  return `${name}: ${percent(seen.hidden)} of the Sun is hidden at ${clockOf(localTime(seen.instant, clock))}`
+  if (seen.hidden < 0.0005) return t`${name}: not seen`
+  return t`${name}: ${percent(seen.hidden)} of the Sun is hidden at ${clockOf(localTime(seen.instant, clock))}`
 }
 
 function GlobeWindow({ title, when, seen, map, instant, clock, brightness, onClose, children }) {
@@ -36,7 +37,7 @@ function GlobeWindow({ title, when, seen, map, instant, clock, brightness, onClo
   const time = map ? clockOf(localTime(instantAt(map, play.part), clock)) : ''
   const degrees = map ? Math.round(clockError(localTime(Date.parse(map.greatest_utc), clock)) * 15) : 0
   return (
-    <PictureWindow title={title} note={when} label={`${title} on the globe`} room={275} brightness={brightness} onClose={onClose}>
+    <PictureWindow title={title} note={when} label={t`${title} on the globe`} room={275} brightness={brightness} onClose={onClose}>
       {size => <>
         {children(size, map ? instantAt(map, play.part) : instant)}
         <PlayBar play={play} disabled={!map} name="Play the eclipse" label="Moment of the eclipse" text={time}>
@@ -45,7 +46,7 @@ function GlobeWindow({ title, when, seen, map, instant, clock, brightness, onClo
         <div className="mt-3 text-center text-[11px] leading-relaxed text-slate-400">
           {seen && <p className="text-[12px] text-slate-100">{seen}</p>}
           {map && <p style={{ textWrap: 'balance' }}>{map.body === 'Sun'
-            ? `The lines show how much of the Sun is hidden at most. ${ON_PATH[map.type] ? `On the golden path there is ${ON_PATH[map.type]}. ` : ''}Drag the globe to turn it.`
+            ? t`The lines show how much of the Sun is hidden at most. ${ON_PATH[map.type] ? t`On the golden path there is ${ON_PATH[map.type]}. ` : ''}Drag the globe to turn it.`
             : 'The Moon shines on the red side. Within the bright line all of the eclipse is seen, and up to the faint one a part of it. Drag the globe to turn it.'}</p>}
           {degrees >= 1 && <p>So long ago the turning of the Earth is not known exactly: all of it may lie about {degrees}° farther east or west.</p>}
         </div>
@@ -92,7 +93,7 @@ export default function EclipseOnEarth({ eclipse, instant, clock, place, brightn
   const globe = (size, detailed, moment) => {
     const waiting = <div style={{ width: size, height: size }} className="mx-auto flex items-center justify-center rounded-full border border-white/10 text-[11px] text-slate-500">{failed ? 'Could not load the globe' : 'Calculating…'}</div>
     return drawn
-      ? <Suspense fallback={waiting}><EclipseGlobe {...drawn} place={place} instant={moment} size={size} detailed={detailed} label={`${title} on the globe. ${seen}`}/></Suspense>
+      ? <Suspense fallback={waiting}><EclipseGlobe {...drawn} place={place} instant={moment} size={size} detailed={detailed} label={t`${title} on the globe. ${seen}`}/></Suspense>
       : waiting
   }
 
@@ -104,7 +105,7 @@ export default function EclipseOnEarth({ eclipse, instant, clock, place, brightn
       </button>
       {seen && <p className="mt-3 text-center text-[11px] leading-relaxed text-slate-300">{seen}</p>}
       <div className="text-center"><button type="button" onClick={() => onOpenChange(true)} className="mt-1 py-1 text-[11px] text-slate-400 underline underline-offset-2 hover:text-slate-100">Open the large globe</button></div>
-      {open && <GlobeWindow title={title} when={`${dateName(local)} · greatest at ${clockOf(local)}`} seen={seen} map={map} instant={instant} clock={clock} brightness={brightness} onClose={() => onOpenChange(false)}>
+      {open && <GlobeWindow title={title} when={t`${dateName(local)} · greatest at ${clockOf(local)}`} seen={seen} map={map} instant={instant} clock={clock} brightness={brightness} onClose={() => onOpenChange(false)}>
         {(size, moment) => globe(size, true, moment)}
       </GlobeWindow>}
     </section>

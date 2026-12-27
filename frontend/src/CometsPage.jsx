@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react'
+import LanguageChoice from './components/LanguageChoice'
 import CometGlyph from './components/CometGlyph'
 import CometOrbit from './components/CometOrbit'
 import CometTimeline from './components/CometTimeline'
 import { clockOf } from './utils/calendar'
 import { CATEGORIES, QUALITY, cometColor, cosmogramAt, recordDate, shortDate, utcDate } from './utils/comets'
+import { t } from './i18n'
 
 const API_BASE = import.meta.env.VITE_API_URL || ''
 const FIRST_COMET = '1P'
@@ -68,7 +70,7 @@ function CometList({ comets, chosen, onChoose }) {
           <button key={comet.id} type="button" aria-current={comet.id === chosen || undefined} onClick={() => onChoose(comet.id)}
             className={'w-full px-2 py-1.5 flex items-baseline gap-2 rounded text-left text-[12px] hover:bg-white/10 ' + (comet.id === chosen ? 'bg-white/10 text-white' : 'text-slate-300')}>
             <span className="truncate">{comet.name}</span>
-            <span className="ml-auto shrink-0 text-[10px] tabular-nums text-slate-500">{comet.passages.length > 1 ? `${comet.passages.length} returns` : shortDate(comet.passages[0].perihelion_utc)}</span>
+            <span className="ml-auto shrink-0 text-[10px] tabular-nums text-slate-500">{comet.passages.length > 1 ? t`${comet.passages.length} returns` : shortDate(comet.passages[0].perihelion_utc)}</span>
           </button>
         ))}
       </div>
@@ -76,11 +78,11 @@ function CometList({ comets, chosen, onChoose }) {
   })
 }
 
-const au = value => value == null ? null : `${value.toFixed(value < 0.1 ? 4 : 3)} × Earth to Sun`
+const au = value => value == null ? null : t`${value.toFixed(value < 0.1 ? 4 : 3)} × Earth to Sun`
 
 function years(value) {
   if (!value) return null
-  return value < 1000 ? `${value.toFixed(value < 100 ? 2 : 0)} years` : `About ${Number(value.toPrecision(2)).toLocaleString('en-US')} years`
+  return value < 1000 ? t`${value.toFixed(value < 100 ? 2 : 0)} years` : t`About ${Number(value.toPrecision(2)).toLocaleString('en-US')} years`
 }
 
 function Record({ record, mansions }) {
@@ -95,14 +97,14 @@ function Record({ record, mansions }) {
       {record.quote && <blockquote className="mt-2 pl-3 border-l border-white/20 text-[12px] leading-relaxed text-slate-400">“{record.quote}”</blockquote>}
       <div className="mt-2">
         <Rows rows={[
-          ['Called', record.original_name.text ? `${record.original_name.text}, “${record.original_name.meaning}”` : `“${record.original_name.meaning}”`],
+          ['Called', record.original_name.text ? `${record.original_name.text}, “${t(record.original_name.meaning)}”` : `“${t(record.original_name.meaning)}”`],
           ['Lunar mansions', record.positions?.filter(place => place.lunar_mansion).map(place => {
             const mansion = mansions[place.lunar_mansion - 1]
-            return `${mansion.pinyin} ${mansion.chinese}, from ${mansion.leading_star} (${mansion.number} of 28)`
+            return t`${mansion.pinyin} ${mansion.chinese}, from ${mansion.leading_star} (${mansion.number} of 28)`
           }).join('; ')],
-          ['Seen for', record.duration_days && `${record.duration_days} days`],
-          ['Source', record.primary_source.work + (record.primary_source.passage ? `, ${record.primary_source.passage}` : '')],
-          ['Which comet', `${CONFIDENCE[identification.confidence]}: ${identification.by}`],
+          ['Seen for', record.duration_days && t`${record.duration_days} days`],
+          ['Source', t(record.primary_source.work) + (record.primary_source.passage ? `, ${t(record.primary_source.passage)}` : '')],
+          ['Which comet', `${t(CONFIDENCE[identification.confidence])}: ${t(identification.by)}`],
           ['Note', record.note],
           ['Read in', record.read_in.map((source, i) => <span key={source.url}>{i > 0 && '; '}<a href={source.url} target="_blank" rel="noreferrer" className={LINK}>{source.title}</a></span>)],
         ]}/>
@@ -164,13 +166,13 @@ function Comet({ id, mansions }) {
             <p className="mb-3 text-[12px] text-slate-400">{QUALITY[passage.quality]}. The numbers are for the day nearest to the Sun; planets change them with time.{passage.note && ` ${passage.note}`}</p>
             <Rows rows={[
               ['Discovered', comet.discovery],
-              ['Observed since', comet.first_observation && `${comet.first_observation} (the first observation used for the orbit)`],
-              ['Nearest to the Sun', exact ? `${utcDate(passage.perihelion_utc)}, ${clockOf(Date.parse(passage.perihelion_utc))} UTC` : utcDate(passage.perihelion_utc)],
+              ['Observed since', comet.first_observation && t`${comet.first_observation} (the first observation used for the orbit)`],
+              ['Nearest to the Sun', exact ? t`${utcDate(passage.perihelion_utc)}, ${clockOf(Date.parse(passage.perihelion_utc))} UTC` : utcDate(passage.perihelion_utc)],
               ['Distance then', au(elements.q)],
               ['Kind of orbit', comet.orbit_class],
               ['Period', years(elements.period_years)],
               ['Eccentricity', elements.e.toFixed(exact ? 6 : 3)],
-              ['Inclination', `${elements.i.toFixed(exact ? 3 : 1)}°${elements.i > 90 ? ', against the planets' : ''}`],
+              ['Inclination', `${elements.i.toFixed(exact ? 3 : 1)}°${elements.i > 90 ? t(', against the planets') : ''}`],
               ['Half of the long axis', elements.a > 0 ? au(elements.a) : elements.e > 1 ? 'None: the orbit is not closed' : 'Too close to a parabola to tell'],
               ['Observations used', passage.observations],
               ['What became of it', comet.fate],
@@ -180,11 +182,11 @@ function Comet({ id, mansions }) {
           <section className={PANEL}>
             <div className={TITLE + ' mb-3'}>Calculated</div>
             <Rows rows={[
-              ['Nearest to the Earth', `${utcDate(passage.closest_approach_utc)}, ${passage.closest_approach_au.toFixed(exact ? 3 : 2)} × Earth to Sun`],
-              ['Brightest', passage.brightest_magnitude !== null && `Magnitude ${passage.brightest_magnitude.toFixed(0)}, estimated by a formula; real comets differ`],
+              ['Nearest to the Earth', t`${utcDate(passage.closest_approach_utc)}, ${passage.closest_approach_au.toFixed(exact ? 3 : 2)} × Earth to Sun`],
+              ['Brightest', passage.brightest_magnitude !== null && t`Magnitude ${passage.brightest_magnitude.toFixed(0)}, estimated by a formula; real comets differ`],
               ['Brightest, as reported', comet.reported_magnitude && <span key="m">Magnitude {comet.reported_magnitude.value.toFixed(1)} (<a href={comet.reported_magnitude.source.url} target="_blank" rel="noreferrer" className={LINK}>{comet.reported_magnitude.source.title}</a>)</span>],
               ['Note', comet.photometry_note],
-              ['Could be seen', passage.visibility.map(({ from_utc, to_utc }) => `${utcDate(from_utc)} to ${utcDate(to_utc)}`).join('; ') || (comet.photometry ? 'Not with the naked eye, by the formula' : 'Not calculated: there is no reliable formula for the brightness of this comet')],
+              ['Could be seen', passage.visibility.map(({ from_utc, to_utc }) => t`${utcDate(from_utc)} to ${utcDate(to_utc)}`).join('; ') || (comet.photometry ? 'Not with the naked eye, by the formula' : 'Not calculated: there is no reliable formula for the brightness of this comet')],
             ]}/>
           </section>
         </div>
@@ -222,7 +224,10 @@ export default function CometsPage() {
           <h1 className="text-xl sm:text-2xl tracking-[0.18em] text-white mt-1">COMETS</h1>
           <p className="text-[9px] tracking-[0.2em] text-slate-500 uppercase mt-1">JPL orbits · Swiss Ephemeris</p>
         </div>
-        <a href="/cosmogram" className="text-[9px] tracking-[0.18em] text-slate-500 hover:text-slate-200 uppercase">← Cosmogram</a>
+        <div className="flex flex-col-reverse sm:flex-row items-end sm:items-center gap-x-5 gap-y-1">
+          <LanguageChoice/>
+          <a href="/cosmogram" className="text-[9px] tracking-[0.18em] text-slate-500 hover:text-slate-200 uppercase whitespace-nowrap">← Cosmogram</a>
+        </div>
       </header>
       <div className="max-w-7xl mx-auto px-5 py-6">
         {error && <p className="text-red-300 text-xs">{error}</p>}
@@ -240,7 +245,7 @@ export default function CometsPage() {
                   <p className="mt-2 mb-3 text-[12px] leading-relaxed text-slate-400">Comets as people of different civilizations wrote them down. Dates are in the Julian calendar. That a comet and an event on Earth stand together in time does not mean that one caused the other.</p>
                   <ol>{history.records.map(record => <Record key={record.id} record={record} mansions={history.lunar_mansions}/>)}</ol>
                   <div className={TITLE + ' pt-5 mb-3 border-t border-white/10'}>Names in the sources</div>
-                  <Rows rows={history.terms.map(term => [term.name, `${term.meaning}${term.modern ? `. Now: ${term.modern}` : ''}`])}/>
+                  <Rows rows={history.terms.map(term => [term.name, `${term.meaning}${term.modern ? t`. Now: ${term.modern}` : ''}`])}/>
                 </section>}
           </div>
         )}

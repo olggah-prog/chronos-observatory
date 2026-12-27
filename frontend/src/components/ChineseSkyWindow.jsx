@@ -7,6 +7,7 @@ import { covers, siderealAt } from '../utils/skyYear'
 import { inRange, localTime, moveTime, yearSpan } from '../utils/time'
 import AstroGlyph from './AstroGlyph'
 import Switch from './Switch'
+import { t } from '../i18n'
 
 const DAY = 86400000
 const PLAY_DAY = 260 // ms for a day: the Moon goes around in 7 seconds, the year in a minute and a half
@@ -207,27 +208,27 @@ export default function ChineseSkyWindow({ instant: chartInstant, place, clock, 
   const name = place.name.split(',')[0]
   const inMansion = ra => {
     const { index, degrees } = mansionAt(sky.mansions, ra)
-    return `${degrees.toFixed(1)}° in ${mansions[index].pinyin} ${mansions[index].chinese}, ${mansions[index].meaning}`
+    return t`${degrees.toFixed(1)}° in ${mansions[index].pinyin} ${mansions[index].chinese}, ${mansions[index].meaning}`
   }
 
   function describe() {
     if (chosen.figure !== undefined) {
       const figure = sky.figures[chosen.figure]
-      return { title: `${figure.chinese} ${figure.pinyin}`, lines: [figure.meaning, areaOf(figure, mansions), figure.members.length > 1 ? `${figure.members.length} stars` : 'One star'] }
+      return { title: `${figure.chinese} ${figure.pinyin}`, lines: [figure.meaning, areaOf(figure, mansions), figure.members.length > 1 ? t`${figure.members.length} stars` : 'One star'] }
     }
     if (chosen.mansion !== undefined) {
       const mansion = mansions[chosen.mansion]
       const inside = bodies.filter(({ place: [ra] }) => mansionAt(sky.mansions, ra).index === chosen.mansion).map(body => body.name)
-      return { title: `${mansion.chinese} ${mansion.pinyin}`, lines: [mansion.meaning, `Lunar mansion ${mansion.number} of 28`, inside.length ? `Here now: ${inside.join(', ')}` : 'Empty now'] }
+      return { title: `${mansion.chinese} ${mansion.pinyin}`, lines: [mansion.meaning, t`Lunar mansion ${mansion.number} of 28`, inside.length ? t`Here now: ${inside.join(', ')}` : 'Empty now'] }
     }
     const body = bodies.find(item => item.name === chosen.body)
     if (!body) return { title: chosen.body, lines: ['Not to be seen on this day'] }
     const old = LUMINARIES[body.name]
     return {
-      title: old ? `${old.chinese} ${old.pinyin}` : `彗 ${body.name}`,
+      title: old ? `${old.chinese} ${old.pinyin}` : `彗 ${t(body.name)}`,
       lines: [
-        old ? (old.meaning === body.name ? body.name : `${body.name}, ${old.meaning}`) : 'Comet, a “broom star”', inMansion(body.place[0]),
-        !dayOnly && `${heightAt(body.place, sidereal, place.latitude) > 0 ? 'Above' : 'Below'} the horizon in ${name}`, 'The white line is its way through this year',
+        old ? (old.meaning === body.name ? body.name : `${t(body.name)}, ${t(old.meaning)}`) : 'Comet, a “broom star”', inMansion(body.place[0]),
+        !dayOnly && t`${heightAt(body.place, sidereal, place.latitude) > 0 ? 'Above' : 'Below'} the horizon in ${name}`, 'The white line is its way through this year',
       ],
     }
   }
@@ -243,7 +244,7 @@ export default function ChineseSkyWindow({ instant: chartInstant, place, clock, 
   return (
     <dialog ref={dialog} aria-label="Chinese sky" onClose={onClose} style={{ ...neutralPart(brightness), width: '100vw', height: '100dvh' }}
       className="m-0 p-0 max-w-none max-h-none border-0 bg-[#0a0807] text-slate-100 overflow-hidden">
-      <div ref={frame} {...pointer} tabIndex={0} role="img" aria-label={`Chinese star map for ${dateName(local)}. Use plus and minus to bring it nearer.`}
+      <div ref={frame} {...pointer} tabIndex={0} role="img" aria-label={t`Chinese star map for ${dateName(local)}. Use plus and minus to bring it nearer.`}
         className={'absolute inset-0 touch-none select-none outline-none ' + (look.zoom > 1 ? 'cursor-grab active:cursor-grabbing' : 'cursor-pointer')}>
         <canvas ref={ground} className="absolute inset-0 w-full h-full"/>
         <canvas ref={moving} className="absolute inset-0 w-full h-full"/>

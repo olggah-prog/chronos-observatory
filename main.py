@@ -18,6 +18,7 @@ from comet_engine import (
 from eclipse_earth import eclipse_on_earth
 from mansions import mansions_at
 from moments import Moment, parse_local
+from names import name_birthplace, name_people, name_places
 from people_search import find_people, person_details
 from planet_cycle import planet_cycle
 from real_sky import real_sky
@@ -304,11 +305,16 @@ def kinds():
     return {"kinds": event_kinds()}
 
 
+# Of the names in the answer.
+LANGUAGE = Query("en", max_length=8, description="Language of names, e.g. ru; what has no name in it stays in English.")
+
+
 @app.get("/api/cities")
 def cities(
     q: str = Query(..., max_length=100, description="Start of a place name, in Latin or Cyrillic letters."),
+    lang: str = LANGUAGE,
 ):
-    return {"cities": search_cities(q)}
+    return {"cities": name_places(search_cities(q), lang)}
 
 
 @app.get("/api/current-city")
@@ -316,11 +322,13 @@ def current_city(
     tz: Optional[str] = Query(None, description="IANA time zone; returns its largest city."),
     lat: Optional[float] = Query(None, ge=-90, le=90),
     lon: Optional[float] = Query(None, ge=-180, le=180),
+    lang: str = LANGUAGE,
 ):
     if lat is not None and lon is not None:
-        return {"city": city_near(lat, lon)}
+        return {"city": name_places([city_near(lat, lon)], lang)[0]}
     if tz:
-        return {"city": main_city_of_timezone(tz)}
+        city = main_city_of_timezone(tz)
+        return {"city": city and name_places([city], lang)[0]}
     raise HTTPException(status_code=422, detail="Give either lat and lon, or tz.")
 
 
@@ -342,21 +350,26 @@ def people(
     field: Optional[str] = Query(None, description="Only people of this field, e.g. science or music."),
     with_time: bool = Query(False, description="Only people whose time of birth is known."),
     start: int = Query(0, ge=0, le=1_000_000, description="How many to skip."),
+    lang: str = LANGUAGE,
 ):
     """Well-known people with their dates of birth, 50 at a time."""
     try:
-        return find_people(q, field, with_time, start)
+        found = find_people(q, field, with_time, start)
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc))
+    return {**found, "people": name_people(found["people"], lang)}
 
 
 @app.get("/api/person")
-def person(id: str = Query(..., description="Wikidata id, e.g. Q937, or one of the proposed dates of birth, e.g. Q302.molnar.")):
+def person(
+    id: str = Query(..., description="Wikidata id, e.g. Q937, or one of the proposed dates of birth, e.g. Q302.molnar."),
+    lang: str = LANGUAGE,
+):
     """What is known about the birth of one person, and where it is from."""
     details = person_details(id)
     if not details:
         raise HTTPException(status_code=404, detail="This person is not in the list.")
-    return details
+    return {**name_people([details], lang)[0], "place": name_birthplace(details["place"], lang)}
 
 
 # Serve frontend

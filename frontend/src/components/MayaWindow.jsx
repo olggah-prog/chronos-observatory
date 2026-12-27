@@ -6,6 +6,7 @@ import { inRange, instantOf, localTime } from '../utils/time'
 import { CODEX, CODEX_DAYS, codexPlace, elongation, venusCycle } from '../utils/venusCycle'
 import Choice from './Choice'
 import { MayaCount, MayaVenus, MayaWheels } from './MayaPictures'
+import { t } from '../i18n'
 
 const DAY = 86400000
 const VIEWS = [
@@ -38,7 +39,7 @@ const dayName = day => dateName(midnightOfDay(day))
 
 function venusWords(degrees) {
   if (Math.abs(degrees) < GLARE) return 'Hidden by the Sun'
-  return `${degrees < 0 ? 'Morning' : 'Evening'} star, ${Math.round(Math.abs(degrees))}°`
+  return t`${degrees < 0 ? 'Morning' : 'Evening'} star, ${Math.round(Math.abs(degrees))}°`
 }
 
 // What the calendar tells for a day: { part, name, value, hint, text }; `hint` says what it is, and `text` how to read it.
@@ -51,28 +52,28 @@ function readings(day, venus) {
   const part = CODEX[place.part]
   return [
     {
-      part: 'number', name: 'Number of the day', value: `${number} of 13`, hint: 'The small wheel',
-      text: `The days are counted from 1 to 13, and then from 1 again. A dot is one and a bar is five, so 13 is two bars and three dots. The numbers of the sacred days are red here because they are red in the old Maya books.`,
+      part: 'number', name: 'Number of the day', value: t`${number} of 13`, hint: 'The small wheel',
+      text: t`The days are counted from 1 to 13, and then from 1 again. A dot is one and a bar is five, so 13 is two bars and three dots. The numbers of the sacred days are red here because they are red in the old Maya books.`,
     },
     {
       part: 'sign', name: 'Sign of the day', value: name, hint: 'The ring of 20 signs',
-      text: `The K'iche' Maya of Guatemala call this day ${kiche}: ${sense}. Their day keepers say of people born on it: ${born}. With the number the day is ${sacredName(day)}. The number and the sign meet again only after ${SACRED} days, 13 times 20. This is the sacred calendar, by which days were chosen and children named, and it is still counted in Guatemala today.`,
+      text: t`The K'iche' Maya of Guatemala call this day ${kiche}: ${sense}. Their day keepers say of people born on it: ${born}. With the number the day is ${sacredName(day)}. The number and the sign meet again only after ${SACRED} days, 13 times 20. This is the sacred calendar, by which days were chosen and children named, and it is still counted in Guatemala today.`,
     },
     {
       part: 'haab', name: 'Day of the year', value: haabName(day), hint: 'The great wheel of 365 days',
-      text: `The year has 18 months of 20 days, and 5 days more, called Wayeb, that were held to be unlucky. ${haab.month === 18 ? 'This is one of them. ' : ''}The days of a month begin with 0, ${haab.number ? 'the day on which the month takes its seat' : 'and this is such a day: the month takes its seat'}. There is no leap day, so the year slowly moves away from the seasons, by a day in four years.`,
+      text: t`The year has 18 months of 20 days, and 5 days more, called Wayeb, that were held to be unlucky. ${haab.month === 18 ? 'This is one of them. ' : ''}The days of a month begin with 0, ${haab.number ? 'the day on which the month takes its seat' : 'and this is such a day: the month takes its seat'}. There is no leap day, so the year slowly moves away from the seasons, by a day in four years.`,
     },
     {
       part: 'round', name: 'Both together', value: `${sacredName(day)} ${haabName(day)}`, hint: 'Comes back once in 52 years',
-      text: `The two calendars turn together like cogwheels. The same pair of days comes back after 52 years of 365 days. For this day that was ${dayName(day - ROUND)}, and will be ${dayName(day + ROUND)}. For most people this was the full date. A longer count was needed only for longer times.`,
+      text: t`The two calendars turn together like cogwheels. The same pair of days comes back after 52 years of 365 days. For this day that was ${dayName(day - ROUND)}, and will be ${dayName(day + ROUND)}. For most people this was the full date. A longer count was needed only for longer times.`,
     },
     {
       part: 'count', name: 'Long Count', value: countName(day), hint: 'All days since the beginning',
-      text: `${baktun} b'ak'tuns, ${katun} k'atuns, ${tun} tuns, ${winal} winals and ${kin} k'ins. ${day > 0 ? `Together they are ${day.toLocaleString('en-US')} days since ${dayName(0)}, when for the Maya this world began.` : day ? `This day is before ${dayName(0)}, when for the Maya this world began, so it still belongs to the world before.` : 'On this day, for the Maya, this world began.'} Each wheel moves on by one when the next one outside it has gone round: ${PERIODS.slice().reverse().map(period => `a ${period.name.toLowerCase()} is ${period.text}`).join('; ')}. How the count fits our calendar is known from old records and from the carbon in carved wood; a doubt of two days remains (this is the GMT correlation, 584283).`,
+      text: t`${baktun} b'ak'tuns, ${katun} k'atuns, ${tun} tuns, ${winal} winals and ${kin} k'ins. ${day > 0 ? t`Together they are ${day.toLocaleString('en-US')} days since ${dayName(0)}, when for the Maya this world began.` : day ? t`This day is before ${dayName(0)}, when for the Maya this world began, so it still belongs to the world before.` : 'On this day, for the Maya, this world began.'} Each wheel moves on by one when the next one outside it has gone round: ${PERIODS.slice().reverse().map(period => t`a ${period.name.toLowerCase()} is ${period.text}`).join('; ')}. How the count fits our calendar is known from old records and from the carbon in carved wood; a doubt of two days remains (this is the GMT correlation, 584283).`,
     },
     {
-      part: 'venus', name: 'Venus', value: venusWords(degrees), hint: `Day ${place.day} of ${CODEX_DAYS} in the codex`,
-      text: `The Dresden Codex, a Maya book, counts ${CODEX_DAYS} days from one first rising of Venus before the Sun to the next. By the book this is day ${place.inPart} of ${part.days}: ${part.name.toLowerCase()}. The inner line is the real Venus: the farther it is from the middle, the farther Venus is from the Sun in the sky, now ${Math.round(Math.abs(degrees))}°. This cycle began about ${dayName(rising)}, on the day ${sacredName(rising)}, and has ${Math.round((cycle.end - cycle.start) / DAY)} days. The first rising was feared: in the book Venus throws spears at its victims.`,
+      part: 'venus', name: 'Venus', value: venusWords(degrees), hint: t`Day ${place.day} of ${CODEX_DAYS} in the codex`,
+      text: t`The Dresden Codex, a Maya book, counts ${CODEX_DAYS} days from one first rising of Venus before the Sun to the next. By the book this is day ${place.inPart} of ${part.days}: ${part.name.toLowerCase()}. The inner line is the real Venus: the farther it is from the middle, the farther Venus is from the Sun in the sky, now ${Math.round(Math.abs(degrees))}°. This cycle began about ${dayName(rising)}, on the day ${sacredName(rising)}, and has ${Math.round((cycle.end - cycle.start) / DAY)} days. The first rising was feared: in the book Venus throws spears at its victims.`,
     },
   ]
 }
@@ -216,10 +217,10 @@ export default function MayaWindow({ instant: chartInstant, clock, brightness, o
               <button type="button" disabled={!playing && !isThere(day + length)} onClick={() => { if (playing) goTo(day); else { setTime({ day, part: 0 }); setRun({ sign: 1, endless: true }) } }} aria-label={playing ? 'Stop' : 'Let time go by'} className={ROUND_BUTTON + 'w-9 border border-slate-500/60'}>
                 <svg viewBox="0 0 12 12" aria-hidden="true" className="w-3 h-3" fill="currentColor"><path d={playing ? 'M2 1h3v10H2zM7 1h3v10H7z' : 'M2.5 0.5l9 5.5-9 5.5z'}/></svg>
               </button>
-              <Arrow back label={`A ${step} back`} disabled={!isThere(day - length)} onClick={() => move(-1)}/>
+              <Arrow back label={t`A ${step} back`} disabled={!isThere(day - length)} onClick={() => move(-1)}/>
               <input type="range" min={0} max={last} step={1} value={Math.max(0, Math.min(last, value))} onChange={event => goTo(day + (Number(event.target.value) - value) * length)}
                 aria-label={sliderName} aria-valuetext={label} className="quiet-range flex-1 min-w-0" style={{ width: '100%' }}/>
-              <Arrow label={`A ${step} on`} disabled={!isThere(day + length)} onClick={() => move(1)}/>
+              <Arrow label={t`A ${step} on`} disabled={!isThere(day + length)} onClick={() => move(1)}/>
               <span className="w-24 text-right text-[12px] tabular-nums whitespace-nowrap">{dayName(day)}</span>
             </div>
             <div className="mt-2 flex flex-wrap items-center justify-center gap-x-5 gap-y-1">

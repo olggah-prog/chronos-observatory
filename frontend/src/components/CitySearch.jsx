@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react'
+import { language } from '../i18n'
 
 const API_BASE = import.meta.env.VITE_API_URL || ''
 const SEARCH_DELAY_MS = 200
@@ -39,7 +40,7 @@ export default function CitySearch({ city, onSelect, className }) {
     setStatus('loading')
     const timer = setTimeout(async () => {
       try {
-        const response = await fetch(API_BASE + '/api/cities?' + new URLSearchParams({ q: query }), { signal: controller.signal })
+        const response = await fetch(API_BASE + '/api/cities?' + new URLSearchParams({ q: query, lang: language }), { signal: controller.signal })
         if (!response.ok) throw new Error('Search failed')
         const payload = await response.json()
         setResults(payload.cities)

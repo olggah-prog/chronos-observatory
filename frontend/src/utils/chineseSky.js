@@ -7,6 +7,7 @@ import { brightComet, brightPlanet } from './brightness'
 import { PLANET_META } from './planets'
 import { turn, unit } from './realSky'
 import { between, dayOf, direction, equatorial, norm, spread } from './skyYear'
+import { CANVAS_FONT, t } from '../i18n'
 
 const RAD = Math.PI / 180
 const EDGE = 152 // degrees from the pole to the rim: the farthest stars of the old constellations are inside
@@ -15,7 +16,6 @@ const TOP_MANSION = 11 // Xu stands for the north, and is at the top as in Suzho
 const GOLD = '214,172,108'
 const PALE = '240,222,190'
 const FONT = '"Songti TC", "Songti SC", STSong, "Noto Serif CJK TC", "Noto Serif TC", "AR PL UMing TW", PMingLiU, serif'
-const LATIN = '"Share Tech Mono", ui-monospace, monospace'
 const SHAPES = Object.fromEntries(Object.entries(GLYPHS).map(([name, path]) => [name, new Path2D(path)]))
 
 /** The names that the seven luminaries have in the old books. */
@@ -69,7 +69,7 @@ export function mansionAt(mansions, ra) {
 }
 
 /** What to say about a constellation: where it belongs. `names` are the mansions of the chart. */
-export const areaOf = (figure, names) => ENCLOSURES[figure.area] || `Mansion ${names[figure.area - 1].pinyin} ${names[figure.area - 1].chinese}, ${names[figure.area - 1].meaning}`
+export const areaOf = (figure, names) => ENCLOSURES[figure.area] || t`Mansion ${names[figure.area - 1].pinyin} ${names[figure.area - 1].chinese}, ${names[figure.area - 1].meaning}`
 
 /** Where the map is on the screen. `look` is { zoom, x, y }, the shift in pixels. */
 export function mapView({ x, y, radius }, look, mansions) {
@@ -386,11 +386,11 @@ export function drawMoving(pen, view, sky, { bodies, horizon, chosen, way, names
       pen.fillStyle = color
       pen.fill()
       pen.restore()
-      pen.font = `11px ${LATIN}`
+      pen.font = `11px ${CANVAS_FONT}`
       pen.textAlign = 'center'
       pen.textBaseline = 'middle'
       pen.fillStyle = color
-      pen.fillText(body.name, at.x, at.y + (Math.sin(away) > 0 ? -13 : 14))
+      pen.fillText(t(body.name), at.x, at.y + (Math.sin(away) > 0 ? -13 : 14))
     } else {
       const size = 21
       if (Math.hypot(at.x - real[i].x, at.y - real[i].y) > 3) {

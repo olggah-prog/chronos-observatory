@@ -26,6 +26,7 @@ import Dropdown from './Dropdown'
 import PointControls from './PointControls'
 import Switch from './Switch'
 import StarDot, { StarSample } from './StarDot'
+import { t } from '../i18n'
 
 const CX = 300
 const CY = 300
@@ -332,11 +333,11 @@ function AspectControls({ aspects, brightness, minorOrb, declinationOrb, shown, 
       before={<Switch on={shown.length > 0} onChange={onToggleAll}>Aspects</Switch>}>
       {MAJOR_ASPECTS.map(row)}
       <div className="mt-2 pt-2 pb-1 border-t border-white/10 text-[9px] tracking-[0.2em] text-slate-500 uppercase">
-        Minor{minorOrb && ` · orb ${minorOrb}°`}
+        Minor{minorOrb && t` · orb ${minorOrb}°`}
       </div>
       {MINOR_ASPECTS.map(row)}
       <div className="mt-2 pt-2 pb-1 border-t border-white/10 text-[9px] tracking-[0.2em] text-slate-500 uppercase">
-        By declination{declinationOrb && ` · orb ${declinationOrb}°`}
+        By declination{declinationOrb && t` · orb ${declinationOrb}°`}
       </div>
       {DECLINATION_ASPECTS.map(row)}
     </Dropdown>
@@ -636,7 +637,7 @@ export default function CosmogramWheel({ data, natal, pair, dayOnly, outerDayOnl
   const uncertainMoon = dayOnly && !hidden.includes(natal ? natalName('Moon') : 'Moon') && frame.planets.find(({ name }) => name === 'Moon')
   const uncertainOuterMoon = outerDayOnly && !hidden.includes('Moon') && data.planets.find(({ name }) => name === 'Moon')
   // A place that can be anywhere on the arc is not given to a hundredth of a degree.
-  const placeText = (item, isBirth) => (isBirth === Boolean(natal) ? dayOnly : !isBirth && outerDayOnly) && (item.name === 'Moon' || item.osculating) ? `about ${item.longitude.toFixed(0)}° ± ${dayRange(item).toFixed(0)}°` : `${item.longitude.toFixed(2)}°`
+  const placeText = (item, isBirth) => (isBirth === Boolean(natal) ? dayOnly : !isBirth && outerDayOnly) && (item.name === 'Moon' || item.osculating) ? t`about ${item.longitude.toFixed(0)}° ± ${dayRange(item).toFixed(0)}°` : `${item.longitude.toFixed(2)}°`
 
   function distanceToSymbol(p, { at, pointer }) {
     return Math.min(Math.hypot(p.x - at.x, p.y - at.y), ...pointer.slice(1).map((corner, i) => distanceToLine(p, pointer[i], corner)))
@@ -767,11 +768,11 @@ export default function CosmogramWheel({ data, natal, pair, dayOnly, outerDayOnl
     const sign = showZodiac && ZODIAC_META.find(({ name }) => signKey(name) === key)
     if (sign) return sign.name
     const mansion = mansionRings.flatMap(({ parts }) => parts).find(part => part.key === key)
-    if (mansion) return [mansionTitle(mansion), mansion.culture === 'chinese' ? mansion.meaning : 'Nakshatra', `${mansion.longitude.toFixed(2)}° to ${((mansion.longitude + mansion.span) % 360).toFixed(2)}°`].join(' · ')
+    if (mansion) return [mansionTitle(mansion), mansion.culture === 'chinese' ? mansion.meaning : 'Nakshatra', t`${mansion.longitude.toFixed(2)}° to ${((mansion.longitude + mansion.span) % 360).toFixed(2)}°`].join(' · ')
     const body = drawnSymbols.find(({ name }) => bodyKey(name) === key)
     if (body) return [pair && !body.label && !isComet(body.name) ? spokenName(body.name, pair) : body.title || body.name, placeText(body, false), ...(body.zodiac_sign ? [body.zodiac_sign] : []), ...(isMarkedRetrograde(body) ? ['Retrograde'] : []), ...(data.eclipse?.body === body.name ? [eclipseName(data.eclipse)] : [])].join(' · ')
     const birth = drawnNatal.find(item => item.key === key)
-    if (birth) return [pair ? spokenName(natalName(birth.name), pair) : `Birth ${birth.name}`, placeText(birth, true), birth.zodiac_sign, ...(angles ? [`House ${birth.house}`] : []), ...(isMarkedRetrograde(birth) ? ['Retrograde'] : [])].join(' · ')
+    if (birth) return [pair ? spokenName(natalName(birth.name), pair) : t`Birth ${birth.name}`, placeText(birth, true), birth.zodiac_sign, ...(angles ? [t`House ${birth.house}`] : []), ...(isMarkedRetrograde(birth) ? ['Retrograde'] : [])].join(' · ')
     const drawn = drawnAspects.find(item => item.key === key)
     if (drawn) return `${spokenName(drawn.aspect.planet1, pair)} — ${spokenName(drawn.aspect.planet2, pair)} · ${drawn.aspect.type} · ${drawn.aspect.orb.toFixed(2)}°`
     const season = shownSeasons.find(({ name }) => seasonKey(name) === key)
@@ -803,7 +804,7 @@ export default function CosmogramWheel({ data, natal, pair, dayOnly, outerDayOnl
       </div>
       {corner && <div className="relative z-10 h-0" style={neutralPart(brightness)}><div className="absolute right-0 -top-4 sm:top-0">{corner}</div></div>}
       <div className="w-full max-w-[650px] mx-auto">
-        <svg ref={svg} viewBox="6 6 588 588" role="img" aria-label={`${data.meta.zodiac === 'tropical' ? 'Tropical' : 'Sidereal'} cosmogram${angles ? ', Ascendant on the left' : ', without a place'}`} className="w-full h-auto overflow-visible select-none" style={{ WebkitTouchCallout: 'none' }}
+        <svg ref={svg} viewBox="6 6 588 588" role="img" aria-label={t`${data.meta.zodiac === 'tropical' ? 'Tropical' : 'Sidereal'} cosmogram${angles ? ', Ascendant on the left' : ', without a place'}`} className="w-full h-auto overflow-visible select-none" style={{ WebkitTouchCallout: 'none' }}
           onClick={highlightAt} onPointerDown={press} onPointerMove={movePointer} onPointerUp={letGo} onPointerCancel={letGo} onLostPointerCapture={letGo}>
           <circle cx={CX} cy={CY} r={RING_OUTER_R} fill="none" stroke={line} strokeWidth="1"/>
           {showZodiac && <circle cx={CX} cy={CY} r={RING_INNER_R} fill="none" stroke={line} strokeWidth="1"/>}
@@ -886,7 +887,7 @@ export default function CosmogramWheel({ data, natal, pair, dayOnly, outerDayOnl
             const { name, at } = item
             const color = lit ? planetColor(name, 1) : neutral(NATAL_COLOR, brightness)
             return <g key={item.key} data-natal={name} opacity={isPoint(name) && !lit ? QUIET_OPACITY : undefined}>
-              <title>{`${pair ? spokenName(natalName(name), pair) : `Birth ${name}`} · ${placeText(item, true)} · ${item.zodiac_sign}${angles ? ` · House ${item.house}` : ''}${isMarkedRetrograde(item) ? ' · Retrograde' : ''}`}</title>
+              <title>{`${pair ? spokenName(natalName(name), pair) : t`Birth ${name}`} · ${placeText(item, true)} · ${item.zodiac_sign}${angles ? t` · House ${item.house}` : ''}${isMarkedRetrograde(item) ? ' · Retrograde' : ''}`}</title>
               <circle cx={at.x} cy={at.y} r="11" fill="transparent"/>
               <polyline points={toPoints(item.pointer)} fill="none" stroke={color} strokeWidth={lit ? 1.4 : 0.6}/>
               <GlyphPath name={name} at={at} size={NATAL_SYMBOL} fill={color} lit={lit} moonElongation={moonElongation(natal.planets)} eclipse={natal.eclipse} brightness={lit ? 1 : brightness}/>
@@ -925,7 +926,7 @@ export default function CosmogramWheel({ data, natal, pair, dayOnly, outerDayOnl
             // Like the angles, quiet marks lose their colour with the slider but do not get brighter.
             const color = planetColor(name, lit ? 1 : quiet ? Math.min(0, brightness) : brightness)
             return <g key={name} data-body={name} opacity={quiet ? QUIET_OPACITY : undefined}>
-              <title>{pair ? spokenName(name, pair) : item.title || name} · {placeText(item, false)} · {item.zodiac_sign}{angles && ` · House ${(natal ? houseOf(item.longitude, houses) : item.house) ?? '—'}`}{isMarkedRetrograde(item) && ' · Retrograde'}{data.eclipse?.body === name && ` · ${eclipseName(data.eclipse)}`}</title>
+              <title>{pair ? spokenName(name, pair) : item.title || name} · {placeText(item, false)} · {item.zodiac_sign}{angles && t` · House ${(natal ? houseOf(item.longitude, houses) : item.house) ?? '—'}`}{isMarkedRetrograde(item) && ' · Retrograde'}{data.eclipse?.body === name && ` · ${eclipseName(data.eclipse)}`}</title>
               <circle cx={at.x} cy={at.y} r="15" fill="transparent" style={isPoint(name) || !onPull ? undefined : { touchAction: 'none' }}/>
               <polyline points={pointer} fill="none" stroke={color} strokeWidth={lit ? 1.6 : active ? 0.9 : 0.5} vectorEffect="non-scaling-stroke"/>
               <GlyphPath name={name} at={at} size={28} fill={color} lit={lit} moonElongation={moonElongation(data.planets)} eclipse={data.eclipse} brightness={lit ? 1 : brightness}/>

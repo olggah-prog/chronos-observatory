@@ -4,6 +4,7 @@ import { onEcliptic } from '../utils/realSky'
 import { housesInSky } from '../utils/skyHouses'
 import { dragSky } from '../utils/skyLines'
 import { useSkyPicture } from '../utils/skyPicture'
+import { t } from '../i18n'
 
 const FOLLOWED = 3 * 3600000 // of the chart in a second; when it runs faster, the sky would only whirl
 
@@ -47,7 +48,7 @@ export default function RealSkyBeside({ instant, instantOfWheel, place, clock, z
           <svg viewBox="0 0 12 12" aria-hidden="true" className="w-2.5 h-2.5"><path d="M1 1l10 10M11 1L1 11" stroke="currentColor" strokeWidth="1.3"/></svg>
         </button>
       </div>
-      <button type="button" aria-label={`The sky above ${name}. Open the large sky`} title="Click to open the large sky, drag to look around"
+      <button type="button" aria-label={t`The sky above ${name}. Open the large sky`} title="Click to open the large sky, drag to look around"
         onPointerDown={event => {
           event.currentTarget.setPointerCapture(event.pointerId)
           moved.current = 0

@@ -4,8 +4,9 @@ import { useEffect, useRef, useState } from 'react'
 // positioned ancestor, the whole group of controls, so it cannot leave the screen.
 // With `below`, a small panel opens right under its own button instead. With `center`, it opens in the
 // middle under the button, or on a phone under the whole group.
+// With `atRight`, its right end is under that of the button.
 // `children` can be a function; it gets the one that closes the panel.
-export default function Dropdown({ id, text, buttonLabel, panelLabel, panelClass, below, center, disabled, before, children }) {
+export default function Dropdown({ id, text, buttonLabel, panelLabel, panelClass, below, center, atRight, disabled, before, children }) {
   const [open, setOpen] = useState(false)
   const root = useRef(null)
   const opener = useRef(null)
@@ -28,8 +29,8 @@ export default function Dropdown({ id, text, buttonLabel, panelLabel, panelClass
     }
   }, [open])
 
-  const place = center ? 'left-1/2 -translate-x-1/2' : below ? 'right-0 sm:right-auto sm:left-0' : 'left-0 lg:left-auto lg:right-0'
-  const look = 'text-[11px] tracking-[0.12em] uppercase ' + (center ? 'gap-1.5 py-1.5 text-slate-100' : text ? 'gap-2 xl:gap-1.5 py-1.5 lg:pl-3 xl:pl-1 text-slate-100' : 'gap-2 p-2 xl:px-1 text-slate-400')
+  const place = atRight ? 'right-0' : center ? 'left-1/2 -translate-x-1/2' : below ? 'right-0 sm:right-auto sm:left-0' : 'left-0 lg:left-auto lg:right-0'
+  const look = 'text-[11px] tracking-[0.12em] uppercase ' + (center || atRight ? 'gap-1.5 py-1.5 text-slate-100' : text ? 'gap-2 xl:gap-1.5 py-1.5 lg:pl-3 xl:pl-1 text-slate-100' : 'gap-2 p-2 xl:px-1 text-slate-400')
 
   function close() {
     setOpen(false)
@@ -37,7 +38,7 @@ export default function Dropdown({ id, text, buttonLabel, panelLabel, panelClass
   }
 
   return (
-    <div ref={root} className={'flex items-center gap-1 ' + (below ? 'relative' : center ? 'sm:relative' : '')}>
+    <div ref={root} className={'flex items-center gap-1 ' + (below || atRight ? 'relative' : center ? 'sm:relative' : '')}>
       {before}
       <button ref={opener} type="button" disabled={disabled} aria-label={buttonLabel} aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)}
         className={'flex items-center hover:text-slate-100 disabled:opacity-40 ' + look}>

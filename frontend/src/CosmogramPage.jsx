@@ -8,6 +8,7 @@ import DateTimeFields from './components/DateTimeFields'
 import EclipseOnEarth from './components/EclipseOnEarth'
 import EventBar from './components/EventBar'
 import HistoryBar from './components/HistoryBar'
+import LanguageChoice from './components/LanguageChoice'
 import PageLinks from './components/PageLinks'
 import PersonBar from './components/PersonBar'
 import PersonSearch from './components/PersonSearch'
@@ -16,6 +17,7 @@ import SelectedCard from './components/SelectedCard'
 import Timeline from './components/Timeline'
 import TransitBar from './components/TransitBar'
 import { ASPECT_TYPES, MAJOR_ASPECTS, aspectColor, isClose } from './utils/aspects'
+import { keepChart, takeChart } from './utils/keptChart'
 import { brightRetrograde, loadBrightness, neutral, neutralPart, saveBrightness } from './utils/brightness'
 import { cometName, shownComets } from './utils/comets'
 import { NO_MANSIONS, shownMansions } from './utils/mansions'
@@ -32,6 +34,7 @@ import { useHall } from './hooks/useHall'
 import { useSkyBeside } from './utils/skyBeside'
 import { HOUSE_SYSTEM_LABELS, failsNearPoles } from './utils/houses'
 import { TRANSIT_ORBS, USUAL_SYNASTRY_ORB, houseOf, natalName, plainName, spokenName, transitAspects } from './utils/transits'
+import { language, t } from './i18n'
 
 // The stars and the drawing of the sky are loaded only when they are needed.
 const RealSkyBeside = lazy(() => import('./components/RealSkyBeside'))
@@ -65,6 +68,8 @@ function askedInAddress() {
   return { instant: Number.isFinite(instant) && inRange(instant) ? instant : null, comet: params.get('comet'), person: params.get('person'), event: params.get('event'), transits: params.has('transits'), second: params.get('with') }
 }
 
+const chartBefore = takeChart() // from before the language was changed
+
 const wait = ms => new Promise(resolve => setTimeout(resolve, ms))
 
 function localIso(value, offset) {
@@ -83,10 +88,10 @@ async function findPerson(id) {
     const { name, datetime, offset, lat, lon, place, city, timeUnknown } = chart
     return { person: { id, name }, city, moment: { datetime, offset, lat, lon, place, timeUnknown, clock: clockFor({ datetime, offset }, city?.timezone) } }
   }
-  const response = await fetch(API_BASE + '/api/person?' + new URLSearchParams({ id }))
+  const response = await fetch(API_BASE + '/api/person?' + new URLSearchParams({ id, lang: language }))
   const person = await response.json().catch(() => null)
   if (!response.ok) throw new Error(typeof person?.detail === 'string' ? person.detail : 'The person could not be found. Try again.')
-  if (!person.local) throw new Error(`There is no chart for ${person.name}: the day of birth is not known.${person.proposed.length ? ' Choose one of the proposed dates on the People page.' : ''}`)
+  if (!person.local) throw new Error(t`There is no chart for ${person.name}: the day of birth is not known.${person.proposed.length ? ' Choose one of the proposed dates on the People page.' : ''}`)
   const { place, local, offset, time } = person
   // Without a place there is no horizon, and the time is always unknown then; any point of the Earth gives the same planets.
   return {
@@ -146,7 +151,7 @@ function nowIn(timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone) {
 }
 
 async function fetchCurrentCity(params) {
-  const response = await fetch(API_BASE + '/api/current-city?' + new URLSearchParams(params))
+  const response = await fetch(API_BASE + '/api/current-city?' + new URLSearchParams({ ...params, lang: language }))
   if (!response.ok) throw new Error('City lookup failed')
   return (await response.json()).city
 }
@@ -189,11 +194,19 @@ function loadMyCity() {
 
 function saveMyCity(city) {
   try {
-    localStorage.setItem(MY_CITY_KEY, JSON.stringify(city))
+    localStorage.setItem(MY_CITY_KEY, JSON.stringify({ ...city, language }))
     return true
   } catch {
     return false
   }
+}
+
+// A city that was kept has the names of the language of that time. The search knows it by any of its names.
+async function inThisLanguage(city) {
+  if (!city || (city.language || 'en') === language) return city
+  const params = new URLSearchParams({ q: city.name, lang: language })
+  const found = await fetch(API_BASE + '/api/cities?' + params).then(response => response.json()).then(({ cities }) => cities.find(item => isSameCity(item, city))).catch(() => null)
+  return found ? { ...found, language } : city
 }
 
 function isSameCity(a, b) {
@@ -256,11 +269,11 @@ function CityTimeZone({ city, datetime, lookup, offset, onOffsetChange }) {
 function OldDateNote({ local }) {
   if (!isJulian(local)) return null
   const hours = clockError(local)
-  const about = hours < 0.75 ? 'half an hour' : hours < 1.25 ? 'an hour' : `${Math.round(hours * 2) / 2} hours`
+  const about = hours < 0.75 ? 'half an hour' : hours < 1.25 ? 'an hour' : t`${Math.round(hours * 2) / 2} hours`
   return (
     <p className="text-center mt-3 px-3 text-[11px] leading-relaxed text-slate-400">
       Julian calendar (used before 15 October 1582).
-      {hours >= 0.4 && ` Clock time this far back is uncertain by about ${about}: the Ascendant, houses and eclipse times are approximate, and the Moon may be ${(hours * 0.55).toFixed(1)}° off.`}
+      {hours >= 0.4 && t` Clock time this far back is uncertain by about ${about}: the Ascendant, houses and eclipse times are approximate, and the Moon may be ${(hours * 0.55).toFixed(1)}° off.`}
     </p>
   )
 }
@@ -367,10 +380,10 @@ export default function CosmogramPage() {
   // Calculated points belong to the birth chart, so with transits they stand there.
   const points = useMemo(() => shownPoints((natal?.data || data)?.points, pointChoice, view === 'local'), [data, natal, pointChoice, view])
   const eclipse = data?.eclipse
-  const eclipseNote = eclipse && line && `${eclipseName(eclipse)} · greatest at ${clockOf(localTime(Date.parse(eclipse.greatest_utc), line.clock))}`
+  const eclipseNote = eclipse && line && t`${eclipseName(eclipse)} · greatest at ${clockOf(localTime(Date.parse(eclipse.greatest_utc), line.clock))}`
   const seasons = useMemo(() => seasonPoints(data, line?.clock), [data, line?.clock])
   const season = seasons.find(point => point.today)
-  const seasonNote = season && `${season.name} · exact at ${season.time}`
+  const seasonNote = season && t`${season.name} · exact at ${season.time}`
   // Without a place there are no angles, so nothing can be in aspect to them.
   const aspects = useMemo(
     () => (natal
@@ -453,10 +466,10 @@ export default function CosmogramPage() {
   }
 
   // The form is the birth chart, and the planets of the given instant stand around it.
-  function showTransits(instant) {
-    if (!firstIsComplete()) return false
+  function showTransits(instant, knownBirth) {
+    if (!knownBirth && !firstIsComplete()) return false
     touched.current = true
-    const birth = momentOfForm()
+    const birth = knownBirth || momentOfForm()
     wantedNatal.current = birth
     const clock = ownClock()
     showMoment({ ...birth, ...clockAt(instant, clock), clock, timeUnknown: false })
@@ -596,6 +609,11 @@ export default function CosmogramPage() {
   useEffect(() => {
     let closed = false
     async function open() {
+      if (chartBefore) {
+        setLoading(true)
+        const done = await reopen(chartBefore).then(() => true, () => false)
+        if (done || closed) return
+      }
       const asked = askedInAddress()
       if (asked.person || asked.event) {
         setLoading(true)
@@ -617,7 +635,8 @@ export default function CosmogramPage() {
           return
         }
       }
-      let place = myCity
+      let place = await inThisLanguage(myCity)
+      if (place && place !== myCity && saveMyCity(place)) setMyCity(place)
       if (!place && await locationAlreadyAllowed()) place = await locate().then(fetchCurrentCity).catch(() => null)
       if (!place) place = await fetchCurrentCity({ tz: Intl.DateTimeFormat().resolvedOptions().timeZone }).catch(() => null)
       if (!place || closed || touched.current) return
@@ -627,6 +646,40 @@ export default function CosmogramPage() {
     open()
     return () => { closed = true }
   }, [])
+
+  // The page is about to be loaded again, in another language.
+  function keepForReload() {
+    if (!data) return
+    const now = shownMoment.current
+    const kept = record => record.event ? { event: record.event.id } : record.person ? { person: record.person.id } : { person: null, city: record.city && { ...record.city, language }, moment: { ...record.moment, chart: undefined, second: undefined } }
+    keepChart({
+      first: kept(person || { city: manual ? null : city, moment: natal ? natal.moment : now }),
+      second: natal?.second && kept(natal.second),
+      transits: Boolean(natal), instant: now.instant, zodiac, houseSystem,
+    })
+  }
+
+  async function reopen(kept) {
+    const find = async record => {
+      if (record.event) return findEvent(record.event)
+      if (record.person) return findPerson(record.person)
+      const known = await inThisLanguage(record.city)
+      return { ...record, city: known, moment: known ? { ...record.moment, place: cityLabel(known) } : record.moment }
+    }
+    const [first, other] = await Promise.all([find(kept.first), kept.second && find(kept.second)])
+    wantedZodiac.current = kept.zodiac
+    wantedHouses.current = kept.houseSystem
+    setZodiac(kept.zodiac)
+    setHouseSystem(kept.houseSystem)
+    fillForm(first)
+    const moment = { ...first.moment, chart: {} }
+    if (other) {
+      setSecond(secondFrom(other))
+      setChoosingPair(true)
+      showPair(moment, other)
+    } else if (kept.transits) showTransits(kept.instant, moment)
+    else showMoment({ ...moment, ...clockAt(kept.instant, moment.clock) })
+  }
 
   async function showMyCity() {
     touched.current = true
@@ -1015,13 +1068,14 @@ export default function CosmogramPage() {
 
   return (
     <main className="min-h-screen text-slate-100" style={{background:`radial-gradient(ellipse at 50% 30%, ${neutral('#101b29', brightness)} 0%, ${neutral('#070e18', brightness)} 54%, ${neutral('#03070d', brightness)} 100%)`}}>
-      <header style={neutralPart(brightness)} className="max-w-7xl mx-auto px-5 pt-5 flex flex-wrap sm:flex-nowrap items-center justify-between gap-x-8 gap-y-3">
-        <div>
+      <header style={neutralPart(brightness)} className="relative z-40 max-w-7xl mx-auto px-5 pt-5 flex flex-wrap sm:flex-nowrap items-center justify-between gap-x-8 gap-y-3">
+        <div className="flex-1 sm:flex-none">
           <div className="text-[10px] tracking-[0.38em] text-slate-300 uppercase">Synchro Observatory</div>
           <h1 className="text-xl sm:text-2xl tracking-[0.18em] text-white mt-1">COSMOGRAM</h1>
           <p className="text-[9px] tracking-[0.2em] text-slate-500 uppercase mt-1">{zodiac === 'tropical' ? 'Tropical' : 'Sidereal · Fagan / Bradley'} · Swiss Ephemeris</p>
         </div>
-        <div className="w-full sm:w-auto"><BrightnessSlider value={brightnessPosition} onChange={changeBrightness}/></div>
+        <div className="sm:order-last"><LanguageChoice onLeave={keepForReload}/></div>
+        <div className="w-full sm:w-auto sm:ml-auto"><BrightnessSlider value={brightnessPosition} onChange={changeBrightness}/></div>
       </header>
 
       <div className="max-w-7xl mx-auto px-5 pt-4 pb-5">
@@ -1161,11 +1215,11 @@ export default function CosmogramPage() {
                   onNow={() => jumpTo(Math.floor(Date.now() / 60000) * 60000)} onReturn={() => jumpTo(origin)}/>}/>
               <div style={neutralPart(brightness)}><OldDateNote local={natal ? Math.min(caption.local, localOf(natal.moment.datetime)) : caption.local}/></div>
               <div style={neutralPart(brightness)} className="text-center mt-4 text-[8px] tracking-[0.18em] text-slate-600 uppercase">
-                {natal ? <>{pair ? pair.inner : person?.event ? 'Event' : 'Birth'} {dateName(localOf(natal.moment.datetime))}{dayOnly ? ', time not known' : ` ${clockOf(localOf(natal.moment.datetime))} UTC${natal.moment.offset}`}</>
-                  : <>{dateName(caption.local)}{dayOnly ? ', time not known' : ` ${clockOf(caption.local)} UTC${caption.offset}`}</>} · {view === 'local'
+                {natal ? <>{pair ? pair.inner : person?.event ? 'Event' : 'Birth'} {dateName(localOf(natal.moment.datetime))}{dayOnly ? ', time not known' : t` ${clockOf(localOf(natal.moment.datetime))} UTC${natal.moment.offset}`}</>
+                  : <>{dateName(caption.local)}{dayOnly ? ', time not known' : t` ${clockOf(caption.local)} UTC${caption.offset}`}</>} · {view === 'local'
                   ? `${natal ? natal.moment.place : caption.place} · ${HOUSE_SYSTEM_LABELS[houseSystemShown] || houseSystemShown}`
-                  : 'World'}{natal && <> · {pair ? pair.outer : 'Transits'} {dateName(caption.local)}{outerDayOnly ? ', time not known' : ` ${clockOf(caption.local)} UTC${caption.offset}`}</>} · {data.meta.zodiac}
-                {data.meta.ayanamsha && ` · ${data.meta.ayanamsha.replace('_', ' ')} ${data.meta.ayanamsha_value.toFixed(4)}°`}
+                  : 'World'}{natal && <> · {pair ? pair.outer : 'Transits'} {dateName(caption.local)}{outerDayOnly ? ', time not known' : t` ${clockOf(caption.local)} UTC${caption.offset}`}</>} · {data.meta.zodiac}
+                {data.meta.ayanamsha && ` · ${t(data.meta.ayanamsha.replace('_', ' '))} ${data.meta.ayanamsha_value.toFixed(4)}°`}
               </div>
             </div>
 
@@ -1179,7 +1233,7 @@ export default function CosmogramPage() {
                 clock={line.clock} loadCycle={loadCycle} onPickMoment={jumpTo}/>}
 
               <section className="border border-white/10 rounded p-4 bg-white/[0.025]">
-                <div className="text-[9px] tracking-[0.25em] text-slate-500 uppercase mb-3">{pair ? `${pair.outer} — ${pair.inner} · orb ${orb}°` : natal ? `Transit — birth · orb ${orb}°` : 'Aspects'} · {listedAspects.length}</div>
+                <div className="text-[9px] tracking-[0.25em] text-slate-500 uppercase mb-3">{pair ? t`${pair.outer} — ${pair.inner} · orb ${orb}°` : natal ? t`Transit — birth · orb ${orb}°` : 'Aspects'} · {listedAspects.length}</div>
                 <div className="space-y-2 max-h-[30rem] overflow-auto">
                   {orderedAspects.map((a,i)=><div key={i} className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_2.25rem] items-center gap-2 text-[9px]">
                     <span className={isOwn(a) ? 'text-slate-100' : 'text-slate-400'}>{a.planet1} — {plainName(a.planet2)}</span>
@@ -1207,7 +1261,7 @@ export default function CosmogramPage() {
           </div>
         )}
         {sky && skyOpen && <Suspense fallback={null}><RealSkyWindow {...sky} onShowChange={setSkyShow} onPick={jumpTo} onClose={() => setSkyOpen(false)}/></Suspense>}
-        {hall.isOpen && <Suspense fallback={null}><AncientSkiesHall hall={hall} chart={hallChart} note={loading ? 'Calculating…' : error || (isPair ? 'Choose one chart on the cosmogram first' : 'Choose a city on the cosmogram first')}
+        {hall.isOpen && <Suspense fallback={null}><AncientSkiesHall hall={hall} onLeave={keepForReload} chart={hallChart} note={loading ? 'Calculating…' : error || (isPair ? 'Choose one chart on the cosmogram first' : 'Choose a city on the cosmogram first')}
           brightness={brightness} loadYear={loadSkyYear} loadCycle={loadChineseYears} onPick={jumpTo}/></Suspense>}
       </div>
     </main>

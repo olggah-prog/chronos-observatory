@@ -5,3 +5,4 @@ vercel.json
 Procfile
 data/cities.sqlite
 data/people.sqlite
+data/names/*.sqlite

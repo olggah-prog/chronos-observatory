@@ -6,6 +6,7 @@ import CometPassages from './CometPassages'
 import Dropdown from './Dropdown'
 import PageLink from './PageLink'
 import Switch from './Switch'
+import { t } from '../i18n'
 
 const PARTS = [
   { value: 'dates', label: 'By date', hint: 'Go to the time when a comet was nearest to the Sun' },
@@ -37,7 +38,7 @@ export default function CometControls({ comets, shown, choice, onChange, passage
                   <CometGlyph size={16} color={cometColor(brightness)}/>
                   <span className="text-left tracking-[0.04em] normal-case">{comet.name}</span>
                 </Switch>
-                <span className="ml-auto text-[10px] tabular-nums text-slate-500">{comet.magnitude === null ? '' : `mag ${comet.magnitude.toFixed(0)}`}</span>
+                <span className="ml-auto text-[10px] tabular-nums text-slate-500">{comet.magnitude === null ? '' : t`mag ${comet.magnitude.toFixed(0)}`}</span>
               </div>
             ))}
             {!comets.length && <p className="py-1 text-[11px] text-slate-400">No comet of the catalogue has a reliable orbit for this date.</p>}

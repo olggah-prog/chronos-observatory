@@ -395,6 +395,23 @@ Approach options:
 Scope: visual layer only. No astronomy, no layout changes.
 Daylight session with visual iterations; goes to main per workflow policy.
 
+## Languages
+
+The code is written in English, and the English text is the key to its translations. `frontend/src/i18n/<language>/*.json` have them.
+
+- `src/i18n/jsx-runtime.js` builds the page in place of React's own function and translates texts and labels on their way to the screen, so most components
+  know nothing about languages. Names in the code (`'Sun'`, `'trine'`) stay English, and must be compared before they are translated.
+- A sentence with something in it is written as t`${planet} in ${sign}` and is under `{0} in {1}` in the files. Text on a canvas, and pieces that are put
+  together by hand, need `t()` too. In a translation `{1:in}` takes `Aries@in` in place of `Aries`, and `{0|год|года|лет}` is the word for the number.
+  `t('Close@view')` is for an English word with more than one meaning.
+- **Every new text needs a translation.** `npm run texts` in `frontend` lists what is missing. Words that it cannot find by itself are in
+  `also-shown.json`, and those that nobody sees in `not-shown.json`.
+- A new language needs its folder and a line in `LANGUAGES` in `src/i18n/index.js`, and names of people and places: `tools/build_names.py` gets them
+  from Wikidata into `data/names`, and `names.py` puts them into the answers of the server (`lang=ru`). What has no name stays in English.
+- The language is that of the browser until another is chosen. A change loads the page again; `utils/keptChart.js` keeps the chart meanwhile.
+- Share Tech Mono has only the letters of English, so other languages use Iosevka (SIL OFL, `public/licenses`). Names that are Latin in the original,
+  such as those on the dials in Prague and Gdansk, and titles of sources are not translated.
+
 ## Comets and transient events
 
 - `comet_engine.py` adds comets beside `sky_engine.py`, which is not changed. The Sun, the Earth, precession, nutation and

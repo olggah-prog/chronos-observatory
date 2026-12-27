@@ -1,5 +1,6 @@
 import { julianDateName } from '../utils/calendar'
 import { FIELDS, isOwn, knownDate, lifeYears } from '../utils/people'
+import { t } from '../i18n'
 
 const LINK = 'underline underline-offset-2 hover:text-slate-100'
 
@@ -22,7 +23,7 @@ export default function PersonBar({ person, dayOnly, addressOf, second }) {
   // From October 1582 on dates are shown in the new calendar, but many countries still used the old one.
   const oldStyle = !own && person.calendar === 'julian' && julianDateName(Date.parse(person.birth + 'T00:00:00Z'))
   const doubts = own ? [] : [
-    person.other_births.length > 0 && `Other dates are given as well: ${person.other_births.map(knownDate).join(', ')}.`,
+    person.other_births.length > 0 && t`Other dates are given as well: ${person.other_births.map(knownDate).join(', ')}.`,
     person.calendar === 'doubtful' && 'The source marks this day as one of the new calendar, which did not exist yet. It is read here as a day of the old one.',
   ].filter(Boolean)
   // The date on the wheel is then only one of several that have been proposed.
@@ -40,7 +41,7 @@ export default function PersonBar({ person, dayOnly, addressOf, second }) {
           <span className="text-slate-300">The date of birth is not known; {born} is a hypothesis.</span> {proposal.by}: {proposal.why}. Source: <Source source={proposal.source}/>.{' '}
           Other proposed dates: {person.proposed.filter(date => date !== proposal).map((date, index) => <span key={date.id}>{index > 0 && ', '}<a href={addressOf(date.id)} title={date.by} className={LINK}>{knownDate(date.birth)}</a></span>)}.{' '}
         </>}
-        {born && !proposal && <>Born {born}{oldStyle && ` · ${oldStyle} in the old calendar, as the source has it`}. Source: <Source source={person.sources[0]}/>, CC0{timeSource && <>; time: <Source source={timeSource}/>, CC BY-SA 4.0</>}. </>}
+        {born && !proposal && <>Born {born}{oldStyle && t` · ${oldStyle} in the old calendar, as the source has it`}. Source: <Source source={person.sources[0]}/>, CC0{timeSource && <>; time: <Source source={timeSource}/>, CC BY-SA 4.0</>}. </>}
         {doubts.map(doubt => <span key={doubt} className="text-slate-300">{doubt} </span>)}
         {dayOnly && <span className="text-slate-300">The time of birth is not known{second ? '' : ', so there are no Ascendant and houses'}. The planets stand as at midday; the Moon was somewhere on the pale arc, and its aspects are left out.</span>}
       </p>

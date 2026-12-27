@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
-import { clockOf, dateName, dateOf, monthName, yearName } from '../utils/calendar'
+import { clockOf, dateName, dateOf, dayName, monthName, yearName } from '../utils/calendar'
 import { addUnits, inRange, localTime, moveTime, unitStart } from '../utils/time'
+import { t } from '../i18n'
 
 // `speed`: steps a second while an arrow is held. It is even, and slow enough to follow the
 // planets by eye: a day moves little but the Moon, the larger steps and hours move much more. Only minutes may be skipped, because the wheel hardly moves in one.
@@ -19,15 +20,15 @@ const TICK = 10 // pixels between two marks of the ruler
 const TICKS_ASIDE = 34
 const EDGES = 'linear-gradient(to right, transparent, #000 36px, #000 calc(100% - 36px), transparent)' // no dates cut in half
 
-const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
+const WEEKDAYS = [t('Sun@day'), 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 
 // The text at a long mark of the ruler, or nothing for a short one.
 function markLabel(local, unit) {
   const time = new Date(local)
   const { year, month, day } = dateOf(local)
   if (unit === 'minute') return time.getUTCMinutes() % 10 ? null : clockOf(local)
-  if (unit === 'hour') return time.getUTCHours() % 12 ? null : time.getUTCHours() ? clockOf(local) : `${day} ${monthName(month)}`
-  if (unit === 'day') return time.getUTCDay() === 1 ? `${day} ${monthName(month)}` : null
+  if (unit === 'hour') return time.getUTCHours() % 12 ? null : time.getUTCHours() ? clockOf(local) : dayName(month, day)
+  if (unit === 'day') return time.getUTCDay() === 1 ? dayName(month, day) : null
   if (unit === 'week') { // the first Monday of a month
     if (day > 7) return null
     return month > 1 ? monthName(month) : yearName(year)
@@ -61,7 +62,7 @@ function Ruler({ local, unit, aside }) {
 
 function Arrow({ direction, unit, disabled, onPress, onRelease, onStep }) {
   return (
-    <button type="button" disabled={disabled} aria-label={direction < 0 ? `One ${unit} back` : `One ${unit} forward`} title="Click for one step, hold to go fast"
+    <button type="button" disabled={disabled} aria-label={direction < 0 ? t`One ${unit} back` : t`One ${unit} forward`} title="Click for one step, hold to go fast"
       onPointerDown={event => {
         if (event.button) return
         event.currentTarget.setPointerCapture(event.pointerId)

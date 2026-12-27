@@ -1,7 +1,9 @@
+import { t } from '../i18n'
+
 export const HOUSE_SYSTEMS = [
   { value: 'P', label: 'Placidus' },
   { value: 'W', label: 'Whole Sign' },
-  { value: 'A', label: 'Equal' },
+  { value: 'A', label: t('Equal@houses') },
   { value: 'K', label: 'Koch' },
   { value: 'R', label: 'Regiomontanus' },
   { value: 'C', label: 'Campanus' },

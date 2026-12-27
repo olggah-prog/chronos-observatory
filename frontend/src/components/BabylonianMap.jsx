@@ -1,9 +1,10 @@
 import { memo, useId, useMemo } from 'react'
-import { MONTHS, MOON_REACH, RADIUS, RIM, atAngle, fromEcliptic, isOnMap, longitudeOf, monthStart, placeNames, toMap, zonesOf } from '../utils/babylonianSky'
+import { MONTHS, MOON_REACH, RADIUS, RIM, atAngle, fromEcliptic, isOnMap, longitudeOf, monthStart, pathTitle, placeNames, toMap, zonesOf } from '../utils/babylonianSky'
 import { brightPlanet, neutral } from '../utils/brightness'
 import { PLANET_META, ZODIAC_META } from '../utils/planets'
 import { spread } from '../utils/skyYear'
 import { GlyphPath } from './AstroGlyph'
+import { t } from '../i18n'
 
 const CLAY = '#dcb27a'
 const PALE = '#a9bbdc'
@@ -37,7 +38,7 @@ const Ground = memo(function Ground({ sky, names, shift, size, lit, bare, bright
         <g key={path} style={{ pointerEvents: 'none' }}>
           <path id={id + path} d={`M0,${r}A${r},${r} 0 1 1 0,${-r}A${r},${r} 0 1 1 0,${r}`} fill="none"/>
           <text fontSize={size * 0.92} letterSpacing={size * 0.16} fill={lit.path === path ? '#fff' : neutral('#8ea6d6', brightness)}>
-            <textPath href={`#${id + path}`} startOffset={`${50 + angle / 3.6}%`} textAnchor="middle">{`PATH OF ${path.toUpperCase()}`}</textPath>
+            <textPath href={`#${id + path}`} startOffset={`${50 + angle / 3.6}%`} textAnchor="middle">{pathTitle(path)}</textPath>
           </text>
         </g>
       ))}
@@ -54,7 +55,7 @@ const Ground = memo(function Ground({ sky, names, shift, size, lit, bare, bright
         const long = name.length * size * 0.56 < wide * Math.PI / 180 * RADIUS
         return (
           <g key={name} data-month={month + 1} {...press(() => onChoose(`month:${month}`))}>
-            <title>{`${name}, month ${ROMAN[month]}`}</title>
+            <title>{t`${name}, month ${ROMAN[month]}`}</title>
             <path d={`M${a.x},${a.y}L${b.x},${b.y}A${RIM},${RIM} 0 0 1 ${c.x},${c.y}L${d.x},${d.y}A${RADIUS},${RADIUS} 0 0 0 ${a.x},${a.y}Z`} fill={isLit ? clay : '#000'} fillOpacity={isLit ? 0.28 : 0.01}/>
             <line x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke={line} strokeWidth="0.8"/>
             {!bare && <text transform={`translate(${at.x} ${at.y}) rotate(${turned})`} textAnchor="middle" dominantBaseline="central" fontSize={size} fill={isLit ? '#fff' : neutral(PALE, brightness)}>{long ? name : ROMAN[month]}</text>}

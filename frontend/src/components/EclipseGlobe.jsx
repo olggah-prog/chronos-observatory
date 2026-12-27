@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { geoOrthographic, geoPath } from 'd3-geo'
 import { feature } from 'topojson-client'
 import landAtlas from 'world-atlas/land-50m.json'
+import { CANVAS_FONT, t } from '../i18n'
 import { contour, darknessAt, middleOf, partAt, spotAt, valueAt } from '../utils/eclipseEarth'
 
 const RAD = Math.PI / 180
@@ -192,11 +193,11 @@ export default function EclipseGlobe({ map, layers, path, place, instant, size, 
       above.textAlign = align
       above.strokeStyle = 'rgba(5,11,20,0.8)'
       above.lineWidth = 3.5
-      above.strokeText(text, x, y)
+      above.strokeText(t(text), x, y)
       above.fillStyle = color
-      above.fillText(text, x, y)
+      above.fillText(t(text), x, y)
     }
-    above.font = '11px "Share Tech Mono", ui-monospace, monospace'
+    above.font = '11px ' + CANVAS_FONT
     for (const { place: spot, text } of labels) {
       const { x, y, depth } = at(spot)
       if (depth > 0.2) write(text, x, y, 'center', `rgb(${look.line})`)
@@ -207,7 +208,7 @@ export default function EclipseGlobe({ map, layers, path, place, instant, size, 
       above.arc(home.x, home.y, detailed ? 3 : 2.2, 0, 2 * Math.PI)
       above.fillStyle = '#fff'
       above.fill()
-      above.font = '12px "Share Tech Mono", ui-monospace, monospace'
+      above.font = '12px ' + CANVAS_FONT
       const left = home.x > size * 0.7
       if (detailed) write(place.name.split(',')[0], home.x + (left ? -8 : 8), home.y, left ? 'right' : 'left', '#fff')
     }

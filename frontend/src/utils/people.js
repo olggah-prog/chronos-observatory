@@ -1,4 +1,5 @@
 import { dateName, dateOf, monthName, yearName } from './calendar'
+import { t } from '../i18n'
 
 export const FIELDS = {
   science: 'Science', philosophy: 'Philosophy', religion: 'Religion', politics: 'Rulers and politics', military: 'Military',
@@ -13,7 +14,7 @@ export const FIELDS = {
 export function knownDate(iso) {
   const [, year, month, day] = iso.match(/^(-?\d+)(?:-(\d\d))?(?:-(\d\d))?$/)
   if (day) return dateName(Date.parse(iso + 'T00:00:00Z'))
-  return (month ? `${monthName(+month)} ` : '') + yearName(+year)
+  return (month ? `${t(monthName(+month))} ` : '') + yearName(+year)
 }
 
 const yearOf = iso => {
@@ -22,7 +23,7 @@ const yearOf = iso => {
 }
 
 /** "1879 – 1955", or "born 1961". `life` is there where the years are not known. */
-export const lifeYears = ({ birth, death, life }) => life ? life : death ? `${yearOf(birth)} – ${yearOf(death)}` : `born ${yearOf(birth)}`
+export const lifeYears = ({ birth, death, life }) => life ? life : death ? `${yearOf(birth)} – ${yearOf(death)}` : t`born ${yearOf(birth)}`
 
 // `second` is the id of the other person of a synastry.
 export const chartAddress = (id, transits, second) => '/cosmogram?' + new URLSearchParams({ person: id, ...(transits && { transits: 1 }), ...(second && { with: second }) })
