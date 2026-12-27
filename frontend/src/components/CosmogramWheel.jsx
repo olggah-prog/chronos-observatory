@@ -290,7 +290,7 @@ function ZodiacControls({ shown, onShownChange, seasonsShown, onSeasonsShownChan
     <Dropdown below id="zodiac-panel" text="Zodiac" buttonLabel="Zodiac" panelLabel="Zodiac" panelClass="w-max">
       {close => <>
       {onOpenAstrolabe && <WindowLink title="Prague astrolabe" text="The chart on the old clock of 1410" onClick={() => { close(); onOpenAstrolabe() }}/>}
-      {onOpenGdanskClock && <WindowLink title="Gdańsk clock" text="The day on the calendar disc of 1470" onClick={() => { close(); onOpenGdanskClock() }}/>}
+      {onOpenGdanskClock && <WindowLink title="Gdansk clock" text="The day on a church calendar of 1470" onClick={() => { close(); onOpenGdanskClock() }}/>}
       <div className="flex"><Choice name="Zodiac type" options={ZODIACS} value={zodiac} onChange={onZodiacChange}/></div>
       <div className="mt-2 pt-1 border-t border-white/10">
         <Switch on={shown} onChange={onShownChange}>Show ring</Switch>

@@ -3,7 +3,7 @@
 // Calendar Disk of the Astronomical Clock in Gdansk, Poland", Journal of Astronomical History and Heritage 25 (2022), 75–82.
 
 import { eclipticLongitude } from './astrolabe'
-import { dateOf, isJulian, isRealDate, midnightOf } from './calendar'
+import { dateOf, isJulian, isRealDate, midnightOf, monthName } from './calendar'
 import { between, dayOf, norm } from './skyYear'
 
 const [MINUTE, HOUR, DAY] = [60000, 3600000, 86400000]
@@ -36,7 +36,7 @@ export function roman(number) {
 const LATIN_MONTHS = ['Ian.', 'Feb.', 'Mart.', 'Apr.', 'Mai.', 'Iun.', 'Iul.', 'Aug.', 'Sept.', 'Oct.', 'Nov.', 'Dec.']
 const nonesOf = month => [3, 5, 7, 10].includes(month) ? 7 : 5
 
-/** The Roman name of a day: { mark, text }; `mark` is K, N or I on the Kalends, Nones and Ides. */
+/** The Roman name of a day: { mark, text, days, of, month }; `mark` is K, N or I on the Kalends, Nones and Ides, `days` are left until `of` in `month`. */
 export function romanDate({ month, day }) {
   const nones = nonesOf(month)
   const [name, letter, days, of] = day === 1 ? ['Kal.', 'K', 0, month]
@@ -44,7 +44,7 @@ export function romanDate({ month, day }) {
       : day <= nones + 8 ? ['Id.', 'I', nones + 8 - day, month]
         : ['Kal.', 'K', LENGTHS[month - 1] + 1 - day, month % 12 + 1]
   const count = days === 0 ? '' : days === 1 ? 'prid. ' : `${roman(days + 1)} `
-  return { mark: days ? null : letter, text: `${count}${name} ${LATIN_MONTHS[of - 1]}` }
+  return { mark: days ? null : letter, text: `${count}${name} ${LATIN_MONTHS[of - 1]}`, days, of: { K: 'Kalends', N: 'Nones', I: 'Ides' }[letter], month: `${letter === 'K' ? 1 : letter === 'N' ? nones : nones + 8} ${monthName(of)}` }
 }
 
 // Cisiojanus, the verse by which the feasts were learnt, with a syllable for every day; two lines for a month. The second line of January
