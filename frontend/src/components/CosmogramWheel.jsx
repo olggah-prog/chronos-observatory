@@ -436,7 +436,7 @@ function StarControls({ stars, brightness, hidden, onChange, onToggleAll }) {
  * that of the second one instead of transits. Without `onPull` the planets cannot be pulled.
  * With `dayOnly` the hour of birth is not known: the Moon of that chart gets an arc for the whole day.
  * `outerDayOnly` says the same of the second person of a synastry.
- * `comets` are those to be drawn; `cometChoice` says which ones, see shownComets(). They stand among the planets,
+ * `comets` are those to be drawn; `cometChoice` says which ones, see shownComets(); `cometPassages` is for the dates in their menu, see CometControls. They stand among the planets,
  * but take no part in aspects and cannot be pulled.
  * `points` are the calculated points to be drawn, and `natalPoints` those of the birth chart, which take their place
  * with transits; `pointChoice` says which ones, see shownPoints(). They cannot be pulled either.
@@ -444,7 +444,7 @@ function StarControls({ stars, brightness, hidden, onChange, onToggleAll }) {
  * `skyNote` is the line under the wheel when there is an eclipse, solstice or equinox and nothing is highlighted,
  * and `skyAction` a button beside it.
  */
-export default function CosmogramWheel({ data, natal, pair, dayOnly, outerDayOnly, transitOrb, header, motion, wheel, pulled, onPull, timeline, skyNote, skyAction, seasons, stars, starContacts, hiddenStars, onHiddenStarsChange, comets, cometChoice, onCometChoiceChange, points, natalPoints, pointChoice, onPointChoiceChange, aspects, shownAspects, onShownAspectsChange, hidden, onHiddenChange, onSelect, selectedPlanet, highlighted, onHighlightedChange, brightness, view, onViewChange, zodiac, onZodiacChange, houseSystem, houseSystemShown, onHouseSystemChange }) {
+export default function CosmogramWheel({ data, natal, pair, dayOnly, outerDayOnly, transitOrb, header, motion, wheel, pulled, onPull, timeline, skyNote, skyAction, seasons, stars, starContacts, hiddenStars, onHiddenStarsChange, comets, cometChoice, onCometChoiceChange, cometPassages, points, natalPoints, pointChoice, onPointChoiceChange, aspects, shownAspects, onShownAspectsChange, hidden, onHiddenChange, onSelect, selectedPlanet, highlighted, onHighlightedChange, brightness, view, onViewChange, zodiac, onZodiacChange, houseSystem, houseSystemShown, onHouseSystemChange }) {
   const lastShownAspects = useRef(shownAspects)
   const lastHiddenStars = useRef([])
   const svg = useRef(null)
@@ -745,7 +745,7 @@ export default function CosmogramWheel({ data, natal, pair, dayOnly, outerDayOnl
             onToggleAll={on => onHiddenStarsChange(on ? lastHiddenStars.current : stars.map(star => star.name))}/>}
           {data.points && <PointControls choice={pointChoice} onChange={onPointChoiceChange} onShow={name => onSelect(bodyKey(natal ? natalName(name) : name))} brightness={brightness}
             noHorizon={angles ? null : dayOnly ? 'These need the time of birth, which is not known:' : 'These need a place, so they are not in the World view:'}/>}
-          <CometControls comets={data.comets || []} shown={comets} choice={cometChoice} onChange={onCometChoiceChange} brightness={brightness}/>
+          <CometControls comets={data.comets || []} shown={comets} choice={cometChoice} onChange={onCometChoiceChange} passages={cometPassages} brightness={brightness}/>
           <ListsMenu/>
         </div>
       </div>
