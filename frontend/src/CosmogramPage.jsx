@@ -1098,7 +1098,7 @@ export default function CosmogramPage() {
                     loadEclipses={loadEclipses} onPickEclipse={goToEclipse} loadComets={loadComets} onPickComet={goToComet}
                     horizon={!caption.placeUnknown} stars={stars} loadParans={async (...span) => (await loadFromHorizon('parans', ...span)).parans} onPickParan={({ body1, middle_utc }) => goToRising({ body: body1, utc: middle_utc })}
                     loadRisings={(...span) => loadFromHorizon('risings', ...span)} onPickRising={goToRising} brightness={brightness}>
-                    {!caption.placeUnknown && <RealSky disabled={loading} instant={Date.parse(data.timestamp_utc)} clock={line.clock} zodiac={zodiac} brightness={brightness} load={loadRealSky} onPick={jumpTo}
+                    {!caption.placeUnknown && <RealSky disabled={loading} instant={Date.parse(data.timestamp_utc)} clock={line.clock} zodiac={zodiac} houseSystem={houseSystemShown} brightness={brightness} load={loadRealSky} onPick={jumpTo}
                       place={{ name: caption.place, latitude: Number(shownMoment.current.lat), longitude: Number(shownMoment.current.lon) }}/>}
                   </EventBar>}
                 </TransitBar>}

@@ -495,3 +495,5 @@ The page that stood at `/`, with its own wheel and panorama, was removed in Dece
 - `frontend/src/utils/skyPainter.js` draws the light (air, Milky Way, stars, Sun, Moon) with WebGL 2, `components/RealSkyWindow.jsx` the lines and words.
 - The Sun and Moon are enlarged in a wide view. Near each other their distance grows by the same factor, so that eclipses look right.
 - `tools/build_sky_data.py` builds the stars and constellations of the page from `data/hyg.csv` and `data/constellations_v1.json`.
+- `utils/skyHouses.js` has the boundaries of the houses in the sky for each system. The cusps of the chart are where they cross the ecliptic. Those of
+  Placidus, Regiomontanus and Campanus stand still over the horizon while the sky turns; Koch, Equal and Whole Sign move with the ecliptic.

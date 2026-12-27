@@ -4,8 +4,10 @@ import FIGURES from '../data/sky_figures.json'
 import starsFile from '../data/sky_stars.bin?url'
 import { brightPlanet, neutralPart } from '../utils/brightness'
 import { clockError, clockOf, dateName } from '../utils/calendar'
+import { HOUSE_SYSTEMS, failsNearPoles } from '../utils/houses'
 import { PLANET_META, ZODIAC_META } from '../utils/planets'
 import { SKY_BODIES, azimuthOf, bodyAt, crossings, fromScreen, heightOf, longitudeOf, onEcliptic, readStars, skyAt, starsInYear, toScreen, towards, turn, viewOf, windOf } from '../utils/realSky'
+import { houseAt, housesInSky } from '../utils/skyHouses'
 import { createPainter, discsOf, lightOf } from '../utils/skyPainter'
 import { instantOf, localTime, moveTime } from '../utils/time'
 import AstroGlyph from './AstroGlyph'
@@ -17,6 +19,7 @@ const [NEAREST, WIDEST] = [2, 150] // degrees across the longer side
 const FIELD = 110
 const CONTROLS = 190 // pixels at the bottom of the window
 const LEAST_DISC = 12 // pixels: the Sun and Moon are not drawn smaller
+const VIOLET = '190,168,255'
 const GOLD = '255,211,107'
 const FONT = '"Share Tech Mono", ui-monospace, monospace'
 const WINDS = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW']
@@ -92,8 +95,21 @@ function drawLine(pen, view, points, color, width, dash = []) {
   pen.setLineDash([])
 }
 
+// The same line, fainter below the horizon.
+function drawAcross(pen, view, points, color, [above, below], width) {
+  let part = []
+  points.forEach((point, i) => {
+    part.push(point)
+    const next = points[i + 1]
+    if (next && next[2] > -0.001 === point[2] > -0.001) return
+    if (next) part.push(next)
+    drawLine(pen, view, part, `rgba(${color},${point[2] > -0.001 ? above : below})`, width)
+    part = []
+  })
+}
+
 // Lines, symbols and words over the painted sky.
-function drawOver(pen, { view, sky, discs, light, stars, shift, chosen, path, show, brightness, field }) {
+function drawOver(pen, { view, sky, discs, light, stars, shift, houses, chosen, path, show, brightness, field }) {
   const { width, tall } = view
   pen.clearRect(0, 0, width, tall)
   const room = makeRoom()
@@ -159,10 +175,22 @@ function drawOver(pen, { view, sky, discs, light, stars, shift, chosen, path, sh
   const { Sun: sun } = sky.bodies
   const marks = [] // for clicks: { name, x, y }
 
+  // The boundaries of the houses, and their numbers on the side of the ecliptic where the signs are not.
+  if (houses) {
+    for (const { number, points } of houses) drawAcross(pen, view, points, VIOLET, number % 3 === 1 ? [0.85, 0.4] : [0.55, 0.26], number % 3 === 1 ? 1.4 : 1)
+    houses.forEach(({ number, cusp }, i) => {
+      const wide = ((houses[(i + 1) % 12].cusp - cusp) % 360 + 360) % 360
+      const [low, high] = [-1, 1].map(side => onEcliptic(sky.ecliptic, cusp + wide / 2, side * Math.min(9, field * 0.08)))
+      const spot = toScreen(view, low).y > toScreen(view, high).y ? high : low
+      const at = toScreen(view, spot)
+      if (!inside(at)) return
+      write(String(number), at.x, at.y, `rgba(${VIOLET},${spot[2] > 0 ? 0.95 : 0.5})`, 20)
+      room.take([at.x - 13, at.y - 11, 26, 22])
+    })
+  }
+
   if (show.zodiac) {
-    const degrees = [...Array(181)].map((_, i) => onEcliptic(sky.ecliptic, i * 2))
-    drawLine(pen, view, degrees.map(v => v[2] > 0 ? v : null).reduce((all, v) => (v ? all.at(-1).push(v) : all.push([]), all), [[]]).flatMap(part => [...part, [-view.front[0], -view.front[1], -view.front[2]]]), `rgba(${GOLD},0.6)`, 1)
-    drawLine(pen, view, degrees, `rgba(${GOLD},0.2)`, 1)
+    drawAcross(pen, view, [...Array(181)].map((_, i) => onEcliptic(sky.ecliptic, i * 2)), GOLD, [0.7, 0.2], 1)
     ZODIAC_META.forEach(({ name }, i) => {
       const [from, to] = [-1.6, 1.6].map(latitude => onEcliptic(sky.ecliptic, shift + i * 30, latitude))
       drawLine(pen, view, [from, to], `rgba(${GOLD},${from[2] > 0 ? 0.8 : 0.3})`, 1.2)
@@ -174,6 +202,8 @@ function drawOver(pen, { view, sky, discs, light, stars, shift, chosen, path, sh
       drawGlyph(pen, name, at.x, at.y, 19, `rgba(${GOLD},${spot[2] > 0 ? 0.72 : 0.26})`)
       room.take([at.x - 9, at.y - 9, 18, 18])
     })
+  }
+  if (show.zodiac || houses) {
     for (const [name, longitude] of Object.entries(sky.angles)) {
       const v = onEcliptic(sky.ecliptic, longitude)
       const at = toScreen(view, v)
@@ -348,14 +378,14 @@ function useDays(load, clock, instant) {
   return { day: days.current.get(start) || null, start, next, failed, prepare: () => want(next), retry: () => { setFailed(false); want(start) } }
 }
 
-function describe({ day, sky, chosen, place, clock, zodiac, start, next, stars }) {
+function describe({ day, sky, houses, chosen, place, clock, zodiac, start, next, stars }) {
   const v = chosen.star === undefined ? sky.bodies[chosen.name].direction : stars.direction(chosen.star)
   const height = Math.round(heightOf(v))
   const lines = [`${height === 0 ? 'On the horizon' : `${Math.abs(height)}° ${height > 0 ? 'above' : 'below'} the horizon`} · ${windOf(azimuthOf(v))}`]
   if (chosen.star !== undefined) return ['Star', ...lines]
   const longitude = longitudeOf(sky, chosen.name, zodiac === 'tropical' ? 0 : day.ayanamsha)
   const [whole, minutes] = [Math.floor(longitude % 30), Math.floor(longitude % 1 * 60)]
-  lines.unshift(`${ZODIAC_META[Math.floor(longitude / 30)].name} ${whole}°${String(minutes).padStart(2, '0')}′`)
+  lines.unshift(`${ZODIAC_META[Math.floor(longitude / 30)].name} ${whole}°${String(minutes).padStart(2, '0')}′${houses ? ` · house ${houseAt(houses, longitude + (zodiac === 'tropical' ? 0 : day.ayanamsha))}` : ''}`)
   const found = crossings(day, place, chosen.name, start, next).map(({ rises, instant }) => `${rises ? 'rises' : 'sets'} ${clockOf(localTime(instant, clock))}`)
   const text = found.length ? found.join(' · ') : v[2] > 0 ? 'does not set this day' : 'does not rise this day'
   lines.push(text[0].toUpperCase() + text.slice(1))
@@ -378,9 +408,10 @@ function Arrow({ back, label, onClick }) {
 /**
  * The real sky above `place` ({ name, latitude, longitude }), as someone standing there sees it. It opens at `instant`,
  * the moment of the chart, and does not move the chart until `onPick(instant)`.
+ * `houseSystem` is the one of the chart; another can be chosen here, to see how it divides the sky.
  * `load(from)` gets the day that begins at that instant, see real_sky.py. `clock` is the clock of the place.
  */
-export default function RealSkyWindow({ instant: chartInstant, place, clock, zodiac, brightness, load, onPick, onClose }) {
+export default function RealSkyWindow({ instant: chartInstant, place, clock, zodiac, houseSystem, brightness, load, onPick, onClose }) {
   const dialog = useRef(null)
   const frame = useRef(null) // the box with the two canvases
   const camera = useRef(null) // { azimuth, height, field }, and `to`, where it glides
@@ -388,7 +419,8 @@ export default function RealSkyWindow({ instant: chartInstant, place, clock, zod
   const [instant, setInstant] = useState(chartInstant)
   const [playing, setPlaying] = useState(false)
   const [chosen, setChosen] = useState(null) // { name, star }
-  const [show, setShow] = useState({ figures: true, zodiac: true, daylight: true })
+  const [show, setShow] = useState({ figures: true, zodiac: true, houses: false, daylight: true })
+  const [system, setSystem] = useState(houseSystem)
   const [painter, setPainter] = useState(null) // { painter, stars, over }
   const [broken, setBroken] = useState('')
   const { day, start, next, failed, prepare, retry } = useDays(load, clock, instant)
@@ -396,6 +428,7 @@ export default function RealSkyWindow({ instant: chartInstant, place, clock, zod
   if (day) shownDay.current = day
 
   const shift = zodiac === 'tropical' ? 0 : day?.ayanamsha
+  const housesOf = (sky, by) => housesInSky(system, place.latitude, sky.angles, by, (longitude, latitude) => onEcliptic(sky.ecliptic, longitude, latitude))
   const path = useMemo(() => {
     if (!day || !chosen || chosen.star !== undefined) return null
     const points = []
@@ -405,7 +438,7 @@ export default function RealSkyWindow({ instant: chartInstant, place, clock, zod
 
   // The picture is drawn in every frame from what is here now.
   const now = useRef({})
-  now.current = { ...now.current, instant, day: day || shownDay.current, chosen, show, brightness, shift: shift ?? now.current.shift, path, playing, start, next }
+  now.current = { ...now.current, instant, day: day || shownDay.current, chosen, show, brightness, shift: shift ?? now.current.shift, housesOf, path, playing, start, next }
 
   useEffect(() => {
     dialog.current.showModal()
@@ -492,7 +525,8 @@ export default function RealSkyWindow({ instant: chartInstant, place, clock, zod
       const direction = index => turn(sky.stars, [places[index * 3], places[index * 3 + 1], places[index * 3 + 2]])
       now.current.direction = direction
       marks.current = drawOver(pen, {
-        view, sky, discs, light, stars: { direction, magnitudes: stars.magnitudes }, shift: state.shift, chosen: state.chosen?.star === undefined ? state.chosen?.name : null,
+        view, sky, discs, light, stars: { direction, magnitudes: stars.magnitudes }, shift: state.shift,
+        houses: state.show.houses ? state.housesOf(sky, state.shift) : null, chosen: state.chosen?.star === undefined ? state.chosen?.name : null,
         path: state.path, show: state.show, brightness: state.brightness, field: look.field,
       })
       now.current.view = view
@@ -593,7 +627,7 @@ export default function RealSkyWindow({ instant: chartInstant, place, clock, zod
   const time = clockOf(local)
   const name = place.name.split(',')[0]
   const description = day && sky && chosen && (chosen.star === undefined || now.current.direction)
-    ? describe({ day, sky, chosen, place, clock, zodiac, start, next, stars: now.current }) : null
+    ? describe({ day, sky, houses: show.houses ? housesOf(sky, shift) : null, chosen, place, clock, zodiac, start, next, stars: now.current }) : null
   const uncertain = clockError(local) >= 0.4
   const goTo = value => { setPlaying(false); setInstant(value) }
   const isMoved = Math.abs(instant - chartInstant) >= 30000
@@ -624,7 +658,7 @@ export default function RealSkyWindow({ instant: chartInstant, place, clock, zod
       </div>}
 
       <div className="absolute bottom-0 inset-x-0 px-3 sm:px-6 pt-12 pb-3 sm:pb-5 pointer-events-none" style={{ background: 'linear-gradient(to top, rgba(3,7,13,0.88) 45%, transparent)' }}>
-        <div className="mx-auto max-w-[860px] pointer-events-auto">
+        <div className="mx-auto max-w-[1000px] pointer-events-auto">
           <div role="group" aria-label="Find in the sky" className="flex justify-center gap-0.5 sm:gap-2">
             {SKY_BODIES.map(body => {
               const above = sky && sky.bodies[body].direction[2] > 0
@@ -653,6 +687,12 @@ export default function RealSkyWindow({ instant: chartInstant, place, clock, zod
           <div className="mt-1 flex flex-wrap items-center justify-center gap-x-5">
             <Switch on={show.figures} onChange={on => setShow({ ...show, figures: on })}>Constellations</Switch>
             <Switch on={show.zodiac} onChange={on => setShow({ ...show, zodiac: on })}>Zodiac</Switch>
+            <span className="flex items-center gap-2">
+              <Switch on={show.houses} onChange={on => setShow({ ...show, houses: on })}>Houses</Switch>
+              {show.houses && <select value={system} onChange={event => setSystem(event.target.value)} aria-label="House system" className="bg-[#091321] border border-white/15 rounded px-1.5 py-1 text-[11px] text-slate-100">
+                {HOUSE_SYSTEMS.map(({ value, label }) => <option key={value} value={value} disabled={failsNearPoles(value, place.latitude)}>{label}</option>)}
+              </select>}
+            </span>
             <Switch on={show.daylight} onChange={on => setShow({ ...show, daylight: on })}>Daylight</Switch>
             <button type="button" disabled={!isMoved} onClick={() => { onPick(Math.round(instant / 60000) * 60000); dialog.current.close() }}
               className="py-1.5 text-[11px] text-slate-200 underline underline-offset-2 hover:text-white disabled:opacity-40">Chart for this moment</button>
