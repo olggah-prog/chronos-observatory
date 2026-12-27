@@ -92,7 +92,7 @@
  "My charts": "Мої карти",
  "Delete for good?": "Видалити назавжди?",
  "Yes": "Так",
- "No": "Ні",
+ "No@answer": "Ні",
  "Delete": "Видалити",
  "Kept only in this browser; nobody else sees them. The browser may clear them, so keep a copy in a file.": "Зберігаються лише в цьому браузері; ніхто інший їх не бачить. Браузер може їх стерти, тому тримайте копію у файлі.",
  "To add one, enter a birth on the": "Щоб додати карту, введіть дані народження на",

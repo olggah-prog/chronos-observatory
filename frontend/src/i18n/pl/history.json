@@ -92,7 +92,7 @@
  "My charts": "Moje kosmogramy",
  "Delete for good?": "Usunąć na zawsze?",
  "Yes": "Tak",
- "No": "Nie",
+ "No@answer": "Nie",
  "Delete": "Usuń",
  "Kept only in this browser; nobody else sees them. The browser may clear them, so keep a copy in a file.": "Przechowywane tylko w tej przeglądarce; nikt inny ich nie widzi. Przeglądarka może je skasować, więc warto mieć kopię w pliku.",
  "To add one, enter a birth on the": "Aby dodać kosmogram, wpisz datę urodzenia na stronie",

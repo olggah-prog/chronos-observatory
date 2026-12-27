@@ -123,7 +123,7 @@ function MyCharts() {
                 {deleting === id ? <>
                   <span className="text-slate-300">Delete for good?</span>
                   <button type="button" onClick={() => { deleteChart(id); setDeleting(null); setCharts(loadCharts()) }} className={LINK}>Yes</button>
-                  <button type="button" onClick={() => setDeleting(null)} className={LINK}>No</button>
+                  <button type="button" onClick={() => setDeleting(null)} className={LINK}>{t('No@answer')}</button>
                 </> : <button type="button" onClick={() => setDeleting(id)} className={LINK}>Delete</button>}
               </div>
             </li>
