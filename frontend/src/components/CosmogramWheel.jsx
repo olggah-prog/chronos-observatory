@@ -289,12 +289,21 @@ const NAKSHATRAS = [
   { value: true, label: 'Unequal', hint: 'Parts of 6°40′, 13°20′ and 20°, as in the system of Garga' },
 ]
 
-function MansionControls({ choice, onChange }) {
+// `onOpenSky` opens the Chinese star map; without it there is no way to it.
+function MansionControls({ choice, onChange, onOpenSky }) {
   return (
     <Dropdown below id="mansion-panel" text="Mansions" buttonLabel="Lunar mansions" panelLabel="Lunar mansions" panelClass="w-max">
+      {close => <>
+      {onOpenSky && <div className="mb-1 pb-1 border-b border-white/10">
+        <button type="button" onClick={() => { close(); onOpenSky() }} className="block w-full py-1 text-left hover:text-white">
+          <span className="block text-[11px] tracking-[0.12em] uppercase text-slate-100">Chinese sky</span>
+          <span className="block text-[10px] text-slate-400">The chart on an ancient star map</span>
+        </button>
+      </div>}
       <Switch on={choice.chinese} onChange={chinese => onChange({ ...choice, chinese })}>China, 28 xiu</Switch>
       <Switch on={choice.indian} onChange={indian => onChange({ ...choice, indian })}>India, 27 nakshatras</Switch>
       {choice.indian && <div className="flex pl-9 py-1"><Choice name="Length of the nakshatras" options={NAKSHATRAS} value={choice.unequal} onChange={unequal => onChange({ ...choice, unequal })}/></div>}
+      </>}
     </Dropdown>
   )
 }
@@ -486,13 +495,14 @@ function StarControls({ stars, brightness, hidden, onChange, onToggleAll }) {
  * but take no part in aspects and cannot be pulled.
  * `points` are the calculated points to be drawn, and `natalPoints` those of the birth chart, which take their place
  * with transits; `pointChoice` says which ones, see shownPoints(). They cannot be pulled either.
+ * `onOpenChineseSky` opens the Chinese star map, where it can be shown.
  * `mansionRings` are the rings of lunar mansions to be drawn, see shownMansions(), and `mansionChoice` says which ones.
  * `onSelect(key)` is called with the item to tell about beside the wheel.
  * `corner` stands in the free corner at the top right of the wheel.
  * `skyNote` is the line under the wheel when there is an eclipse, solstice or equinox and nothing is highlighted,
  * and `skyAction` a button beside it.
  */
-export default function CosmogramWheel({ data, natal, pair, dayOnly, outerDayOnly, transitOrb, corner, motion, wheel, pulled, onPull, timeline, skyNote, skyAction, seasons, stars, starContacts, hiddenStars, onHiddenStarsChange, mansionRings, mansionChoice, onMansionChoiceChange, comets, cometChoice, onCometChoiceChange, cometPassages, points, natalPoints, pointChoice, onPointChoiceChange, aspects, shownAspects, onShownAspectsChange, hidden, onHiddenChange, onSelect, selectedPlanet, highlighted, onHighlightedChange, brightness, view, onViewChange, zodiac, onZodiacChange, houseSystem, houseSystemShown, onHouseSystemChange }) {
+export default function CosmogramWheel({ data, natal, pair, dayOnly, outerDayOnly, transitOrb, corner, motion, wheel, pulled, onPull, timeline, skyNote, skyAction, seasons, stars, starContacts, hiddenStars, onHiddenStarsChange, mansionRings, mansionChoice, onMansionChoiceChange, onOpenChineseSky, comets, cometChoice, onCometChoiceChange, cometPassages, points, natalPoints, pointChoice, onPointChoiceChange, aspects, shownAspects, onShownAspectsChange, hidden, onHiddenChange, onSelect, selectedPlanet, highlighted, onHighlightedChange, brightness, view, onViewChange, zodiac, onZodiacChange, houseSystem, houseSystemShown, onHouseSystemChange }) {
   const lastShownAspects = useRef(shownAspects)
   const lastHiddenStars = useRef([])
   const svg = useRef(null)
@@ -789,7 +799,7 @@ export default function CosmogramWheel({ data, natal, pair, dayOnly, outerDayOnl
         <div className="relative flex items-center flex-wrap gap-x-5 lg:gap-x-2 xl:gap-x-[7px] gap-y-2">
           <Choice name="View" options={dayOnly ? VIEWS_WITHOUT_TIME : VIEWS} value={view} onChange={onViewChange}/>
           <ZodiacControls shown={showZodiac} onShownChange={setShowZodiac} seasonsShown={showSeasons} onSeasonsShownChange={setShowSeasons} zodiac={zodiac} onZodiacChange={onZodiacChange}/>
-          <MansionControls choice={mansionChoice} onChange={onMansionChoiceChange}/>
+          <MansionControls choice={mansionChoice} onChange={onMansionChoiceChange} onOpenSky={onOpenChineseSky}/>
           {angles && <HouseControls shown={housesOn} onShownChange={setHousesOn} system={houseSystem} systemShown={houseSystemShown} onSystemChange={onHouseSystemChange}/>}
           <PlanetControls natal={natal} pair={pair} planets={data.planets} eclipse={data.eclipse} brightness={brightness} angles={angles} hidden={hidden} onChange={onHiddenChange}/>
           <AspectControls aspects={aspects} brightness={brightness} minorOrb={natal ? minorOrb(transitOrb) : data.meta.minor_aspect_orb} declinationOrb={natal ? minorOrb(transitOrb) : data.meta.declination_orb} shown={shownAspects}

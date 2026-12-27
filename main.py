@@ -9,6 +9,7 @@ from fastapi import FastAPI, Query, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 
 from celestial_events import event_kinds, list_events
+from chinese_sky import chinese_sky
 from city_search import city_near, local_utc_offsets, main_city_of_timezone, search_cities
 from comet_engine import (
     comet_conjunctions, comet_details, comet_ids, comet_list, comet_track, comets_at, find_perihelion, historical_records, lunar_mansions,
@@ -136,6 +137,15 @@ def sky_of_day(dt: str = Query(..., description="Beginning of the 24 hours, in I
     """The Sun, Moon, planets and bright comets during a day, for drawing the sky above any place."""
     try:
         return real_sky(_parse_moment(dt))
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
+
+
+@app.get("/api/chinese-sky")
+def chinese_sky_of_year(dt: str = Query(..., description="Beginning of the year, in ISO 8601 with a timezone.")):
+    """The Sun, Moon, five planets and bright comets day by day for a year, for drawing them on a Chinese star map."""
+    try:
+        return chinese_sky(_parse_moment(dt))
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc))
 

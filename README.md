@@ -109,6 +109,12 @@ The Sun, Moon, planets and bright comets for 24 hours, from which the page draws
 on the cosmogram). Its stars come from `data/hyg.csv` ([HYG](https://www.astronexus.com/projects/hyg), CC BY-SA 4.0);
 `python tools/build_sky_data.py` builds the files for the page. The Milky Way and the face of the Moon are drawn by a formula.
 
+### `GET /api/chinese-sky?dt=2026-01-01T00:00:00Z`
+
+The Sun, Moon, five planets and bright comets day by day for a year, for the Chinese star map (the Chinese Sky window on the cosmogram).
+Its constellations are by Yang Boshun from [Stellarium](https://github.com/Stellarium/stellarium/tree/master/skycultures/chinese_chenzhuo), CC BY-SA 4.0;
+`tools/build_chinese_sky.py` builds the file for the page.
+
 ### `GET /api/planet-cycle?dt=2026-12-27T12:00:00Z&body=Venus&zodiac=sidereal`
 
 Where a planet stands as seen from the Earth, with its distance, step by step through one whole cycle around the given moment:

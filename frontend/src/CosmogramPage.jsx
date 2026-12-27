@@ -35,6 +35,7 @@ import { TRANSIT_ORBS, USUAL_SYNASTRY_ORB, houseOf, natalName, plainName, spoken
 // The stars and the drawing of the sky are loaded only when they are needed.
 const RealSkyBeside = lazy(() => import('./components/RealSkyBeside'))
 const SkyPorthole = lazy(() => import('./components/SkyPorthole'))
+const ChineseSkyWindow = lazy(() => import('./components/ChineseSkyWindow'))
 const RealSkyWindow = lazy(() => import('./components/RealSkyWindow'))
 
 const API_BASE = import.meta.env.VITE_API_URL || ''
@@ -308,6 +309,7 @@ export default function CosmogramPage() {
   const [highlighted, setHighlighted] = useState([]) // what the person has clicked on the wheel
   const [loading, setLoading] = useState(false)
   const [skyOpen, setSkyOpen] = useState(false) // the window with the large sky
+  const [chineseSkyOpen, setChineseSkyOpen] = useState(false)
   const [skyShow, setSkyShow] = useState({ figures: true, zodiac: true, houses: false, daylight: true })
   const skyBeside = useSkyBeside()
   const [globeOpen, setGlobeOpen] = useState(false) // the large globe with the eclipse
@@ -810,6 +812,13 @@ export default function CosmogramPage() {
     return response.json()
   }
 
+  async function loadChineseSky(from) {
+    const dt = new Date(from).toISOString().replace('Z', '+00:00')
+    const response = await fetch(`${API_BASE}/api/chinese-sky?${new URLSearchParams({ dt })}`, { signal: AbortSignal.timeout(TRAVEL_TIMEOUT) })
+    if (!response.ok) throw new Error('Sky not found')
+    return response.json()
+  }
+
   async function loadCycle(body, instant, zodiac, signal) {
     const dt = new Date(instant).toISOString().replace('Z', '+00:00')
     const response = await fetch(`${API_BASE}/api/planet-cycle?${new URLSearchParams({ dt, body, zodiac })}`, { signal })
@@ -1127,7 +1136,7 @@ export default function CosmogramPage() {
                 brightness={brightness} data={data} motion={motion} wheel={wheel} pulled={pulled} onPull={isPair ? undefined : pullPlanet} stars={stars} starContacts={starContacts} hiddenStars={hiddenStars} onHiddenStarsChange={setHiddenStars}
                 comets={comets} cometChoice={cometChoice} onCometChoiceChange={setCometChoice}
                 cometPassages={isPair ? undefined : { instant: Date.parse(data.timestamp_utc), disabled: loading, searching, load: loadComets, onPick: goToComet, onJump: direction => goToEvent('comet', direction) }}
-                mansionRings={mansionRings} mansionChoice={mansionChoice} onMansionChoiceChange={setMansionChoice}
+                mansionRings={mansionRings} mansionChoice={mansionChoice} onMansionChoiceChange={setMansionChoice} onOpenChineseSky={sky && data.mansions ? () => setChineseSkyOpen(true) : undefined}
                 points={natal ? NO_POINTS : points} natalPoints={natal ? points : NO_POINTS} pointChoice={pointChoice} onPointChoiceChange={setPointChoice}
                 aspects={aspects} shownAspects={shownAspects} onShownAspectsChange={setShownAspects}
                 hidden={hidden} onHiddenChange={setHidden} selectedPlanet={selectedBody} onSelect={setSelectedKey}
@@ -1186,6 +1195,8 @@ export default function CosmogramPage() {
           </div>
         )}
         {sky && skyOpen && <Suspense fallback={null}><RealSkyWindow {...sky} onShowChange={setSkyShow} onPick={jumpTo} onClose={() => setSkyOpen(false)}/></Suspense>}
+        {sky && data.mansions && chineseSkyOpen && <Suspense fallback={null}><ChineseSkyWindow instant={sky.instant} place={sky.place} clock={sky.clock} mansions={data.mansions.chinese}
+          dayOnly={!natal && dayOnly} brightness={brightness} load={loadChineseSky} onPick={jumpTo} onClose={() => setChineseSkyOpen(false)}/></Suspense>}
       </div>
     </main>
   )
