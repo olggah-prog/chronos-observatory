@@ -9,6 +9,7 @@ export const LANGUAGES = [
   { code: 'de', short: 'DE', name: 'Deutsch' },
   { code: 'es', short: 'ES', name: 'Español' },
   { code: 'fr', short: 'FR', name: 'Français' },
+  { code: 'it', short: 'IT', name: 'Italiano' },
   { code: 'pl', short: 'PL', name: 'Polski' },
   { code: 'uk', short: 'UA', name: 'Українська' },
   { code: 'ru', short: 'RU', name: 'Русский' },
