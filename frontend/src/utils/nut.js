@@ -29,13 +29,15 @@ const BELLY = [[174, 162], [165, 161.5], [156, 162], [148, 162], [139, 161], [13
 const HAND = [[165.5, 0], [152, 0], [143, -0.3], [144, -2.4], [154, -4.6]]
 const FOOT = [[-158, -9], [-149, -4], [-142, -2.8], [-141, 0], [-155, 0], [-168, 0]]
 
-/** A smooth closed line through points. */
-function smooth(points) {
+/** A smooth closed line through points; those whose number is in `corners` stay sharp. */
+function smooth(points, corners = []) {
   const at = i => points[(i + points.length) % points.length]
   const write = values => values.map(value => value.toFixed(2)).join(',')
+  // The direction of the line in a point.
+  const lean = i => corners.includes(i % points.length) ? [0, 0] : [0, 1].map(axis => (at(i + 1)[axis] - at(i - 1)[axis]) / 6)
   return `M${write(points[0])}` + points.map((from, i) => {
-    const [before, to, after] = [at(i - 1), at(i + 1), at(i + 2)]
-    return `C${write([from[0] + (to[0] - before[0]) / 6, from[1] + (to[1] - before[1]) / 6])} ${write([to[0] - (after[0] - from[0]) / 6, to[1] - (after[1] - from[1]) / 6])} ${write(to)}`
+    const [out, into, to] = [lean(i), lean(i + 1), at(i + 1)]
+    return `C${write([from[0] + out[0], from[1] + out[1]])} ${write([to[0] - into[0], to[1] - into[1]])} ${write(to)}`
   }).join('') + 'Z'
 }
 
@@ -55,8 +57,7 @@ const onHead = place => {
 }
 const line = points => 'M' + points.map(p => onHead(p).map(value => value.toFixed(2)).join(',')).join('L')
 export const FACE = smooth([[-3, 4], [6, 4.6], [9.4, 7], [10.6, 10.6], [12.6, 11], [14, 10.4], [15.4, 11.7], [16.6, 11.2], [17.6, 11.9], [18.8, 11.4], [20, 14.3], [21.4, 14], [25, 11.2], [30, 10.8], [35, 8], [37.5, 1], [35, -7], [27, -10.5], [16, -9.5], [8, -6], [-3, -6]].map(onHead))
-// A place that is there twice makes a corner.
-export const HAIR = smooth([[31, 10.6], [31, 10.6], [27, 7.2], [23.5, 1.5], [17.5, -1.5], [10, -2.5], [2, -4.5], [2, -4.5], [3, -9.5], [10, -12.5], [22, -14.2], [36, -14.2], [49, -13], [49, -13], [50, 3], [50, 3], [42, 8]].map(onHead))
+export const HAIR = smooth([[31, 10.6], [27, 7.2], [23.5, 1.5], [17.5, -1.5], [10, -2.5], [2, -4.5], [3, -9.5], [10, -12.5], [22, -14.2], [36, -14.2], [49, -13], [50, 3], [42, 8]].map(onHead), [0, 5, 10, 11])
 export const EAR = smooth([[23, 0.5], [22.5, -3], [18.5, -3.4], [16.5, -1], [19, 0.6]].map(onHead))
 export const EYE = smooth([[23.4, 10], [24.4, 7.4], [23.3, 4], [22, 7]].map(onHead))
 export const BROW = line([[26.6, 10.2], [27, 7.4], [26.2, 3.4]])
