@@ -471,3 +471,16 @@ To add a comet: a line in `COMETS` of `tools/build_comet_data.py`, run it, then 
 - `PersonSearch.jsx` finds saved charts and known people for each row of the form. Without a time of birth the Moon of that person has
   its arc and no aspects, in either ring.
 - Address: `/cosmogram?person=Q37463&with=Q7186`; the first is inside.
+
+## Eclipses on the globe
+
+- While there is an eclipse in the chart, a small globe beside the wheel shows where on the Earth it is seen; a click opens a large one
+  that can be turned (`EclipseOnEarth.jsx`, `EclipseGlobe.jsx`). In a synastry it is not there.
+- `/api/eclipse/earth` (`eclipse_earth.py`) gives only the places of the Sun and Moon from Swiss Ephemeris every 5 minutes. The page
+  works out from them what each point of the Earth sees (`frontend/src/utils/eclipseEarth.js`), so the globe turns without asking the server.
+- For a solar eclipse the lines say how much of the Sun's disc (its area) is hidden at most while the Sun is up, and the golden path is that
+  of the total or annular eclipse. Day, night and the Moon's shadow are those of the moment shown; the large globe has its own
+  play button and does not move the chart. For a lunar eclipse the lines say where the Moon is up for all of the umbral eclipse, or for a part of it.
+- The Sun and Moon count as up while their upper edge is seen (centre at -0.833°). Swiss Ephemeris stops a little earlier, so at the
+  sunrise and sunset edge the two differ by a few percent; elsewhere they agree within 1%.
+- The outlines of the land are Natural Earth (public domain) from the `world-atlas` package, loaded only when they are needed.
