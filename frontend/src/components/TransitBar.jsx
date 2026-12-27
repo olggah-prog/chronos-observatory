@@ -4,7 +4,7 @@ import Choice from './Choice'
 
 const MODES = [
   { value: 'one', label: 'One chart', hint: 'The chart of one moment' },
-  { value: 'transits', label: 'Transits', hint: 'The date and place above become the birth chart, and the planets of today move around it' },
+  { value: 'transits', label: 'Transits', hint: 'The date and place below become the birth chart, and the planets of today move around it' },
   { value: 'synastry', label: 'Synastry', hint: 'The charts of two people on one wheel, and the aspects between them' },
 ]
 
@@ -21,10 +21,10 @@ export default function TransitBar({ mode, natal, orb, onOrbChange, disabled, on
   // Someone who switches transits on before entering a birth date sees the same sky twice.
   const isToday = on && Math.abs(Date.parse(natal.data.timestamp_utc) - Date.now()) < DAY
   const advice = mode === 'synastry'
-    ? !on ? 'Choose the second person above, or enter the birth and press Calculate' : isToday && 'The first chart is the sky of today. Choose the first person above too'
-    : isToday && 'Enter the birth date and place above, then press Calculate'
+    ? !on ? 'Choose the second person below, or enter the birth and press Calculate' : isToday && 'The first chart is the sky of today. Choose the first person below too'
+    : isToday && 'Enter the birth date and place below, then press Calculate'
   return (
-    <div style={neutralPart(brightness)} className="relative z-[25] flex flex-wrap items-center gap-x-4 gap-y-2 mb-3 pb-3 border-b border-white/10">
+    <div style={neutralPart(brightness)} className="relative z-[35] flex flex-wrap items-center gap-x-4 gap-y-2 mb-4">
       <div role="group" aria-label="Kind of chart" className="flex rounded-full border border-slate-500/60 p-0.5">
         {MODES.map(({ value, label, hint }) => (
           <button key={label} type="button" title={hint} aria-pressed={mode === value} disabled={disabled} onClick={() => onChange(value)}

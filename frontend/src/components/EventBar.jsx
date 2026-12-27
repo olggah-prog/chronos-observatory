@@ -16,7 +16,7 @@ import RisingList from './RisingList'
 export default function EventBar({ instant, place, disabled, searching, onEvent, loadEclipses, onPickEclipse, horizon, stars, loadParans, onPickParan, loadRisings, onPickRising, brightness, children }) {
   const busy = disabled || searching
   return (
-    <div role="group" aria-label="Events in the sky" className="relative sm:static flex flex-wrap items-center gap-x-1.5">
+    <div role="group" aria-label="Events in the sky" className="relative sm:static flex flex-wrap items-center gap-x-1.5 sm:gap-x-3">
       <EventJump label="Eclipse" what="eclipse" disabled={busy} onJump={direction => onEvent('eclipse', direction)}>
         <Dropdown center id="eclipse-panel" text="Eclipse" buttonLabel="Choose an eclipse by year" panelLabel="Eclipses of a year" panelClass="w-[19rem]" disabled={disabled}>
           {close => <EclipseList instant={instant} place={place} brightness={brightness} disabled={disabled} load={loadEclipses}

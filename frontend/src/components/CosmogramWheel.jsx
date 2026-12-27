@@ -22,7 +22,6 @@ import Choice from './Choice'
 import CometControls from './CometControls'
 import { CometPath } from './CometGlyph'
 import Dropdown from './Dropdown'
-import ListsMenu from './ListsMenu'
 import PointControls from './PointControls'
 import Switch from './Switch'
 import StarDot, { StarSample } from './StarDot'
@@ -444,7 +443,7 @@ function StarControls({ stars, brightness, hidden, onChange, onToggleAll }) {
  * `skyNote` is the line under the wheel when there is an eclipse, solstice or equinox and nothing is highlighted,
  * and `skyAction` a button beside it.
  */
-export default function CosmogramWheel({ data, natal, pair, dayOnly, outerDayOnly, transitOrb, header, motion, wheel, pulled, onPull, timeline, skyNote, skyAction, seasons, stars, starContacts, hiddenStars, onHiddenStarsChange, comets, cometChoice, onCometChoiceChange, cometPassages, points, natalPoints, pointChoice, onPointChoiceChange, aspects, shownAspects, onShownAspectsChange, hidden, onHiddenChange, onSelect, selectedPlanet, highlighted, onHighlightedChange, brightness, view, onViewChange, zodiac, onZodiacChange, houseSystem, houseSystemShown, onHouseSystemChange }) {
+export default function CosmogramWheel({ data, natal, pair, dayOnly, outerDayOnly, transitOrb, motion, wheel, pulled, onPull, timeline, skyNote, skyAction, seasons, stars, starContacts, hiddenStars, onHiddenStarsChange, comets, cometChoice, onCometChoiceChange, cometPassages, points, natalPoints, pointChoice, onPointChoiceChange, aspects, shownAspects, onShownAspectsChange, hidden, onHiddenChange, onSelect, selectedPlanet, highlighted, onHighlightedChange, brightness, view, onViewChange, zodiac, onZodiacChange, houseSystem, houseSystemShown, onHouseSystemChange }) {
   const lastShownAspects = useRef(shownAspects)
   const lastHiddenStars = useRef([])
   const svg = useRef(null)
@@ -732,7 +731,6 @@ export default function CosmogramWheel({ data, natal, pair, dayOnly, outerDayOnl
 
   return (
     <section className="w-full">
-      {header}
       <div className="relative z-20 flex mb-3" style={neutralPart(brightness)}>
         <div className="relative flex items-center flex-wrap gap-x-5 lg:gap-x-2 gap-y-2">
           <Choice name="View" options={dayOnly ? VIEWS_WITHOUT_TIME : VIEWS} value={view} onChange={onViewChange}/>
@@ -746,7 +744,6 @@ export default function CosmogramWheel({ data, natal, pair, dayOnly, outerDayOnl
           {data.points && <PointControls choice={pointChoice} onChange={onPointChoiceChange} onShow={name => onSelect(bodyKey(natal ? natalName(name) : name))} brightness={brightness}
             noHorizon={angles ? null : dayOnly ? 'These need the time of birth, which is not known:' : 'These need a place, so they are not in the World view:'}/>}
           <CometControls comets={data.comets || []} shown={comets} choice={cometChoice} onChange={onCometChoiceChange} passages={cometPassages} brightness={brightness}/>
-          <ListsMenu/>
         </div>
       </div>
       <div className="w-full max-w-[650px] mx-auto">

@@ -8,7 +8,7 @@ import DateTimeFields from './components/DateTimeFields'
 import EclipseOnEarth from './components/EclipseOnEarth'
 import EventBar from './components/EventBar'
 import HistoryBar from './components/HistoryBar'
-import { ListsLinks } from './components/ListsMenu'
+import PageLinks from './components/PageLinks'
 import PersonBar from './components/PersonBar'
 import PersonSearch from './components/PersonSearch'
 import SaveChart from './components/SaveChart'
@@ -983,7 +983,7 @@ export default function CosmogramPage() {
 
   return (
     <main className="min-h-screen text-slate-100" style={{background:`radial-gradient(ellipse at 50% 30%, ${neutral('#101b29', brightness)} 0%, ${neutral('#070e18', brightness)} 54%, ${neutral('#03070d', brightness)} 100%)`}}>
-      <header style={neutralPart(brightness)} className="max-w-7xl mx-auto px-5 py-5 flex flex-wrap sm:flex-nowrap items-center justify-between gap-x-8 gap-y-3 border-b border-white/10">
+      <header style={neutralPart(brightness)} className="max-w-7xl mx-auto px-5 pt-5 flex flex-wrap sm:flex-nowrap items-center justify-between gap-x-8 gap-y-3">
         <div>
           <div className="text-[10px] tracking-[0.38em] text-slate-300 uppercase">Synchro Observatory</div>
           <h1 className="text-xl sm:text-2xl tracking-[0.18em] text-white mt-1">COSMOGRAM</h1>
@@ -992,7 +992,19 @@ export default function CosmogramPage() {
         <div className="w-full sm:w-auto"><BrightnessSlider value={brightnessPosition} onChange={changeBrightness}/></div>
       </header>
 
-      <div className="max-w-7xl mx-auto px-5 py-5">
+      <div className="max-w-7xl mx-auto px-5 pt-4 pb-5">
+        <TransitBar mode={mode} natal={natal} orb={orb} onOrbChange={isPair ? setSynastryOrb : setTransitOrb} disabled={loading || !ready} onChange={changeMode} brightness={brightness}>
+          {data && !isPair && <EventBar instant={Date.parse(data.timestamp_utc)} place={line.clock} disabled={loading} searching={searching} onEvent={goToEvent}
+            loadEclipses={loadEclipses} onPickEclipse={goToEclipse}
+            horizon={!caption.placeUnknown} stars={stars} loadParans={async (...span) => (await loadFromHorizon('parans', ...span)).parans} onPickParan={({ body1, middle_utc }) => goToRising({ body: body1, utc: middle_utc })}
+            loadRisings={(...span) => loadFromHorizon('risings', ...span)} onPickRising={goToRising} brightness={brightness}>
+            {sky && <button type="button" disabled={loading} onClick={() => skyBeside.fits ? skyBeside.setShown(!skyBeside.shown) : setSkyOpen(true)} aria-pressed={skyBeside.fits ? skyBeside.shown : undefined}
+              title={skyBeside.shown ? 'Hide the small sky' : 'See the sky as it is above this place'}
+              className="py-1.5 text-[11px] tracking-[0.12em] uppercase whitespace-nowrap text-[#ffd36b] hover:text-[#ffe3a0] aria-pressed:underline underline-offset-4 disabled:opacity-40">Real Sky</button>}
+            <PageLinks/>
+          </EventBar>}
+          {(!data || isPair) && <PageLinks withComets={!data && !loading}/>}
+        </TransitBar>
         <form ref={form} onSubmit={calculate} onInput={()=>{touched.current = true}} style={neutralPart(brightness)} className="relative z-30 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 items-end p-4 rounded border border-white/10 bg-white/[0.025]">
           <div className={pairForm ? '' : 'lg:col-span-2'}>
             {pairForm ? <RowLabel name="First">inside the ring</RowLabel> : natal ? <RowLabel name={person?.event ? 'Event' : 'Birth'}>date, local time</RowLabel> : <span className={LABEL_CLASS}>Day, month, year, local time</span>}
@@ -1098,22 +1110,10 @@ export default function CosmogramPage() {
           </div>
         )}
 
-        {!data && !loading && <div className={error ? 'pt-10' : ''}><ListsLinks/></div>}
-
         {data && (
           <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1.35fr)_minmax(300px,0.65fr)] gap-8 mt-6 items-start">
             <div className="rounded border border-white/10 bg-black/10 p-2 sm:p-4">
               <CosmogramWheel natal={natal?.data} pair={pair} dayOnly={dayOnly} outerDayOnly={outerDayOnly} transitOrb={orb}
-                header={<TransitBar mode={mode} natal={natal} orb={orb} onOrbChange={isPair ? setSynastryOrb : setTransitOrb} disabled={loading || !ready} onChange={changeMode} brightness={brightness}>
-                  {!isPair && <EventBar instant={Date.parse(data.timestamp_utc)} place={line.clock} disabled={loading} searching={searching} onEvent={goToEvent}
-                    loadEclipses={loadEclipses} onPickEclipse={goToEclipse}
-                    horizon={!caption.placeUnknown} stars={stars} loadParans={async (...span) => (await loadFromHorizon('parans', ...span)).parans} onPickParan={({ body1, middle_utc }) => goToRising({ body: body1, utc: middle_utc })}
-                    loadRisings={(...span) => loadFromHorizon('risings', ...span)} onPickRising={goToRising} brightness={brightness}>
-                    {sky && <button type="button" disabled={loading} onClick={() => skyBeside.fits ? skyBeside.setShown(!skyBeside.shown) : setSkyOpen(true)} aria-pressed={skyBeside.fits ? skyBeside.shown : undefined}
-                      title={skyBeside.shown ? 'Hide the small sky' : 'See the sky as it is above this place'}
-                      className="py-1.5 text-[11px] tracking-[0.12em] uppercase whitespace-nowrap text-[#ffd36b] hover:text-[#ffe3a0] aria-pressed:underline underline-offset-4 disabled:opacity-40">Real Sky</button>}
-                  </EventBar>}
-                </TransitBar>}
                 brightness={brightness} data={data} motion={motion} wheel={wheel} pulled={pulled} onPull={isPair ? undefined : pullPlanet} stars={stars} starContacts={starContacts} hiddenStars={hiddenStars} onHiddenStarsChange={setHiddenStars}
                 comets={comets} cometChoice={cometChoice} onCometChoiceChange={setCometChoice}
                 cometPassages={isPair ? undefined : { instant: Date.parse(data.timestamp_utc), disabled: loading, searching, load: loadComets, onPick: goToComet, onJump: direction => goToEvent('comet', direction) }}
