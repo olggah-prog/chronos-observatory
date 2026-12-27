@@ -39,6 +39,10 @@ def build_index(language):
         db.execute("CREATE TABLE name (kind TEXT, key TEXT, name TEXT, about TEXT, PRIMARY KEY (kind, key)) WITHOUT ROWID")
         with gzip.open(source_path, "rt", encoding="utf-8", newline="\n") as source:
             db.executemany("INSERT INTO name VALUES (?,?,?,?)", (line.rstrip("\n").split("\t") for line in source))
+        # The words of the names of people and cities, to search for them.
+        db.execute("CREATE VIRTUAL TABLE word USING fts5(kind UNINDEXED, key UNINDEXED, name UNINDEXED, words, prefix='2 3')")
+        named = db.execute("SELECT kind, key, name FROM name WHERE kind IN ('person', 'city') AND name <> ''").fetchall()
+        db.executemany("INSERT INTO word VALUES (?,?,?,?)", ((kind, key, name, normalize_name(name)) for kind, key, name in named))
         db.commit()
         db.close()
         os.chmod(temporary, 0o644)
@@ -64,6 +68,25 @@ def _names(language, kind, keys):
     """{key: (name, about)} for those of the keys that have a name in the language."""
     marks = ",".join("?" * len(keys))
     return {key: (name, about) for key, name, about in _ask(language, f"SELECT key, name, about FROM name WHERE kind = ? AND key IN ({marks})", (kind, *keys))}
+
+
+def _named(query, language, kind):
+    """(key, name) of what has a name in the language with words that begin like those of the query."""
+    words = normalize_name(query).split()[:8]
+    if language not in LANGUAGES or sum(map(len, words)) < 2:
+        return []
+    match = " ".join(f'"{word}"*' for word in words)
+    return _ask(language, "SELECT key, name FROM word WHERE word.kind = ? AND words MATCH ?", (kind, match))
+
+
+def people_named(query, language):
+    """Ids of people for find_people()."""
+    return [key for key, _ in _named(query, language, "person")]
+
+
+def cities_named(query, language):
+    """Cities for search_cities(): the English name, latitude, longitude, and the name in the language."""
+    return [(*key.split("|"), name) for key, name in _named(query, language, "city")]
 
 
 def _other_name(matched, name):

@@ -3,6 +3,7 @@
 Place data: GeoNames (https://www.geonames.org/), CC BY 4.0.
 """
 import gzip
+import json
 import math
 import os
 import sqlite3
@@ -150,8 +151,10 @@ def city_near(latitude, longitude):
     return _describe(row)
 
 
-def search_cities(query, limit=8):
+def search_cities(query, limit=8, named=()):
     """Places whose name in any known language starts with the query, best first.
+
+    `named` are more places that fit it, from names.py: (name, latitude, longitude, the name that fits).
 
     `matched_name` is the name that fits the query when the main one does not,
     such as 'Калинин' for Tver.
@@ -163,10 +166,18 @@ def search_cities(query, limit=8):
     try:
         rows = db.execute(
             """
-            SELECT city.*, MAX(city_name.name = :wanted) AS exact,
-                   MIN(printf('%04d', length(city_name.name)) || city_name.spelling) AS shortest
-            FROM city_name JOIN city ON city.id = city_name.city_id
-            WHERE city_name.name >= :wanted AND city_name.name < :end
+            WITH found (city_id, name, spelling) AS (
+                SELECT city_id, name, spelling FROM city_name WHERE name >= :wanted AND name < :end
+                UNION ALL
+                SELECT city.id, more.value ->> 4, more.value ->> 3
+                FROM json_each(:named) AS more
+                CROSS JOIN city_name ON city_name.name = more.value ->> 0
+                CROSS JOIN city ON city.id = city_name.city_id
+                    AND city.latitude = more.value ->> 1 AND city.longitude = more.value ->> 2
+            )
+            SELECT city.*, MAX(found.name = :wanted) AS exact,
+                   MIN(printf('%04d', length(found.name)) || found.spelling) AS shortest
+            FROM found JOIN city ON city.id = found.city_id
             GROUP BY city.id
             ORDER BY (city.population + 1) * (CASE WHEN exact THEN :weight ELSE 1 END) DESC,
                      city.id
@@ -177,6 +188,10 @@ def search_cities(query, limit=8):
                 "end": wanted + "\U0010ffff",
                 "weight": _EXACT_MATCH_WEIGHT,
                 "limit": limit,
+                "named": json.dumps([
+                    (normalize_name(name), float(latitude), float(longitude), own, normalize_name(own))
+                    for name, latitude, longitude, own in named
+                ]),
             },
         ).fetchall()
     finally:

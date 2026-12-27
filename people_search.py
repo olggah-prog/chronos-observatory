@@ -156,8 +156,11 @@ def _in_short(row, wanted=()):
     }
 
 
-def find_people(query: str = "", field: Optional[str] = None, with_time: bool = False, start: int = 0):
-    """People by the beginnings of the words of their names, in any order, the best known first."""
+def find_people(query: str = "", field: Optional[str] = None, with_time: bool = False, start: int = 0, named=()):
+    """People by the beginnings of the words of their names, in any order, the best known first.
+
+    `named` are ids that fit the query as well, from names.py: people with such a name in another language.
+    """
     if field is not None and field not in FIELDS:
         raise ValueError("Unknown field.")
     wanted = normalize_name(query).split()[:_LONGEST_QUERY_WORDS]
@@ -165,8 +168,10 @@ def find_people(query: str = "", field: Optional[str] = None, with_time: bool = 
         return {"people": [], "more": False}
     conditions, values = [], []
     if wanted:
-        conditions.append("number IN (SELECT rowid FROM person_name WHERE person_name MATCH ?)")
-        values.append(" ".join(f'"{word}"*' for word in wanted))
+        conditions.append(
+            "(number IN (SELECT rowid FROM person_name WHERE person_name MATCH ?) OR id IN (SELECT value FROM json_each(?)))"
+        )
+        values += [" ".join(f'"{word}"*' for word in wanted), json.dumps(list(named))]
     if field:
         conditions.append("+field = ?" if wanted else "field = ?")
         values.append(field)
