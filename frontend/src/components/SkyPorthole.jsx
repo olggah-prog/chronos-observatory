@@ -24,16 +24,16 @@ function Glimpse({ instant, place, clock, brightness, load }) {
 }
 
 /**
- * The button of Real Sky: a round golden window beside the wheel, through which the sky of the chart is seen.
+ * The button of Real Sky: a small round window beside the wheel, through which the sky of the chart is seen.
  * `sky` is as in RealSkyWindow; `pressed` says whether the small sky is open, if this button opens that one.
  */
 export default function SkyPorthole({ sky, pressed, title, disabled, onClick }) {
   return (
-    <button type="button" onClick={onClick} disabled={disabled} aria-pressed={pressed} title={title} className="group flex flex-col items-center gap-1.5 text-[#ffd36b] hover:text-[#ffe3a0]">
-      <span className="relative block w-7 h-7 sm:w-[42px] sm:h-[42px] rounded-full overflow-hidden bg-[#03070d] border border-[#ffd36b]/70 transition-shadow group-hover:shadow-[0_0_14px_rgba(255,211,107,0.35)] group-aria-pressed:border-[#ffd36b] group-aria-pressed:shadow-[0_0_0_2px_rgba(255,211,107,0.22)]">
+    <button type="button" onClick={onClick} disabled={disabled} aria-pressed={pressed} title={title} className="group flex flex-col items-center gap-1.5 text-slate-100">
+      <span className="relative block w-7 h-7 sm:w-[42px] sm:h-[42px] rounded-full overflow-hidden bg-[#03070d]">
         <Glimpse {...sky}/>
       </span>
-      <span className="text-[9px] tracking-[0.12em] uppercase whitespace-nowrap">Real Sky</span>
+      <span className="text-[9px] tracking-[0.12em] uppercase whitespace-nowrap underline-offset-4 group-hover:underline">Real Sky</span>
     </button>
   )
 }
