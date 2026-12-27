@@ -6,6 +6,7 @@ import CoordinateInput, { parseCoordinate } from './components/CoordinateInput'
 import CosmogramWheel from './components/CosmogramWheel'
 import DateTimeFields from './components/DateTimeFields'
 import EventBar from './components/EventBar'
+import HistoryBar from './components/HistoryBar'
 import PersonBar from './components/PersonBar'
 import SaveChart from './components/SaveChart'
 import SelectedCard from './components/SelectedCard'
@@ -16,6 +17,7 @@ import { brightRetrograde, loadBrightness, neutral, neutralPart, saveBrightness 
 import { cometName, shownComets } from './utils/comets'
 import { eclipseName } from './utils/eclipse'
 import { bodyKey, starKey } from './utils/highlight'
+import { EVENTS, eventPlace } from './utils/history'
 import { isOwn, loadCharts, saveChart } from './utils/people'
 import { pointConjunctions, shownPoints } from './utils/points'
 import { findSelected } from './utils/selection'
@@ -52,11 +54,12 @@ const TURN_BACK_TIME = 700 // ms: the same when it has to turn to the new Ascend
 const EVENT_ADDRESS = { eclipse: 'eclipse', season: 'season', comet: 'comets/perihelion' }
 
 // The page can be opened at a moment, with a comet on the wheel: ?t=1986-02-09T11:00:00Z&comet=1P,
-// or with the chart of a person, and the transits of today around it: ?person=Q937&transits=1
+// with the chart of a person, and the transits of today around it: ?person=Q937&transits=1,
+// or with the chart of an event of history: ?event=gagarin
 function askedInAddress() {
   const params = new URLSearchParams(window.location.search)
   const instant = Date.parse(params.get('t'))
-  return { instant: Number.isFinite(instant) && inRange(instant) ? instant : null, comet: params.get('comet'), person: params.get('person'), transits: params.has('transits') }
+  return { instant: Number.isFinite(instant) && inRange(instant) ? instant : null, comet: params.get('comet'), person: params.get('person'), event: params.get('event'), transits: params.has('transits') }
 }
 
 const wait = ms => new Promise(resolve => setTimeout(resolve, ms))
@@ -89,6 +92,22 @@ async function findPerson(id) {
     moment: {
       datetime: local, offset, lat: place?.latitude ?? 0, lon: place?.longitude ?? 0, place: place ? cityLabel({ ...place, region: '' }) : 'Place not known', placeUnknown: !place,
       timeUnknown: !time, clock: clockFor({ datetime: local, offset }, place?.timezone),
+    },
+  }
+}
+
+// The same for an event of history, which takes the place of the person. Its name is in `event`.
+function findEvent(id) {
+  const event = EVENTS.find(item => item.id === id)
+  if (!event) throw new Error('This event is not in the list.')
+  const { local, offset, time, place } = event
+  return {
+    event,
+    person: { id: event.id, name: event.title },
+    city: place.timezone ? { ...place, region: '' } : null,
+    moment: {
+      datetime: local, offset, lat: place.latitude, lon: place.longitude, place: eventPlace(event),
+      timeUnknown: time === 'unknown', clock: clockFor({ datetime: local, offset }, place.timezone),
     },
   }
 }
@@ -241,7 +260,7 @@ function RowLabel({ name, children }) {
 export default function CosmogramPage() {
   const [datetime, setDatetime] = useState(() => nowIn().datetime)
   const [timeUnknown, setTimeUnknown] = useState(false)
-  const [person, setPerson] = useState(null) // { person, city, moment }, whose chart it is, until the form is changed
+  const [person, setPerson] = useState(null) // { person, city, moment }, whose chart it is, or an event, see findEvent(), until the form is changed
   const [manual, setManual] = useState(false)
   const [city, setCity] = useState(null)
   const [repeatedHourOffset, setRepeatedHourOffset] = useState('')
@@ -418,12 +437,13 @@ export default function CosmogramPage() {
   function showPerson(next, transits) {
     putPerson(next)
     const { moment, city: birthCity } = next
-    setManual(!birthCity && isOwn(next.person.id))
+    const byCoordinates = !birthCity && !moment.placeUnknown
+    setManual(byCoordinates)
     setCity(birthCity)
     setDatetime(moment.datetime)
     setTimeUnknown(moment.timeUnknown)
     setRepeatedHourOffset(moment.offset)
-    if (!birthCity && isOwn(next.person.id)) {
+    if (byCoordinates) {
       setLatitude(String(moment.lat))
       setLongitude(String(moment.lon))
       setUtcOffset(moment.offset)
@@ -465,10 +485,10 @@ export default function CosmogramPage() {
     let closed = false
     async function open() {
       const asked = askedInAddress()
-      if (asked.person) {
+      if (asked.person || asked.event) {
         setLoading(true)
         try {
-          const found = await findPerson(asked.person)
+          const found = asked.event ? findEvent(asked.event) : await findPerson(asked.person)
           if (!closed && !touched.current) showPerson(found, asked.transits)
           return
         } catch (err) {
@@ -818,6 +838,7 @@ export default function CosmogramPage() {
         <div className="order-last sm:order-none w-full sm:w-auto sm:ml-auto"><BrightnessSlider value={brightnessPosition} onChange={changeBrightness}/></div>
         <nav className="flex gap-5 text-[9px] tracking-[0.18em] text-slate-500 uppercase">
           <a href="/people" className="hover:text-slate-200">People</a>
+          <a href="/events" className="hover:text-slate-200">Events</a>
           <a href="/comets" className="hover:text-slate-200">Comets</a>
           <a href="/" className="hover:text-slate-200">← Real Sky</a>
         </nav>
@@ -826,7 +847,7 @@ export default function CosmogramPage() {
       <div className="max-w-7xl mx-auto px-5 py-5">
         <form ref={form} onSubmit={calculate} onInput={()=>{touched.current = true}} style={neutralPart(brightness)} className="relative z-30 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 items-end p-4 rounded border border-white/10 bg-white/[0.025]">
           <div>
-            {natal ? <RowLabel name="Birth">date, local time</RowLabel> : <span className={LABEL_CLASS}>Day, month, year, local time</span>}
+            {natal ? <RowLabel name={person?.event ? 'Event' : 'Birth'}>date, local time</RowLabel> : <span className={LABEL_CLASS}>Day, month, year, local time</span>}
             <DateTimeFields label={natal ? 'Birth date and local time' : undefined} value={datetime} timeUnknown={timeUnknown} onChange={edited(setDatetime)} className={INPUT_CLASS}/>
           </div>
           {manual ? <>
@@ -881,7 +902,7 @@ export default function CosmogramPage() {
             <button type="button" onClick={switchMode} className="underline underline-offset-2 hover:text-slate-100">
               {manual ? 'Choose a city instead' : 'Enter coordinates by hand'}
             </button>
-            <button type="button" onClick={changeTimeUnknown} className="underline underline-offset-2 hover:text-slate-100">{timeUnknown ? 'Enter the time of birth' : 'Time of birth not known'}</button>
+            <button type="button" onClick={changeTimeUnknown} className="underline underline-offset-2 hover:text-slate-100">{person?.event ? (timeUnknown ? 'Enter the time' : 'Time not known') : timeUnknown ? 'Enter the time of birth' : 'Time of birth not known'}</button>
             {!person && data && <SaveChart check={() => ready && form.current.reportValidity()} onSave={saveOwn} buttonClass="underline underline-offset-2 hover:text-slate-100 disabled:opacity-40"/>}
             {!manual && !natal && city && <button type="button" onClick={()=>showNow(city)} className="underline underline-offset-2 hover:text-slate-100">Set to now</button>}
             {!natal && <button type="button" onClick={showMyCity} disabled={locating} className="underline underline-offset-2 hover:text-slate-100 disabled:opacity-40">
@@ -895,7 +916,7 @@ export default function CosmogramPage() {
           </div>
         </form>
 
-        {person && data && <PersonBar person={person.person} dayOnly={dayOnly} transits={Boolean(natal)}/>}
+        {person && data && (person.event ? <HistoryBar event={person.event} dayOnly={dayOnly}/> : <PersonBar person={person.person} dayOnly={dayOnly} transits={Boolean(natal)}/>)}
         {error && <div className="mt-4 p-3 border border-red-400/20 bg-red-400/5 text-red-300 text-xs">{error}</div>}
 
         {!data && !error && (
@@ -926,7 +947,7 @@ export default function CosmogramPage() {
                   onNow={() => jumpTo(Math.floor(Date.now() / 60000) * 60000)} onReturn={() => jumpTo(origin)}/>}/>
               <div style={neutralPart(brightness)}><OldDateNote local={natal ? Math.min(caption.local, localOf(natal.moment.datetime)) : caption.local}/></div>
               <div style={neutralPart(brightness)} className="text-center mt-4 text-[8px] tracking-[0.18em] text-slate-600 uppercase">
-                {natal ? <>Birth {dateName(localOf(natal.moment.datetime))}{dayOnly ? ', time not known' : ` ${clockOf(localOf(natal.moment.datetime))} UTC${natal.moment.offset}`}</>
+                {natal ? <>{person?.event ? 'Event' : 'Birth'} {dateName(localOf(natal.moment.datetime))}{dayOnly ? ', time not known' : ` ${clockOf(localOf(natal.moment.datetime))} UTC${natal.moment.offset}`}</>
                   : <>{dateName(caption.local)}{dayOnly ? ', time not known' : ` ${clockOf(caption.local)} UTC${caption.offset}`}</>} · {view === 'local'
                   ? `${natal ? natal.moment.place : caption.place} · ${HOUSE_SYSTEM_LABELS[houseSystemShown] || houseSystemShown}`
                   : 'World'}{natal && <> · Transits {dateName(caption.local)} {clockOf(caption.local)} UTC{caption.offset}</>} · {data.meta.zodiac}
