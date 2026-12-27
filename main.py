@@ -16,6 +16,7 @@ from comet_engine import (
     comet_conjunctions, comet_details, comet_ids, comet_list, comet_track, comets_at, find_perihelion, historical_records, lunar_mansions,
 )
 from eclipse_earth import eclipse_on_earth
+from jyotish import grahas_by_day, jyotish_chart
 from mansions import mansions_at
 from moments import Moment, parse_local
 from names import cities_named, name_birthplace, name_people, name_places, people_named
@@ -158,6 +159,31 @@ def sixty_chinese_years(first: int = Query(..., ge=-4016, le=2944, description="
     if first != cycle_start(first):
         raise HTTPException(status_code=422, detail="The sixty years must begin with a year of the Wood Rat, such as 1984.")
     return chinese_years(first)
+
+
+@app.get("/api/jyotish")
+def jyotish(
+    dt: str = Query(..., description="Birth or event datetime in ISO 8601 with a timezone."),
+    lat: float = Query(..., ge=-90, le=90, description="Latitude in decimal degrees."),
+    lon: float = Query(..., ge=-180, le=180, description="Longitude in decimal degrees."),
+):
+    """The nine grahas and the Ascendant in the Lahiri zodiac, and where the Vimshottari periods begin."""
+    try:
+        return jyotish_chart(_parse_moment(dt), lat, lon)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
+
+
+@app.get("/api/jyotish/days")
+def jyotish_days(
+    dt: str = Query(..., description="The first day, in ISO 8601 with a timezone."),
+    days: int = Query(64, ge=1, le=100, description="How many days."),
+):
+    """The nine grahas in the Lahiri zodiac once a day."""
+    try:
+        return grahas_by_day(_parse_moment(dt), days)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
 
 
 @app.get("/api/planet-cycle")

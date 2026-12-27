@@ -504,6 +504,18 @@ To add a comet: a line in `COMETS` of `tools/build_comet_data.py`, run it, then 
 - An instrument for which the chart lacks the hour or the place is dim and cannot be opened. In a synastry there is no way to the hall.
 - All answers of the server are kept while the hall is open (`useKept`), so a window opens with the year that its picture has.
 
+## The Jyotish chart
+
+- `/jyotish`, "Jyotish" in the upper row of the cosmogram: the chart of the wheel as Indian astrology draws it. It is a dialog over the cosmogram (`hooks/useAddress.js` keeps the address),
+  not in the hall of ancient skies, because it is a living tradition and another view of the chart, not an instrument. Not there in a synastry.
+- `jyotish.py` gives the nine grahas and the Ascendant in the zodiac of Lahiri, and when the first period began; `/api/jyotish/days` gives the grahas day by day. The ayanamsha mode of
+  Swiss Ephemeris is set back to Fagan/Bradley after every use, as the rest of the site relies on it. The two zodiacs are 0.8832° apart at all times.
+- `utils/jyotish.js` has the rest: houses are whole signs, the Vimshottari periods (years of 365.25 days; some schools take 360), the navamsha, dignities and aspects by house, and the places in the squares.
+  In the northern square the houses stand still, in the southern one the signs do. The nodes are the mean ones, as on the wheel; schools differ on their aspects and dignities, so none are given.
+- The planets of the birth are inside the square and those of the chosen day around it. The three lines of periods (`components/DashaBands.jsx`) are also the timeline.
+- Without the hour or the place, houses are counted from the Moon (Chandra lagna), there is no navamsha, and the window says by how many years the periods can be off.
+- Nakshatras are counted here from 0° Aries, as in India today. The ring on the wheel begins at beta Delphini (see "Lunar mansions"), 0.85° before; the window explains it.
+
 ## The Chinese Sky window
 
 - Opened from the hall of ancient skies. A star map in the manner of the one cut in stone in Suzhou in 1247: the north pole in the middle, distances from it kept
