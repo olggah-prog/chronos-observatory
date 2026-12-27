@@ -80,7 +80,7 @@ function Band({ name, note, parts, from, now, instant, clock, chosen, isGreat, b
  * `levels` are { parts, now } from the greatest to the smallest. The white mark is `instant`; onMove(instant) moves it, and onChoose(level) tells about a period.
  */
 export default function DashaBands({ levels, birth, instant, clock, chosen, brightness, onMove, onChoose }) {
-  const NAMES = [['Period', 'Mahadasha, years'], ['Its part', 'Antardasha, months and years'], ['Part of the part', 'Pratyantardasha, weeks and months']]
+  const NAMES = [[t('Period@dasha'), 'Mahadasha, years'], ['Its part', 'Antardasha, months and years'], ['Part of the part', 'Pratyantardasha, weeks and months']]
   return (
     <div className="space-y-1">
       {levels.map(({ parts, now }, i) => (
