@@ -2,8 +2,10 @@ import { POINTS } from './points'
 
 // Transits: the planets of a chosen moment around a birth chart that stands still.
 // Only longitudes that the server has calculated are compared here.
+// In a synastry the planets of a second person take the place of the moving ones, and nothing moves.
 
 export const TRANSIT_ORBS = [1, 2, 3, 5] // degrees; the person chooses one, the first is the usual
+export const USUAL_SYNASTRY_ORB = 3
 const WIDEST_MINOR_ORB = 1
 
 const ANGLE_OF = {
@@ -13,7 +15,8 @@ const ANGLE_OF = {
 const MAJOR = ['conjunction', 'sextile', 'square', 'trine', 'opposition']
 
 // As in the birth chart itself, the angles, the South Node and calculated points take part only in conjunctions.
-const CONJUNCTION_ONLY = ['SNode', 'ASC', 'DSC', 'MC', 'IC', ...POINTS]
+const ANGLES = ['ASC', 'DSC', 'MC', 'IC']
+const CONJUNCTION_ONLY = ['SNode', ...ANGLES, ...POINTS]
 const NODES = ['NNode', 'SNode']
 
 // Birth planets have names of their own on the wheel, where the same planet is there twice.
@@ -21,7 +24,12 @@ const NATAL = 'natal:'
 export const natalName = name => NATAL + name
 export const isNatal = name => name.startsWith(NATAL)
 export const plainName = name => isNatal(name) ? name.slice(NATAL.length) : name
-export const spokenName = name => isNatal(name) ? `birth ${plainName(name)}` : name
+/**
+ * How a planet is called in the text. With transits: "birth Moon", and "Moon" for the moving one. In a synastry `pair` has
+ * the names of both people, { inner, outer }: "Moon (Marie Curie)". The angles are only those of the inner chart.
+ */
+export const spokenName = (name, pair) => pair && !ANGLES.includes(name) ? `${plainName(name)} (${isNatal(name) ? pair.inner : pair.outer})`
+  : isNatal(name) ? `birth ${plainName(name)}` : name
 
 export const minorOrb = orb => Math.min(orb, WIDEST_MINOR_ORB)
 

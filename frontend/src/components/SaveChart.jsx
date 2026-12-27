@@ -1,12 +1,12 @@
 import { useState } from 'react'
 
 /** Asks for a name. `onSave(name)` says whether the chart could be saved; `check()` whether it is complete. */
-export default function SaveChart({ check, onSave, buttonClass }) {
+export default function SaveChart({ check, onSave, buttonClass, children = 'Save this chart' }) {
   const [name, setName] = useState(null) // null until the button is pressed
   function save() {
     if (name.trim() && onSave(name.trim())) setName(null)
   }
-  if (name === null) return <button type="button" onClick={() => check() && setName('')} className={buttonClass}>Save this chart</button>
+  if (name === null) return <button type="button" onClick={() => check() && setName('')} className={buttonClass}>{children}</button>
   return (
     <span className="flex items-center gap-2" onInput={event => event.stopPropagation()}>
       <input autoFocus type="text" value={name} maxLength={80} aria-label="Name for the chart" placeholder="Name for the chart" onChange={event => setName(event.target.value)}
