@@ -16,6 +16,7 @@ from comet_engine import (
 from eclipse_earth import eclipse_on_earth
 from moments import Moment, parse_local
 from people_search import find_people, person_details
+from planet_cycle import planet_cycle
 from real_sky import real_sky
 from risings import heliacal_left_out, list_parans, list_risings
 from sky_engine import OUT_OF_CALENDAR, FIRST_MOMENT, LAST_MOMENT, SUPPORTED_ZODIACS, find_eclipse, find_season, list_eclipses, get_sky_snapshot, get_cosmogram_snapshot, moment_when_moved
@@ -133,6 +134,19 @@ def sky_of_day(dt: str = Query(..., description="Beginning of the 24 hours, in I
     """The Sun, Moon, planets and bright comets during a day, for drawing the sky above any place."""
     try:
         return real_sky(_parse_moment(dt))
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
+
+
+@app.get("/api/planet-cycle")
+def cycle_of_planet(
+    dt: str = Query(..., description="Moment in the middle of the cycle, in ISO 8601 with a timezone."),
+    body: str = Query(..., description="Mercury, Venus, Mars, Jupiter, Saturn, Uranus, Neptune or Pluto."),
+    zodiac: str = Query("sidereal", description="Zodiac: sidereal (Fagan/Bradley) or tropical."),
+):
+    """The figure that a planet draws around the Earth until it closes, for drawing."""
+    try:
+        return planet_cycle(_parse_moment(dt), body, zodiac)
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc))
 
