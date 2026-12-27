@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
 import { cometColor, shortDate } from '../utils/comets'
 import CometGlyph from './CometGlyph'
+import EventJump from './EventJump'
 
 /**
  * The passages of bright comets by the Sun nearest in time to `instant`, where the chart stands. `load(signal)` gets the catalogue;
- * `onPick(id, perihelion)` is called with the chosen one.
+ * `onPick(id, perihelion)` is called with the chosen one, `onJump(direction)` goes to the previous or the next. `searching` is on while that one is looked for.
  */
-export default function CometPassages({ instant, brightness, disabled, load, onPick }) {
+export default function CometPassages({ instant, brightness, disabled, searching, load, onPick, onJump }) {
   const [state, setState] = useState({ comets: null, failed: false })
   const root = useRef(null)
   const latestLoad = useRef(load)
@@ -21,18 +22,21 @@ export default function CometPassages({ instant, brightness, disabled, load, onP
   }, [])
 
   const passages = (state.comets || []).flatMap(comet => comet.passages.filter(passage => passage.bright).map(passage => ({ comet, passage, at: Date.parse(passage.perihelion_utc) }))).sort((a, b) => a.at - b.at)
-  // Opens with the nearest one in the middle of the list.
+  // The nearest one stands in the middle of the list, also after a jump.
   const nearest = passages.reduce((best, item) => !best || Math.abs(item.at - instant) < Math.abs(best.at - instant) ? item : best, null)
+  const nearestKey = nearest && nearest.comet.id + nearest.at
   useEffect(() => {
     const list = root.current.querySelector('[data-list]')
     const row = root.current.querySelector('[data-nearest]')
     if (row) list.scrollTop = row.offsetTop - list.clientHeight / 2
+  }, [nearestKey])
+  useEffect(() => {
     root.current.parentElement.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
   }, [state])
 
   return (
     <div ref={root}>
-      <div className="pb-1 text-[9px] tracking-[0.2em] text-slate-500 uppercase">Nearest to the Sun</div>
+      <EventJump wide label="Nearest to the Sun" what="passage of a comet by the Sun" disabled={disabled || searching} onJump={onJump}/>
       <div data-list aria-live="polite" className="relative h-64 overflow-y-auto border-t border-white/10 pt-1">
         {passages.map(({ comet, passage, at }) => {
           const current = Math.abs(at - instant) < 60000
