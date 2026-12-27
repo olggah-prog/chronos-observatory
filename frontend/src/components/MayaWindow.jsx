@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { neutralPart } from '../utils/brightness'
 import { dateName } from '../utils/calendar'
-import { DAY_SIGNS, HAAB, PERIODS, ROUND, SACRED, countName, haabDay, haabName, longCount, mayaDay, midnightOfDay, sacredDay, sacredName, sacredPlace } from '../utils/maya'
+import { DAY_SIGNS, HAAB, PERIODS, ROUND, SACRED, countName, eased, haabDay, haabName, longCount, mayaDay, midnightOfDay, sacredDay, sacredName, sacredPlace } from '../utils/maya'
 import { inRange, instantOf, localTime } from '../utils/time'
 import { CODEX, CODEX_DAYS, codexPlace, elongation, venusCycle } from '../utils/venusCycle'
 import Choice from './Choice'
@@ -31,12 +31,6 @@ function Arrow({ back, label, disabled, onClick }) {
       <svg viewBox="0 0 12 20" aria-hidden="true" className="w-1.5 h-2.5"><path d={back ? 'M10 2L2 10l8 8' : 'M2 2l8 8-8 8'} fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/></svg>
     </button>
   )
-}
-
-// It rests on each day for a while and then goes over to the next.
-function eased(part) {
-  const moving = Math.max(0, (Math.abs(part) - 0.45) / 0.55)
-  return Math.sign(part) * moving * moving * (3 - 2 * moving)
 }
 
 const modulo = (value, by) => ((value % by) + by) % by

@@ -79,3 +79,9 @@ export function longCount(day) {
 }
 
 export const countName = day => longCount(day).join('.')
+
+/** How far the wheels are on the way to the next day, when `part` of its time has passed: they rest on each day for a while. */
+export function eased(part) {
+  const moving = Math.max(0, (Math.abs(part) - 0.45) / 0.55)
+  return Math.sign(part) * moving * moving * (3 - 2 * moving)
+}

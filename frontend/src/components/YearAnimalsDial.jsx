@@ -43,8 +43,8 @@ function rimLine(animal) {
   return isLow ? `M${b.x},${b.y}A${radius},${radius} 0 0 0 ${a.x},${a.y}` : `M${a.x},${a.y}A${radius},${radius} 0 0 1 ${b.x},${b.y}`
 }
 
-// All that changes only from year to year.
-const Plate = memo(function Plate({ first, year, chosen, animal, brightness, onYear, onAnimal }) {
+// All that changes only from year to year. `bare` leaves out the words.
+const Plate = memo(function Plate({ first, year, chosen, animal, bare, brightness, onYear, onAnimal }) {
   const id = useId()
   const gold = neutral(GOLD, brightness)
   const pale = neutral(PALE, brightness)
@@ -77,9 +77,9 @@ const Plate = memo(function Plate({ first, year, chosen, animal, brightness, onY
             <path d={sector(i, RING)} fill={gold} fillOpacity={i === shown ? 0.13 : lit ? 0.05 : 0}/>
             <g transform={`translate(${at.x} ${at.y})`} opacity={lit ? 1 : 0.62}><AnimalFigure name={name} size={FIGURE} color={i === shown ? pale : gold} width={i === shown ? 0.55 : 0.42}/></g>
             <path id={`${id}rim${i}`} d={rimLine(i)} fill="none"/>
-            <text fontSize="3.1" letterSpacing="0.5" fill={lit ? pale : gold} fillOpacity={lit ? 1 : 0.75} style={{ pointerEvents: 'none' }}>
+            {!bare && <text fontSize="3.1" letterSpacing="0.5" fill={lit ? pale : gold} fillOpacity={lit ? 1 : 0.75} style={{ pointerEvents: 'none' }}>
               <textPath href={`#${id}rim${i}`} startOffset="50%" textAnchor="middle">{name.toUpperCase()} <tspan fontFamily={CHINESE_FONT} fontSize="3.8">{chinese}</tspan></textPath>
-            </text>
+            </text>}
           </g>
         )
       })}
@@ -96,8 +96,8 @@ const Plate = memo(function Plate({ first, year, chosen, animal, brightness, onY
             <g key={place} data-year={first + place} className="cursor-pointer" onClick={() => onYear(first + place)}>
               <circle cx={x} cy={y} r="4.5" fill="transparent"/>
               <path d={yearLine(place)} fill="none" stroke={color} strokeWidth={lit ? 0.9 : 0.45} strokeOpacity={lit ? 1 : 0.6}/>
-              <text transform={`translate(${x} ${y}) rotate(${isLow ? angle : angle - 180})`} textAnchor="middle" dominantBaseline="central" fill={lit ? '#fff' : pale} fillOpacity={lit ? 1 : 0.62}
-                className={/[A-Z]/.test(label) ? 'text-[2.9px]' : 'text-[4.9px] sm:text-[3.6px]'}>{label}</text>
+              {!bare && <text transform={`translate(${x} ${y}) rotate(${isLow ? angle : angle - 180})`} textAnchor="middle" dominantBaseline="central" fill={lit ? '#fff' : pale} fillOpacity={lit ? 1 : 0.62}
+                className={/[A-Z]/.test(label) ? 'text-[2.9px]' : 'text-[4.9px] sm:text-[3.6px]'}>{label}</text>}
             </g>
           )
         })}
@@ -114,9 +114,9 @@ const Plate = memo(function Plate({ first, year, chosen, animal, brightness, onY
 
 /**
  * The dial of the animals of the years. `now` is { year, part }, see yearAt(), `jupiter` is from jupiterAt(). `chosen` is the line of the list that is lit,
- * and `animal` the one that the person has chosen, or null.
+ * and `animal` the one that the person has chosen, or null. `bare` is for a small picture without words.
  */
-export default function YearAnimalsDial({ first, now, jupiter, chosen, animal, brightness, label, onYear, onAnimal, onChoose }) {
+export default function YearAnimalsDial({ first, now, jupiter, chosen, animal, bare, brightness, label, onYear, onAnimal, onChoose }) {
   const gold = neutral(GOLD, brightness)
   const passed = now.year - first + now.part
   const bead = onSpiral(passed)
@@ -125,7 +125,7 @@ export default function YearAnimalsDial({ first, now, jupiter, chosen, animal, b
   const [tip, left, right] = [point(bead.angle, RING.inner + 0.6), point(bead.angle - 1.7, RING.inner - 3.2), point(bead.angle + 1.7, RING.inner - 3.2)]
   return (
     <svg viewBox="-110 -110 220 220" role="group" aria-label={label} className="absolute inset-0 w-full h-full select-none">
-      <Plate first={first} year={now.year} chosen={chosen} animal={animal} brightness={brightness} onYear={onYear} onAnimal={onAnimal}/>
+      <Plate first={first} year={now.year} chosen={chosen} animal={animal} bare={bare} brightness={brightness} onYear={onYear} onAnimal={onAnimal}/>
       <g data-part="hand" style={{ pointerEvents: 'none' }} opacity={chosen === 'friends' ? 0.3 : 1}>
         <line {...line(point(bead.angle, JUPITER_RING + 4), point(bead.angle, RING.inner - 3))} stroke={gold} strokeWidth="0.35" strokeOpacity="0.45"/>
         <path d={`M${tip.x},${tip.y}L${left.x},${left.y}L${right.x},${right.y}Z`} fill={gold}/>

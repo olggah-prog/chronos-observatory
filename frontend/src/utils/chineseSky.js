@@ -141,8 +141,8 @@ function makeRoom() {
   }
 }
 
-/** All that stands still while the days go by. Returns where the names are, for clicks: { figure, box }. */
-export function drawGround(pen, view, sky, { latitude, names, width, tall }) {
+/** All that stands still while the days go by. `bare` leaves out the names of the constellations. Returns where the names are, for clicks: { figure, box }. */
+export function drawGround(pen, view, sky, { latitude, names, bare, width, tall }) {
   pen.clearRect(0, 0, width, tall)
   const { stars, figures, milkyWay, mansions, obliquity } = sky
   const inner = view.radius * (1 - RIM)
@@ -214,7 +214,7 @@ export function drawGround(pen, view, sky, { latitude, names, width, tall }) {
     pen.textAlign = 'center'
     pen.textBaseline = 'middle'
     const inOrder = [...figures].sort((a, b) => b.main - a.main || b.members.length - a.members.length)
-    const many = view.zoom > 1.6 ? figures.length : Math.round(view.radius / 4.2)
+    const many = bare ? 0 : view.zoom > 1.6 ? figures.length : Math.round(view.radius / 4.2)
     for (const figure of inOrder.slice(0, many)) {
       const spots = figure.members.map(index => toMap(view, stars[index]))
       const at = toMap(view, figure.middle)
