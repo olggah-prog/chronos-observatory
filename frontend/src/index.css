@@ -17,6 +17,10 @@
   :is([lang='es'], [lang='fr'], [lang='pt']) .menu-row button {
     letter-spacing: 0.06em;
   }
+  /* These letters are joined to each other, so nothing may push them apart. */
+  :is([lang='hi'], [lang='ar']) * {
+    letter-spacing: 0 !important;
+  }
 
   * {
     box-sizing: border-box;
