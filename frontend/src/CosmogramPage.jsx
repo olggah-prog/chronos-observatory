@@ -981,6 +981,14 @@ export default function CosmogramPage() {
     place: { name: caption.place, latitude: Number(shownMoment.current.lat), longitude: Number(shownMoment.current.lon) },
   }
 
+  const realSkyButton = sky && (
+    <button type="button" disabled={loading} onClick={() => skyBeside.fits ? skyBeside.setShown(!skyBeside.shown) : setSkyOpen(true)} aria-pressed={skyBeside.fits ? skyBeside.shown : undefined}
+      title={skyBeside.shown ? 'Hide the small sky' : 'See the sky as it is above this place'}
+      className="px-4 py-1.5 rounded-full border border-[#ffd36b]/60 text-[11px] tracking-[0.12em] uppercase whitespace-nowrap text-[#ffd36b] transition-colors hover:border-[#ffd36b] hover:bg-[#ffd36b]/10 aria-pressed:bg-[#ffd36b]/20 disabled:opacity-40">
+      Real Sky
+    </button>
+  )
+
   return (
     <main className="min-h-screen text-slate-100" style={{background:`radial-gradient(ellipse at 50% 30%, ${neutral('#101b29', brightness)} 0%, ${neutral('#070e18', brightness)} 54%, ${neutral('#03070d', brightness)} 100%)`}}>
       <header style={neutralPart(brightness)} className="max-w-7xl mx-auto px-5 pt-5 flex flex-wrap sm:flex-nowrap items-center justify-between gap-x-8 gap-y-3">
@@ -989,7 +997,10 @@ export default function CosmogramPage() {
           <h1 className="text-xl sm:text-2xl tracking-[0.18em] text-white mt-1">COSMOGRAM</h1>
           <p className="text-[9px] tracking-[0.2em] text-slate-500 uppercase mt-1">{zodiac === 'tropical' ? 'Tropical' : 'Sidereal · Fagan / Bradley'} · Swiss Ephemeris</p>
         </div>
-        <div className="w-full sm:w-auto"><BrightnessSlider value={brightnessPosition} onChange={changeBrightness}/></div>
+        <div className="w-full sm:w-auto flex flex-wrap items-center gap-x-8 gap-y-3">
+          {realSkyButton}
+          <BrightnessSlider value={brightnessPosition} onChange={changeBrightness}/>
+        </div>
       </header>
 
       <div className="max-w-7xl mx-auto px-5 pt-4 pb-5">
@@ -998,9 +1009,6 @@ export default function CosmogramPage() {
             loadEclipses={loadEclipses} onPickEclipse={goToEclipse}
             horizon={!caption.placeUnknown} stars={stars} loadParans={async (...span) => (await loadFromHorizon('parans', ...span)).parans} onPickParan={({ body1, middle_utc }) => goToRising({ body: body1, utc: middle_utc })}
             loadRisings={(...span) => loadFromHorizon('risings', ...span)} onPickRising={goToRising} brightness={brightness}>
-            {sky && <button type="button" disabled={loading} onClick={() => skyBeside.fits ? skyBeside.setShown(!skyBeside.shown) : setSkyOpen(true)} aria-pressed={skyBeside.fits ? skyBeside.shown : undefined}
-              title={skyBeside.shown ? 'Hide the small sky' : 'See the sky as it is above this place'}
-              className="py-1.5 text-[11px] tracking-[0.12em] uppercase whitespace-nowrap text-[#ffd36b] hover:text-[#ffe3a0] aria-pressed:underline underline-offset-4 disabled:opacity-40">Real Sky</button>}
             <PageLinks/>
           </EventBar>}
           {(!data || isPair) && <PageLinks withComets={!data && !loading}/>}
