@@ -2,6 +2,7 @@ import { ANGLE_FACTS, ASPECT_MEANINGS, BODY_FACTS, POINT_FACTS, SEASON_FACTS, SI
 import { aspectColor, isByDeclination } from '../utils/aspects'
 import { brightPlanet, brightRetrograde, neutral } from '../utils/brightness'
 import { QUALITY, cometColor, utcDate, whyUnseen } from '../utils/comets'
+import { mansionTitle, palaceOf, partAt, partOfPlanet } from '../utils/mansions'
 import { eclipseName } from '../utils/eclipse'
 import { moonElongation, moonPhase } from '../utils/moon'
 import { dayRange } from '../utils/people'
@@ -33,7 +34,7 @@ function placeOnDay(body) {
   return `${signs.join(' or ')} · ${body.longitude.toFixed(range < 0.1 ? 2 : 1)}° ± ${range.toFixed(range < 0.1 ? 2 : 1)}°`
 }
 
-function bodyCard({ body, name, natal }, { chart, natalChart, pair, dayOnly, outerDayOnly, angles, starContacts, season, brightness }) {
+function bodyCard({ body, name, natal }, { chart, natalChart, pair, dayOnly, outerDayOnly, angles, starContacts, season, mansionRings, brightness }) {
   const own = natal ? natalChart : chart
   const elongation = moonElongation(own.planets)
   const facts = BODY_FACTS[body.name]
@@ -62,6 +63,7 @@ function bodyCard({ body, name, natal }, { chart, natalChart, pair, dayOnly, out
         ? `${(Math.round(body.distance_au * KM_PER_AU / 1000) * 1000).toLocaleString('en-US')} km`
         : `${body.distance_au.toFixed(2)} × Earth to Sun`)],
       ['Declination', !(unsure && body.name === 'Moon') && body.declination !== undefined && `${declinationText(body.declination)} of the celestial equator`],
+      ...(unsure && body.name === 'Moon' ? [] : mansionRings.map(ring => [MANSION_KIND[ring.culture], mansionTitle(partOfPlanet(ring, body, own.mansions.places))])),
       ['Full circle', facts.circle],
       ['Near stars', contacts.map(contact => `${contact.star} ${contact.orb.toFixed(2)}°`).join(', ')],
       ['Rules', Object.entries(SIGN_FACTS).filter(([, sign]) => [sign.ruler, sign.modernRuler].includes(body.name)).map(([sign]) => sign).join(', ')],
@@ -149,6 +151,36 @@ function signCard({ sign }, { natalChart, pair, planets, natalPlanets, points, a
   }
 }
 
+const MANSION_KIND = { chinese: 'Lunar mansion', indian: 'Nakshatra' }
+
+function mansionCard({ part }, { chart, natalChart, pair, dayOnly, outerDayOnly, planets, natalPlanets, angles, mansionRings, unequalNakshatras, brightness }) {
+  const isChinese = part.culture === 'chinese'
+  const ring = mansionRings.find(({ culture }) => culture === part.culture)
+  const names = list => list.map(item => item.name).join(', ')
+  // The Moon can be anywhere on its arc when the hour is not known.
+  const inside = (list, own, unsure) => names(list.filter(body => !(unsure && body.name === 'Moon') && partOfPlanet(ring, body, own.mansions.places)?.key === part.key)) || 'None'
+  const angleList = Object.entries(angles || {}).map(([name, longitude]) => ({ name: name.toUpperCase(), longitude }))
+  const starHome = !isChinese && partAt(ring, part.starAt)
+  return {
+    kind: isChinese ? `Lunar mansion of China · ${part.number} of 28` : `Nakshatra of India · ${part.number} of 27`,
+    symbol: <span lang={isChinese ? 'zh-Hant' : undefined} className={'w-10 text-center text-slate-200 ' + (isChinese ? 'text-2xl' : 'text-base')}>{isChinese ? part.chinese : part.short}</span>,
+    title: isChinese ? part.pinyin : part.name,
+    lines: [isChinese ? part.meaning : part.sanskrit, part.span ? `${place(part.longitude)}, ${part.span.toFixed(1)}° long` : place(part.longitude)],
+    notes: [!part.span && 'It has no width now: precession has moved its star past that of the next mansion'],
+    rows: [
+      ['Begins at', isChinese && `The star ${part.star}`],
+      ['Width', isChinese && `${part.width.toFixed(1)}° along the equator. In the Han dynasty it was measured as ${part.han_width} of 365¼ degrees`],
+      ['Palace', isChinese && palaceOf(part)],
+      ['Its star', !isChinese && `${part.star}${starHome.key === part.key ? '' : `; it stands in ${starHome.name} in this division`}`],
+      ['Deity', !isChinese && capital(part.deity)],
+      ['Division', !isChinese && (unequalNakshatras ? 'Unequal, as in Garga' : 'Equal, as in the Vedanga Jyotisha')],
+      [pair ? pair.outer : natalChart ? 'Transits here' : 'Planets here', inside(planets, chart, natalChart ? outerDayOnly : dayOnly)],
+      [pair ? pair.inner : 'Birth planets', natalChart && inside(natalPlanets, natalChart, dayOnly)],
+      ['Angles here', names(angleList.filter(({ longitude }) => partAt(ring, longitude)?.key === part.key))],
+    ],
+  }
+}
+
 function seasonCard({ season }, { brightness }) {
   const color = neutral('rgba(225,230,238,0.85)', brightness)
   return {
@@ -210,7 +242,7 @@ function cometCard({ comet }, { chart, cometContacts, brightness }) {
   }
 }
 
-const CARDS = { body: bodyCard, point: pointCard, angle: angleCard, star: starCard, sign: signCard, season: seasonCard, aspect: aspectCard, comet: cometCard }
+const CARDS = { body: bodyCard, point: pointCard, angle: angleCard, star: starCard, sign: signCard, season: seasonCard, mansion: mansionCard, aspect: aspectCard, comet: cometCard }
 
 /** Tells about what was clicked last on the wheel. `selected` is from findSelected(), and `season` is the
  *  solstice or equinox of the day, if any. `pair` has the names of the two people of a synastry, { inner, outer }.

@@ -461,6 +461,18 @@ To add a comet: a line in `COMETS` of `tools/build_comet_data.py`, run it, then 
 - Their only aspect is the conjunction, calculated on the page (`frontend/src/utils/points.js`) with an orb of 3°, or the transit orb.
   With transits they belong to the birth chart.
 
+## Lunar mansions
+
+- `mansions.py` adds `mansions` to the answer of `/api/cosmogram`: the 28 xiu of China and the 27 nakshatras of India. Both are tied to stars, not
+  to an ayanamsha, and are off until switched on in the Mansions menu.
+- China: the system of the Han dynasty. Each mansion begins at its own star and is counted along the equator, so the edges on the wheel are where the
+  hour circles of these stars cross the ecliptic. The widths of about 100 BC in the Huainanzi and the Han shu check the choice of the stars (`tests/test_mansions.py`).
+  Until December 2026 the table had other stars, from a later list, for Xin, Kui, Zi and Shen. An older system, ascribed to Gan De, is left out: not all its stars are known.
+- Zi has had no width since the 13th century, when precession moved its star past that of Shen. Its character is then not on the wheel, as in any mansion too narrow for it.
+- India: counted from beta Delphini, the star of Dhanishtha, as the Vedanga Jyotisha begins its circle. That text has equal parts; the unequal ones are those of Garga.
+  Taking the same beginning for Garga is our choice: the table in Sewell and Dikshit counts his parts from 0° Aries, a later custom.
+- With the equal parts 22 of the 27 chief stars stand in their own nakshatra, with those of Garga 18. The card says where the others stand. Which star is the chief one is disputed for some.
+
 ## Synastry
 
 - "Synastry" beside "Transits" on the cosmogram: the first person is the birth chart (`natal`, inside the ring, with its houses and

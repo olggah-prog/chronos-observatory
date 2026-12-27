@@ -8,6 +8,7 @@ import { HOUSE_SYSTEMS } from '../utils/houses'
 import { POINT_FACTS } from '../data/facts'
 import { dayRange } from '../utils/people'
 import { cometColor, cometName, isComet, tailSide, whyUnseen } from '../utils/comets'
+import { mansionTitle, partAt } from '../utils/mansions'
 import { eclipseName } from '../utils/eclipse'
 import { moonElongation } from '../utils/moon'
 import { POINT_COLOR, isPoint } from '../utils/points'
@@ -38,6 +39,9 @@ const ASPECT_R = 157
 const DEGREES_INNER_R = 206 // where the degree marks end when there is no zodiac ring
 const SEASON_OUTER_R = 224 // the marks of solstices and equinoxes, clear of the bends of the pointers
 const STAR_RING_WIDTH = 21
+const MANSION_RING_WIDTH = 17
+const MANSION_COLOR = 'rgba(214,223,236,0.6)' // as the signs
+const CHAR_SPACE = 3.4 // degrees that a Chinese character needs; a narrower mansion has no room for its name
 const HOUSE_WIDTH = 28 // with the stars shown; without them the houses reach ASPECT_R
 
 // With transits the birth planets stand inside the ring, in a row of their own outside the house numbers.
@@ -280,6 +284,21 @@ function ZodiacControls({ shown, onShownChange, seasonsShown, onSeasonsShownChan
   )
 }
 
+const NAKSHATRAS = [
+  { value: false, label: 'Equal', hint: '27 equal parts, as in the Vedanga Jyotisha, the oldest Indian book on astronomy' },
+  { value: true, label: 'Unequal', hint: 'Parts of 6°40′, 13°20′ and 20°, as in the system of Garga' },
+]
+
+function MansionControls({ choice, onChange }) {
+  return (
+    <Dropdown below id="mansion-panel" text="Mansions" buttonLabel="Lunar mansions" panelLabel="Lunar mansions" panelClass="w-max">
+      <Switch on={choice.chinese} onChange={chinese => onChange({ ...choice, chinese })}>China, 28 xiu</Switch>
+      <Switch on={choice.indian} onChange={indian => onChange({ ...choice, indian })}>India, 27 nakshatras</Switch>
+      {choice.indian && <div className="flex pl-9 py-1"><Choice name="Length of the nakshatras" options={NAKSHATRAS} value={choice.unequal} onChange={unequal => onChange({ ...choice, unequal })}/></div>}
+    </Dropdown>
+  )
+}
+
 // Choosing a house system also shows the houses, as nothing else on the wheel would change.
 function HouseControls({ shown, onShownChange, system, systemShown, onSystemChange }) {
   return (
@@ -386,6 +405,34 @@ function SeasonMark({ season, turn, lit, brightness }) {
   )
 }
 
+// One division of the sky into lunar mansions, as a ring. A highlighted one is white, with a dot at its star.
+function MansionRing({ ring, outer, turnOf, isLit, line, brightness }) {
+  const inner = outer - MANSION_RING_WIDTH
+  const middle = (outer + inner) / 2
+  const isChinese = ring.culture === 'chinese'
+  return (
+    <g data-mansions={ring.culture}>
+      <circle cx={CX} cy={CY} r={inner} fill="none" stroke={line} strokeWidth="1"/>
+      {ring.parts.map(part => <RadialLine key={part.key} turn={turnOf(part.longitude)} from={outer} to={inner} stroke={line} strokeWidth="1"/>)}
+      {ring.parts.map(part => {
+        const lit = isLit(part.key)
+        const at = point(turnOf(part.longitude + part.span / 2), middle)
+        const star = point(turnOf(part.starAt), inner)
+        const ends = [part.longitude, part.longitude + part.span]
+        return (
+          <g key={part.key} data-mansion={part.number}>
+            <title>{mansionTitle(part)}</title>
+            {lit && ends.map((end, i) => <RadialLine key={i} turn={turnOf(end)} from={outer} to={inner} stroke="#fff" strokeWidth="1.4"/>)}
+            {(!isChinese || part.span >= CHAR_SPACE) && <text lang={isChinese ? 'zh-Hant' : undefined} x={at.x} y={at.y} textAnchor="middle" dominantBaseline="central" fontSize={isChinese ? 10 : 7.5} fontWeight={lit ? 700 : undefined}
+              fill={lit ? '#fff' : neutral(MANSION_COLOR, brightness)}>{isChinese ? part.chinese : part.short}</text>}
+            {lit && <circle data-mansion-star cx={star.x} cy={star.y} r="2.2" fill="#fff"/>}
+          </g>
+        )
+      })}
+    </g>
+  )
+}
+
 // One switch for the whole star ring, and a drop-down panel with a switch for each star.
 function StarControls({ stars, brightness, hidden, onChange, onToggleAll }) {
   const group = (title, list) => (
@@ -439,12 +486,13 @@ function StarControls({ stars, brightness, hidden, onChange, onToggleAll }) {
  * but take no part in aspects and cannot be pulled.
  * `points` are the calculated points to be drawn, and `natalPoints` those of the birth chart, which take their place
  * with transits; `pointChoice` says which ones, see shownPoints(). They cannot be pulled either.
+ * `mansionRings` are the rings of lunar mansions to be drawn, see shownMansions(), and `mansionChoice` says which ones.
  * `onSelect(key)` is called with the item to tell about beside the wheel.
  * `corner` stands in the free corner at the top right of the wheel.
  * `skyNote` is the line under the wheel when there is an eclipse, solstice or equinox and nothing is highlighted,
  * and `skyAction` a button beside it.
  */
-export default function CosmogramWheel({ data, natal, pair, dayOnly, outerDayOnly, transitOrb, corner, motion, wheel, pulled, onPull, timeline, skyNote, skyAction, seasons, stars, starContacts, hiddenStars, onHiddenStarsChange, comets, cometChoice, onCometChoiceChange, cometPassages, points, natalPoints, pointChoice, onPointChoiceChange, aspects, shownAspects, onShownAspectsChange, hidden, onHiddenChange, onSelect, selectedPlanet, highlighted, onHighlightedChange, brightness, view, onViewChange, zodiac, onZodiacChange, houseSystem, houseSystemShown, onHouseSystemChange }) {
+export default function CosmogramWheel({ data, natal, pair, dayOnly, outerDayOnly, transitOrb, corner, motion, wheel, pulled, onPull, timeline, skyNote, skyAction, seasons, stars, starContacts, hiddenStars, onHiddenStarsChange, mansionRings, mansionChoice, onMansionChoiceChange, comets, cometChoice, onCometChoiceChange, cometPassages, points, natalPoints, pointChoice, onPointChoiceChange, aspects, shownAspects, onShownAspectsChange, hidden, onHiddenChange, onSelect, selectedPlanet, highlighted, onHighlightedChange, brightness, view, onViewChange, zodiac, onZodiacChange, houseSystem, houseSystemShown, onHouseSystemChange }) {
   const lastShownAspects = useRef(shownAspects)
   const lastHiddenStars = useRef([])
   const svg = useRef(null)
@@ -527,13 +575,14 @@ export default function CosmogramWheel({ data, natal, pair, dayOnly, outerDayOnl
     : showAngles || !ANGLES.includes(name) ? drawn(bodyKey(name))?.longitude : undefined
   const cuspOf = house => drawn(`house:${house.number}`).longitude
   // Without the zodiac ring only its outer circle with the degrees stays, and the houses reach it.
-  const innerRadius = showZodiac ? RING_INNER_R : RING_OUTER_R
   const shownStars = useMemo(() => placeStars(stars.filter(star => !hiddenStars.includes(star.name))), [stars, hiddenStars])
-  const starOuter = showZodiac ? RING_INNER_R : DEGREES_INNER_R
+  const mansionOuter = showZodiac ? RING_INNER_R : DEGREES_INNER_R
+  const starOuter = mansionOuter - mansionRings.length * MANSION_RING_WIDTH
+  const innerRadius = mansionRings.length ? starOuter : showZodiac ? RING_INNER_R : RING_OUTER_R
   // The star ring takes its place from the houses and aspects, and gives it back when it is off.
   const contentRadius = shownStars.length ? starOuter - STAR_RING_WIDTH : innerRadius
   const natalInner = contentRadius - NATAL_WIDTH
-  const houseInner = natal ? natalInner - NATAL_HOUSE_WIDTH : shownStars.length ? Math.min(ASPECT_R, contentRadius - HOUSE_WIDTH) : ASPECT_R
+  const houseInner = natal ? natalInner - NATAL_HOUSE_WIDTH : shownStars.length || mansionRings.length ? Math.min(ASPECT_R, contentRadius - HOUSE_WIDTH) : ASPECT_R
   // Without houses, aspects take over their space.
   const aspectRadius = showHouses ? houseInner : natal ? natalInner : contentRadius
   const starMiddle = (starOuter + contentRadius) / 2
@@ -619,6 +668,8 @@ export default function CosmogramWheel({ data, natal, pair, dayOnly, outerDayOnl
       const longitude = ((turnAt(p) + leftLongitude) % 360 + 360) % 360
       return [signKey(ZODIAC_META[Math.floor(longitude / 30) % 12].name)]
     }
+    const ring = radius <= mansionOuter && mansionRings[Math.floor((mansionOuter - radius) / MANSION_RING_WIDTH)]
+    if (ring) return [partAt(ring, turnAt(p) + leftLongitude).key]
     if (shownStars.length && radius > contentRadius + 2) {
       const [nearest, second] = nearestFirst(shownStars, star => {
         const at = point(starTurn(star), starMiddle + star.offset)
@@ -715,6 +766,8 @@ export default function CosmogramWheel({ data, natal, pair, dayOnly, outerDayOnl
   function describe(key) {
     const sign = showZodiac && ZODIAC_META.find(({ name }) => signKey(name) === key)
     if (sign) return sign.name
+    const mansion = mansionRings.flatMap(({ parts }) => parts).find(part => part.key === key)
+    if (mansion) return [mansionTitle(mansion), mansion.culture === 'chinese' ? mansion.meaning : 'Nakshatra', `${mansion.longitude.toFixed(2)}° to ${((mansion.longitude + mansion.span) % 360).toFixed(2)}°`].join(' · ')
     const body = drawnSymbols.find(({ name }) => bodyKey(name) === key)
     if (body) return [pair && !body.label && !isComet(body.name) ? spokenName(body.name, pair) : body.title || body.name, placeText(body, false), ...(body.zodiac_sign ? [body.zodiac_sign] : []), ...(isMarkedRetrograde(body) ? ['Retrograde'] : []), ...(data.eclipse?.body === body.name ? [eclipseName(data.eclipse)] : [])].join(' · ')
     const birth = drawnNatal.find(item => item.key === key)
@@ -733,9 +786,10 @@ export default function CosmogramWheel({ data, natal, pair, dayOnly, outerDayOnl
   return (
     <section className="w-full">
       <div className="relative z-20 flex mb-3" style={neutralPart(brightness)}>
-        <div className="relative flex items-center flex-wrap gap-x-5 lg:gap-x-2 gap-y-2">
+        <div className="relative flex items-center flex-wrap gap-x-5 lg:gap-x-2 xl:gap-x-[7px] gap-y-2">
           <Choice name="View" options={dayOnly ? VIEWS_WITHOUT_TIME : VIEWS} value={view} onChange={onViewChange}/>
           <ZodiacControls shown={showZodiac} onShownChange={setShowZodiac} seasonsShown={showSeasons} onSeasonsShownChange={setShowSeasons} zodiac={zodiac} onZodiacChange={onZodiacChange}/>
+          <MansionControls choice={mansionChoice} onChange={onMansionChoiceChange}/>
           {angles && <HouseControls shown={housesOn} onShownChange={setHousesOn} system={houseSystem} systemShown={houseSystemShown} onSystemChange={onHouseSystemChange}/>}
           <PlanetControls natal={natal} pair={pair} planets={data.planets} eclipse={data.eclipse} brightness={brightness} angles={angles} hidden={hidden} onChange={onHiddenChange}/>
           <AspectControls aspects={aspects} brightness={brightness} minorOrb={natal ? minorOrb(transitOrb) : data.meta.minor_aspect_orb} declinationOrb={natal ? minorOrb(transitOrb) : data.meta.declination_orb} shown={shownAspects}
@@ -766,6 +820,9 @@ export default function CosmogramWheel({ data, natal, pair, dayOnly, outerDayOnl
           })}
 
           <g transform={`rotate(${leftLongitude} ${CX} ${CY})`} stroke={neutral(DEGREE_LINE, brightness)}>{showZodiac ? DEGREE_MARKS_BETWEEN_SIGNS : DEGREE_MARKS}</g>
+
+          {mansionRings.map((ring, i) => <MansionRing key={ring.culture} ring={ring} outer={mansionOuter - i * MANSION_RING_WIDTH} turnOf={turnOf} isLit={isLit} line={line} brightness={brightness}/>)}
+          {!showZodiac && mansionRings.length > 0 && <circle cx={CX} cy={CY} r={mansionOuter} fill="none" stroke={line} strokeWidth="1"/>}
 
           {shownStars.length > 0 && <circle cx={CX} cy={CY} r={contentRadius} fill="none" stroke={line} strokeWidth="1"/>}
 

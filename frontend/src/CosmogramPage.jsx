@@ -18,6 +18,7 @@ import TransitBar from './components/TransitBar'
 import { ASPECT_TYPES, MAJOR_ASPECTS, aspectColor, isClose } from './utils/aspects'
 import { brightRetrograde, loadBrightness, neutral, neutralPart, saveBrightness } from './utils/brightness'
 import { cometName, shownComets } from './utils/comets'
+import { NO_MANSIONS, shownMansions } from './utils/mansions'
 import { eclipseName } from './utils/eclipse'
 import { bodyKey, starKey } from './utils/highlight'
 import { EVENTS, eventPlace } from './utils/history'
@@ -299,6 +300,7 @@ export default function CosmogramPage() {
     return { bright: true, chosen: [], off: [], visited: comet && { id: comet, instant: instant ?? Date.now() } }
   })
   const [pointChoice, setPointChoice] = useState({ shown: [], trueLilith: false }) // see shownPoints()
+  const [mansionChoice, setMansionChoice] = useState(NO_MANSIONS) // see shownMansions()
   const [brightnessPosition, setBrightnessPosition] = useState(loadBrightness)
   const brightness = brightnessPosition / 100
   const [zodiac, setZodiac] = useState('sidereal')
@@ -402,8 +404,9 @@ export default function CosmogramPage() {
   const listedAspects = aspects.filter(a => MAJOR_ASPECTS.includes(a.type) || shownAspects.includes(a.type))
     .sort((a, b) => ASPECT_TYPES.indexOf(a.type) - ASPECT_TYPES.indexOf(b.type))
 
+  const mansionRings = useMemo(() => shownMansions(data?.mansions, mansionChoice), [data, mansionChoice])
   const angles = view === 'local' ? (natal?.data || data)?.angles : null
-  const selected = data && (findSelected(selectedKey, { comets, points, planets, natalPlanets, angles, stars, seasons, aspects })
+  const selected = data && (findSelected(selectedKey, { mansionRings, comets, points, planets, natalPlanets, angles, stars, seasons, aspects })
     || (planets.length ? { kind: 'body', body: planets[0], name: planets[0].name } : null))
   const selectedBody = ['body', 'point'].includes(selected?.kind) ? selected.name : null
   // Aspects of the selected planet or angle come first.
@@ -1124,6 +1127,7 @@ export default function CosmogramPage() {
                 brightness={brightness} data={data} motion={motion} wheel={wheel} pulled={pulled} onPull={isPair ? undefined : pullPlanet} stars={stars} starContacts={starContacts} hiddenStars={hiddenStars} onHiddenStarsChange={setHiddenStars}
                 comets={comets} cometChoice={cometChoice} onCometChoiceChange={setCometChoice}
                 cometPassages={isPair ? undefined : { instant: Date.parse(data.timestamp_utc), disabled: loading, searching, load: loadComets, onPick: goToComet, onJump: direction => goToEvent('comet', direction) }}
+                mansionRings={mansionRings} mansionChoice={mansionChoice} onMansionChoiceChange={setMansionChoice}
                 points={natal ? NO_POINTS : points} natalPoints={natal ? points : NO_POINTS} pointChoice={pointChoice} onPointChoiceChange={setPointChoice}
                 aspects={aspects} shownAspects={shownAspects} onShownAspectsChange={setShownAspects}
                 hidden={hidden} onHiddenChange={setHidden} selectedPlanet={selectedBody} onSelect={setSelectedKey}
@@ -1149,7 +1153,7 @@ export default function CosmogramPage() {
               {eclipse && !isPair && <EclipseOnEarth key={eclipse.greatest_utc} eclipse={eclipse} instant={Date.parse(data.timestamp_utc)} clock={line.clock} brightness={brightness}
                 place={caption.placeUnknown ? null : { name: caption.place, latitude: Number(shownMoment.current.lat), longitude: Number(shownMoment.current.lon) }}
                 load={loadEclipseOnEarth} open={globeOpen} onOpenChange={setGlobeOpen}/>}
-              {selected && <SelectedCard selected={selected} chart={data} natalChart={natal?.data} pair={pair} dayOnly={dayOnly} outerDayOnly={outerDayOnly} planets={planets} natalPlanets={natalPlanets} points={points} angles={angles}
+              {selected && <SelectedCard selected={selected} chart={data} natalChart={natal?.data} pair={pair} dayOnly={dayOnly} outerDayOnly={outerDayOnly} planets={planets} natalPlanets={natalPlanets} points={points} angles={angles} mansionRings={mansionRings} unequalNakshatras={mansionChoice.unequal}
                 stars={stars.filter(star => !hiddenStars.includes(star.name))} starContacts={starContacts} cometContacts={cometContacts} season={season} brightness={brightness}
                 clock={line.clock} loadCycle={loadCycle} onPickMoment={jumpTo}/>}
 
