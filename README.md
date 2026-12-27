@@ -109,6 +109,11 @@ The Sun, Moon, planets and bright comets for 24 hours, from which the page draws
 on the cosmogram). Its stars come from `data/hyg.csv` ([HYG](https://www.astronexus.com/projects/hyg), CC BY-SA 4.0);
 `python tools/build_sky_data.py` builds the files for the page. The Milky Way and the face of the Moon are drawn by a formula.
 
+### `GET /api/planet-cycle?dt=2026-12-27T12:00:00Z&body=Venus&zodiac=sidereal`
+
+Where a planet stands as seen from the Earth, with its distance, step by step through one whole cycle around the given moment:
+8 years and 5 loops for Venus. The page draws the figure in the card of the planet from it.
+
 ### `GET /api/cities?q=Моск`
 
 Places whose name starts with `q`, in Latin or Cyrillic letters, with coordinates and IANA time zone.

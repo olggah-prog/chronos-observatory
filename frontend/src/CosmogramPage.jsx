@@ -807,6 +807,13 @@ export default function CosmogramPage() {
     return response.json()
   }
 
+  async function loadCycle(body, instant, zodiac, signal) {
+    const dt = new Date(instant).toISOString().replace('Z', '+00:00')
+    const response = await fetch(`${API_BASE}/api/planet-cycle?${new URLSearchParams({ dt, body, zodiac })}`, { signal })
+    if (!response.ok) throw new Error('Cycle not found')
+    return response.json()
+  }
+
   async function loadEclipses(from, to, signal) {
     const iso = instant => new Date(instant).toISOString().replace('Z', '+00:00')
     const response = await fetch(`${API_BASE}/api/eclipses?${new URLSearchParams({ start: iso(from), end: iso(to) })}`, { signal })
@@ -1143,7 +1150,8 @@ export default function CosmogramPage() {
                 place={caption.placeUnknown ? null : { name: caption.place, latitude: Number(shownMoment.current.lat), longitude: Number(shownMoment.current.lon) }}
                 load={loadEclipseOnEarth} open={globeOpen} onOpenChange={setGlobeOpen}/>}
               {selected && <SelectedCard selected={selected} chart={data} natalChart={natal?.data} pair={pair} dayOnly={dayOnly} outerDayOnly={outerDayOnly} planets={planets} natalPlanets={natalPlanets} points={points} angles={angles}
-                stars={stars.filter(star => !hiddenStars.includes(star.name))} starContacts={starContacts} cometContacts={cometContacts} season={season} brightness={brightness}/>}
+                stars={stars.filter(star => !hiddenStars.includes(star.name))} starContacts={starContacts} cometContacts={cometContacts} season={season} brightness={brightness}
+                clock={line.clock} loadCycle={loadCycle} onPickMoment={jumpTo}/>}
 
               <section className="border border-white/10 rounded p-4 bg-white/[0.025]">
                 <div className="text-[9px] tracking-[0.25em] text-slate-500 uppercase mb-3">{pair ? `${pair.outer} — ${pair.inner} · orb ${orb}°` : natal ? `Transit — birth · orb ${orb}°` : 'Aspects'} · {listedAspects.length}</div>

@@ -1,9 +1,11 @@
-import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react'
-import { neutralPart } from '../utils/brightness'
+import { Suspense, lazy, useEffect, useMemo, useState } from 'react'
+import { usePlay } from '../hooks/usePlay'
 import { clockError, clockOf, dateName } from '../utils/calendar'
 import { eclipseName } from '../utils/eclipse'
 import { darkPath, instantAt, partAt, seenFrom, seenFromEarth } from '../utils/eclipseEarth'
 import { localTime } from '../utils/time'
+import PictureWindow from './PictureWindow'
+import PlayBar from './PlayBar'
 
 // The outlines of the land are large, so they are loaded only when there is an eclipse.
 const EclipseGlobe = lazy(() => import('./EclipseGlobe'))
@@ -28,86 +30,18 @@ function seenText(map, place, clock) {
   return `${name}: ${percent(seen.hidden)} of the Sun is hidden at ${clockOf(localTime(seen.instant, clock))}`
 }
 
-function windowSize() {
-  return Math.floor(Math.max(220, Math.min(620, window.innerWidth - 48, window.innerHeight - 275)))
-}
-
-// The moment shown on the large globe. It starts where the chart is and does not move the chart.
-function useMoment(map, instant) {
-  const [part, setPart] = useState(null)
-  const [playing, setPlaying] = useState(false)
-  const shown = part ?? (map ? partAt(map, instant) : 0)
-  const latest = useRef(shown)
-  latest.current = shown
-
-  useEffect(() => {
-    if (!playing) return
-    let frame
-    let before = performance.now()
-    const step = now => {
-      const next = Math.min(1, latest.current + (now - before) / PLAY_TIME)
-      before = now
-      setPart(next)
-      if (next < 1) frame = requestAnimationFrame(step)
-      else setPlaying(false)
-    }
-    frame = requestAnimationFrame(step)
-    return () => cancelAnimationFrame(frame)
-  }, [playing])
-
-  return {
-    part: shown, playing,
-    move: next => { setPlaying(false); setPart(next) },
-    toggle: () => {
-      if (!playing && latest.current >= 1) setPart(0)
-      setPlaying(!playing)
-    },
-  }
-}
-
-function MomentBar({ map, clock, moment }) {
-  const { part, playing, move, toggle } = moment
-  const time = map ? clockOf(localTime(instantAt(map, part), clock)) : ''
-  return (
-    <div className="mt-3 mx-auto max-w-[420px] flex items-center gap-3">
-      <button type="button" disabled={!map} onClick={toggle} aria-label={playing ? 'Stop' : 'Play the eclipse'} className="w-9 h-9 shrink-0 flex items-center justify-center rounded-full border border-slate-500/60 text-slate-100 hover:bg-white/10 disabled:opacity-40">
-        <svg viewBox="0 0 12 12" aria-hidden="true" className="w-3 h-3" fill="currentColor"><path d={playing ? 'M2 1h3v10H2zM7 1h3v10H7z' : 'M2.5 0.5l9 5.5-9 5.5z'}/></svg>
-      </button>
-      <input type="range" min="0" max="1" step="0.001" value={part} disabled={!map} onChange={event => move(Number(event.target.value))}
-        aria-label="Moment of the eclipse" aria-valuetext={time} className="quiet-range" style={{ flex: 1, minWidth: 0 }}/>
-      <span className="w-10 text-right text-[12px] tabular-nums text-slate-100">{time}</span>
-    </div>
-  )
-}
-
 function GlobeWindow({ title, when, seen, map, instant, clock, brightness, onClose, children }) {
-  const dialog = useRef(null)
-  const [size, setSize] = useState(windowSize)
-  const moment = useMoment(map, instant)
-
-  useEffect(() => {
-    dialog.current.showModal()
-    const resize = () => setSize(windowSize())
-    window.addEventListener('resize', resize)
-    return () => window.removeEventListener('resize', resize)
-  }, [])
-
+  // It starts where the chart is and does not move the chart.
+  const play = usePlay(map ? partAt(map, instant) : 0, PLAY_TIME)
+  const time = map ? clockOf(localTime(instantAt(map, play.part), clock)) : ''
   const degrees = map ? Math.round(clockError(localTime(Date.parse(map.greatest_utc), clock)) * 15) : 0
   return (
-    <dialog ref={dialog} aria-label={`${title} on the globe`} onClose={onClose} onClick={event => { if (event.target === dialog.current) dialog.current.close() }}
-      style={neutralPart(brightness)} className="m-auto p-0 max-w-none max-h-none rounded border border-white/15 bg-[#050b14] text-slate-100 backdrop:bg-black/70">
-      <div className="p-4" style={{ width: size + 32 }}>
-        <div className="flex items-start justify-between gap-4 mb-3">
-          <div>
-            <h2 className="text-[13px] tracking-[0.12em] uppercase">{title}</h2>
-            <p className="mt-0.5 text-[11px] text-slate-400">{when}</p>
-          </div>
-          <button type="button" onClick={() => dialog.current.close()} aria-label="Close" className="-m-2 p-2 text-slate-400 hover:text-slate-100">
-            <svg viewBox="0 0 12 12" aria-hidden="true" className="w-3.5 h-3.5"><path d="M1 1l10 10M11 1L1 11" stroke="currentColor" strokeWidth="1.3"/></svg>
-          </button>
-        </div>
-        {children(size, map ? instantAt(map, moment.part) : instant)}
-        <MomentBar map={map} clock={clock} moment={moment}/>
+    <PictureWindow title={title} note={when} label={`${title} on the globe`} room={275} brightness={brightness} onClose={onClose}>
+      {size => <>
+        {children(size, map ? instantAt(map, play.part) : instant)}
+        <PlayBar play={play} disabled={!map} name="Play the eclipse" label="Moment of the eclipse" text={time}>
+          <span className="w-10 text-right text-[12px] tabular-nums text-slate-100">{time}</span>
+        </PlayBar>
         <div className="mt-3 text-center text-[11px] leading-relaxed text-slate-400">
           {seen && <p className="text-[12px] text-slate-100">{seen}</p>}
           {map && <p style={{ textWrap: 'balance' }}>{map.body === 'Sun'
@@ -115,8 +49,8 @@ function GlobeWindow({ title, when, seen, map, instant, clock, brightness, onClo
             : 'The Moon shines on the red side. Within the bright line all of the eclipse is seen, and up to the faint one a part of it. Drag the globe to turn it.'}</p>}
           {degrees >= 1 && <p>So long ago the turning of the Earth is not known exactly: all of it may lie about {degrees}° farther east or west.</p>}
         </div>
-      </div>
-    </dialog>
+      </>}
+    </PictureWindow>
   )
 }
 

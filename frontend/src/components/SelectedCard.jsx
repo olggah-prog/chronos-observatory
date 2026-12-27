@@ -5,6 +5,7 @@ import { QUALITY, cometColor, utcDate, whyUnseen } from '../utils/comets'
 import { eclipseName } from '../utils/eclipse'
 import { moonElongation, moonPhase } from '../utils/moon'
 import { dayRange } from '../utils/people'
+import { hasCycle } from '../utils/planetCycle'
 import { PLANET_META } from '../utils/planets'
 import { POINT_COLOR, POINT_ORB } from '../utils/points'
 import { isMarkedRetrograde } from '../utils/retrograde'
@@ -14,6 +15,7 @@ import { isRoyal } from '../utils/stars'
 import { spokenName } from '../utils/transits'
 import AstroGlyph from './AstroGlyph'
 import CometGlyph from './CometGlyph'
+import PlanetCycle from './PlanetCycle'
 import RetrogradeLetter from './RetrogradeLetter'
 import { StarSample } from './StarDot'
 
@@ -211,8 +213,9 @@ function cometCard({ comet }, { chart, cometContacts, brightness }) {
 const CARDS = { body: bodyCard, point: pointCard, angle: angleCard, star: starCard, sign: signCard, season: seasonCard, aspect: aspectCard, comet: cometCard }
 
 /** Tells about what was clicked last on the wheel. `selected` is from findSelected(), and `season` is the
- *  solstice or equinox of the day, if any. `pair` has the names of the two people of a synastry, { inner, outer }. */
-export default function SelectedCard({ selected, ...chart }) {
+ *  solstice or equinox of the day, if any. `pair` has the names of the two people of a synastry, { inner, outer }.
+ *  `loadCycle` gets the figure of a planet, and `onPickMoment` moves the chart to a moment chosen on it. */
+export default function SelectedCard({ selected, clock, loadCycle, onPickMoment, ...chart }) {
   const { kind, symbol, title, mark, lines, notes = [], rows, link } = CARDS[selected.kind](selected, chart)
   // With transits and in a synastry the same planet is on the wheel twice.
   const inner = chart.pair ? chart.pair.inner : 'birth chart'
@@ -237,6 +240,9 @@ export default function SelectedCard({ selected, ...chart }) {
           </div>
         ))}
       </dl>
+      {selected.kind === 'body' && hasCycle(selected.body.name) && <PlanetCycle key={selected.body.name} body={selected.body.name}
+        instant={Date.parse((selected.natal ? chart.natalChart : chart.chart).timestamp_utc)} zodiac={chart.chart.meta.zodiac} clock={clock} brightness={chart.brightness}
+        load={loadCycle} onPick={selected.natal || chart.pair ? undefined : onPickMoment}/>}
       {link && <a href={link.href} className="inline-block mt-3 text-[11px] text-slate-300 underline underline-offset-2 hover:text-slate-100">{link.text}</a>}
     </section>
   )
