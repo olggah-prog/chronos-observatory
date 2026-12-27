@@ -1,9 +1,11 @@
+import math
 import unittest
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 
 import swisseph as swe
 
+from eclipse_earth import EARTH_RADII_PER_AU, eclipse_on_earth
 from moments import Moment, parse_local
 from sky_engine import (
     BODY_MOTION,
@@ -252,6 +254,37 @@ class EclipseTests(unittest.TestCase):
     def test_list_of_an_eclipse_at_the_very_start_and_end(self):
         first, second = (Moment.of(datetime(*time, tzinfo=timezone.utc)) for time in ((2026, 2, 17, 12, 12), (2026, 3, 3, 11, 34)))
         self.assertEqual([e["body"] for e in list_eclipses(first, second)], ["Sun"])
+
+    def test_sun_and_moon_during_an_eclipse(self):
+        for body, name, greatest in self.KNOWN:
+            with self.subTest(body=body, name=name):
+                known = greatest.replace(tzinfo=timezone.utc)
+                found = eclipse_on_earth(known)
+                self.assertEqual((found["body"], found["type"]), (body, name))
+                start, end = (datetime.fromisoformat(found[key]) for key in ("start_utc", "end_utc"))
+                self.assertLess(abs(start + (end - start) * found["greatest_at"] - known), timedelta(minutes=2))
+                turned = found["steps"][-1]["sidereal"] - found["steps"][0]["sidereal"]
+                self.assertAlmostEqual(turned, (end - start) / timedelta(days=1) * 360.98565, places=2)
+                self.assertAlmostEqual(math.hypot(*found["steps"][0]["sun"]) / EARTH_RADII_PER_AU, 1.0, delta=0.02)
+
+    def test_shadow_axis_in_august_2026_crosses_the_earth_by_iceland(self):
+        # NASA: greatest eclipse at 65.2 N, 25.2 W.
+        found = eclipse_on_earth(datetime(2026, 8, 12, 17, 46, tzinfo=timezone.utc))
+        step = found["steps"][round(found["greatest_at"] * (len(found["steps"]) - 1))]
+        sun, moon = step["sun"], step["moon"]
+        axis = [m - s for m, s in zip(moon, sun)]
+        length = math.hypot(*axis)
+        axis = [value / length for value in axis]
+        middle = -sum(m * a for m, a in zip(moon, axis))
+        passing = [m + a * middle for m, a in zip(moon, axis)]
+        depth = math.sqrt(1 - sum(value * value for value in passing))
+        x, y, z = (p - a * depth for p, a in zip(passing, axis))
+        self.assertAlmostEqual(math.degrees(math.asin(z)), 65.2, delta=1.0)
+        self.assertAlmostEqual((math.degrees(math.atan2(y, x)) - step["sidereal"] + 180) % 360 - 180, -25.2, delta=2.0)
+
+    def test_no_map_without_an_eclipse(self):
+        with self.assertRaises(ValueError):
+            eclipse_on_earth(datetime(2026, 5, 16, 20, 1, tzinfo=timezone.utc))
 
     def test_list_stays_within_the_calendar_and_a_year(self):
         self.assertTrue(list_eclipses(julian(-3999, 1, 1), julian(-3998, 1, 1)))

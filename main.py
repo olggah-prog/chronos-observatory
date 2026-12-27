@@ -13,6 +13,7 @@ from city_search import city_near, local_utc_offsets, main_city_of_timezone, sea
 from comet_engine import (
     comet_conjunctions, comet_details, comet_ids, comet_list, comet_track, comets_at, find_perihelion, historical_records, lunar_mansions,
 )
+from eclipse_earth import eclipse_on_earth
 from moments import Moment, parse_local
 from people_search import find_people, person_details
 from risings import heliacal_left_out, list_parans, list_risings
@@ -111,6 +112,17 @@ def eclipse(
     """The nearest solar or lunar eclipse anywhere on Earth."""
     try:
         return find_eclipse(_parse_moment(dt), backwards)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
+
+
+@app.get("/api/eclipse/earth")
+def eclipse_earth(
+    dt: str = Query(..., description="Moment within half a day of the greatest eclipse, in ISO 8601 with a timezone."),
+):
+    """The Sun and Moon during an eclipse, for drawing where on the Earth it is seen."""
+    try:
+        return eclipse_on_earth(_parse_moment(dt))
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc))
 

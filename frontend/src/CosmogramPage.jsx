@@ -5,6 +5,7 @@ import CitySearch, { cityLabel } from './components/CitySearch'
 import CoordinateInput, { parseCoordinate } from './components/CoordinateInput'
 import CosmogramWheel from './components/CosmogramWheel'
 import DateTimeFields from './components/DateTimeFields'
+import EclipseOnEarth from './components/EclipseOnEarth'
 import EventBar from './components/EventBar'
 import HistoryBar from './components/HistoryBar'
 import PersonBar from './components/PersonBar'
@@ -297,6 +298,7 @@ export default function CosmogramPage() {
   const [selectedKey, setSelectedKey] = useState(bodyKey('Sun')) // what the card on the right tells about
   const [highlighted, setHighlighted] = useState([]) // what the person has clicked on the wheel
   const [loading, setLoading] = useState(false)
+  const [globeOpen, setGlobeOpen] = useState(false) // the large globe with the eclipse
   const [searching, setSearching] = useState(false) // for the nearest eclipse, solstice or equinox
   const [error, setError] = useState('')
 
@@ -782,6 +784,12 @@ export default function CosmogramPage() {
     }
   }
 
+  async function loadEclipseOnEarth(greatest, signal) {
+    const response = await fetch(`${API_BASE}/api/eclipse/earth?${new URLSearchParams({ dt: greatest })}`, { signal })
+    if (!response.ok) throw new Error('Eclipse not found')
+    return response.json()
+  }
+
   async function loadEclipses(from, to, signal) {
     const iso = instant => new Date(instant).toISOString().replace('Z', '+00:00')
     const response = await fetch(`${API_BASE}/api/eclipses?${new URLSearchParams({ start: iso(from), end: iso(to) })}`, { signal })
@@ -1093,6 +1101,7 @@ export default function CosmogramPage() {
                 view={view} onViewChange={setView} zodiac={zodiac} onZodiacChange={changeZodiac}
                 houseSystem={houseSystem} houseSystemShown={loading ? houseSystem : houseSystemShown} onHouseSystemChange={changeHouseSystem}
                 seasons={seasons} skyNote={isPair ? '' : [eclipseNote, seasonNote].filter(Boolean).join(' · ')}
+                skyAction={eclipse && !isPair && <button type="button" onClick={() => setGlobeOpen(true)} className="py-1.5 underline underline-offset-2 hover:text-slate-100">See it on the globe</button>}
                 timeline={!isPair && <Timeline label={natal && 'Transits'} dayOnly={!natal && dayOnly} start={line} place={line.clock} disabled={loading} isBehind={() => Boolean(nextMoment.current)} onMove={travelTo} onStop={settleAt} wheelAt={() => wheel.current.instant} haltWheel={haltWheel}
                   onNow={() => jumpTo(Math.floor(Date.now() / 60000) * 60000)} onReturn={() => jumpTo(origin)}/>}/>
               <div style={neutralPart(brightness)}><OldDateNote local={natal ? Math.min(caption.local, localOf(natal.moment.datetime)) : caption.local}/></div>
@@ -1106,6 +1115,9 @@ export default function CosmogramPage() {
             </div>
 
             <aside style={neutralPart(brightness)} className="space-y-5">
+              {eclipse && !isPair && <EclipseOnEarth key={eclipse.greatest_utc} eclipse={eclipse} instant={Date.parse(data.timestamp_utc)} clock={line.clock} brightness={brightness}
+                place={caption.placeUnknown ? null : { name: caption.place, latitude: Number(shownMoment.current.lat), longitude: Number(shownMoment.current.lon) }}
+                load={loadEclipseOnEarth} open={globeOpen} onOpenChange={setGlobeOpen}/>}
               {selected && <SelectedCard selected={selected} chart={data} natalChart={natal?.data} pair={pair} dayOnly={dayOnly} outerDayOnly={outerDayOnly} planets={planets} natalPlanets={natalPlanets} points={points} angles={angles}
                 stars={stars.filter(star => !hiddenStars.includes(star.name))} starContacts={starContacts} cometContacts={cometContacts} season={season} brightness={brightness}/>}
 
