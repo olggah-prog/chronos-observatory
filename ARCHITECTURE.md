@@ -486,6 +486,16 @@ To add a comet: a line in `COMETS` of `tools/build_comet_data.py`, run it, then 
   while the days go by, because the same hour is shown on every day. Mansions where a luminary stands are filled.
 - Symbols that would cover each other are moved apart, with a dot at the real place.
 
+## The Prague astrolabe window
+
+- Opened from the Zodiac menu, when the time and place are known. It is the dial of the Prague astronomical clock (1410), drawn anew as SVG and set for the chart: `utils/astrolabe.js` works out
+  the geometry and what the dial tells, `components/AstrolabeDial.jsx` draws, `components/AstrolabeWindow.jsx` is the window.
+- A stereographic projection from the north pole, as on the original: the south pole in the middle, noon at the top, east on the left. The horizon and the twilight line (-18°) are circles.
+- It takes the year of `/api/chinese-sky`, so time moves without asking the server; `utils/skyYear.js` and `hooks/useYears.js` are shared with the Chinese sky.
+- Places are from the centre of the Earth, as in the chart, and the horizon is geometric (no bending of light), so the Ascendant is that of the chart, and sunrise differs by a few minutes from Real Sky.
+- Unlike the mechanism in Prague, the hand of the Sun shows true Sun time and not that of the clock, and the Moon is drawn at its real latitude, so at eclipses it is on the ecliptic.
+- The dial can be made for the place of the chart or for Prague. Its zodiac is tropical as on the original, whatever the chart has; sidereal can be chosen in the window.
+
 ## Synastry
 
 - "Synastry" beside "Transits" on the cosmogram: the first person is the birth chart (`natal`, inside the ring, with its houses and

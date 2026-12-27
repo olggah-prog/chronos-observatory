@@ -36,6 +36,7 @@ import { TRANSIT_ORBS, USUAL_SYNASTRY_ORB, houseOf, natalName, plainName, spoken
 const RealSkyBeside = lazy(() => import('./components/RealSkyBeside'))
 const SkyPorthole = lazy(() => import('./components/SkyPorthole'))
 const ChineseSkyWindow = lazy(() => import('./components/ChineseSkyWindow'))
+const AstrolabeWindow = lazy(() => import('./components/AstrolabeWindow'))
 const RealSkyWindow = lazy(() => import('./components/RealSkyWindow'))
 
 const API_BASE = import.meta.env.VITE_API_URL || ''
@@ -310,6 +311,7 @@ export default function CosmogramPage() {
   const [loading, setLoading] = useState(false)
   const [skyOpen, setSkyOpen] = useState(false) // the window with the large sky
   const [chineseSkyOpen, setChineseSkyOpen] = useState(false)
+  const [astrolabeOpen, setAstrolabeOpen] = useState(false)
   const [skyShow, setSkyShow] = useState({ figures: true, zodiac: true, houses: false, daylight: true })
   const skyBeside = useSkyBeside()
   const [globeOpen, setGlobeOpen] = useState(false) // the large globe with the eclipse
@@ -812,7 +814,8 @@ export default function CosmogramPage() {
     return response.json()
   }
 
-  async function loadChineseSky(from) {
+  // For the Chinese sky and the astrolabe.
+  async function loadSkyYear(from) {
     const dt = new Date(from).toISOString().replace('Z', '+00:00')
     const response = await fetch(`${API_BASE}/api/chinese-sky?${new URLSearchParams({ dt })}`, { signal: AbortSignal.timeout(TRAVEL_TIMEOUT) })
     if (!response.ok) throw new Error('Sky not found')
@@ -1000,6 +1003,7 @@ export default function CosmogramPage() {
     instant: Date.parse(data.timestamp_utc), clock: line.clock, zodiac, houseSystem: houseSystemShown, brightness, load: loadRealSky, show: skyShow,
     place: { name: caption.place, latitude: Number(shownMoment.current.lat), longitude: Number(shownMoment.current.lon) },
   }
+  const isTimeKnown = sky && (natal || !dayOnly) // of the moment that the sky is shown for
 
   return (
     <main className="min-h-screen text-slate-100" style={{background:`radial-gradient(ellipse at 50% 30%, ${neutral('#101b29', brightness)} 0%, ${neutral('#070e18', brightness)} 54%, ${neutral('#03070d', brightness)} 100%)`}}>
@@ -1137,6 +1141,7 @@ export default function CosmogramPage() {
                 comets={comets} cometChoice={cometChoice} onCometChoiceChange={setCometChoice}
                 cometPassages={isPair ? undefined : { instant: Date.parse(data.timestamp_utc), disabled: loading, searching, load: loadComets, onPick: goToComet, onJump: direction => goToEvent('comet', direction) }}
                 mansionRings={mansionRings} mansionChoice={mansionChoice} onMansionChoiceChange={setMansionChoice} onOpenChineseSky={sky && data.mansions ? () => setChineseSkyOpen(true) : undefined}
+                onOpenAstrolabe={isTimeKnown ? () => setAstrolabeOpen(true) : undefined}
                 points={natal ? NO_POINTS : points} natalPoints={natal ? points : NO_POINTS} pointChoice={pointChoice} onPointChoiceChange={setPointChoice}
                 aspects={aspects} shownAspects={shownAspects} onShownAspectsChange={setShownAspects}
                 hidden={hidden} onHiddenChange={setHidden} selectedPlanet={selectedBody} onSelect={setSelectedKey}
@@ -1196,7 +1201,9 @@ export default function CosmogramPage() {
         )}
         {sky && skyOpen && <Suspense fallback={null}><RealSkyWindow {...sky} onShowChange={setSkyShow} onPick={jumpTo} onClose={() => setSkyOpen(false)}/></Suspense>}
         {sky && data.mansions && chineseSkyOpen && <Suspense fallback={null}><ChineseSkyWindow instant={sky.instant} place={sky.place} clock={sky.clock} mansions={data.mansions.chinese}
-          dayOnly={!natal && dayOnly} brightness={brightness} load={loadChineseSky} onPick={jumpTo} onClose={() => setChineseSkyOpen(false)}/></Suspense>}
+          dayOnly={!natal && dayOnly} brightness={brightness} load={loadSkyYear} onPick={jumpTo} onClose={() => setChineseSkyOpen(false)}/></Suspense>}
+        {isTimeKnown && astrolabeOpen && <Suspense fallback={null}><AstrolabeWindow instant={sky.instant} place={sky.place} clock={sky.clock} brightness={brightness}
+          load={loadSkyYear} onPick={jumpTo} onClose={() => setAstrolabeOpen(false)}/></Suspense>}
       </div>
     </main>
   )
