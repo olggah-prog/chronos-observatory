@@ -18,7 +18,7 @@ from comet_engine import (
 from eclipse_earth import eclipse_on_earth
 from mansions import mansions_at
 from moments import Moment, parse_local
-from names import name_birthplace, name_people, name_places
+from names import cities_named, name_birthplace, name_people, name_places, people_named
 from people_search import find_people, person_details
 from planet_cycle import planet_cycle
 from real_sky import real_sky
@@ -314,7 +314,7 @@ def cities(
     q: str = Query(..., max_length=100, description="Start of a place name, in Latin or Cyrillic letters."),
     lang: str = LANGUAGE,
 ):
-    return {"cities": name_places(search_cities(q), lang)}
+    return {"cities": name_places(search_cities(q, named=cities_named(q, lang)), lang)}
 
 
 @app.get("/api/current-city")
@@ -346,7 +346,7 @@ def local_offset(
 
 @app.get("/api/people")
 def people(
-    q: str = Query("", max_length=100, description="Beginnings of the words of a name, in Latin or Cyrillic letters; empty for the best known."),
+    q: str = Query("", max_length=100, description="Beginnings of the words of a name, in English, Russian or the language of `lang`; empty for the best known."),
     field: Optional[str] = Query(None, description="Only people of this field, e.g. science or music."),
     with_time: bool = Query(False, description="Only people whose time of birth is known."),
     start: int = Query(0, ge=0, le=1_000_000, description="How many to skip."),
@@ -354,7 +354,7 @@ def people(
 ):
     """Well-known people with their dates of birth, 50 at a time."""
     try:
-        found = find_people(q, field, with_time, start)
+        found = find_people(q, field, with_time, start, people_named(q, lang))
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc))
     return {**found, "people": name_people(found["people"], lang)}

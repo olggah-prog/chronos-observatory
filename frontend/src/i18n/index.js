@@ -14,6 +14,8 @@ export const LANGUAGES = [
   { code: 'pt', short: 'PT', name: 'Português' },
   { code: 'uk', short: 'UA', name: 'Українська' },
   { code: 'ru', short: 'RU', name: 'Русский' },
+  { code: 'zh', short: '中', name: '中文' },
+  { code: 'ja', short: '日', name: '日本語' },
 ]
 
 const KEY = 'chronos.language' // the prefix of all the other saved things

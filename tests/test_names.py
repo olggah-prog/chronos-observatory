@@ -34,6 +34,15 @@ class NamesInLanguages(unittest.TestCase):
         found = people(q="эйнштейн", field=None, with_time=False, start=0, lang="ru")["people"]
         self.assertEqual((found[0]["name"], found[0]["matched_name"]), ("Альберт Эйнштейн", None))
 
+    def test_search_by_names_of_the_language(self):
+        for language, name, person_id in (("zh", "居里", "Q7186"), ("ja", "モーツァルト", "Q254"), ("fr", "Cléopâtre", "Q635")):
+            found = people(q=name, field=None, with_time=False, start=0, lang=language)["people"]
+            self.assertIn(person_id, [each["id"] for each in found])
+        for language, name in (("zh", "华沙"), ("ja", "ワルシャワ"), ("fr", "Varsovie")):
+            warsaw = city(name, language)
+            self.assertEqual((warsaw["name"], warsaw["timezone"], warsaw["matched_name"]), (name, "Europe/Warsaw", None))
+        self.assertEqual(cities(q="华沙", lang="en")["cities"], [])
+
     def test_what_has_no_name_stays_in_english(self):
         nobody = {"id": "Q0", "name": "Nobody", "description": "in English", "matched_name": None, "proposed": []}
         self.assertEqual(name_people([nobody], "ru"), [{**nobody, "description": None}])

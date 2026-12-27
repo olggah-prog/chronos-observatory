@@ -1,4 +1,4 @@
-import { dateName, dateOf, monthName, yearName } from './calendar'
+import { dateName, dateOf, monthName, withYear, yearName } from './calendar'
 import { t } from '../i18n'
 
 export const FIELDS = {
@@ -14,7 +14,7 @@ export const FIELDS = {
 export function knownDate(iso) {
   const [, year, month, day] = iso.match(/^(-?\d+)(?:-(\d\d))?(?:-(\d\d))?$/)
   if (day) return dateName(Date.parse(iso + 'T00:00:00Z'))
-  return (month ? `${t(monthName(+month))} ` : '') + yearName(+year)
+  return month ? withYear(t(monthName(+month)), yearName(+year)) : yearName(+year)
 }
 
 const yearOf = iso => {

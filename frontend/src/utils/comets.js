@@ -1,6 +1,6 @@
 import { brightComet } from './brightness'
 import { signedArc } from './angles'
-import { dateOf, dateName, dayName, monthName, yearName } from './calendar'
+import { dateOf, dateName, dayName, monthName, withYear, yearName, YEAR_FIRST } from './calendar'
 import { t } from '../i18n'
 
 // On the wheel a comet is a body like the planets, with a name of its own kind so that the two are never mixed.
@@ -63,20 +63,20 @@ export const QUALITY = {
 export const utcDate = iso => dateName(Date.parse(iso))
 export function shortDate(iso) {
   const { year, month } = dateOf(Date.parse(iso))
-  return `${t(monthName(month))} ${yearName(year)}`
+  return withYear(t(monthName(month)), yearName(year))
 }
 
 // Dates in the records are [year, month, day] of the Julian calendar, with 0 for 1 BC.
 export function recordDate({ from, to, precision }) {
   const [a, b] = [from, to].map(([year, month, day]) => ({ year: yearName(year), month: monthName(month), day, date: day && dayName(month, day) }))
   if (precision !== 'day') {
-    const span = a.year !== b.year ? t`${`${t(a.month)} ${a.year}`} to ${`${t(b.month)} ${b.year}`}`
-      : a.month !== b.month ? t`${a.month} to ${b.month} ${a.year}` : `${t(a.month)} ${a.year}`
+    const span = a.year !== b.year ? t`${withYear(t(a.month), a.year)} to ${withYear(t(b.month), b.year)}`
+      : a.month !== b.month ? t`${a.month} to ${b.month} ${a.year}` : withYear(t(a.month), a.year)
     return precision === 'season' ? t`About ${span}` : span
   }
-  if (a.year !== b.year) return t`${`${a.date} ${a.year}`} to ${`${b.date} ${b.year}`}`
+  if (a.year !== b.year) return t`${withYear(a.date, a.year)} to ${withYear(b.date, b.year)}`
   if (a.month !== b.month) return t`${a.date} to ${b.date} ${a.year}`
-  return a.day === b.day ? `${a.date} ${a.year}` : t`${a.day} to ${b.date} ${a.year}`
+  return a.day === b.day ? withYear(a.date, a.year) : t`${YEAR_FIRST ? a.date : a.day} to ${b.date} ${a.year}`
 }
 
 /** The address of the cosmogram at that instant, with this comet on the wheel. */

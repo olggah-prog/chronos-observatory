@@ -1,4 +1,4 @@
-import { t } from '../i18n'
+import { language, t } from '../i18n'
 
 // The calendar that people read and type: Julian before 15 October 1582, Gregorian from then on.
 // Everywhere else local times are milliseconds or ISO text, which are Gregorian at all times.
@@ -8,6 +8,9 @@ const DAY = 86400000
 const GREGORIAN_START = Date.parse('1582-10-15T00:00:00Z')
 const JULIAN_EPOCH = Date.parse('0000-02-28T00:00:00Z') // 1 March of the year 0 in the Julian calendar
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+
+// Chinese and Japanese write the year before the month and the day.
+export const YEAR_FIRST = language === 'zh' || language === 'ja'
 
 export const FIRST_YEAR = -3999 // 4000 BC; the planet data of the server begin a little earlier
 export const LAST_YEAR = 2999
@@ -81,6 +84,9 @@ export const monthName = month => MONTHS[month - 1]
 
 /** "15 Mar" */
 export const dayName = (month, day) => t`${day} ${monthName(month)}`
+
+/** "Mar 44 BC" or "15 Mar 44 BC", of two texts that are in the language already. */
+export const withYear = (date, year) => YEAR_FIRST ? `${year}年${date}` : `${date} ${year}`
 
 const wholeName = ({ year, month, day }) => t`${day} ${monthName(month)} ${yearName(year)}`
 

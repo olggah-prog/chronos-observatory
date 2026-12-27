@@ -407,7 +407,7 @@ The code is written in English, and the English text is the key to its translati
 - **Every new text needs a translation.** `npm run texts` in `frontend` lists what is missing. Words that it cannot find by itself are in
   `also-shown.json`, and those that nobody sees in `not-shown.json`.
 - A new language needs its folder and a line in `LANGUAGES` in `src/i18n/index.js`, and names of people and places: `tools/build_names.py` gets them
-  from Wikidata into `data/names`, and `names.py` puts them into the answers of the server (`lang=ru`). What has no name stays in English.
+  from Wikidata into `data/names`, and `names.py` puts them into the answers of the server (`lang=ru`) and finds people and cities by them. What has no name stays in English.
 - The language is that of the browser until another is chosen. A change loads the page again; `utils/keptChart.js` keeps the chart meanwhile.
 - Share Tech Mono has only the letters of English, so other languages use Iosevka (SIL OFL, `public/licenses`). Names that are Latin in the original,
   such as those on the dials in Prague and Gdansk, and titles of sources are not translated.
