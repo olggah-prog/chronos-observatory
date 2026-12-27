@@ -31,15 +31,15 @@ function placeOnDay(body) {
   return `${signs.join(' or ')} · ${body.longitude.toFixed(range < 0.1 ? 2 : 1)}° ± ${range.toFixed(range < 0.1 ? 2 : 1)}°`
 }
 
-function bodyCard({ body, name, natal }, { chart, natalChart, dayOnly, angles, starContacts, season, brightness }) {
+function bodyCard({ body, name, natal }, { chart, natalChart, pair, dayOnly, outerDayOnly, angles, starContacts, season, brightness }) {
   const own = natal ? natalChart : chart
   const elongation = moonElongation(own.planets)
   const facts = BODY_FACTS[body.name]
-  const unsure = dayOnly && Boolean(natal) === Boolean(natalChart)
+  const unsure = Boolean(natal) === Boolean(natalChart) ? dayOnly : !natal && outerDayOnly
   const isNode = Boolean(facts.what)
   const phase = body.name === 'Moon' && elongation !== null && moonPhase(elongation)
   const eclipse = own.eclipse?.body === body.name ? own.eclipse : null
-  const contacts = starContacts.filter(contact => contact.body === spokenName(name))
+  const contacts = starContacts.filter(contact => contact.body === spokenName(name, pair))
   return {
     kind: isNode ? 'Lunar node' : ['Sun', 'Moon'].includes(body.name) ? 'Luminary' : body.name === 'Pluto' ? 'Dwarf planet' : 'Planet',
     symbol: <AstroGlyph name={body.name} size={40} color={brightPlanet(body.name, PLANET_META[body.name].color, brightness)} moonElongation={elongation} eclipse={own.eclipse} brightness={brightness}/>,
@@ -52,7 +52,7 @@ function bodyCard({ body, name, natal }, { chart, natalChart, dayOnly, angles, s
     notes: [
       phase && phase.name + (eclipse ? '' : ` · ${phase.percent}% lit`),
       eclipse && eclipseName(eclipse),
-      body.name === 'Sun' && !natal && season?.name,
+      body.name === 'Sun' && !natal && !pair && season?.name,
     ],
     rows: [
       ['What it is', facts.what],
@@ -125,7 +125,7 @@ function starCard({ star }, { chart, starContacts, brightness }) {
   }
 }
 
-function signCard({ sign }, { natalChart, planets, natalPlanets, points, angles, stars, brightness }) {
+function signCard({ sign }, { natalChart, pair, planets, natalPlanets, points, angles, stars, brightness }) {
   const { image, quality, ruler, modernRuler } = SIGN_FACTS[sign.name]
   const inSign = list => list.filter(item => signAt(item.longitude) === sign.name).map(item => item.name).join(', ')
   const angleList = Object.entries(angles || {}).map(([name, longitude]) => ({ name: name.toUpperCase(), longitude }))
@@ -138,8 +138,8 @@ function signCard({ sign }, { natalChart, planets, natalPlanets, points, angles,
       ['Element', capital(sign.element)],
       ['Quality', capital(quality)],
       ['Ruler', modernRuler ? `${ruler}, in modern astrology ${modernRuler}` : ruler],
-      [natalChart ? 'Transits here' : 'Planets here', inSign(planets) || 'None'],
-      ['Birth planets', natalChart && (inSign(natalPlanets) || 'None')],
+      [pair ? pair.outer : natalChart ? 'Transits here' : 'Planets here', inSign(planets) || 'None'],
+      [pair ? pair.inner : 'Birth planets', natalChart && (inSign(natalPlanets) || 'None')],
       ['Points here', inSign(points)],
       ['Angles here', inSign(angleList)],
       ['Stars here', inSign(stars)],
@@ -166,12 +166,12 @@ const ANGLE_OF = {
   trine: 120, sesquiquadrate: 135, biquintile: 144, quincunx: 150, opposition: 180,
 }
 
-function aspectCard({ type, planet1, planet2, aspect }, { brightness }) {
+function aspectCard({ type, planet1, planet2, aspect }, { pair, brightness }) {
   return {
     kind: 'Aspect',
     symbol: <AstroGlyph name={type} size={40} reach={420} color={aspectColor(type, brightness)}/>,
     title: capital(type),
-    lines: [`${planet1} — ${spokenName(planet2)}`],
+    lines: [`${spokenName(planet1, pair)} — ${spokenName(planet2, pair)}`],
     rows: isByDeclination(type) ? [
       ['What it is', `Equally far from the celestial equator, on ${type === 'parallel' ? 'the same side' : 'opposite sides'} of it`],
       ['Now', aspect ? `${declinationText(aspect.declination1)} and ${declinationText(aspect.declination2)}, orb ${aspect.orb.toFixed(2)}°` : 'Not in aspect at this moment'],
@@ -211,11 +211,13 @@ function cometCard({ comet }, { chart, cometContacts, brightness }) {
 const CARDS = { body: bodyCard, point: pointCard, angle: angleCard, star: starCard, sign: signCard, season: seasonCard, aspect: aspectCard, comet: cometCard }
 
 /** Tells about what was clicked last on the wheel. `selected` is from findSelected(), and `season` is the
- *  solstice or equinox of the day, if any. */
+ *  solstice or equinox of the day, if any. `pair` has the names of the two people of a synastry, { inner, outer }. */
 export default function SelectedCard({ selected, ...chart }) {
   const { kind, symbol, title, mark, lines, notes = [], rows, link } = CARDS[selected.kind](selected, chart)
-  // With transits the same planet is on the wheel twice.
-  const whose = chart.natalChart && (selected.kind === 'body' ? (selected.natal ? ' · birth chart' : ' · transit') : ['angle', 'point'].includes(selected.kind) ? ' · birth chart' : '')
+  // With transits and in a synastry the same planet is on the wheel twice.
+  const inner = chart.pair ? chart.pair.inner : 'birth chart'
+  const outer = chart.pair ? chart.pair.outer : 'transit'
+  const whose = chart.natalChart && (selected.kind === 'body' ? ` · ${selected.natal ? inner : outer}` : ['angle', 'point'].includes(selected.kind) ? ` · ${inner}` : '')
   return (
     <section data-card={selected.kind} className="border border-white/10 rounded p-4 bg-white/[0.025]">
       <div className="text-[9px] tracking-[0.25em] text-slate-500 uppercase mb-3">{kind}{whose}</div>

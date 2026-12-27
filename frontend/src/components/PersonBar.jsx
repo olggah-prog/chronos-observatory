@@ -1,5 +1,5 @@
 import { julianDateName } from '../utils/calendar'
-import { FIELDS, chartAddress, isOwn, knownDate, lifeYears } from '../utils/people'
+import { FIELDS, isOwn, knownDate, lifeYears } from '../utils/people'
 
 const LINK = 'underline underline-offset-2 hover:text-slate-100'
 
@@ -10,9 +10,10 @@ function Source({ source }) {
 /**
  * Whose chart is on the wheel, and how much is known about the birth. `person` is from the server, see
  * /api/person, or a chart of one's own with a name only. `dayOnly` says that the wheel shows a birth without its hour,
- * and `transits` that the planets of another day stand around it.
+ * and `addressOf(id)` gives the address of the same wheel with another of the proposed dates.
+ * `second` is for the second person of a synastry, whose houses are not on the wheel anyway.
  */
-export default function PersonBar({ person, dayOnly, transits }) {
+export default function PersonBar({ person, dayOnly, addressOf, second }) {
   const own = isOwn(person.id)
   const born = !own && [
     knownDate(person.birth) + (person.time ? `, ${person.time}` : ''),
@@ -33,15 +34,15 @@ export default function PersonBar({ person, dayOnly, transits }) {
         <h2 className="text-lg text-white">{person.name}</h2>
         <span className="text-[12px] text-slate-400">{own ? 'My chart, kept only in this browser' : [lifeYears(person), person.description || FIELDS[person.field]].join(' · ')}</span>
       </div>
-      <a href="/people" className={'sm:ml-auto text-[11px] text-slate-300 ' + LINK}>All people</a>
+      {!second && <a href="/people" className={'sm:ml-auto text-[11px] text-slate-300 ' + LINK}>All people</a>}
       <p className="w-full text-[12px] leading-relaxed text-slate-400">
         {proposal && <>
           <span className="text-slate-300">The date of birth is not known; {born} is a hypothesis.</span> {proposal.by}: {proposal.why}. Source: <Source source={proposal.source}/>.{' '}
-          Other proposed dates: {person.proposed.filter(date => date !== proposal).map((date, index) => <span key={date.id}>{index > 0 && ', '}<a href={chartAddress(date.id, transits)} title={date.by} className={LINK}>{knownDate(date.birth)}</a></span>)}.{' '}
+          Other proposed dates: {person.proposed.filter(date => date !== proposal).map((date, index) => <span key={date.id}>{index > 0 && ', '}<a href={addressOf(date.id)} title={date.by} className={LINK}>{knownDate(date.birth)}</a></span>)}.{' '}
         </>}
         {born && !proposal && <>Born {born}{oldStyle && ` · ${oldStyle} in the old calendar, as the source has it`}. Source: <Source source={person.sources[0]}/>, CC0{timeSource && <>; time: <Source source={timeSource}/>, CC BY-SA 4.0</>}. </>}
         {doubts.map(doubt => <span key={doubt} className="text-slate-300">{doubt} </span>)}
-        {dayOnly && <span className="text-slate-300">The time of birth is not known, so there are no Ascendant and houses. The planets stand as at midday; the Moon was somewhere on the pale arc, and its aspects are left out.</span>}
+        {dayOnly && <span className="text-slate-300">The time of birth is not known{second ? '' : ', so there are no Ascendant and houses'}. The planets stand as at midday; the Moon was somewhere on the pale arc, and its aspects are left out.</span>}
       </p>
     </section>
   )

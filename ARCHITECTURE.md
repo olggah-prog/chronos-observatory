@@ -460,3 +460,14 @@ To add a comet: a line in `COMETS` of `tools/build_comet_data.py`, run it, then 
 - `needs_place` marks those counted from the horizon. They are not there in the World view or without a time of birth.
 - Their only aspect is the conjunction, calculated on the page (`frontend/src/utils/points.js`) with an orb of 3°, or the transit orb.
   With transits they belong to the birth chart.
+
+## Synastry
+
+- "Synastry" beside "Transits" on the cosmogram: the first person is the birth chart (`natal`, inside the ring, with its houses and
+  angles), and the chart of the second one (`natal.second`) takes the place of the transits outside. The server only calculates two charts.
+- The aspects go between the two people, from the outer planets to the inner planets and angles (`transitAspects`), with an orb of 3° unless
+  another is chosen. "Swap the two" shows the houses and angles of the other person.
+- Nothing moves in time, so there is no timeline, no search for eclipses and the like, and planets cannot be pulled.
+- `PersonSearch.jsx` finds saved charts and known people for each row of the form. Without a time of birth the Moon of that person has
+  its arc and no aspects, in either ring.
+- Address: `/cosmogram?person=Q37463&with=Q7186`; the first is inside.

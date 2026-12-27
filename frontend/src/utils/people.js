@@ -24,7 +24,8 @@ const yearOf = iso => {
 /** "1879 – 1955", or "born 1961". `life` is there where the years are not known. */
 export const lifeYears = ({ birth, death, life }) => life ? life : death ? `${yearOf(birth)} – ${yearOf(death)}` : `born ${yearOf(birth)}`
 
-export const chartAddress = (id, transits) => '/cosmogram?' + new URLSearchParams({ person: id, ...(transits && { transits: 1 }) })
+// `second` is the id of the other person of a synastry.
+export const chartAddress = (id, transits, second) => '/cosmogram?' + new URLSearchParams({ person: id, ...(transits && { transits: 1 }), ...(second && { with: second }) })
 
 // How far to each side of its place at midday a body can be when only the day is known, in degrees.
 export const dayRange = body => Math.abs(body.speed_deg_per_day) / 2

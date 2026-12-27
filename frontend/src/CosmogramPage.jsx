@@ -8,6 +8,7 @@ import DateTimeFields from './components/DateTimeFields'
 import EventBar from './components/EventBar'
 import HistoryBar from './components/HistoryBar'
 import PersonBar from './components/PersonBar'
+import PersonSearch from './components/PersonSearch'
 import SaveChart from './components/SaveChart'
 import SelectedCard from './components/SelectedCard'
 import Timeline from './components/Timeline'
@@ -18,13 +19,13 @@ import { cometName, shownComets } from './utils/comets'
 import { eclipseName } from './utils/eclipse'
 import { bodyKey, starKey } from './utils/highlight'
 import { EVENTS, eventPlace } from './utils/history'
-import { isOwn, loadCharts, saveChart } from './utils/people'
+import { chartAddress, isOwn, loadCharts, saveChart } from './utils/people'
 import { pointConjunctions, shownPoints } from './utils/points'
 import { findSelected } from './utils/selection'
 import { seasonPoints } from './utils/seasons'
 import { clockError, clockOf, dateName, isJulian, isoOf, localOf } from './utils/calendar'
 import { clockAt, inRange, instantOf, localTime } from './utils/time'
-import { TRANSIT_ORBS, houseOf, natalName, plainName, spokenName, transitAspects } from './utils/transits'
+import { TRANSIT_ORBS, USUAL_SYNASTRY_ORB, houseOf, natalName, plainName, spokenName, transitAspects } from './utils/transits'
 
 const API_BASE = import.meta.env.VITE_API_URL || ''
 
@@ -55,11 +56,12 @@ const EVENT_ADDRESS = { eclipse: 'eclipse', season: 'season', comet: 'comets/per
 
 // The page can be opened at a moment, with a comet on the wheel: ?t=1986-02-09T11:00:00Z&comet=1P,
 // with the chart of a person, and the transits of today around it: ?person=Q937&transits=1,
+// with a synastry of two people: ?person=Q37463&with=Q7186,
 // or with the chart of an event of history: ?event=gagarin
 function askedInAddress() {
   const params = new URLSearchParams(window.location.search)
   const instant = Date.parse(params.get('t'))
-  return { instant: Number.isFinite(instant) && inRange(instant) ? instant : null, comet: params.get('comet'), person: params.get('person'), event: params.get('event'), transits: params.has('transits') }
+  return { instant: Number.isFinite(instant) && inRange(instant) ? instant : null, comet: params.get('comet'), person: params.get('person'), event: params.get('event'), transits: params.has('transits'), second: params.get('with') }
 }
 
 const wait = ms => new Promise(resolve => setTimeout(resolve, ms))
@@ -117,6 +119,16 @@ function clockFor({ datetime, offset }, timeZone) {
   const clock = timeZone ? { timeZone } : { offset }
   return clockAt(instantOf(localOf(datetime), { offset }), clock).offset === offset ? clock : { offset }
 }
+
+// The second person of a synastry, as the form has it. `record` is { person, city, moment }, as from findPerson(), until
+// something in the row is changed; its `person` is null when it is a chart entered by hand that has changed places.
+const NO_SECOND = { record: null, datetime: '', city: null, offset: '', timeUnknown: false }
+
+const secondFrom = record => ({
+  record, datetime: record.moment.datetime, city: record.city, offset: record.moment.offset, timeUnknown: record.moment.timeUnknown,
+})
+
+const nameOf = (record, otherwise) => record?.person?.name || otherwise
 
 const NO_POINTS = []
 const ANGLE_NAMES = ['ASC', 'DSC', 'MC', 'IC']
@@ -269,9 +281,12 @@ export default function CosmogramPage() {
   const [longitude, setLongitude] = useState('')
   const [houseSystem, setHouseSystem] = useState('P')
   const [data, setData] = useState(null)
-  const [natal, setNatal] = useState(null) // with transits: { moment, zodiac, data } of the birth chart; `data` then has the transits
+  const [natal, setNatal] = useState(null) // with transits: { moment, zodiac, data } of the birth chart; `data` then has the transits. In a synastry it is the first person, and `data` has the second one, who is in `natal.second`
+  const [choosingPair, setChoosingPair] = useState(false) // the form has a row for the second person of a synastry
+  const [second, setSecond] = useState(NO_SECOND) // what is in that row
   const [typedTransit, setTypedTransit] = useState(null) // a new date of the transits, until it is calculated
   const [transitOrb, setTransitOrb] = useState(TRANSIT_ORBS[0])
+  const [synastryOrb, setSynastryOrb] = useState(USUAL_SYNASTRY_ORB)
   const [caption, setCaption] = useState(null) // { local, offset, place, placeUnknown, timeUnknown } of the chart
   const [motion, setMotion] = useState(null) // how the wheel moves to the chart in `data`; at once when null
   const [pulled, setPulled] = useState(null) // the planet that is being moved by hand
@@ -319,11 +334,23 @@ export default function CosmogramPage() {
   const lookup = useCityOffsets(manual ? null : city, datetime)
   const cityOffset = lookup.offsets.includes(repeatedHourOffset) ? repeatedHourOffset : lookup.offsets[0] || ''
   const ready = manual || !city || !datetime || Boolean(cityOffset)
+  const secondLookup = useCityOffsets(second.record ? null : second.city, second.datetime)
+  const secondOffset = second.record?.moment.offset || (secondLookup.offsets.includes(second.offset) ? second.offset : secondLookup.offsets[0] || '')
+  const secondComplete = Boolean(second.record || (second.city && second.datetime && secondOffset))
+
+  const isPair = Boolean(natal?.second)
+  const pairForm = choosingPair || isPair
+  const hasTransits = Boolean(natal) && !isPair
+  const mode = pairForm ? 'synastry' : natal ? 'transits' : 'one'
+  const orb = isPair ? synastryOrb : transitOrb
+  const [firstName, secondName] = [nameOf(person, 'First'), nameOf(natal?.second, 'Second')]
+  const pair = useMemo(() => isPair ? { inner: firstName, outer: secondName } : null, [isPair, firstName, secondName])
 
   // The wheel shows a birth of which only the day is known. Once time has been moved, it is the sky of a definite moment.
   const dayOnly = Boolean(natal ? natal.moment.timeUnknown : caption?.timeUnknown && Date.parse(data.timestamp_utc) === origin)
   const view = dayOnly ? 'world' : chosenView
-  const uncertainMoon = dayOnly && (natal ? natalName('Moon') : 'Moon')
+  const outerDayOnly = Boolean(natal?.second?.moment.timeUnknown)
+  const uncertainMoons = useMemo(() => [dayOnly && (natal ? natalName('Moon') : 'Moon'), outerDayOnly && 'Moon'].filter(Boolean), [dayOnly, natal, outerDayOnly])
 
   // With transits the houses are those of the birth chart.
   const planets = (data?.planets || []).filter(p => !hidden.includes(p.name))
@@ -339,14 +366,14 @@ export default function CosmogramPage() {
   // Without a place there are no angles, so nothing can be in aspect to them.
   const aspects = useMemo(
     () => (natal
-      ? transitAspects(data.planets, [...natal.data.planets, ...points], natal.data.angles, transitOrb)
+      ? transitAspects(data.planets, [...natal.data.planets, ...points], natal.data.angles, orb)
       : [...(data?.aspects || []), ...(data?.minor_aspects || []), ...(data?.declination_aspects || []), ...pointConjunctions(points, data?.planets || [], data?.angles)])
       .filter(a => view === 'local' || !(a.planet2.toLowerCase() in data.angles))
       .filter(a => !hidden.includes(a.planet1) && !hidden.includes(a.planet2))
-      .filter(a => a.planet1 !== uncertainMoon && a.planet2 !== uncertainMoon)
+      .filter(a => !uncertainMoons.includes(a.planet1) && !uncertainMoons.includes(a.planet2))
       .filter(a => !(dayOnly && pointChoice.trueLilith && [a.planet1, a.planet2].some(name => plainName(name) === 'Lilith')))
       .sort((a, b) => a.orb - b.orb),
-    [data, natal, transitOrb, view, hidden, uncertainMoon, points, dayOnly, pointChoice]
+    [data, natal, orb, view, hidden, uncertainMoons, points, dayOnly, pointChoice]
   )
   const stars = data?.stars || []
   const starContacts = useMemo(
@@ -358,14 +385,14 @@ export default function CosmogramPage() {
           ...natal.data.star_conjunctions.map(c => isAngle(c) ? c : { ...c, body: natalName(c.body) }),
         ].sort((a, b) => a.orb - b.orb)
         : data?.star_conjunctions || []
-      return contacts.filter(c => view === 'local' || !isAngle(c)).filter(c => !hidden.includes(c.body) && c.body !== uncertainMoon).map(c => ({ ...c, body: spokenName(c.body) }))
+      return contacts.filter(c => view === 'local' || !isAngle(c)).filter(c => !hidden.includes(c.body) && !uncertainMoons.includes(c.body)).map(c => ({ ...c, body: spokenName(c.body, pair) }))
     },
-    [data, natal, view, hidden, uncertainMoon]
+    [data, natal, view, hidden, uncertainMoons, pair]
   )
   const listedStarContacts = starContacts.filter(c => !hiddenStars.includes(c.star))
 
   const comets = useMemo(() => shownComets(data?.comets || [], cometChoice, Date.parse(data?.timestamp_utc)), [data, cometChoice])
-  const cometContacts = (data?.comet_conjunctions || []).filter(({ kind, body }) => !(kind === 'star' ? hiddenStars : hidden).includes(body) && body !== uncertainMoon)
+  const cometContacts = (data?.comet_conjunctions || []).filter(({ kind, body }) => !(kind === 'star' ? hiddenStars : hidden).includes(body) && !uncertainMoons.includes(body))
 
   // The list always has the major aspects, and the minor ones that are switched on.
   // They go by kind, and the closest of a kind is first, as `aspects` go by orb.
@@ -411,31 +438,103 @@ export default function CosmogramPage() {
 
   function calculate(event) {
     event.preventDefault()
-    if (natal) showTransits(typedTransit ? instantOf(localOf(typedTransit), ownClock()) : shownMoment.current.instant)
+    if (pairForm) showPair(momentOfForm(), secondRecord())
+    else if (natal) showTransits(typedTransit ? instantOf(localOf(typedTransit), ownClock()) : shownMoment.current.instant)
     else showMoment(momentOfForm())
   }
 
   // The form is the birth chart, and the planets of the given instant stand around it. Whole Sign
   // houses can be calculated everywhere; those of the transits are not shown.
   function showTransits(instant) {
-    if (!birthPerson.current && !form.current.reportValidity()) return
+    if (!firstIsComplete()) return false
     touched.current = true
     const birth = momentOfForm()
     wantedNatal.current = birth
     const clock = ownClock()
     showMoment({ ...birth, ...clockAt(instant, clock), clock, timeUnknown: false, houseSystem: 'W' })
+    return true
   }
 
-  function changeMode(transits) {
-    if (transits === Boolean(natal)) return
-    if (transits) return showTransits(Math.floor(Date.now() / 60000) * 60000)
+  // The row of the second person is not asked about: it can still be empty.
+  function firstIsComplete() {
+    return Boolean(birthPerson.current) || [...form.current.elements].filter(field => !field.closest('[data-second]')).every(field => field.reportValidity())
+  }
+
+  const secondRecord = () => second.record || {
+    person: null,
+    city: second.city,
+    moment: {
+      datetime: second.datetime, offset: secondOffset, lat: second.city.latitude, lon: second.city.longitude, place: cityLabel(second.city),
+      timeUnknown: second.timeUnknown, clock: { timeZone: second.city.timezone },
+    },
+  }
+
+  // The search for the first person can end after the second one has been chosen.
+  const latestSecond = useRef(null)
+  latestSecond.current = secondComplete ? secondRecord() : null
+
+  // The first person is the birth chart, with its houses, and the planets of the second one stand around it.
+  function showPair(first, record) {
+    touched.current = true
+    wantedNatal.current = first
+    showMoment({ ...record.moment, chart: {}, second: record, houseSystem: 'W' })
+  }
+
+  function showBirthAlone() {
     const birth = natal.moment
     wantedNatal.current = null
     showMoment({ ...birth, chart: {} })
   }
 
-  function showPerson(next, transits) {
-    putPerson(next)
+  function changeMode(next) {
+    if (next === mode) return
+    if (next === 'transits') {
+      if (showTransits(Math.floor(Date.now() / 60000) * 60000)) setChoosingPair(false)
+      return
+    }
+    if (next === 'one') {
+      setChoosingPair(false)
+      if (natal) showBirthAlone()
+      return
+    }
+    touched.current = true
+    setChoosingPair(true)
+    if (secondComplete && firstIsComplete()) showPair(momentOfForm(), secondRecord())
+    else if (natal) showBirthAlone()
+  }
+
+  // A person chosen in one of the two rows of a synastry.
+  async function pickPerson(row, id) {
+    setError('')
+    try {
+      const record = await findPerson(id)
+      if (row === 'first') {
+        fillForm(record)
+        if (latestSecond.current) showPair(momentOfForm(), latestSecond.current)
+        else showMoment(momentOfForm())
+      } else {
+        setSecond(secondFrom(record))
+        if (firstIsComplete()) showPair(momentOfForm(), record)
+      }
+    } catch (err) {
+      setError(err.message)
+    }
+  }
+
+  // The houses are always those of the first person, so the two can change places.
+  function swapPair() {
+    if (!ready || !form.current.reportValidity()) return
+    const first = birthPerson.current || { person: null, city: manual ? null : city, moment: momentOfForm() }
+    fillForm(secondRecord())
+    setSecond(secondFrom(first))
+    showPair({ ...secondRecord().moment, chart: {}, houseSystem }, first)
+  }
+
+  const editSecond = change => setSecond(before => ({ ...before, record: null, ...change }))
+
+  // Puts a chart into the row of the birth. One entered by hand has no person.
+  function fillForm(next) {
+    putPerson(next.person ? next : null)
     const { moment, city: birthCity } = next
     const byCoordinates = !birthCity && !moment.placeUnknown
     setManual(byCoordinates)
@@ -448,6 +547,10 @@ export default function CosmogramPage() {
       setLongitude(String(moment.lon))
       setUtcOffset(moment.offset)
     }
+  }
+
+  function showPerson(next, transits) {
+    fillForm(next)
     if (transits) showTransits(Math.floor(Date.now() / 60000) * 60000)
     else showMoment(momentOfForm())
   }
@@ -459,7 +562,8 @@ export default function CosmogramPage() {
       setError('This browser does not allow saving charts.')
       return false
     }
-    findPerson(saved.id).then(next => showPerson(next, Boolean(natal)))
+    if (pairForm) pickPerson('first', saved.id)
+    else findPerson(saved.id).then(next => showPerson(next, Boolean(natal)))
     return true
   }
 
@@ -489,7 +593,14 @@ export default function CosmogramPage() {
         setLoading(true)
         try {
           const found = asked.event ? findEvent(asked.event) : await findPerson(asked.person)
-          if (!closed && !touched.current) showPerson(found, asked.transits)
+          const other = asked.second && await findPerson(asked.second)
+          if (closed || touched.current) return
+          if (other) {
+            fillForm(found)
+            setSecond(secondFrom(other))
+            setChoosingPair(true)
+            showPair(momentOfForm(), other)
+          } else showPerson(found, asked.transits)
           return
         } catch (err) {
           if (closed) return
@@ -751,8 +862,9 @@ export default function CosmogramPage() {
         birth && (sameNatal ? previousNatal.data : fetchChart(chartParams(birth, zodiac))),
       ])
       if (id !== lastRun.current) return
-      if (!birth || !sameNatal) {
-        shownNatal.current = birth && { moment: birth, zodiac, data: natalData }
+      const other = moment.second || null
+      if (!birth || !sameNatal || previousNatal.second !== other) {
+        shownNatal.current = birth && { moment: birth, zodiac, data: natalData, second: other }
         setNatal(shownNatal.current)
       }
       if (Boolean(birth) !== Boolean(previousNatal)) switchTransitLook(Boolean(birth), payload)
@@ -847,8 +959,8 @@ export default function CosmogramPage() {
       <div className="max-w-7xl mx-auto px-5 py-5">
         <form ref={form} onSubmit={calculate} onInput={()=>{touched.current = true}} style={neutralPart(brightness)} className="relative z-30 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 items-end p-4 rounded border border-white/10 bg-white/[0.025]">
           <div>
-            {natal ? <RowLabel name={person?.event ? 'Event' : 'Birth'}>date, local time</RowLabel> : <span className={LABEL_CLASS}>Day, month, year, local time</span>}
-            <DateTimeFields label={natal ? 'Birth date and local time' : undefined} value={datetime} timeUnknown={timeUnknown} onChange={edited(setDatetime)} className={INPUT_CLASS}/>
+            {pairForm ? <RowLabel name="First">inside the ring</RowLabel> : natal ? <RowLabel name={person?.event ? 'Event' : 'Birth'}>date, local time</RowLabel> : <span className={LABEL_CLASS}>Day, month, year, local time</span>}
+            <DateTimeFields label={pairForm ? 'Date and local time, first person' : natal ? 'Birth date and local time' : undefined} value={datetime} timeUnknown={timeUnknown} onChange={edited(setDatetime)} className={INPUT_CLASS}/>
           </div>
           {manual ? <>
             <label className="block">
@@ -881,31 +993,61 @@ export default function CosmogramPage() {
               </div>
             </div>
           </>}
-          <label className={'block ' + (natal ? 'lg:col-span-2' : '')}>
+          {pairForm && <div>
+            <span className={LABEL_CLASS}>Person or my chart</span>
+            <PersonSearch label="Find the first person" name={nameOf(person)} onPick={id=>pickPerson('first', id)} className={INPUT_CLASS}/>
+          </div>}
+          <label className={'block ' + (hasTransits ? 'lg:col-span-2' : '')}>
             <span className={LABEL_CLASS}>House system</span>
             <select value={houseSystem} onChange={e=>setHouseSystem(e.target.value)}
               className={INPUT_CLASS}>
               {HOUSE_SYSTEMS.map(item=><option key={item.value} value={item.value}>{item.label}</option>)}
             </select>
           </label>
-          {natal && <>
+          {pairForm && <fieldset data-second className="contents">
+            <div>
+              <RowLabel name="Second">outside the ring</RowLabel>
+              <DateTimeFields label="Date and local time, second person" value={second.datetime} timeUnknown={second.timeUnknown} onChange={value=>editSecond({ datetime: value })} className={INPUT_CLASS}/>
+            </div>
+            <div className="lg:col-span-2">
+              <span className={LABEL_CLASS}>City</span>
+              {second.record && !second.city
+                ? <div className="min-h-[34px] flex items-center gap-3 text-xs text-slate-200">{second.record.moment.place}
+                  <button type="button" onClick={()=>editSecond({})} className="text-[10px] text-slate-400 underline underline-offset-2 hover:text-slate-100">Choose a city</button></div>
+                : <CitySearch city={second.city} onSelect={value=>editSecond({ city: value })} className={INPUT_CLASS}/>}
+            </div>
+            <div>
+              <span className={LABEL_CLASS}>Time zone on that date</span>
+              <div aria-live="polite" className="min-h-[34px] flex items-center text-xs">
+                {second.record ? <span className="text-slate-200">UTC{secondOffset}</span>
+                  : <CityTimeZone city={second.city} datetime={second.datetime} lookup={secondLookup} offset={secondOffset} onOffsetChange={value=>editSecond({ offset: value })}/>}
+              </div>
+            </div>
+            <div>
+              <span className={LABEL_CLASS}>Person or my chart</span>
+              <PersonSearch label="Find the second person" name={nameOf(second.record)} onPick={id=>pickPerson('second', id)} className={INPUT_CLASS}/>
+            </div>
+          </fieldset>}
+          {hasTransits && <>
             <div>
               <RowLabel name="Transit">date, your time</RowLabel>
               <DateTimeFields label="Transit date and time" value={typedTransit ?? isoOf(caption.local)} onChange={setTypedTransit} className={INPUT_CLASS}/>
             </div>
             <div className="lg:col-span-4 min-h-[34px] flex items-center text-xs text-slate-500">UTC{caption.offset} · moves with the timeline</div>
           </>}
-          <button disabled={loading || !ready} className="px-4 py-2 rounded text-[9px] tracking-[0.2em] uppercase border border-slate-400/30 text-slate-100 hover:bg-white/10 disabled:opacity-40">
+          <button disabled={loading || !ready || (pairForm && Boolean(second.city && second.datetime) && !secondComplete)} className="px-4 py-2 rounded text-[9px] tracking-[0.2em] uppercase border border-slate-400/30 text-slate-100 hover:bg-white/10 disabled:opacity-40">
             {loading?'Calculating…':'Calculate'}
           </button>
           <div className="sm:col-span-2 lg:col-span-6 flex flex-wrap gap-x-5 gap-y-2 text-[10px] text-slate-400">
             <button type="button" onClick={switchMode} className="underline underline-offset-2 hover:text-slate-100">
               {manual ? 'Choose a city instead' : 'Enter coordinates by hand'}
             </button>
-            <button type="button" onClick={changeTimeUnknown} className="underline underline-offset-2 hover:text-slate-100">{person?.event ? (timeUnknown ? 'Enter the time' : 'Time not known') : timeUnknown ? 'Enter the time of birth' : 'Time of birth not known'}</button>
-            {!person && data && <SaveChart check={() => ready && form.current.reportValidity()} onSave={saveOwn} buttonClass="underline underline-offset-2 hover:text-slate-100 disabled:opacity-40"/>}
-            {!manual && !natal && city && <button type="button" onClick={()=>showNow(city)} className="underline underline-offset-2 hover:text-slate-100">Set to now</button>}
-            {!natal && <button type="button" onClick={showMyCity} disabled={locating} className="underline underline-offset-2 hover:text-slate-100 disabled:opacity-40">
+            <button type="button" onClick={changeTimeUnknown} className="underline underline-offset-2 hover:text-slate-100">{pairForm && 'First: '}{person?.event ? (timeUnknown ? 'Enter the time' : 'Time not known') : timeUnknown ? 'Enter the time of birth' : 'Time of birth not known'}</button>
+            {pairForm && <button type="button" onClick={()=>editSecond({ timeUnknown: !second.timeUnknown, ...(second.timeUnknown && { datetime: '' }) })} className="underline underline-offset-2 hover:text-slate-100">Second: {second.timeUnknown ? 'Enter the time of birth' : 'Time of birth not known'}</button>}
+            {isPair && <button type="button" onClick={swapPair} disabled={loading} title="The houses and the Ascendant are those of the person inside the ring" className="underline underline-offset-2 hover:text-slate-100 disabled:opacity-40">Swap the two</button>}
+            {!person && data && <SaveChart check={() => ready && firstIsComplete()} onSave={saveOwn} buttonClass="underline underline-offset-2 hover:text-slate-100 disabled:opacity-40">{pairForm ? 'Save the first chart' : 'Save this chart'}</SaveChart>}
+            {!manual && !natal && !pairForm && city && <button type="button" onClick={()=>showNow(city)} className="underline underline-offset-2 hover:text-slate-100">Set to now</button>}
+            {!natal && !pairForm && <button type="button" onClick={showMyCity} disabled={locating} className="underline underline-offset-2 hover:text-slate-100 disabled:opacity-40">
               {locating ? 'Finding your city…' : 'Now in my city'}
             </button>}
             {!manual && city && (isSameCity(city, myCity)
@@ -916,7 +1058,9 @@ export default function CosmogramPage() {
           </div>
         </form>
 
-        {person && data && (person.event ? <HistoryBar event={person.event} dayOnly={dayOnly}/> : <PersonBar person={person.person} dayOnly={dayOnly} transits={Boolean(natal)}/>)}
+        {person && data && (person.event ? <HistoryBar event={person.event} dayOnly={dayOnly}/> : <PersonBar person={person.person} dayOnly={dayOnly} addressOf={id => chartAddress(id, hasTransits, natal?.second?.person?.id)}/>)}
+        {isPair && natal.second.person && (natal.second.event ? <HistoryBar event={natal.second.event}/>
+          : <PersonBar second person={natal.second.person} dayOnly={outerDayOnly} addressOf={id => person?.person && !person.event ? chartAddress(person.person.id, false, id) : chartAddress(id)}/>)}
         {error && <div className="mt-4 p-3 border border-red-400/20 bg-red-400/5 text-red-300 text-xs">{error}</div>}
 
         {!data && !error && (
@@ -928,39 +1072,39 @@ export default function CosmogramPage() {
         {data && (
           <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1.35fr)_minmax(300px,0.65fr)] gap-8 mt-6 items-start">
             <div className="rounded border border-white/10 bg-black/10 p-2 sm:p-4">
-              <CosmogramWheel natal={natal?.data} dayOnly={dayOnly} transitOrb={transitOrb}
-                header={<TransitBar natal={natal} orb={transitOrb} onOrbChange={setTransitOrb} disabled={loading || !ready} onChange={changeMode} brightness={brightness}>
-                  <EventBar instant={Date.parse(data.timestamp_utc)} place={line.clock} disabled={loading} searching={searching} onEvent={goToEvent}
+              <CosmogramWheel natal={natal?.data} pair={pair} dayOnly={dayOnly} outerDayOnly={outerDayOnly} transitOrb={orb}
+                header={<TransitBar mode={mode} natal={natal} orb={orb} onOrbChange={isPair ? setSynastryOrb : setTransitOrb} disabled={loading || !ready} onChange={changeMode} brightness={brightness}>
+                  {!isPair && <EventBar instant={Date.parse(data.timestamp_utc)} place={line.clock} disabled={loading} searching={searching} onEvent={goToEvent}
                     loadEclipses={loadEclipses} onPickEclipse={goToEclipse} loadComets={loadComets} onPickComet={goToComet}
                     horizon={!caption.placeUnknown} stars={stars} loadParans={async (...span) => (await loadFromHorizon('parans', ...span)).parans} onPickParan={({ body1, middle_utc }) => goToRising({ body: body1, utc: middle_utc })}
-                    loadRisings={(...span) => loadFromHorizon('risings', ...span)} onPickRising={goToRising} brightness={brightness}/>
+                    loadRisings={(...span) => loadFromHorizon('risings', ...span)} onPickRising={goToRising} brightness={brightness}/>}
                 </TransitBar>}
-                brightness={brightness} data={data} motion={motion} wheel={wheel} pulled={pulled} onPull={pullPlanet} stars={stars} starContacts={starContacts} hiddenStars={hiddenStars} onHiddenStarsChange={setHiddenStars}
+                brightness={brightness} data={data} motion={motion} wheel={wheel} pulled={pulled} onPull={isPair ? undefined : pullPlanet} stars={stars} starContacts={starContacts} hiddenStars={hiddenStars} onHiddenStarsChange={setHiddenStars}
                 comets={comets} cometChoice={cometChoice} onCometChoiceChange={setCometChoice}
                 points={natal ? NO_POINTS : points} natalPoints={natal ? points : NO_POINTS} pointChoice={pointChoice} onPointChoiceChange={setPointChoice}
                 aspects={aspects} shownAspects={shownAspects} onShownAspectsChange={setShownAspects}
                 hidden={hidden} onHiddenChange={setHidden} selectedPlanet={selectedBody} onSelect={setSelectedKey}
                 highlighted={highlighted} onHighlightedChange={setHighlighted}
                 view={view} onViewChange={setView} zodiac={zodiac} onZodiacChange={changeZodiac}
-                seasons={seasons} skyNote={[eclipseNote, seasonNote].filter(Boolean).join(' · ')}
-                timeline={<Timeline label={natal && 'Transits'} dayOnly={!natal && dayOnly} start={line} place={line.clock} disabled={loading} isBehind={() => Boolean(nextMoment.current)} onMove={travelTo} onStop={settleAt} wheelAt={() => wheel.current.instant} haltWheel={haltWheel}
+                seasons={seasons} skyNote={isPair ? '' : [eclipseNote, seasonNote].filter(Boolean).join(' · ')}
+                timeline={!isPair && <Timeline label={natal && 'Transits'} dayOnly={!natal && dayOnly} start={line} place={line.clock} disabled={loading} isBehind={() => Boolean(nextMoment.current)} onMove={travelTo} onStop={settleAt} wheelAt={() => wheel.current.instant} haltWheel={haltWheel}
                   onNow={() => jumpTo(Math.floor(Date.now() / 60000) * 60000)} onReturn={() => jumpTo(origin)}/>}/>
               <div style={neutralPart(brightness)}><OldDateNote local={natal ? Math.min(caption.local, localOf(natal.moment.datetime)) : caption.local}/></div>
               <div style={neutralPart(brightness)} className="text-center mt-4 text-[8px] tracking-[0.18em] text-slate-600 uppercase">
-                {natal ? <>{person?.event ? 'Event' : 'Birth'} {dateName(localOf(natal.moment.datetime))}{dayOnly ? ', time not known' : ` ${clockOf(localOf(natal.moment.datetime))} UTC${natal.moment.offset}`}</>
+                {natal ? <>{pair ? pair.inner : person?.event ? 'Event' : 'Birth'} {dateName(localOf(natal.moment.datetime))}{dayOnly ? ', time not known' : ` ${clockOf(localOf(natal.moment.datetime))} UTC${natal.moment.offset}`}</>
                   : <>{dateName(caption.local)}{dayOnly ? ', time not known' : ` ${clockOf(caption.local)} UTC${caption.offset}`}</>} · {view === 'local'
                   ? `${natal ? natal.moment.place : caption.place} · ${HOUSE_SYSTEM_LABELS[houseSystemShown] || houseSystemShown}`
-                  : 'World'}{natal && <> · Transits {dateName(caption.local)} {clockOf(caption.local)} UTC{caption.offset}</>} · {data.meta.zodiac}
+                  : 'World'}{natal && <> · {pair ? pair.outer : 'Transits'} {dateName(caption.local)}{outerDayOnly ? ', time not known' : ` ${clockOf(caption.local)} UTC${caption.offset}`}</>} · {data.meta.zodiac}
                 {data.meta.ayanamsha && ` · ${data.meta.ayanamsha.replace('_', ' ')} ${data.meta.ayanamsha_value.toFixed(4)}°`}
               </div>
             </div>
 
             <aside style={neutralPart(brightness)} className="space-y-5">
-              {selected && <SelectedCard selected={selected} chart={data} natalChart={natal?.data} dayOnly={dayOnly} planets={planets} natalPlanets={natalPlanets} points={points} angles={angles}
+              {selected && <SelectedCard selected={selected} chart={data} natalChart={natal?.data} pair={pair} dayOnly={dayOnly} outerDayOnly={outerDayOnly} planets={planets} natalPlanets={natalPlanets} points={points} angles={angles}
                 stars={stars.filter(star => !hiddenStars.includes(star.name))} starContacts={starContacts} cometContacts={cometContacts} season={season} brightness={brightness}/>}
 
               <section className="border border-white/10 rounded p-4 bg-white/[0.025]">
-                <div className="text-[9px] tracking-[0.25em] text-slate-500 uppercase mb-3">{natal ? `Transit — birth · orb ${transitOrb}°` : 'Aspects'} · {listedAspects.length}</div>
+                <div className="text-[9px] tracking-[0.25em] text-slate-500 uppercase mb-3">{pair ? `${pair.outer} — ${pair.inner} · orb ${orb}°` : natal ? `Transit — birth · orb ${orb}°` : 'Aspects'} · {listedAspects.length}</div>
                 <div className="space-y-2 max-h-[30rem] overflow-auto">
                   {orderedAspects.map((a,i)=><div key={i} className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_2.25rem] items-center gap-2 text-[9px]">
                     <span className={isOwn(a) ? 'text-slate-100' : 'text-slate-400'}>{a.planet1} — {plainName(a.planet2)}</span>
@@ -968,7 +1112,7 @@ export default function CosmogramPage() {
                       <AstroGlyph name={a.type} size={14} reach={290} color={aspectColor(a.type, brightness)}/>
                       {a.type}
                     </span>
-                    <span className="text-right text-slate-600" style={isClose(a, natal && transitOrb) ? { color: closeColor } : undefined}>{a.orb.toFixed(2)}°</span>
+                    <span className="text-right text-slate-600" style={isClose(a, natal && orb) ? { color: closeColor } : undefined}>{a.orb.toFixed(2)}°</span>
                   </div>)}
                   {!listedAspects.length && <div className="text-[9px] text-slate-600">No major aspects within selected orbs.</div>}
                 </div>
