@@ -10,6 +10,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from celestial_events import event_kinds, list_events
 from chinese_sky import chinese_sky
+from chinese_year import chinese_years, cycle_start
 from city_search import city_near, local_utc_offsets, main_city_of_timezone, search_cities
 from comet_engine import (
     comet_conjunctions, comet_details, comet_ids, comet_list, comet_track, comets_at, find_perihelion, historical_records, lunar_mansions,
@@ -148,6 +149,14 @@ def chinese_sky_of_year(dt: str = Query(..., description="Beginning of the year,
         return chinese_sky(_parse_moment(dt))
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc))
+
+
+@app.get("/api/chinese-years")
+def sixty_chinese_years(first: int = Query(..., ge=-4016, le=2944, description="A year of the Wood Rat, such as 1984; 0 is 1 BC.")):
+    """When sixty Chinese years begin, by the New Year and by the start of spring, and where Jupiter is in its twelve stations."""
+    if first != cycle_start(first):
+        raise HTTPException(status_code=422, detail="The sixty years must begin with a year of the Wood Rat, such as 1984.")
+    return chinese_years(first)
 
 
 @app.get("/api/planet-cycle")
