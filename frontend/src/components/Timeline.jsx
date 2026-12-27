@@ -292,7 +292,7 @@ export default function Timeline({ label, start, place, dayOnly, disabled, isBeh
   const link = 'py-1.5 underline underline-offset-2 text-slate-300 hover:text-slate-100 disabled:opacity-40'
 
   return (
-    <div role="group" aria-label="Timeline" className="mt-3">
+    <div role="group" aria-label="Timeline" className="mt-1">
       <div className="flex items-center">
         <Arrow direction={-1} {...arrow}/>
         <div className="flex-1 min-w-0 cursor-grab active:cursor-grabbing select-none" style={{ touchAction: 'pan-y' }}
