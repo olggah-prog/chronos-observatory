@@ -6,6 +6,7 @@
 // `short` stands on the button. Each language needs a folder with its texts, and a line here.
 export const LANGUAGES = [
   { code: 'en', short: 'EN', name: 'English' },
+  { code: 'pl', short: 'PL', name: 'Polski' },
   { code: 'ru', short: 'RU', name: 'Русский' },
 ]
 

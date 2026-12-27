@@ -74,7 +74,7 @@ function readings({ local, slot, numbers, moon, trueMoon, clock, longitude, elon
       text: t`${romanInWords(roman)} The Romans did not number the days of a month from its beginning. They counted how many were left until one of three marked days: K, the Kalends (the 1st), N, the Nones (the 5th or 7th), or I, the Ides (the 13th or 15th).`,
     },
     {
-      part: 'verse', name: 'Memory verse', value: `“${syllable.text}”`, line: syllable, hint: 'A rhyme to learn the feasts by heart',
+      part: 'verse', name: 'Memory verse', value: t`“${syllable.text}”`, line: syllable, hint: 'A rhyme to learn the feasts by heart',
       text: t`${feast ? t`The syllable “${syllable.text}” stands for the feast of this day: ${feast}.` : t`The syllable “${syllable.text}” only fills the line, there is no feast in it.`} People without a calendar learnt a Latin verse with one syllable for each day of the year. The place of a syllable in its two lines is the day of the month.`,
     },
     {
