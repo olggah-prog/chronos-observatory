@@ -66,7 +66,7 @@ export default function ParanList({ instant, place, stars, brightness, disabled,
               <span className="tabular-nums text-slate-500">{clockOf(localTime(Date.parse(middle_utc), place))}</span>
               {side(body1, angle1)}
               {side(body2, angle2)}
-              <span className="tabular-nums text-slate-500" style={isClose(paran, WIDEST) ? { color: brightRetrograde(brightness) } : undefined}>{orb.toFixed(2)}°</span>
+              <span className="tabular-nums text-slate-100" style={isClose(paran, WIDEST) ? { color: brightRetrograde(brightness) } : undefined}>{orb.toFixed(2)}°</span>
             </button>
           )
         })}
