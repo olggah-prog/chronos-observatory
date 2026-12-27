@@ -84,12 +84,12 @@ function readings(bodies, date, shift, dayOnly) {
   ]
 }
 
-function aboutFigure({ name, old, moon, god, path, rises, sky, unsure, middle }, border) {
+function aboutFigure({ name, old, moon, god, path, rises, sky, note, unsure, middle }, border) {
   const now = pathAt(middle, border)
   return {
     name, under: `${old}${moon ? ` · ${moon} of 18 on the path of the Moon` : ''}`,
     lines: [
-      `${sky}.`, god && `In the text: ${god}.`,
+      `${sky}.`, note, god && `In the text: ${god}.`,
       path ? `Path of ${path} in the text.${now === path ? '' : ` In the year of this map its middle is in the path of ${now}, because the axis of the Earth turns slowly and the stars shift.`}` : 'It is only in the list of the path of the Moon.',
       rises && `By the text it comes back to the morning sky on ${dayText(rises)}.`,
       unsure && `Not certain. ${unsure}`,

@@ -7,7 +7,8 @@ FIGURES below holds the constellations that the tablets MUL.APIN name and whose 
 gods, paths and days of rising are those of the text: https://oracc.museum.upenn.edu/cams/gkab/Q002715/html. The stars follow the
 identifications of H. Hunger and D. Pingree (Astral Sciences in Mesopotamia, 1999) and H. Hunger and J. Steele (The Babylonian
 Astronomical Compendium MUL.APIN, 2019), as collected in https://xing.fmi.uni-jena.de/mediawiki. The tablets have no drawings:
-the lines between the stars are our own. Where scholars do not agree, `unsure` says what else was proposed.
+the lines between the stars are our own. Where scholars do not agree, `unsure` says what else was proposed;
+`note` is about the name.
 
 The places and motions of the stars are those of data/hyg.csv, J2000. The output has `stars` as [right ascension, declination, yearly
 motions in milliarcseconds, magnitude], and `figures` with chains of star indices.
@@ -27,10 +28,10 @@ FIGURES = [
     dict(moon=4, name="Old Man", old="Shu-gi", god="Enmesharra", path="Enlil", rises=[12, 15], sky="Perseus", lines=["Eta-Per Gam-Per Alp-Per Del-Per Eps-Per Xi-Per Zet-Per Omi-Per", "Alp-Per Kap-Per Bet-Per Rho-Per"]),
     dict(moon=5, name="Crook", old="Gam", god="Gamlu", path="Enlil", rises=[1, 20], sky="Auriga", lines=["Iot-Aur Eps-Aur Alp-Aur Bet-Aur The-Aur"]),
     dict(moon=6, name="Great Twins", old="Mash-tab-ba-gal-gal", god="Lugalirra and Meslamtaea", path="Enlil", rises=[3, 10], sky="Gemini", lines=["Alp-Gem Tau-Gem Eps-Gem Mu-Gem", "Alp-Gem Bet-Gem Ups-Gem Del-Gem"]),
-    dict(moon=7, name="Crab", old="Al-lul", god="the seat of Anu", path="Enlil", rises=[4, 5], sky="Cancer", lines=["Iot-Cnc Gam-Cnc Del-Cnc Alp-Cnc", "Del-Cnc Bet-Cnc"]),
+    dict(moon=7, name="Turtle", old="Al-lul", god="the seat of Anu", path="Enlil", rises=[4, 5], sky="Cancer", note="The name can mean a crab or a snapping turtle. The old boundary stones often show a turtle and never a crab, so it is a turtle here (G. White, Babylonian Star-Lore). Most translations of the text say Crab.", lines=["Iot-Cnc Gam-Cnc Del-Cnc Alp-Cnc", "Del-Cnc Bet-Cnc"]),
     dict(moon=8, name="Lion", old="Ur-gu-la", god="Latarak", path="Enlil", rises=[4, 15], sky="Leo. The star in its breast, Regulus, is called the King", lines=["Eps-Leo Mu-Leo Zet-Leo Gam-1-Leo Eta-Leo Alp-Leo The-Leo Bet-Leo Del-Leo Gam-1-Leo", "The-Leo Del-Leo"]),
     dict(moon=9, name="Furrow", old="Ab-sin", god="Shala, the ear of grain", path="Anu", rises=[6, 25], sky="Virgo, with Spica as the ear of grain", lines=["Alp-Vir Gam-Vir Eta-Vir Bet-Vir"]),
-    dict(moon=10, name="Scales", old="Zi-ba-an-na", god="the horns of the Scorpion", path="Anu", rises=[7, 15], sky="Libra", lines=["Sig-Lib Alp-2-Lib Bet-Lib Gam-Lib"]),
+    dict(moon=10, name="Scorpion's Claws", old="Zi-ba-an-na", path="Anu", rises=[7, 15], sky="Libra", note="The text says “the Scales, the horn of the Scorpion”, so it has both names for the same stars. Arabic still calls its two bright stars the southern and the northern claw.", lines=["Bet-1-Sco Gam-Lib Bet-Lib", "Pi-Sco Iot-1-Lib Alp-2-Lib"]),
     dict(moon=11, name="Scorpion", old="Gir-tab", god="Ishhara, lady of the inhabited world", path="Ea", rises=[8, 5], sky="Scorpius. Its breast, Antares, is the god Lisi", lines=["Bet-1-Sco Del-Sco Pi-Sco", "Del-Sco Sig-Sco Alp-Sco Tau-Sco Eps-Sco Mu-1-Sco Zet-2-Sco Eta-Sco The-Sco Iot-1-Sco Kap-Sco Lam-Sco Ups-Sco"]),
     dict(moon=12, name="Pabilsag", old="Pa-bil-sag", god="the god Pabilsag", path="Ea", rises=[9, 15], sky="Sagittarius", lines=["Gam-2-Sgr Del-Sgr Eps-Sgr Gam-2-Sgr", "Eps-Sgr Zet-Sgr Tau-Sgr Sig-Sgr Phi-Sgr Del-Sgr Lam-Sgr Phi-Sgr Zet-Sgr", "Lam-Sgr Mu-Sgr"]),
     dict(moon=13, name="Goat-Fish", old="Suhur-mash", path="Ea", sky="Capricorn", lines=["Alp-2-Cap Bet-Cap Psi-Cap Ome-Cap Zet-Cap Del-Cap Gam-Cap Iot-Cap The-Cap Bet-Cap"]),
