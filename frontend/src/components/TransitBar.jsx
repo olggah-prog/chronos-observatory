@@ -24,7 +24,7 @@ export default function TransitBar({ mode, natal, orb, onOrbChange, disabled, on
     ? !on ? 'Choose the second person above, or enter the birth and press Calculate' : isToday && 'The first chart is the sky of today. Choose the first person above too'
     : isToday && 'Enter the birth date and place above, then press Calculate'
   return (
-    <div style={neutralPart(brightness)} className="relative z-[25] flex flex-wrap items-center gap-x-5 gap-y-2 mb-3 pb-3 border-b border-white/10">
+    <div style={neutralPart(brightness)} className="relative z-[25] flex flex-wrap items-center gap-x-4 gap-y-2 mb-3 pb-3 border-b border-white/10">
       <div role="group" aria-label="Kind of chart" className="flex rounded-full border border-slate-500/60 p-0.5">
         {MODES.map(({ value, label, hint }) => (
           <button key={label} type="button" title={hint} aria-pressed={mode === value} disabled={disabled} onClick={() => onChange(value)}

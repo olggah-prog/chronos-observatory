@@ -484,3 +484,14 @@ To add a comet: a line in `COMETS` of `tools/build_comet_data.py`, run it, then 
 - The Sun and Moon count as up while their upper edge is seen (centre at -0.833°). Swiss Ephemeris stops a little earlier, so at the
   sunrise and sunset edge the two differ by a few percent; elsewhere they agree within 1%.
 - The outlines of the land are Natural Earth (public domain) from the `world-atlas` package, loaded only when they are needed.
+
+## The Real Sky window (replaces the old RealSky page)
+
+The page that stood at `/`, with its own wheel and panorama, was removed in December 2026. All that is said above about RealSky,
+`VisibleSkyMap` and `ZodiacWheel` is about it, and is kept as history. `/` opens the cosmogram, and Real Sky is a window of it.
+
+- `real_sky.py` gives the places of the bodies for 24 hours, one step an hour, and the rotation from J2000 to the equator of the date. The page
+  works out from them what is above any place at any moment (`frontend/src/utils/realSky.js`), so time moves without asking the server.
+- `frontend/src/utils/skyPainter.js` draws the light (air, Milky Way, stars, Sun, Moon) with WebGL 2, `components/RealSkyWindow.jsx` the lines and words.
+- The Sun and Moon are enlarged in a wide view. Near each other their distance grows by the same factor, so that eclipses look right.
+- `tools/build_sky_data.py` builds the stars and constellations of the page from `data/hyg.csv` and `data/constellations_v1.json`.

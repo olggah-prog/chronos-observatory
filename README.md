@@ -103,6 +103,12 @@ GET /sky?dt=2026-05-20T12:00:00
 and the JPL Small-Body Database, magnitudes from there and the [Minor Planet Center](https://www.minorplanetcenter.net/).
 They are kept in `data/comets`, so the site asks nobody while it runs; `python tools/build_comet_data.py` gets them anew.
 
+### `GET /api/real-sky?dt=2026-08-12T00:00:00Z`
+
+The Sun, Moon, planets and bright comets for 24 hours, from which the page draws the sky above any place (the Real Sky window
+on the cosmogram). Its stars come from `data/hyg.csv` ([HYG](https://www.astronexus.com/projects/hyg), CC BY-SA 4.0);
+`python tools/build_sky_data.py` builds the files for the page. The Milky Way and the face of the Moon are drawn by a formula.
+
 ### `GET /api/cities?q=Моск`
 
 Places whose name starts with `q`, in Latin or Cyrillic letters, with coordinates and IANA time zone.

@@ -84,3 +84,11 @@ input[type='range'].quiet-range::-moz-range-thumb {
   border: 0;
   box-shadow: none;
 }
+
+/* The time of the day in Real Sky: its line is drawn behind it, in the light of the hours. */
+input[type='range'].bare-range::-webkit-slider-runnable-track {
+  background: transparent;
+}
+input[type='range'].bare-range::-moz-range-track {
+  background: transparent;
+}
