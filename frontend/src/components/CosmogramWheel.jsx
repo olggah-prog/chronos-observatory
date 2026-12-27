@@ -22,6 +22,7 @@ import Choice from './Choice'
 import CometControls from './CometControls'
 import { CometPath } from './CometGlyph'
 import Dropdown from './Dropdown'
+import ListsMenu from './ListsMenu'
 import PointControls from './PointControls'
 import Switch from './Switch'
 import StarDot, { StarSample } from './StarDot'
@@ -745,6 +746,7 @@ export default function CosmogramWheel({ data, natal, pair, dayOnly, outerDayOnl
           {data.points && <PointControls choice={pointChoice} onChange={onPointChoiceChange} onShow={name => onSelect(bodyKey(natal ? natalName(name) : name))} brightness={brightness}
             noHorizon={angles ? null : dayOnly ? 'These need the time of birth, which is not known:' : 'These need a place, so they are not in the World view:'}/>}
           <CometControls comets={data.comets || []} shown={comets} choice={cometChoice} onChange={onCometChoiceChange} brightness={brightness}/>
+          <ListsMenu/>
         </div>
       </div>
       <div className="w-full max-w-[650px] mx-auto">
