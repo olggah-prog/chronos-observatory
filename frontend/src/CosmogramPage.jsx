@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react'
 import AstroGlyph from './components/AstroGlyph'
 import BrightnessSlider from './components/BrightnessSlider'
 import CitySearch, { cityLabel } from './components/CitySearch'
@@ -10,7 +10,6 @@ import EventBar from './components/EventBar'
 import HistoryBar from './components/HistoryBar'
 import PersonBar from './components/PersonBar'
 import PersonSearch from './components/PersonSearch'
-import RealSky from './components/RealSky'
 import SaveChart from './components/SaveChart'
 import SelectedCard from './components/SelectedCard'
 import Timeline from './components/Timeline'
@@ -27,8 +26,13 @@ import { findSelected } from './utils/selection'
 import { seasonPoints } from './utils/seasons'
 import { clockError, clockOf, dateName, isJulian, isoOf, localOf } from './utils/calendar'
 import { clockAt, inRange, instantOf, localTime } from './utils/time'
+import { useSkyBeside } from './utils/skyBeside'
 import { HOUSE_SYSTEM_LABELS, failsNearPoles } from './utils/houses'
 import { TRANSIT_ORBS, USUAL_SYNASTRY_ORB, houseOf, natalName, plainName, spokenName, transitAspects } from './utils/transits'
+
+// The stars and the drawing of the sky are loaded only when they are needed.
+const RealSkyBeside = lazy(() => import('./components/RealSkyBeside'))
+const RealSkyWindow = lazy(() => import('./components/RealSkyWindow'))
 
 const API_BASE = import.meta.env.VITE_API_URL || ''
 
@@ -299,6 +303,9 @@ export default function CosmogramPage() {
   const [selectedKey, setSelectedKey] = useState(bodyKey('Sun')) // what the card on the right tells about
   const [highlighted, setHighlighted] = useState([]) // what the person has clicked on the wheel
   const [loading, setLoading] = useState(false)
+  const [skyOpen, setSkyOpen] = useState(false) // the window with the large sky
+  const [skyShow, setSkyShow] = useState({ figures: true, zodiac: true, houses: false, daylight: true })
+  const skyBeside = useSkyBeside()
   const [globeOpen, setGlobeOpen] = useState(false) // the large globe with the eclipse
   const [searching, setSearching] = useState(false) // for the nearest eclipse, solstice or equinox
   const [error, setError] = useState('')
@@ -967,6 +974,12 @@ export default function CosmogramPage() {
     setManual(!manual)
   }
 
+  const isSkyKnown = data && !isPair && !caption.placeUnknown
+  const sky = isSkyKnown && {
+    instant: Date.parse(data.timestamp_utc), clock: line.clock, zodiac, houseSystem: houseSystemShown, brightness, load: loadRealSky, show: skyShow,
+    place: { name: caption.place, latitude: Number(shownMoment.current.lat), longitude: Number(shownMoment.current.lon) },
+  }
+
   return (
     <main className="min-h-screen text-slate-100" style={{background:`radial-gradient(ellipse at 50% 30%, ${neutral('#101b29', brightness)} 0%, ${neutral('#070e18', brightness)} 54%, ${neutral('#03070d', brightness)} 100%)`}}>
       <header style={neutralPart(brightness)} className="max-w-7xl mx-auto px-5 py-5 flex flex-wrap sm:flex-nowrap items-center justify-between gap-x-8 gap-y-3 border-b border-white/10">
@@ -1098,8 +1111,9 @@ export default function CosmogramPage() {
                     loadEclipses={loadEclipses} onPickEclipse={goToEclipse} loadComets={loadComets} onPickComet={goToComet}
                     horizon={!caption.placeUnknown} stars={stars} loadParans={async (...span) => (await loadFromHorizon('parans', ...span)).parans} onPickParan={({ body1, middle_utc }) => goToRising({ body: body1, utc: middle_utc })}
                     loadRisings={(...span) => loadFromHorizon('risings', ...span)} onPickRising={goToRising} brightness={brightness}>
-                    {!caption.placeUnknown && <RealSky disabled={loading} instant={Date.parse(data.timestamp_utc)} clock={line.clock} zodiac={zodiac} houseSystem={houseSystemShown} brightness={brightness} load={loadRealSky} onPick={jumpTo}
-                      place={{ name: caption.place, latitude: Number(shownMoment.current.lat), longitude: Number(shownMoment.current.lon) }}/>}
+                    {sky && <button type="button" disabled={loading} onClick={() => skyBeside.fits ? skyBeside.setShown(!skyBeside.shown) : setSkyOpen(true)} aria-pressed={skyBeside.fits ? skyBeside.shown : undefined}
+                      title={skyBeside.shown ? 'Hide the small sky' : 'See the sky as it is above this place'}
+                      className="py-1.5 text-[11px] tracking-[0.12em] uppercase whitespace-nowrap text-[#ffd36b] hover:text-[#ffe3a0] aria-pressed:underline underline-offset-4 disabled:opacity-40">Real Sky</button>}
                   </EventBar>}
                 </TransitBar>}
                 brightness={brightness} data={data} motion={motion} wheel={wheel} pulled={pulled} onPull={isPair ? undefined : pullPlanet} stars={stars} starContacts={starContacts} hiddenStars={hiddenStars} onHiddenStarsChange={setHiddenStars}
@@ -1125,6 +1139,7 @@ export default function CosmogramPage() {
             </div>
 
             <aside style={neutralPart(brightness)} className="space-y-5">
+              {sky && skyBeside.shown && <Suspense fallback={null}><RealSkyBeside {...sky} instantOfWheel={() => wheel.current?.instant} onOpen={() => setSkyOpen(true)} onHide={() => skyBeside.setShown(false)}/></Suspense>}
               {eclipse && !isPair && <EclipseOnEarth key={eclipse.greatest_utc} eclipse={eclipse} instant={Date.parse(data.timestamp_utc)} clock={line.clock} brightness={brightness}
                 place={caption.placeUnknown ? null : { name: caption.place, latitude: Number(shownMoment.current.lat), longitude: Number(shownMoment.current.lon) }}
                 load={loadEclipseOnEarth} open={globeOpen} onOpenChange={setGlobeOpen}/>}
@@ -1159,6 +1174,7 @@ export default function CosmogramPage() {
             </aside>
           </div>
         )}
+        {sky && skyOpen && <Suspense fallback={null}><RealSkyWindow {...sky} onShowChange={setSkyShow} onPick={jumpTo} onClose={() => setSkyOpen(false)}/></Suspense>}
       </div>
     </main>
   )
