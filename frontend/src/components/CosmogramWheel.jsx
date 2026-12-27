@@ -303,7 +303,7 @@ function MansionControls({ choice, onChange }) {
     <Dropdown below id="mansion-panel" text="Mansions" buttonLabel="Lunar mansions" panelLabel="Lunar mansions" panelClass="w-max">
       <Switch on={choice.chinese} onChange={chinese => onChange({ ...choice, chinese })}>China, 28 xiu</Switch>
       <Switch on={choice.indian} onChange={indian => onChange({ ...choice, indian })}>India, 27 nakshatras</Switch>
-      {choice.indian && <div className="flex pl-9 py-1"><Choice name="Length of the nakshatras" options={NAKSHATRAS} value={choice.unequal} onChange={unequal => onChange({ ...choice, unequal })}/></div>}
+      {choice.indian && <div className="flex ps-9 py-1"><Choice name="Length of the nakshatras" options={NAKSHATRAS} value={choice.unequal} onChange={unequal => onChange({ ...choice, unequal })}/></div>}
     </Dropdown>
   )
 }
@@ -332,7 +332,7 @@ function AspectControls({ aspects, brightness, minorOrb, declinationOrb, shown, 
   const row = type => (
     <div key={type} className="flex items-center gap-3">
       <Switch on={shown.includes(type)} onChange={() => onToggleType(type)}>{type}</Switch>
-      <span className="ml-auto text-[10px] text-slate-500">{aspects.filter(aspect => aspect.type === type).length}</span>
+      <span className="ms-auto text-[10px] text-slate-500">{aspects.filter(aspect => aspect.type === type).length}</span>
       <AspectSample type={type} brightness={brightness}/>
     </div>
   )
@@ -379,7 +379,7 @@ function PlanetControls({ planets, eclipse, natal, pair, brightness, angles, hid
         </div>
       )}
       <button type="button" disabled={!hidden.length} onClick={() => onChange([])}
-        className="mt-2 pt-2 pb-1 w-full border-t border-white/10 text-left text-[10px] text-slate-300 underline underline-offset-2 hover:text-slate-100 disabled:text-slate-600 disabled:no-underline">
+        className="mt-2 pt-2 pb-1 w-full border-t border-white/10 text-start text-[10px] text-slate-300 underline underline-offset-2 hover:text-slate-100 disabled:text-slate-600 disabled:no-underline">
         Show all
       </button>
     </Dropdown>
@@ -452,7 +452,7 @@ function StarControls({ stars, brightness, hidden, onChange, onToggleAll }) {
           <Switch key={star.name} on={!hidden.includes(star.name)}
             onChange={on => onChange(on ? hidden.filter(name => name !== star.name) : [...hidden, star.name])}>
             <StarSample star={star} brightness={brightness}/>
-            <span className="text-left tracking-[0.04em] normal-case">{star.name}</span>
+            <span className="text-start tracking-[0.04em] normal-case">{star.name}</span>
           </Switch>
         ))}
       </div>
@@ -473,7 +473,7 @@ function StarControls({ stars, brightness, hidden, onChange, onToggleAll }) {
         </>}
       </div>
       <button type="button" disabled={!hidden.length} onClick={() => onChange([])}
-        className="mt-2 pt-2 pb-1 w-full border-t border-white/10 text-left text-[10px] text-slate-300 underline underline-offset-2 hover:text-slate-100 disabled:text-slate-600 disabled:no-underline">
+        className="mt-2 pt-2 pb-1 w-full border-t border-white/10 text-start text-[10px] text-slate-300 underline underline-offset-2 hover:text-slate-100 disabled:text-slate-600 disabled:no-underline">
         Show all
       </button>
     </Dropdown>
@@ -812,7 +812,7 @@ export default function CosmogramWheel({ data, natal, pair, dayOnly, outerDayOnl
           <CometControls comets={data.comets || []} shown={comets} choice={cometChoice} onChange={onCometChoiceChange} passages={cometPassages} brightness={brightness}/>
         </div>
       </div>
-      {corner && <div className="relative z-10 h-0" style={neutralPart(brightness)}><div className="absolute right-0 -top-4 sm:top-0">{corner}</div></div>}
+      {corner && <div className="relative z-10 h-0" style={neutralPart(brightness)}><div className="absolute end-0 -top-4 sm:top-0">{corner}</div></div>}
       <div className="w-full max-w-[650px] mx-auto">
         <div ref={place} className="mx-auto" style={{ width: wheelWidth(top) }}>
           <svg ref={svg} viewBox="6 6 588 588" role="img" aria-label={t`${data.meta.zodiac === 'tropical' ? 'Tropical' : 'Sidereal'} cosmogram${angles ? ', Ascendant on the left' : ', without a place'}`} className="w-full h-auto overflow-visible select-none" style={{ WebkitTouchCallout: 'none' }}

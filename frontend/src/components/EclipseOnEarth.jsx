@@ -41,7 +41,7 @@ function GlobeWindow({ title, when, seen, map, instant, clock, brightness, onClo
       {size => <>
         {children(size, map ? instantAt(map, play.part) : instant)}
         <PlayBar play={play} disabled={!map} name="Play the eclipse" label="Moment of the eclipse" text={time}>
-          <span className="w-10 text-right text-[12px] tabular-nums text-slate-100">{time}</span>
+          <span className="w-10 text-end text-[12px] tabular-nums text-slate-100">{time}</span>
         </PlayBar>
         <div className="mt-3 text-center text-[11px] leading-relaxed text-slate-400">
           {seen && <p className="text-[12px] text-slate-100">{seen}</p>}

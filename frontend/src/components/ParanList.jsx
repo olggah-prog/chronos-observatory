@@ -50,7 +50,7 @@ export default function ParanList({ instant, place, stars, brightness, disabled,
   )
   return (
     <div ref={root}>
-      <div className="flex items-center justify-between">
+      <div className="time-row flex items-center justify-between">
         {arrow(-1)}
         <span className="text-[13px] tabular-nums text-slate-100">{dateName(day)}</span>
         {arrow(1)}
@@ -62,7 +62,7 @@ export default function ParanList({ instant, place, stars, brightness, disabled,
           const current = Math.abs(Date.parse(middle_utc) - instant) < 60000
           return (
             <button key={[body1, angle1, body2, angle2].join()} type="button" disabled={disabled || !ready} aria-current={current || undefined} onClick={() => onPick(paran)}
-              className={'w-full h-8 px-1.5 flex items-center gap-2 rounded text-left text-[11px] whitespace-nowrap hover:bg-white/10 ' + (current ? 'bg-white/10 text-white' : 'text-slate-300')}>
+              className={'w-full h-8 px-1.5 flex items-center gap-2 rounded text-start text-[11px] whitespace-nowrap hover:bg-white/10 ' + (current ? 'bg-white/10 text-white' : 'text-slate-300')}>
               <span className="tabular-nums text-slate-500">{clockOf(localTime(Date.parse(middle_utc), place))}</span>
               {side(body1, angle1)}
               {side(body2, angle2)}

@@ -15,7 +15,7 @@ const HALL = { href: '/ancient-skies', name: 'Ancient skies', about: 'Old instru
 export default function PageLinks({ withComets, onOpenHall }) {
   const pages = [...(onOpenHall ? [{ ...HALL, onClick: openHere(onOpenHall) }] : []), ...LISTS, ...(withComets ? [COMETS] : [])]
   return (
-    <nav aria-label="Pages" className="flex items-center gap-x-4 sm:gap-x-3 pl-1.5 sm:pl-0 text-[11px] tracking-[0.12em] uppercase text-slate-100">
+    <nav aria-label="Pages" className="flex items-center gap-x-4 sm:gap-x-3 ps-1.5 sm:ps-0 text-[11px] tracking-[0.12em] uppercase text-slate-100">
       {pages.map(({ href, name, about, onClick }) => <a key={href} href={href} title={about} onClick={onClick} className="py-1.5 whitespace-nowrap hover:text-white hover:underline underline-offset-4">{name}</a>)}
     </nav>
   )

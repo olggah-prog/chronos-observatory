@@ -68,9 +68,9 @@ function CometList({ comets, chosen, onChoose }) {
         <div className={TITLE + ' mb-1'}>{title}</div>
         {list.map(comet => (
           <button key={comet.id} type="button" aria-current={comet.id === chosen || undefined} onClick={() => onChoose(comet.id)}
-            className={'w-full px-2 py-1.5 flex items-baseline gap-2 rounded text-left text-[12px] hover:bg-white/10 ' + (comet.id === chosen ? 'bg-white/10 text-white' : 'text-slate-300')}>
+            className={'w-full px-2 py-1.5 flex items-baseline gap-2 rounded text-start text-[12px] hover:bg-white/10 ' + (comet.id === chosen ? 'bg-white/10 text-white' : 'text-slate-300')}>
             <span className="truncate">{comet.name}</span>
-            <span className="ml-auto shrink-0 text-[10px] tabular-nums text-slate-500">{comet.passages.length > 1 ? t`${comet.passages.length} returns` : shortDate(comet.passages[0].perihelion_utc)}</span>
+            <span className="ms-auto shrink-0 text-[10px] tabular-nums text-slate-500">{comet.passages.length > 1 ? t`${comet.passages.length} returns` : shortDate(comet.passages[0].perihelion_utc)}</span>
           </button>
         ))}
       </div>
@@ -94,7 +94,7 @@ function Record({ record, mansions }) {
         <span className="text-[12px] text-slate-400">{record.region}{record.region !== record.civilization && ` · ${record.civilization}`}</span>
       </div>
       <p className="mt-1.5 text-[12px] leading-relaxed text-slate-300">{record.description}</p>
-      {record.quote && <blockquote className="mt-2 pl-3 border-l border-white/20 text-[12px] leading-relaxed text-slate-400">“{record.quote}”</blockquote>}
+      {record.quote && <blockquote className="mt-2 ps-3 border-s border-white/20 text-[12px] leading-relaxed text-slate-400">“{record.quote}”</blockquote>}
       <div className="mt-2">
         <Rows rows={[
           ['Called', record.original_name.text ? `${record.original_name.text}, “${t(record.original_name.meaning)}”` : `“${t(record.original_name.meaning)}”`],
@@ -137,7 +137,7 @@ function Comet({ id, mansions }) {
           <h2 className="text-lg text-white">{comet.name}</h2>
           <div className="text-[12px] text-slate-400">{comet.designation} · {CATEGORIES[comet.category]}</div>
         </div>
-        <a href={cosmogramAt(passage.perihelion_utc, comet.id)} className="sm:ml-auto px-4 py-2 rounded border border-slate-400/30 text-[11px] text-slate-100 hover:bg-white/10">Show on the cosmogram, {shortDate(passage.perihelion_utc)}</a>
+        <a href={cosmogramAt(passage.perihelion_utc, comet.id)} className="sm:ms-auto px-4 py-2 rounded border border-slate-400/30 text-[11px] text-slate-100 hover:bg-white/10">Show on the cosmogram, {shortDate(passage.perihelion_utc)}</a>
       </div>
 
       <section className={PANEL}>
@@ -236,7 +236,7 @@ export default function CometsPage() {
             <nav aria-label="Catalogue of comets" className="max-h-64 lg:max-h-none overflow-y-auto">
               <CometList comets={list.comets} chosen={chosen} onChoose={choose}/>
               <button type="button" aria-current={chosen === RECORDS || undefined} onClick={() => choose(RECORDS)}
-                className={'w-full px-2 py-1.5 rounded text-left text-[12px] hover:bg-white/10 ' + (chosen === RECORDS ? 'bg-white/10 text-white' : 'text-slate-300')}>All historical records · {history.records.length}</button>
+                className={'w-full px-2 py-1.5 rounded text-start text-[12px] hover:bg-white/10 ' + (chosen === RECORDS ? 'bg-white/10 text-white' : 'text-slate-300')}>All historical records · {history.records.length}</button>
             </nav>
             {!known ? <p className="text-[12px] text-slate-400">This comet is not in the catalogue. Choose one from the list.</p>
               : chosen !== RECORDS ? <Comet key={chosen} id={chosen} mansions={history.lunar_mansions}/>

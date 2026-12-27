@@ -12,7 +12,7 @@ export default function LanguageChoice({ onLeave }) {
     <Dropdown id="language-choice" text={LANGUAGES.find(({ code }) => code === language).short} buttonLabel="Language" panelLabel="Language" panelClass="w-max" atRight>
       {close => LANGUAGES.map(({ code, name }) => (
         <button key={code} type="button" lang={code} aria-pressed={code === language} onClick={() => code === language ? close() : choose(code)}
-          className={'block w-full py-1.5 text-left text-[12px] ' + (code === language ? 'text-white' : 'text-slate-400 hover:text-slate-100')}>
+          className={'block w-full py-1.5 text-start text-[12px] ' + (code === language ? 'text-white' : 'text-slate-400 hover:text-slate-100')}>
           {name}
         </button>
       ))}

@@ -9,7 +9,7 @@ export default function HistoryBar({ event, dayOnly }) {
   return (
     <section aria-label="Which event it is" className="mt-5 px-1 flex flex-wrap items-baseline gap-x-6 gap-y-1.5">
       <h2 className="text-lg text-white">{event.title}</h2>
-      <nav aria-label="Events" className="sm:ml-auto flex items-baseline gap-x-5 text-[11px] text-slate-300">
+      <nav aria-label="Events" className="sm:ms-auto flex items-baseline gap-x-5 text-[11px] text-slate-300">
         {before && <a href={eventAddress(before.id)} title={before.title} className="hover:text-slate-100">‹ Earlier</a>}
         <a href="/events" className={LINK}>All events</a>
         {after && <a href={eventAddress(after.id)} title={after.title} className="hover:text-slate-100">Later ›</a>}

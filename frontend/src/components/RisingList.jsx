@@ -71,12 +71,12 @@ export default function RisingList({ instant, place, stars, brightness, disabled
           return (
             <button key={rising.kind + rising.body + rising.utc} type="button" disabled={disabled || !ready} data-nearest={rising === nearest || undefined}
               aria-current={current || undefined} onClick={() => onPick(rising)}
-              className={'w-full h-8 px-1.5 flex items-center gap-2 rounded text-left text-[11px] whitespace-nowrap hover:bg-white/10 ' + (current ? 'bg-white/10 text-white' : 'text-slate-300')}>
-              <span className="w-12 text-right tabular-nums">{dayName(month, day)}</span>
+              className={'w-full h-8 px-1.5 flex items-center gap-2 rounded text-start text-[11px] whitespace-nowrap hover:bg-white/10 ' + (current ? 'bg-white/10 text-white' : 'text-slate-300')}>
+              <span className="w-12 rtl:w-16 text-end tabular-nums">{dayName(month, day)}</span>
               <span className="tabular-nums text-slate-500">{clockOf(local)}</span>
               <SkyMark name={rising.body} stars={stars} brightness={brightness}/>
               <span className="truncate">{rising.body}</span>
-              <span className="ml-auto text-slate-400">{kinds[rising.kind]}</span>
+              <span className="ms-auto text-slate-400">{kinds[rising.kind]}</span>
             </button>
           )
         })}

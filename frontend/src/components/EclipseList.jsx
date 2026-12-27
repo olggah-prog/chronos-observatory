@@ -43,12 +43,12 @@ export default function EclipseList({ instant, place, brightness, disabled, load
           const current = Math.abs(Date.parse(eclipse.greatest_utc) - instant) < 60000
           return (
             <button key={eclipse.greatest_utc} type="button" disabled={disabled || !ready} aria-current={current || undefined} onClick={() => onPick(eclipse)}
-              className={'w-full h-8 px-1.5 flex items-center gap-2.5 rounded text-left text-[11px] whitespace-nowrap hover:bg-white/10 ' + (current ? 'bg-white/10 text-white' : 'text-slate-300')}>
+              className={'w-full h-8 px-1.5 flex items-center gap-2.5 rounded text-start text-[11px] whitespace-nowrap hover:bg-white/10 ' + (current ? 'bg-white/10 text-white' : 'text-slate-300')}>
               <AstroGlyph name={eclipse.body} size={20} color={brightPlanet(eclipse.body, PLANET_META[eclipse.body].color, brightness)}
                 moonElongation={180} eclipse={eclipseSymbol(eclipse)} brightness={brightness}/>
-              <span className="w-12 text-right tabular-nums">{dayName(month, day)}</span>
+              <span className="w-12 rtl:w-16 text-end tabular-nums">{dayName(month, day)}</span>
               <span className="tabular-nums text-slate-500">{clockOf(local)}</span>
-              <span className="ml-auto">{eclipseKind(eclipse)}</span>
+              <span className="ms-auto">{eclipseKind(eclipse)}</span>
             </button>
           )
         })}

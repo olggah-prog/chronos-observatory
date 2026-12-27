@@ -29,8 +29,8 @@ export default function Dropdown({ id, text, buttonLabel, panelLabel, panelClass
     }
   }, [open])
 
-  const place = atRight ? 'right-0' : center ? 'left-1/2 -translate-x-1/2' : below ? 'right-0 sm:right-auto sm:left-0' : 'left-0 lg:left-auto lg:right-0'
-  const look = 'text-[11px] tracking-[0.12em] uppercase ' + (center || atRight ? 'gap-1.5 py-1.5 text-slate-100' : text ? 'gap-2 xl:gap-1.5 py-1.5 lg:pl-3 xl:pl-1 text-slate-100' : 'gap-2 p-2 xl:px-1 text-slate-400')
+  const place = atRight ? 'end-0' : center ? 'left-1/2 -translate-x-1/2' : below ? 'end-0 sm:end-auto sm:start-0' : 'start-0 lg:start-auto lg:end-0'
+  const look = 'text-[11px] tracking-[0.12em] uppercase ' + (center || atRight ? 'gap-1.5 py-1.5 text-slate-100' : text ? 'gap-2 xl:gap-1.5 py-1.5 lg:ps-3 xl:ps-1 text-slate-100' : 'gap-2 p-2 xl:px-1 text-slate-400')
 
   function close() {
     setOpen(false)
