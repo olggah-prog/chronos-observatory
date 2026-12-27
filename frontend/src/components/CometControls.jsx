@@ -1,6 +1,7 @@
 import { cometColor, switchComet } from '../utils/comets'
 import CometGlyph from './CometGlyph'
 import Dropdown from './Dropdown'
+import PageLink from './PageLink'
 import Switch from './Switch'
 
 /**
@@ -11,6 +12,7 @@ export default function CometControls({ comets, shown, choice, onChange, brightn
   const isShown = id => shown.some(comet => comet.id === id)
   return (
     <Dropdown id="comet-panel" text="Comets" buttonLabel="Choose comets" panelLabel="Comets shown on the wheel" panelClass="w-80 max-w-full">
+      <div className="mb-1 pb-1 border-b border-white/10"><PageLink href="/comets" name="All comets" about="Their orbits and history"/></div>
       <Switch on={choice.bright} onChange={on => onChange({ ...choice, bright: on })}>
         <span className="text-left tracking-[0.04em] normal-case">Bright comets appear by themselves</span>
       </Switch>
@@ -27,7 +29,6 @@ export default function CometControls({ comets, shown, choice, onChange, brightn
         ))}
         {!comets.length && <p className="py-1 text-[11px] text-slate-400">No comet of the catalogue has a reliable orbit for this date.</p>}
       </div>
-      <a href="/comets" className="block mt-2 pt-2 pb-1 border-t border-white/10 text-[11px] text-slate-300 underline underline-offset-2 hover:text-slate-100">All comets, orbits and history</a>
     </Dropdown>
   )
 }
