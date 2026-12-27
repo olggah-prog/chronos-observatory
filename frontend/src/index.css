@@ -13,6 +13,10 @@
   html:not([lang='en']) body {
     font-family: Iosevka, 'Courier New', monospace;
   }
+  /* The words above the wheel are longer here, and a second row would make the wheel smaller. */
+  :is([lang='es'], [lang='fr'], [lang='pt']) .menu-row button {
+    letter-spacing: 0.06em;
+  }
 
   * {
     box-sizing: border-box;
