@@ -1,3 +1,4 @@
+import { Suspense, lazy } from 'react'
 import { ANGLE_FACTS, ASPECT_MEANINGS, BODY_FACTS, POINT_FACTS, SEASON_FACTS, SIGN_FACTS, SPECTRUM_COLOR, STAR_FACTS } from '../data/facts'
 import { aspectColor, isByDeclination } from '../utils/aspects'
 import { brightPlanet, brightRetrograde, neutral } from '../utils/brightness'
@@ -20,6 +21,8 @@ import PlanetCycle from './PlanetCycle'
 import RetrogradeLetter from './RetrogradeLetter'
 import { StarSample } from './StarDot'
 import { t } from '../i18n'
+
+const JupiterSaturn = lazy(() => import('./JupiterSaturn')) // with a table of 7000 years
 
 const KM_PER_AU = 149597870.7
 const SIGN_COLOR = 'rgba(214,223,236,0.85)' // as on the wheel, a little stronger
@@ -255,6 +258,11 @@ export default function SelectedCard({ selected, clock, loadCycle, onPickMoment,
   const inner = chart.pair ? chart.pair.inner : 'birth chart'
   const outer = chart.pair ? chart.pair.outer : chart.moving?.whose
   const whose = chart.natalChart && (selected.kind === 'body' ? ` · ${selected.natal ? inner : outer}` : selected.kind === 'angle' && movingAngle(selected.name) ? ` · ${outer}` : ['angle', 'point'].includes(selected.kind) ? ` · ${inner}` : '')
+  const hasFigure = selected.kind === 'body' && hasCycle(selected.body.name) && (selected.natal || directed?.kind !== 'solar_arc')
+  const figure = hasFigure && {
+    instant: Date.parse(selected.natal ? chart.natalChart.timestamp_utc : directed?.progressed_utc || chart.chart.timestamp_utc),
+    zodiac: chart.chart.meta.zodiac, clock, brightness: chart.brightness, onPick: selected.natal || chart.pair || directed ? undefined : onPickMoment,
+  }
   return (
     <section data-card={selected.kind} className="border border-white/10 rounded p-4 bg-white/[0.025]">
       <div className="text-[9px] tracking-[0.25em] text-slate-500 uppercase mb-3">{kind}{whose}</div>
@@ -274,9 +282,8 @@ export default function SelectedCard({ selected, clock, loadCycle, onPickMoment,
           </div>
         ))}
       </dl>
-      {selected.kind === 'body' && hasCycle(selected.body.name) && (selected.natal || directed?.kind !== 'solar_arc') && <PlanetCycle key={selected.body.name} body={selected.body.name}
-        instant={Date.parse(selected.natal ? chart.natalChart.timestamp_utc : directed?.progressed_utc || chart.chart.timestamp_utc)} zodiac={chart.chart.meta.zodiac} clock={clock} brightness={chart.brightness}
-        load={loadCycle} onPick={selected.natal || chart.pair || directed ? undefined : onPickMoment}/>}
+      {hasFigure && <PlanetCycle key={selected.body.name} body={selected.body.name} {...figure} load={loadCycle}/>}
+      {hasFigure && ['Jupiter', 'Saturn'].includes(selected.body.name) && <Suspense fallback={null}><JupiterSaturn {...figure}/></Suspense>}
       {link && <a href={link.href} className="inline-block mt-3 text-[11px] text-slate-300 underline underline-offset-2 hover:text-slate-100">{link.text}</a>}
     </section>
   )

@@ -638,6 +638,16 @@ To add a comet: a line in `COMETS` of `tools/build_comet_data.py`, run it, then 
 - Pulling a planet moves the date; in progressions only the Sun to Mars, as slower ones would need thousands of years.
 - Address: `/cosmogram?person=Q937&transits=progressions` or `solar_arc`.
 
+## The cycle of Jupiter and Saturn
+
+- In the cards of Jupiter and Saturn, below the figure of the planet: the great conjunctions joined in their order, as in Kepler's drawing. A click opens the window
+  (`components/JupiterSaturnWindow.jsx`) with the phases of the cycle, the ages of the elements and all 353 meetings from 4000 BC to 2999 on a strip.
+- `frontend/src/data/great_conjunctions.json` is made by `tools/build_great_conjunctions.py` (about a minute) from our own ephemeris, so the page needs nothing from the server.
+  Build it again when the ephemeris, delta T or the ayanamsha changes; `tests/test_great_conjunctions.py` compares them.
+- A meeting is the same ecliptic longitude. With three in one cycle the middle one stands for them in the drawing and on the strip, and squares and oppositions can come up to five times.
+- An age begins with the first two meetings in a row in a new element. That is our rule; in the tropical zodiac it gives the usual 1603, 1842 and 2020. The sidereal zodiac has other
+  ages (earth since 1961, air from 2199), so the window has a choice, which begins with the zodiac of the chart.
+
 ## Eclipses on the globe
 
 - While there is an eclipse in the chart, a small globe beside the wheel shows where on the Earth it is seen; a click opens a large one
