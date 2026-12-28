@@ -1,16 +1,10 @@
-import { nearestMajor } from './orbs'
+import { declinationAspects, longitudeAspects } from './orbs'
 import { POINTS } from './points'
 import { t } from '../i18n'
 
 // Transits: the planets of a chosen moment around a birth chart that stands still.
 // Only longitudes that the server has calculated are compared here.
 // In a synastry the planets of a second person take the place of the moving ones, and nothing moves.
-
-const WIDEST_MINOR_ORB = 1
-
-const MINOR_ANGLES = {
-  semisextile: 30, semisquare: 45, quintile: 72, sesquiquadrate: 135, biquintile: 144, quincunx: 150,
-}
 
 // As in the birth chart itself, the angles, the South Node and calculated points take part only in conjunctions.
 const ANGLES = ['ASC', 'DSC', 'MC', 'IC']
@@ -29,21 +23,8 @@ export const plainName = name => isNatal(name) ? name.slice(NATAL.length) : name
 export const spokenName = (name, pair) => pair && !ANGLES.includes(name) ? `${plainName(name)} (${isNatal(name) ? pair.inner : pair.outer})`
   : isNatal(name) ? t`birth ${plainName(name)}` : name
 
-export const minorOrb = orb => Math.min(orb, WIDEST_MINOR_ORB)
-
-// Parallels and contraparallels, as on the server. The South Node mirrors the North Node, so it has none.
-function declinationAspect(planet, target, orb) {
-  if ([planet.name, target.name].includes('SNode') || target.declination === undefined) return []
-  const distance = Math.abs(Math.abs(planet.declination) - Math.abs(target.declination))
-  if (!(distance <= minorOrb(orb))) return []
-  const type = planet.declination < 0 === target.declination < 0 ? 'parallel' : 'contraparallel'
-  return [{ planet1: planet.name, planet2: target.key, type, declination1: planet.declination, declination2: target.declination, orb: distance }]
-}
-
-const apart = (a, b) => Math.abs(((a - b) % 360 + 540) % 360 - 180)
-
 /** Aspects from moving planets (`planet1`) to birth planets and angles (`planet2`), like those of the server. */
-export function transitAspects(planets, natalPlanets, angles, orb) {
+export function transitAspects(planets, natalPlanets, angles, orbs) {
   const targets = [
     ...natalPlanets.map(({ name, longitude, declination }) => ({ name, key: natalName(name), longitude, declination })),
     ...Object.entries(angles).map(([name, longitude]) => ({ name: name.toUpperCase(), key: name.toUpperCase(), longitude })),
@@ -52,16 +33,13 @@ export function transitAspects(planets, natalPlanets, angles, orb) {
     // Aspects between the nodes come in pairs that say the same, so one pair is enough.
     if (NODES.includes(planet.name) && NODES.includes(target.name) && (planet.name !== 'NNode' || target.name !== 'NNode')) return []
     const onlyConjunction = [planet.name, target.name].some(name => CONJUNCTION_ONLY.includes(name))
-    const separation = apart(planet.longitude, target.longitude)
-    const near = [nearestMajor(separation), ...Object.entries(MINOR_ANGLES).map(([type, angle]) => ({ type, angle, distance: Math.abs(separation - angle), minor: true }))]
-    const byLongitude = near.flatMap(({ type, angle, distance, minor }) => {
-      if (onlyConjunction && type !== 'conjunction') return []
+    const byLongitude = longitudeAspects(planet.longitude, target.longitude, orbs, onlyConjunction)
       // Opposite one node is on the other one, and that conjunction is shown already.
-      if (type === 'opposition' && NODES.includes(planet.name) !== NODES.includes(target.name)) return []
-      if (distance > (minor ? minorOrb(orb) : orb)) return []
-      return [{ planet1: planet.name, planet2: target.key, type, angle, separation, orb: distance }]
-    })
-    return [...byLongitude, ...declinationAspect(planet, target, orb)]
+      .filter(({ type }) => type !== 'opposition' || NODES.includes(planet.name) === NODES.includes(target.name))
+    // Angles and points have no declination here, and the South Node mirrors the North Node.
+    const hasDeclination = target.declination !== undefined && ![planet.name, target.name].includes('SNode')
+    return [...byLongitude, ...(hasDeclination ? declinationAspects(planet.declination, target.declination, orbs) : [])]
+      .map(aspect => ({ planet1: planet.name, planet2: target.key, ...aspect }))
   }))
 }
 

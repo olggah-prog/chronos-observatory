@@ -17,8 +17,8 @@ import { useTopOf } from '../hooks/useTopOf'
 import { MARK_SIZE, isMarkedRetrograde, placeMarks } from '../utils/retrograde'
 import { isEquinox } from '../utils/seasons'
 import { placeInnerSymbols, placeSymbols } from '../utils/wheelLayout'
-import { WIDEST_USUAL_ORB } from '../utils/orbs'
-import { houseOf, isNatal, minorOrb, natalName, plainName, spokenName } from '../utils/transits'
+import { ORBS, each } from '../utils/orbs'
+import { houseOf, isNatal, natalName, plainName, spokenName } from '../utils/transits'
 import { isBright, isCluster, isRoyal, outerRadius, placeStars, starColor } from '../utils/stars'
 import AstroGlyph, { GlyphPath } from './AstroGlyph'
 import Choice from './Choice'
@@ -327,27 +327,48 @@ function HouseControls({ shown, onShownChange, system, systemShown, onSystemChan
   )
 }
 
-// A drop-down panel with one switch for all aspects, and under it a switch for each kind.
-function AspectControls({ aspects, brightness, minorOrb, declinationOrb, shown, onToggleAll, onToggleType }) {
+// Sets the orb of a few aspects at once, or of one. While they differ, there is a dash.
+function OrbSelect({ label, types, orbs, onChange }) {
+  const same = types.every(type => orbs[type] === orbs[types[0]])
+  return (
+    <select aria-label={label} title={label} value={same ? orbs[types[0]] : ''} onChange={event => onChange({ ...orbs, ...each(types, Number(event.target.value)) })}
+      className="w-[3.4rem] shrink-0 rounded border border-white/20 bg-[#0b1726] px-1.5 py-0.5 text-[11px] text-slate-100 hover:border-white/50">
+      {!same && <option value="" disabled>—</option>}
+      {ORBS.map(orb => <option key={orb} value={orb}>{orb}°</option>)}
+    </select>
+  )
+}
+
+// A drop-down panel with one switch for all aspects, and under it a switch and an orb for each kind.
+function AspectControls({ aspects, brightness, orbs, usualOrbs, onOrbsChange, shown, onToggleAll, onToggleType }) {
+  const isUsual = ASPECT_TYPES.every(type => orbs[type] === usualOrbs[type])
   const row = type => (
     <div key={type} className="flex items-center gap-3">
       <Switch on={shown.includes(type)} onChange={() => onToggleType(type)}>{type}</Switch>
       <span className="ms-auto text-[10px] text-slate-500">{aspects.filter(aspect => aspect.type === type).length}</span>
       <AspectSample type={type} brightness={brightness}/>
+      <OrbSelect label={t`Orb: ${t(type)}`} types={[type]} orbs={orbs} onChange={onOrbsChange}/>
+    </div>
+  )
+  const group = (name, types) => (
+    <div className="mt-1.5 pt-1.5 border-t border-white/10">
+      <div className="flex items-center justify-between py-0.5 text-[9px] tracking-[0.2em] text-slate-400 uppercase">
+        {name}
+        <span className="flex items-center gap-2">Orb for all <OrbSelect label={t`Orb for all: ${t(name)}`} types={types} orbs={orbs} onChange={onOrbsChange}/></span>
+      </div>
+      {types.map(row)}
     </div>
   )
   return (
-    <Dropdown id="aspect-panel" text="Aspects" buttonLabel="Choose aspects" panelLabel="Aspects shown on the wheel" panelClass="w-60">
-      <Switch on={shown.length > 0} onChange={onToggleAll}>Show aspects</Switch>
-      <div className="mt-1 pt-1 border-t border-white/10">{MAJOR_ASPECTS.map(row)}</div>
-      <div className="mt-2 pt-2 pb-1 border-t border-white/10 text-[9px] tracking-[0.2em] text-slate-500 uppercase">
-        Minor{minorOrb && t` · orb ${minorOrb}°`}
+    <Dropdown id="aspect-panel" text="Aspects" buttonLabel="Choose aspects and orbs" panelLabel="Aspects shown on the wheel, and their orbs" panelClass="w-[19.5rem] max-w-[calc(100vw-3.5rem)]">
+      <div className="flex items-center justify-between">
+        <Switch on={shown.length > 0} onChange={onToggleAll}>Show aspects</Switch>
+        <button type="button" aria-pressed={isUsual} onClick={() => onOrbsChange(usualOrbs)} title="Each aspect gets its usual orb back"
+          className={'px-2.5 py-1 rounded-full border text-[11px] tracking-[0.08em] uppercase transition-colors ' + (isUsual ? 'border-slate-300/60 bg-slate-300/30 text-slate-100' : 'border-slate-500/60 text-slate-300 hover:text-slate-100')}>Usual orbs</button>
       </div>
-      {MINOR_ASPECTS.map(row)}
-      <div className="mt-2 pt-2 pb-1 border-t border-white/10 text-[9px] tracking-[0.2em] text-slate-500 uppercase">
-        By declination{declinationOrb && t` · orb ${declinationOrb}°`}
-      </div>
-      {DECLINATION_ASPECTS.map(row)}
+      {group('Major', MAJOR_ASPECTS)}
+      {group('Minor', MINOR_ASPECTS)}
+      {group('By declination', DECLINATION_ASPECTS)}
     </Dropdown>
   )
 }
@@ -501,7 +522,7 @@ function StarControls({ stars, brightness, hidden, onChange, onToggleAll }) {
  * `skyNote` is the line under the wheel when there is an eclipse, solstice or equinox and nothing is highlighted,
  * and `skyAction` a button beside it.
  */
-export default function CosmogramWheel({ data, natal, pair, dayOnly, outerDayOnly, orb, corner, motion, wheel, pulled, onPull, timeline, skyNote, skyAction, seasons, stars, starContacts, hiddenStars, onHiddenStarsChange, mansionRings, mansionChoice, onMansionChoiceChange, comets, cometChoice, onCometChoiceChange, cometPassages, points, natalPoints, pointChoice, onPointChoiceChange, aspects, shownAspects, onShownAspectsChange, hidden, onHiddenChange, onSelect, selectedPlanet, highlighted, onHighlightedChange, brightness, view, onViewChange, zodiac, onZodiacChange, houseSystem, houseSystemShown, onHouseSystemChange }) {
+export default function CosmogramWheel({ data, natal, pair, dayOnly, outerDayOnly, orbs, usualOrbs, onOrbsChange, corner, motion, wheel, pulled, onPull, timeline, skyNote, skyAction, seasons, stars, starContacts, hiddenStars, onHiddenStarsChange, mansionRings, mansionChoice, onMansionChoiceChange, comets, cometChoice, onCometChoiceChange, cometPassages, points, natalPoints, pointChoice, onPointChoiceChange, aspects, shownAspects, onShownAspectsChange, hidden, onHiddenChange, onSelect, selectedPlanet, highlighted, onHighlightedChange, brightness, view, onViewChange, zodiac, onZodiacChange, houseSystem, houseSystemShown, onHouseSystemChange }) {
   const lastShownAspects = useRef(shownAspects)
   const lastHiddenStars = useRef([])
   const svg = useRef(null)
@@ -608,7 +629,7 @@ export default function CosmogramWheel({ data, natal, pair, dayOnly, outerDayOnl
     const key = aspectKey(aspect)
     if (aspect.type === 'conjunction') {
       // On the way between two charts a fast body can be far from its conjunction; there is none then.
-      if (Math.abs(signedArc(second - first)) > (orb || WIDEST_USUAL_ORB) + 1) return []
+      if (Math.abs(signedArc(second - first)) > orbs.conjunction + 1) return []
       return [{ key, aspect, arc: conjunctionArc(turnOf(first), turnOf(second), contentRadius, natal ? TRANSIT_ARC_HALF : undefined) }]
     }
     if (isByDeclination(aspect.type) && Math.abs(signedArc(second - first)) < PAIR_ARC_WITHIN) {
@@ -803,7 +824,7 @@ export default function CosmogramWheel({ data, natal, pair, dayOnly, outerDayOnl
           <MansionControls choice={mansionChoice} onChange={onMansionChoiceChange}/>
           {angles && <HouseControls shown={housesOn} onShownChange={setHousesOn} system={houseSystem} systemShown={houseSystemShown} onSystemChange={onHouseSystemChange}/>}
           <PlanetControls natal={natal} pair={pair} planets={data.planets} eclipse={data.eclipse} brightness={brightness} angles={angles} hidden={hidden} onChange={onHiddenChange}/>
-          <AspectControls aspects={aspects} brightness={brightness} minorOrb={natal ? minorOrb(orb) : Math.min(orb || Infinity, data.meta.minor_aspect_orb)} declinationOrb={natal ? minorOrb(orb) : data.meta.declination_orb} shown={shownAspects}
+          <AspectControls aspects={aspects} brightness={brightness} orbs={orbs} usualOrbs={usualOrbs} onOrbsChange={onOrbsChange} shown={shownAspects}
             onToggleAll={on => onShownAspectsChange(on ? lastShownAspects.current : [])} onToggleType={toggleAspectType}/>
           {stars.length > 0 && <StarControls stars={stars} brightness={brightness} hidden={hiddenStars} onChange={changeHiddenStars}
             onToggleAll={on => onHiddenStarsChange(on ? lastHiddenStars.current : stars.map(star => star.name))}/>}
@@ -864,8 +885,7 @@ export default function CosmogramWheel({ data, natal, pair, dayOnly, outerDayOnl
               const lit = isLit(key)
               const color = aspectColor(aspect.type, lit ? 1 : brightness)
               if (isByDeclination(aspect.type)) {
-                const widest = natal ? minorOrb(orb) : data.meta.declination_orb
-                return <PairLine key={key} type={aspect.type} arc={arc} from={from} to={to} color={color} lit={lit} opacity={lit ? 1 : brightOpacity(1 - 0.4 * aspect.orb / widest, brightness)}/>
+                return <PairLine key={key} type={aspect.type} arc={arc} from={from} to={to} color={color} lit={lit} opacity={lit ? 1 : brightOpacity(1 - 0.4 * aspect.orb / orbs[aspect.type], brightness)}/>
               }
               if (arc) return <ConjunctionArc key={key} arc={arc} color={color} lit={lit}/>
               const minor = MINOR_ASPECTS.includes(aspect.type)
@@ -875,7 +895,7 @@ export default function CosmogramWheel({ data, natal, pair, dayOnly, outerDayOnl
                 <line data-aspect={aspect.type} {...ends} stroke={color}
                 strokeDasharray={minor ? MINOR_DASH : undefined}
                 strokeOpacity={minor && !lit ? brightOpacity(0.7, brightness) : undefined}
-                strokeWidth={lit ? 2.4 : 1.1} opacity={lit ? 1 : brightOpacity(Math.max(0.4, 1 - aspect.orb / (orb ? 2.5 * orb : 10)), brightness)}/>
+                strokeWidth={lit ? 2.4 : 1.1} opacity={lit ? 1 : brightOpacity(Math.max(0.4, 1 - aspect.orb / (natal ? 2.5 * orbs[aspect.type] : Math.max(10, 1.25 * orbs[aspect.type]))), brightness)}/>
               </g>
             })}
 
