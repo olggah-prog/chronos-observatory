@@ -15,7 +15,7 @@ const PAGES = [
  */
 export default function PageLinks({ open, beside }) {
   return (
-    <nav aria-label="Pages" className="flex items-center gap-x-4 sm:gap-x-3 ps-1.5 sm:ps-0 text-[11px] tracking-[0.12em] uppercase text-slate-100">
+    <nav aria-label="Pages" className="divided flex flex-wrap items-center gap-x-4 sm:gap-x-5 ps-1.5 lg:ps-0 max-lg:overflow-hidden text-[11px] tracking-[0.12em] uppercase text-slate-100">
       {PAGES.filter(({ id }) => open[id] !== false).map(({ id, href, name, about }) => (
         <a key={id} href={href} title={about} aria-current={beside === id || undefined} onClick={open[id] && openHere(open[id])}
           className="py-1.5 whitespace-nowrap hover:text-white hover:underline aria-[current]:text-white aria-[current]:underline underline-offset-4">{name}</a>
