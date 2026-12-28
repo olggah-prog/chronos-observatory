@@ -1,5 +1,4 @@
 import { neutralPart } from '../utils/brightness'
-import OrbChoice from './OrbChoice'
 
 const MODES = [
   { value: 'one', label: 'One chart', hint: 'The chart of one moment' },
@@ -10,10 +9,10 @@ const MODES = [
 const DAY = 86400000
 
 /**
- * Chooses between one chart, transits and a synastry, and sets the orb of each. `mode` is what is chosen; a synastry
+ * Chooses between one chart, transits and a synastry. `mode` is what is chosen; a synastry
  * is on the wheel only when `natal` is there too. `children` stand at the other end of the row.
  */
-export default function TransitBar({ mode, natal, orb, onOrbChange, disabled, onChange, brightness, children }) {
+export default function TransitBar({ mode, natal, disabled, onChange, brightness, children }) {
   const on = Boolean(natal)
   // Someone who switches transits on before entering a birth date sees the same sky twice.
   const isToday = on && Math.abs(Date.parse(natal.data.timestamp_utc) - Date.now()) < DAY
@@ -30,7 +29,6 @@ export default function TransitBar({ mode, natal, orb, onOrbChange, disabled, on
           </button>
         ))}
       </div>
-      {orb !== undefined && <OrbChoice value={orb} hasUsual={mode === 'one'} onChange={onOrbChange}/>}
       {children && <div className="sm:ms-auto">{children}</div>}
       {advice && <span className="text-[11px] text-slate-300">{advice}</span>}
     </div>

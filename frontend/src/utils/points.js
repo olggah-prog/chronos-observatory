@@ -6,7 +6,7 @@ export const POINTS = ['Lilith', 'Selena', ...HORIZON_POINTS]
 export const isPoint = name => POINTS.includes(name)
 
 export const POINT_COLOR = '#9ab0c2' // one quiet colour for all, as they are no bodies
-export const POINT_ORB = 3 // degrees, unless another is chosen; their only aspect is the conjunction
+export const POINT_ORB = 3 // degrees, unless another is chosen for conjunctions; their only aspect is the conjunction
 
 /**
  * The switched on points out of `all` from the server. `choice` is { shown, trueLilith }: the server gives
@@ -24,7 +24,7 @@ export function shownPoints(all = [], { shown, trueLilith }, hasHorizon) {
  * Conjunctions of the points with planets, nodes and angles, in the form of the server's aspects. The points
  * counted from the horizon are not compared with the angles: the Vertex, for one, is always near the Descendant.
  */
-export function pointConjunctions(points, planets, angles, orb = POINT_ORB) {
+export function pointConjunctions(points, planets, angles, orb) {
   const asBodies = Object.entries(angles || {}).map(([name, longitude]) => ({ name: name.toUpperCase(), longitude }))
   return points.flatMap(point => [...planets, ...(point.needs_place ? [] : asBodies)].flatMap(body => {
     const separation = Math.abs(signedArc(point.longitude - body.longitude))

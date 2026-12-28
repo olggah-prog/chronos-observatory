@@ -7,9 +7,9 @@ export const DECLINATION_ASPECTS = ['parallel', 'contraparallel'] // by distance
 export const ASPECT_TYPES = [...MAJOR_ASPECTS, ...MINOR_ASPECTS, ...DECLINATION_ASPECTS]
 export const isByDeclination = type => DECLINATION_ASPECTS.includes(type)
 
-// Whether an aspect is close enough to stand out in the list: its orb is 0 point something. When the list
-// has only such ones, because the chosen `widest` orb is 1°, it is 0.0 something. So it is for parallels, whose orb is always 1°.
-export const isClose = ({ type, orb }, widest) => Number(orb.toFixed(2)) < (isByDeclination(type) || (widest && widest <= 1) ? 0.1 : 1)
+// Whether an orb is small enough to stand out in a list: it is 0 point something. When the list has
+// only such ones, because the `widest` orb is 1°, it is 0.0 something.
+export const isClose = ({ orb }, widest) => Number(orb.toFixed(2)) < (widest <= 1 ? 0.1 : 1)
 
 const ASPECT_COLORS = {
   conjunction: '#d8453f',

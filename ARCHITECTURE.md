@@ -472,12 +472,11 @@ To add a comet: a line in `COMETS` of `tools/build_comet_data.py`, run it, then 
 
 ## Orbs
 
-- "Orb" beside "One chart / Transits / Synastry" sets how far from exact an aspect can be, from 1° to 20°, for each of the three separately
-  (`OrbChoice.jsx`, `utils/orbs.js`). Transits begin with 1° and a synastry with 3°.
-- One chart begins with "Usual": the aspects of the server, with an orb for each kind (`MAJOR_ASPECTS` in `sky_engine.py`). With a chosen orb
-  the page compares the same bodies by itself (`majorAspects`), and all major aspects have that orb.
-- Over 15° a pair can be within reach of two major aspects; only the closer one counts.
-- Minor aspects and parallels keep narrow orbs whatever is chosen: at most 2° and 1° in one chart, 1° in transits and a synastry.
+- Every aspect has an orb of its own from 1° to 20°, chosen in the Aspects menu, separately for one chart, transits and a synastry. The heading of each group
+  sets all of its aspects at once, and "Usual orbs" brings back those in `USUAL_ORBS` (`frontend/src/utils/orbs.js`).
+- The page works out all aspects from the longitudes and declinations of the server (`chartAspects`, `transitAspects`). For one chart the usual orbs are
+  those of the server, so its `aspects`, `minor_aspects` and `declination_aspects` say the same.
+- With wide orbs a pair can be within reach of a few aspects. Only the closest major one counts, and the closest of the minor ones that are switched on (`onlyClosest`).
 
 ## Calculated points
 
@@ -487,7 +486,7 @@ To add a comet: a line in `COMETS` of `tools/build_comet_data.py`, run it, then 
   Selena is not a real body: its even motion is copied from `seorbel.txt` of Swiss Ephemeris.
 - By night the Sun and Moon change places in the Parts of Fortune and Spirit; night is when the Sun's centre is below the horizon.
 - `needs_place` marks those counted from the horizon. They are not there in the World view or without a time of birth.
-- Their only aspect is the conjunction, calculated on the page (`frontend/src/utils/points.js`) with an orb of 3°, or the chosen one.
+- Their only aspect is the conjunction, calculated on the page (`frontend/src/utils/points.js`) with an orb of 3°, or the orb chosen for conjunctions.
   With transits they belong to the birth chart.
 
 ## Lunar mansions
