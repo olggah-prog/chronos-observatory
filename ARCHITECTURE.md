@@ -484,7 +484,7 @@ To add a comet: a line in `COMETS` of `tools/build_comet_data.py`, run it, then 
 ## Lunar mansions
 
 - `mansions.py` adds `mansions` to the answer of `/api/cosmogram`: the 28 xiu of China and the 27 nakshatras of India. Both are tied to stars, not
-  to an ayanamsha, and are off until switched on in the Mansions menu.
+  to an ayanamsha, and are off until switched on in the Lunar mansions menu.
 - China: the system of the Han dynasty. Each mansion begins at its own star and is counted along the equator, so the edges on the wheel are where the
   hour circles of these stars cross the ecliptic. The widths of about 100 BC in the Huainanzi and the Han shu check the choice of the stars (`tests/test_mansions.py`).
   Until December 2026 the table had other stars, from a later list, for Xin, Kui, Zi and Shen. An older system, ascribed to Gan De, is left out: not all its stars are known.
@@ -496,7 +496,7 @@ To add a comet: a line in `COMETS` of `tools/build_comet_data.py`, run it, then 
 ## The hall of ancient skies
 
 - `/ancient-skies`, "Ancient skies" in the upper row of the cosmogram: the seven old instruments side by side, from the oldest to the youngest, each set for the chart. It is the only
-  way to them; before, they were in the Zodiac and Mansions menus. `utils/ancientSkies.js` is the list, `components/AncientSkiesHall.jsx` the page.
+  way to them; before, they were in the Zodiac and Lunar mansions menus. `utils/ancientSkies.js` is the list, `components/AncientSkiesHall.jsx` the page.
 - It is a dialog over the cosmogram, which stays mounted under it, and so are the windows (`/ancient-skies/maya-calendar`). `hooks/useHall.js` keeps the address, so Back leads from an instrument to
   the hall and from there to the same chart. Opened directly, the address shows the hall for the chart with which the cosmogram would open. New addresses need a rewrite in `vercel.json`.
 - The small pictures (`components/HallPicture.jsx`) are drawn by the components of the windows, with `bare` for no words. Only one of them moves at a time, the one under the mouse or else the next

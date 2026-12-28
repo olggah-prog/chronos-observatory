@@ -300,7 +300,7 @@ const NAKSHATRAS = [
 
 function MansionControls({ choice, onChange }) {
   return (
-    <Dropdown below id="mansion-panel" text="Mansions" buttonLabel="Lunar mansions" panelLabel="Lunar mansions" panelClass="w-max">
+    <Dropdown below id="mansion-panel" text="Lunar mansions" buttonLabel="Lunar mansions" panelLabel="Lunar mansions" panelClass="w-max">
       <Switch on={choice.chinese} onChange={chinese => onChange({ ...choice, chinese })}>China, 28 xiu</Switch>
       <Switch on={choice.indian} onChange={indian => onChange({ ...choice, indian })}>India, 27 nakshatras</Switch>
       {choice.indian && <div className="flex ps-9 py-1"><Choice name="Length of the nakshatras" options={NAKSHATRAS} value={choice.unequal} onChange={unequal => onChange({ ...choice, unequal })}/></div>}
@@ -327,7 +327,7 @@ function HouseControls({ shown, onShownChange, system, systemShown, onSystemChan
   )
 }
 
-// One switch for all aspects, and a drop-down panel with a switch for each kind.
+// A drop-down panel with one switch for all aspects, and under it a switch for each kind.
 function AspectControls({ aspects, brightness, minorOrb, declinationOrb, shown, onToggleAll, onToggleType }) {
   const row = type => (
     <div key={type} className="flex items-center gap-3">
@@ -337,9 +337,9 @@ function AspectControls({ aspects, brightness, minorOrb, declinationOrb, shown, 
     </div>
   )
   return (
-    <Dropdown id="aspect-panel" buttonLabel="Choose aspects" panelLabel="Aspects shown on the wheel" panelClass="w-60"
-      before={<Switch on={shown.length > 0} onChange={onToggleAll}>Aspects</Switch>}>
-      {MAJOR_ASPECTS.map(row)}
+    <Dropdown id="aspect-panel" text="Aspects" buttonLabel="Choose aspects" panelLabel="Aspects shown on the wheel" panelClass="w-60">
+      <Switch on={shown.length > 0} onChange={onToggleAll}>Show aspects</Switch>
+      <div className="mt-1 pt-1 border-t border-white/10">{MAJOR_ASPECTS.map(row)}</div>
       <div className="mt-2 pt-2 pb-1 border-t border-white/10 text-[9px] tracking-[0.2em] text-slate-500 uppercase">
         Minor{minorOrb && t` · orb ${minorOrb}°`}
       </div>
@@ -442,7 +442,7 @@ function MansionRing({ ring, outer, turnOf, isLit, line, brightness }) {
   )
 }
 
-// One switch for the whole star ring, and a drop-down panel with a switch for each star.
+// A drop-down panel with one switch for the whole star ring, and under it a switch for each star.
 function StarControls({ stars, brightness, hidden, onChange, onToggleAll }) {
   const group = (title, list) => (
     <>
@@ -459,9 +459,9 @@ function StarControls({ stars, brightness, hidden, onChange, onToggleAll }) {
     </>
   )
   return (
-    <Dropdown id="star-panel" buttonLabel="Choose stars" panelLabel="Stars shown on the wheel" panelClass="w-80 max-w-full sm:w-[30rem]"
-      before={<Switch on={hidden.length < stars.length} onChange={onToggleAll}>Stars</Switch>}>
-      <div className="max-h-[60vh] overflow-y-auto">
+    <Dropdown id="star-panel" text="Stars" buttonLabel="Choose stars" panelLabel="Stars shown on the wheel" panelClass="w-80 max-w-full sm:w-[30rem]">
+      <Switch on={hidden.length < stars.length} onChange={onToggleAll}>Show stars</Switch>
+      <div className="mt-1 pt-1 border-t border-white/10 max-h-[60vh] overflow-y-auto">
         {group('Royal', stars.filter(isRoyal))}
         <div className="mt-2 border-t border-white/10"/>
         {group('Brightest', stars.filter(star => isBright(star) && !isRoyal(star)))}
