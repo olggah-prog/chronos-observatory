@@ -153,5 +153,18 @@
  "[grid-area:1/1]",
  "opacity-0",
  "text/plain;charset=utf-8",
- "position:fixed;top:0;opacity:0"
+ "position:fixed;top:0;opacity:0",
+ "Weather not found",
+ "space-y-1.5",
+ "font-normal",
+ "ERA5,",
+ "ECMWF IFS,",
+ "ECMWF",
+ "Open-Meteo",
+ ", CC BY 4.0.",
+ "GHCN-Daily,",
+ "NOAA",
+ "CC BY 4.0",
+ "Support for the Twentieth Century Reanalysis Project version 3 dataset is provided by the U.S. Department of Energy, Office of Science Biological and Environmental Research (BER), by the National Oceanic and Atmospheric Administration Climate Program Office, and by the NOAA Physical Sciences Laboratory.",
+ "NOAA-CIRES-DOE 20th Century Reanalysis V3"
 ]
