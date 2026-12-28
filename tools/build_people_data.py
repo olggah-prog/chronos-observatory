@@ -2,13 +2,16 @@
 
 Usage:
     python tools/build_people_data.py WORK_FOLDER
+    python tools/build_people_data.py WORK_FOLDER --add
 
 Asks the Wikidata Query Service (CC0) for people with articles in many languages, and the Open
 Gauquelin Database (CC BY-SA 4.0) for times of birth. Answers are kept in WORK_FOLDER, so that a
-run that was cut short goes on where it stopped; the whole takes about an hour.
+run that was cut short goes on where it stopped; the whole takes about two hours. With --add the
+people who are in the list already stay as they are, and only those who are missing are asked about.
 
 Wikidata gives whole dates in the Gregorian calendar whatever the source had, and says which that
-was. A month or year alone is given as in the source.
+was. A month or year alone is given as in the source. "0970s" is a decade, "-001400c" the 14th
+century BC and "-002000m" a millennium.
 """
 import csv
 import gzip
@@ -37,6 +40,7 @@ from city_search import local_utc_offsets, normalize_name  # noqa: E402
 from moments import parse_local  # noqa: E402
 
 PEOPLE_PATH = os.path.join(ROOT, "data", "people", "people.tsv.gz")
+PROPOSED_PATH = os.path.join(ROOT, "data", "people", "proposed_births.json")
 TIMES_PATH = os.path.join(ROOT, "data", "people", "birth_times.tsv")
 CITIES_PATH = os.path.join(ROOT, "data", "cities.tsv.gz")
 
@@ -48,12 +52,31 @@ AGENT = "synchro-observatory-build/1.0 (data import script)"
 LEAST_ARTICLES = 15
 LEAST_ARTICLES_WITH_TIME = 8  # for those whose time of birth is known
 MOST_ARTICLES = 420
+# Asia writes in few of the languages that have a Wikipedia, so its people have fewer articles for the same fame.
+LEAST_ARTICLES_ASIA = 8  # but not in sport, where every player of a national team has as many
+LEAST_ARTICLES_OLD_ASIA = 4  # for those born before OLD, and artists of any time
+OLD = 1900
 BATCH = 800
-AT_ONCE = 2  # the service allows five
+AT_ONCE = 4  # the service allows five
 
 JULIAN = "Q1985786"
-MOST_NAMES = 12  # besides the main one
-PRECISIONS = {"9": "year", "10": "month", "11": "day"}
+MOST_NAMES = 20  # besides the main one
+PRECISIONS = {"6": "millennium", "7": "century", "8": "decade", "9": "year", "10": "month", "11": "day"}
+EXACTNESS = ("day", "month", "year", "decade", "century", "millennium")
+# People, figures of the Bible, and people of whom it is disputed whether they lived, such as Homer.
+KINDS = "wd:Q5 wd:Q20643955 wd:Q21070568"
+# Wikidata has these only as legendary kings: Yellow Emperor, Shennong, Yao, Shun and Gilgamesh.
+LEGENDARY = ("Q29201", "Q313336", "Q819556", "Q313342", "Q159709")
+
+ASIA, ARAB_LEAGUE = "Q48", "Q7172"
+# Countries that Wikidata has in Asia, but most of whose people lived elsewhere, and some of novels and films.
+NOT_ASIA = set("""
+    Q159 Q15180 Q1606043 Q139319 Q4304392 Q61292 Q6605 Q6809 Q5971 Q5338 Q190513 Q5118 Q1157215
+    Q644636 Q178897 Q181254 Q178913 Q682167 Q13405524 Q766543 Q6680233 Q406 Q16869 Q1379299 Q7204 Q31063
+    Q3812458 Q1161521 Q1933477
+""".split())
+# Asked about one by one, as the service cannot give the people of several at once.
+LARGE = ("Q17", "Q668", "Q43", "Q148", "Q794", "Q801", "Q884")
 
 
 def ask(query):
@@ -68,7 +91,9 @@ def ask(query):
                 text = response.read().decode("utf-8")
             if "java.util.concurrent.TimeoutException" in text or "\tat com.bigdata" in text:
                 raise ValueError("The service ran out of time.")
-            rows = list(csv.reader(io.StringIO(text)))[1:]
+            head, *rows = csv.reader(io.StringIO(text))
+            if any(len(row) != len(head) for row in rows):
+                raise ValueError("The answer broke off.")
             return [[value.removeprefix("http://www.wikidata.org/entity/") for value in row] for row in rows]
         except urllib.error.HTTPError as error:
             pause = int(error.headers.get("Retry-After") or 0)
@@ -91,22 +116,64 @@ def kept(folder, name, load):
     return found
 
 
-def births(folder):
+def births(folder, least):
     """{ person: [articles, [[time, precision, calendar], ...]] }, only the best statements of each."""
     def load(articles):
         return kept(folder, f"births-{articles}", lambda: ask(f"""
-            SELECT ?p ?t ?precision ?calendar WHERE {{
-              ?p wikibase:sitelinks {articles} ; wdt:P31 wd:Q5 ; p:P569 ?s .
-              ?s a wikibase:BestRank ; psv:P569 ?v .
-              ?v wikibase:timeValue ?t ; wikibase:timePrecision ?precision ; wikibase:timeCalendarModel ?calendar .
+            SELECT DISTINCT ?p ?t ?precision ?calendar WHERE {{
+              VALUES ?kind {{ {KINDS} }}
+              ?p wikibase:sitelinks {articles} ; wdt:P31 ?kind .
+              OPTIONAL {{
+                ?p p:P569 ?s . ?s a wikibase:BestRank ; psv:P569 ?v .
+                ?v wikibase:timeValue ?t ; wikibase:timePrecision ?precision ; wikibase:timeCalendarModel ?calendar .
+              }}
             }}"""))
 
-    numbers = range(LEAST_ARTICLES_WITH_TIME, MOST_ARTICLES)
+    numbers = range(least, MOST_ARTICLES)
     people = {}
     with ThreadPoolExecutor(AT_ONCE) as pool:
         for articles, rows in zip(numbers, pool.map(load, numbers)):
             for person, *born in rows:
-                people.setdefault(person, [articles, []])[1].append(born)
+                statements = people.setdefault(person, [articles, []])[1]
+                if born[0]:
+                    statements.append(born)
+    return people
+
+
+def people_of_asia(folder):
+    """{ person: articles } for those with fewer articles than the others need: by citizenship, or else by the place of birth,
+    which the service can tell only of those with a few more articles."""
+    countries = {row[0] for row in kept(folder, "asia-countries", lambda: ask(f"""
+        SELECT DISTINCT ?c WHERE {{
+          {{ ?c wdt:P30 wd:{ASIA} }} UNION {{ ?c wdt:P463 wd:{ARAB_LEAGUE} }}
+          FILTER EXISTS {{ [] wdt:P27 ?c }}
+        }}"""))} - NOT_ASIA
+    others = sorted(countries - set(LARGE))
+    groups = [[country] for country in LARGE] + [others[start:start + 25] for start in range(0, len(others), 25)]
+    asked = [(group, articles) for group in groups for articles in range(LEAST_ARTICLES_OLD_ASIA, LEAST_ARTICLES)]
+
+    def citizens(item):
+        group, articles = item
+        return articles, kept(folder, f"asia-{group[0]}-{len(group)}-{articles}", lambda: ask(f"""
+            SELECT DISTINCT ?p WHERE {{
+              VALUES ?c {{ {" ".join("wd:" + country for country in group)} }}
+              ?p wikibase:sitelinks {articles} ; wdt:P27 ?c ; wdt:P31 wd:Q5 .
+            }}"""))
+
+    def without_country(articles):
+        return articles, kept(folder, f"asia-born-{articles}", lambda: ask(f"""
+            SELECT DISTINCT ?p ?c WHERE {{
+              hint:Query hint:optimizer "None" .
+              ?p wikibase:sitelinks {articles} ; wdt:P19 ?place . FILTER NOT EXISTS {{ ?p wdt:P27 [] }}
+              ?p wdt:P31 wd:Q5 . ?place wdt:P17 ?c .
+            }}"""))
+
+    people = {}
+    with ThreadPoolExecutor(AT_ONCE) as pool:
+        for articles, rows in pool.map(citizens, asked):
+            people.update((row[0], articles) for row in rows)
+        for articles, rows in pool.map(without_country, range(LEAST_ARTICLES_ASIA, LEAST_ARTICLES)):
+            people.update((person, articles) for person, country in rows if country in countries)
     return people
 
 
@@ -121,6 +188,37 @@ def in_batches(folder, name, ids, query):
 
     with ThreadPoolExecutor(AT_ONCE) as pool:
         return [row for rows in pool.map(load, range(len(batches))) for row in rows]
+
+
+def births_query(values):
+    return f"""
+        SELECT ?p ?t ?precision ?calendar WHERE {{
+          VALUES ?p {{ {values} }}
+          ?p p:P569 ?s . ?s a wikibase:BestRank ; psv:P569 ?v .
+          ?v wikibase:timeValue ?t ; wikibase:timePrecision ?precision ; wikibase:timeCalendarModel ?calendar .
+        }}"""
+
+
+def other_dates_query(values):
+    """For people whose best date is "unknown": the dates that are given besides."""
+    return f"""
+        SELECT ?p ?kind ?t ?precision ?calendar WHERE {{
+          VALUES ?p {{ {values} }}
+          VALUES (?claim ?value ?kind) {{ (p:P569 psv:P569 "birth") (p:P570 psv:P570 "death") }}
+          ?p ?claim ?s . ?s ?value ?v ; wikibase:rank ?rank . FILTER(?rank != wikibase:DeprecatedRank)
+          ?v wikibase:timeValue ?t ; wikibase:timePrecision ?precision ; wikibase:timeCalendarModel ?calendar .
+        }}"""
+
+
+def legendary_query(values):
+    return f"""
+        SELECT DISTINCT ?p WHERE {{
+          VALUES ?p {{ {values} }} VALUES ?kind {{ {KINDS.removeprefix("wd:Q5 ")} }} ?p wdt:P31 ?kind .
+        }}"""
+
+
+def fame_query(values):
+    return f"SELECT ?p ?articles WHERE {{ VALUES ?p {{ {values} }} ?p wikibase:sitelinks ?articles . }}"
 
 
 def names_query(values):
@@ -142,6 +240,8 @@ def facts_query(values):
           UNION {{ ?p p:P570 ?s . ?s a wikibase:BestRank ; psv:P570 ?v .
                    ?v wikibase:timeValue ?value ; wikibase:timePrecision ?precision . BIND("death" AS ?kind) }}
           UNION {{ ?p p:P570 ?s . ?s a wikibase:BestRank, wdno:P570 . BIND("living" AS ?kind) }}
+          UNION {{ ?p p:P1317/psv:P1317 ?v . ?v wikibase:timeValue ?value ; wikibase:timePrecision ?precision . BIND("active" AS ?kind) }}
+          UNION {{ ?p p:P2031/psv:P2031 ?v . ?v wikibase:timeValue ?value ; wikibase:timePrecision ?precision . BIND("active" AS ?kind) }}
         }}"""
 
 
@@ -202,7 +302,18 @@ def iso_day(value):
 
 def known_part(value, precision):
     day = iso_day(value)
-    return {"day": day, "month": day[:-3], "year": day[:-6]}[precision]
+    year = day[:-6]
+    return {
+        "day": day, "month": day[:-3], "year": year,
+        # The decade is 0970 for all its years, but a century can be the 1400 or the 1301 of the 14th.
+        "decade": f"{year[:-1]}0s", "century": year + "c", "millennium": year + "m",
+    }[precision]
+
+
+def last_year_of(birth, precision):
+    """The latest year that a date of birth can mean."""
+    year = year_of(birth)
+    return {"decade": year + 9, "century": -(-year // 100) * 100, "millennium": -(-year // 1000) * 1000}.get(precision, year)
 
 
 def year_of(day):
@@ -239,7 +350,7 @@ def choose_birth(statements, references):
         known.append((born, precision, calendar, sources))
     if not known:
         return None
-    known.sort(key=lambda item: (["day", "month", "year"].index(item[1]), item[2] == "doubtful", -item[3], item[0]))
+    known.sort(key=lambda item: (EXACTNESS.index(item[1]), item[2] == "doubtful", -item[3], item[0]))
     birth, precision, calendar, _ = known[0]
     others = sorted({born for born, exact, *_ in known if exact == precision and born != birth})
     return birth, precision, calendar, others
@@ -446,10 +557,34 @@ def names_agree(row, names):
     return any(set(family) <= words and given[0] in words for words in (set(normalize_name(name).split()) for name in names))
 
 
-def main(folder):
+def other_names(label, text):
+    """The Russian name and others to search for, without those whose words are all in another one."""
+    russian = [name.replace("\t", " ") for name in text["label-ru"] if name != label and readable(name)]
+    names = sorted({name.replace("\t", " ") for name in text["other"] if name != label and readable(name)}, key=lambda name: (len(name), name))
+    words = {name: frozenset(normalize_name(name).split()) for name in [label, *russian, *names]}
+    kept_words, chosen = [words[name] for name in [label, *russian]], []
+    for name in reversed(names):
+        if not any(words[name] <= known for known in kept_words):
+            kept_words.append(words[name])
+            chosen.append(name)
+    return [*russian, *reversed(chosen)][:MOST_NAMES]
+
+
+def already_listed():
+    """{ person: line } of the present list."""
+    with gzip.open(PEOPLE_PATH, "rt", encoding="utf-8", newline="\n") as source:
+        return {line.split("\t", 1)[0]: line.rstrip("\n") for line in source}
+
+
+def main(folder, *options):
     os.makedirs(folder, exist_ok=True)
-    everyone = births(folder)
-    times = times_of_birth(folder)
+    listed = already_listed() if "--add" in options else {}
+    everyone = births(folder, LEAST_ARTICLES if listed else LEAST_ARTICLES_WITH_TIME)
+    for person, articles in in_batches(folder, "legendary-fame", LEGENDARY, fame_query):
+        everyone[person] = [int(articles), []]
+    for person, *born in in_batches(folder, "legendary-births", LEGENDARY, births_query):
+        everyone[person][1].append(born)
+    times = {} if listed else times_of_birth(folder)
     well_known = {person for person, (articles, _) in everyone.items() if articles >= LEAST_ARTICLES}
 
     # Who of the people is in the Gauquelin database: born on the same day, with the same name.
@@ -469,7 +604,22 @@ def main(folder):
     records = Counter(row["OGID"] for rows in matches.values() for row in rows)
     matches = {person: rows[0] for person, rows in matches.items() if len(rows) == 1 and records[rows[0]["OGID"]] == 1}
     added = matches.keys() - well_known
-    chosen = well_known | added
+    there = well_known | added | listed.keys()
+    asia = {person: articles for person, articles in people_of_asia(folder).items() if person not in there}
+    for person, articles in asia.items():
+        everyone[person] = [articles, []]
+    for person, *born in in_batches(folder, "asia-births", asia, births_query):
+        everyone[person][1].append(born)
+    # Who is described by hand in the other file.
+    with open(PROPOSED_PATH, encoding="utf-8") as source:
+        by_hand = {person["id"] for person in json.load(source) if "name" in person}
+    well_known -= listed.keys() | by_hand
+    chosen = well_known | added | asia.keys()
+    dateless = {person for person in chosen if not everyone[person][1]}
+    other_deaths = defaultdict(list)
+    for person, kind, *found in in_batches(folder, "other-dates", dateless, other_dates_query):
+        (everyone[person][1] if kind == "birth" else other_deaths[person]).append(found)
+    legends = {row[0] for row in in_batches(folder, "legends", dateless, legendary_query)} | set(LEGENDARY)
 
     several = {person for person in chosen if len(everyone[person][1]) > 1}
     references = defaultdict(dict)
@@ -477,47 +627,74 @@ def main(folder):
         references[person][iso_day(t)] = int(count)
 
     facts = defaultdict(lambda: defaultdict(list))
-    for person, kind, value, precision in [*in_batches(folder, "facts", well_known, facts_query), *in_batches(folder, "facts", added, facts_query)]:
-        facts[person][kind].append((value, precision) if kind == "death" else value)
-    texts = defaultdict(lambda: defaultdict(list))
-    for person, kind, text in [*in_batches(folder, "names", well_known, names_query), *in_batches(folder, "names", added, names_query)]:
-        texts[person][kind].append(" ".join(text.split()))
+    for person, kind, value, precision in [*in_batches(folder, "facts", well_known, facts_query), *in_batches(folder, "facts", added, facts_query),
+                                       *in_batches(folder, "facts-asia", asia, facts_query)]:
+        facts[person][kind].append((value, precision) if kind in ("death", "active") else value)
     is_item = re.compile(r"Q\d+").fullmatch  # unknown values have no id
+    for person, deaths in other_deaths.items():
+        facts[person]["death"] = [known for known in facts[person]["death"] if known[1] in PRECISIONS] or [(t, precision) for t, precision, _ in deaths]
     occupations = dict(in_batches(folder, "occupations", {item for fact in facts.values() for item in fact["occupation"] if is_item(item)}, labels_query))
+
+    def is_wanted(person):
+        """Of the people of Asia with few articles."""
+        labels = [occupations[item] for item in fact_items(person) if item in occupations]
+        field = field_of(labels, "")
+        birth = choose_birth(everyone[person][1], references[person])
+        years = [year_of(known_part(t, PRECISIONS[p])) for t, p in facts[person]["death"] + facts[person]["active"] if p in PRECISIONS]
+        old = last_year_of(birth[0], birth[1]) < OLD if birth else bool(years) and min(years) < OLD
+        artist = field == "art" and any(re.search(r"paint|calligraph|sculpt|architect|printmak|potter|ceram|engrav", label) for label in labels)
+        return field != "sport" and (everyone[person][0] >= LEAST_ARTICLES_ASIA or old or artist)
+
+    def fact_items(person):
+        return dict.fromkeys(facts[person]["occupation"])
+
+    chosen -= {person for person in asia if not is_wanted(person)}
+    texts = defaultdict(lambda: defaultdict(list))
+    for name, group in (("names", well_known), ("names", added), ("names-asia", chosen & asia.keys())):
+        for person, kind, text in in_batches(folder, name, group, names_query):
+            texts[person][kind].append(" ".join(text.split()))
     cities = Cities()
-    birthplaces = {item for fact in facts.values() for item in fact["place"] if is_item(item)}
+    birthplaces = {item for person in chosen for item in facts[person]["place"] if is_item(item)}
     places = describe_places(in_batches(folder, "places", birthplaces, places_query), cities)
     places |= describe_places(in_batches(folder, "near-places", birthplaces - places.keys(), near_places_query), cities)
 
     adult = date.today().year - 18
-    lines, time_lines, count = [], [], defaultdict(int)
+    lines, time_lines, count = {}, [], defaultdict(int)
     order = sorted(chosen, key=lambda person: (-everyone[person][0], int(person[1:])))
     for person in order:
         fact, text = facts[person], texts[person]
         birth = choose_birth(everyone[person][1], references[person])
         label = (text["label-en"] or text["label-mul"] or text["label-ru"] or [None])[0]
-        if not birth or not label:
-            count["left out: no year or no name"] += 1
-            continue
-        day, precision, calendar, other_births = birth
-        deaths = sorted((known_part(t, PRECISIONS[p]) for t, p in fact["death"] if p in PRECISIONS), key=lambda item: (-len(item), item))
+        deaths = sorted((known_part(t, PRECISIONS[p]) for t, p in fact["death"] if p in PRECISIONS), key=lambda item: (-len(item.rstrip("scm")), item))
         dead = bool(fact["death"])
-        if not dead and year_of(day) >= adult:
+        active = sorted(known_part(t, PRECISIONS[p]) for t, p in fact["active"] if p in PRECISIONS)
+        if birth:
+            day, precision, calendar, other_births = birth
+        elif active and (dead or year_of(active[0]) < OLD):
+            day, precision, calendar, other_births = active[0], "active", "", []
+        elif dead:
+            day, precision, calendar, other_births = "", "unknown", "", []
+        elif person in legends:
+            day, precision, calendar, other_births = "", "unknown", "", []
+        if not label or not (birth or dead or person in legends or active and year_of(active[0]) < OLD):
+            count["left out: no date or no name"] += 1
+            continue
+        if birth and not dead and last_year_of(day, precision) >= adult:
             count["left out: living and under age"] += 1
             continue
         place = next((places[item] for item in sorted(fact["place"], key=lambda item: item.zfill(12)) if item in places and places[item]["name"]), None)
         description = (text["description"] or [""])[0]
         # The list has the years of life already.
-        description = re.sub(rf"\s*\([^()]*\b{abs(year_of(day))}\b[^()]*\)$", "", description)
-        others = [name for name in dict.fromkeys(text["label-ru"] + sorted(text["other"], key=lambda name: (len(name), name))) if name != label and readable(name)]
+        if day:
+            description = re.sub(rf"\s*\([^()]*\b{abs(year_of(day))}\b[^()]*\)$", "", description)
         labels = [occupations[item] for item in dict.fromkeys(fact["occupation"]) if item in occupations]
         row = [
             person, label, description[:140], field_of(labels, description), day, precision, calendar, "|".join(other_births), deaths[0] if deaths else "",
             *((place["name"], place["country"], f"{place['lat']:.4f}", f"{place['lon']:.4f}", place["zone"]) if place else [""] * 5),
-            "|".join(others[:MOST_NAMES]),
+            "|".join(other_names(label, text)),
         ]
-        lines.append("\t".join(value.replace("\t", " ") for value in row))
-        count[f"date to the {precision}"] += 1
+        lines[person] = "\t".join(value.replace("\t", " ") for value in row)
+        count[f"birth: {precision}"] += 1
         count["field: " + row[3]] += 1
         count["calendar: " + calendar] += 1
         count["several dates"] += bool(other_births)
@@ -527,20 +704,42 @@ def main(folder):
             if time:
                 time_lines.append("\t".join([person, *time, matches[person]["OGID"]]))
     count["time of birth"] = len(time_lines)
+    count["new"] = len(lines)
+    if listed:
+        # Names are asked of all, as the choice of them has changed before.
+        for person, kind, text in in_batches(folder, "names-listed", listed, names_query):
+            texts[person][kind].append(" ".join(text.split()))
+        for person, line in listed.items():
+            row = line.split("\t")
+            if texts[person]["label-ru"] or texts[person]["other"]:
+                listed[person] = "\t".join([*row[:-1], "|".join(other_names(row[1], texts[person]))]).rstrip("\n")
+        # Whoever has lost articles meanwhile keeps the place after the one before.
+        fame, last = {}, MOST_ARTICLES
+        for person in listed:
+            fame[person] = last = min(last, everyone[person][0]) if person in everyone else last
+        fame |= {person: everyone[person][0] for person in lines}
+        lines = listed | lines
+        # The sort keeps the order among those with as many articles: first the ones that were listed before.
+        lines = {person: lines[person] for person in sorted(lines, key=lambda person: -fame[person])}
 
     os.makedirs(os.path.dirname(PEOPLE_PATH), exist_ok=True)
     # A fixed mtime keeps the file identical when the data has not changed.
     with open(PEOPLE_PATH, "wb") as raw, gzip.GzipFile(filename="", fileobj=raw, mode="wb", mtime=0) as packed:
-        packed.write(("\n".join(lines) + "\n").encode("utf-8"))
+        packed.write(("\n".join(lines.values()) + "\n").encode("utf-8"))
+    if not listed:
+        write_times(time_lines)
+    print(len(lines), "people written")
+    for name in sorted(count):
+        print(f"  {name}: {count[name]}")
+
+
+def write_times(time_lines):
     with open(TIMES_PATH, "w", encoding="utf-8", newline="\n") as output:
         output.write("# Times of birth from the Open Gauquelin Database, https://opengauquelin.org/, by Thierry Graff.\n"
                      "# Licence: CC BY-SA 4.0, https://creativecommons.org/licenses/by-sa/4.0/. Changed: matched with Wikidata by name and day of birth;\n"
                      "# where the source has only universal time, the clock time is worked out from the time zone of the place.\n"
                      "# Wikidata id, time on the clock, its UTC offset, id of the record in the source.\n")
         output.write("\n".join(time_lines) + "\n")
-    print(len(lines), "people written")
-    for name in sorted(count):
-        print(f"  {name}: {count[name]}")
 
 
 @lru_cache(maxsize=None)
@@ -555,4 +754,4 @@ def readable(name):
 
 
 if __name__ == "__main__":
-    main(sys.argv[1])
+    main(*sys.argv[1:])
