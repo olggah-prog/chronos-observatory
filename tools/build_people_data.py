@@ -52,9 +52,10 @@ AGENT = "synchro-observatory-build/1.0 (data import script)"
 LEAST_ARTICLES = 15
 LEAST_ARTICLES_WITH_TIME = 8  # for those whose time of birth is known
 MOST_ARTICLES = 420
-# Asia writes in few of the languages that have a Wikipedia, so its people have fewer articles for the same fame.
-LEAST_ARTICLES_ASIA = 8  # but not in sport, where every player of a national team has as many
-LEAST_ARTICLES_OLD_ASIA = 4  # for those born before OLD, and artists of any time
+# Asia, Africa, Latin America and Oceania write in few of the languages that have a Wikipedia, so their people have fewer
+# articles for the same fame.
+LEAST_ARTICLES_AFAR = 8  # but not in sport, where every player of a national team has as many
+LEAST_ARTICLES_OLD_AFAR = 4  # for those born before OLD, and artists of any time
 OLD = 1900
 BATCH = 800
 AT_ONCE = 4  # the service allows five
@@ -65,18 +66,46 @@ PRECISIONS = {"6": "millennium", "7": "century", "8": "decade", "9": "year", "10
 EXACTNESS = ("day", "month", "year", "decade", "century", "millennium")
 # People, figures of the Bible, and people of whom it is disputed whether they lived, such as Homer.
 KINDS = "wd:Q5 wd:Q20643955 wd:Q21070568"
-# Wikidata has these only as legendary kings: Yellow Emperor, Shennong, Yao, Shun and Gilgamesh.
-LEGENDARY = ("Q29201", "Q313336", "Q819556", "Q313342", "Q159709")
+# Wikidata has these only as legendary: Yellow Emperor, Shennong, Yao, Shun, Gilgamesh and Oduduwa of the Yoruba. The others have no
+# date there at all, though it is known that they lived long ago.
+LEGENDARY = tuple("""
+    Q29201 Q313336 Q819556 Q313342 Q159709 Q1750413
+    Q379898 Q1792784 Q574679 Q44853 Q237381 Q5767200 Q2353373 Q196653 Q235097 Q313856 Q349653 Q335304 Q755755 Q16206163 Q237851 Q984630
+    Q234825 Q263512 Q968582 Q6824822 Q716237 Q44277 Q231068 Q1175697 Q1338403 Q2703023 Q2746669 Q1343039 Q2599441
+""".split())
 
-ASIA, ARAB_LEAGUE = "Q48", "Q7172"
+ARAB_LEAGUE = "Q7172"
 # Countries that Wikidata has in Asia, but most of whose people lived elsewhere, and some of novels and films.
 NOT_ASIA = set("""
     Q159 Q15180 Q1606043 Q139319 Q4304392 Q61292 Q6605 Q6809 Q5971 Q5338 Q190513 Q5118 Q1157215
     Q644636 Q178897 Q181254 Q178913 Q682167 Q13405524 Q766543 Q6680233 Q406 Q16869 Q1379299 Q7204 Q31063
     Q3812458 Q1161521 Q1933477
 """.split())
-# Asked about one by one, as the service cannot give the people of several at once.
-LARGE = ("Q17", "Q668", "Q43", "Q148", "Q794", "Q801", "Q884")
+# The same for the other continents: Spain, Portugal, Persia, Macedonia and the like, and Wakanda.
+NOT_THERE = set("""
+    Q217196 Q766543 Q1044536 Q903779 Q13405524 Q124003554 Q389688 Q83891 Q41137 Q10914393 Q7204 Q5813 Q104472514 Q104471321
+    Q898025 Q766099 Q26760958 Q66759193 Q2804040 Q3091514 Q3472725 Q107217674 Q391189 Q56772881 Q1152445
+""".split())
+# North America is not asked for as a whole, as it has the United States and Canada: these are Mexico, Central America and the Caribbean.
+MIDDLE_AMERICA = """
+    Q96 Q170603 Q1109279 Q5062192 Q288200 Q2608489 Q794210 Q124841467 Q2605410 Q28567
+    Q800 Q792 Q811 Q804 Q774 Q783 Q242 Q1643555 Q190025 Q9063401 Q2077243 Q738264
+    Q241 Q2039931 Q14905932 Q786 Q790 Q861551 Q766 Q2526023 Q1183 Q541745 Q754 Q7842409 Q244 Q778 Q781 Q784 Q769 Q763 Q760 Q757
+    Q17012 Q17054 Q126125 Q25227 Q1796551 Q25228 Q21203 Q25396 Q25305 Q5785 Q25279 Q13353 Q25528 Q18221 Q11703 Q829655
+    Q199821 Q1141215 Q630882
+""".split()
+# Name, what the countries belong to, more countries, those left out, and those asked about one by one, as the service cannot give
+# the people of several large ones at once.
+AFAR = (
+    ("asia", f"{{ ?c wdt:P30 wd:Q48 }} UNION {{ ?c wdt:P463 wd:{ARAB_LEAGUE} }}", (), NOT_ASIA, ("Q17", "Q668", "Q43", "Q148", "Q794", "Q801", "Q884")),
+    ("africa", "?c wdt:P30 wd:Q15", (), NOT_THERE, ("Q258", "Q1033", "Q11768", "Q79", "Q12560")),
+    ("america", "?c wdt:P30 wd:Q18", MIDDLE_AMERICA, NOT_THERE, ("Q155", "Q414", "Q96", "Q298", "Q739", "Q419", "Q77", "Q717", "Q241")),
+    ("oceania", "VALUES ?continent { wd:Q55643 wd:Q3960 wd:Q538 } ?c wdt:P30 ?continent", (), NOT_THERE, ("Q408", "Q664")),
+)
+# Islands and coasts that belong to France, the Netherlands, the United States or New Zealand, whose people are citizens of these.
+TERRITORIES = """
+    Q30971 Q33788 Q35555 Q17070 Q17063 Q17012 Q17054 Q3769 Q1183 Q11703 Q16641 Q16635 Q21203 Q25279 Q26988
+""".split()
 
 
 def ask(query):
@@ -92,7 +121,7 @@ def ask(query):
             if "java.util.concurrent.TimeoutException" in text or "\tat com.bigdata" in text:
                 raise ValueError("The service ran out of time.")
             head, *rows = csv.reader(io.StringIO(text))
-            if any(len(row) != len(head) for row in rows):
+            if not text.endswith("\n") or any(len(row) != len(head) for row in rows):
                 raise ValueError("The answer broke off.")
             return [[value.removeprefix("http://www.wikidata.org/entity/") for value in row] for row in rows]
         except urllib.error.HTTPError as error:
@@ -140,40 +169,69 @@ def births(folder, least):
     return people
 
 
-def people_of_asia(folder):
+def people_from_afar(folder):
     """{ person: articles } for those with fewer articles than the others need: by citizenship, or else by the place of birth,
-    which the service can tell only of those with a few more articles."""
-    countries = {row[0] for row in kept(folder, "asia-countries", lambda: ask(f"""
-        SELECT DISTINCT ?c WHERE {{
-          {{ ?c wdt:P30 wd:{ASIA} }} UNION {{ ?c wdt:P463 wd:{ARAB_LEAGUE} }}
-          FILTER EXISTS {{ [] wdt:P27 ?c }}
-        }}"""))} - NOT_ASIA
-    others = sorted(countries - set(LARGE))
-    groups = [[country] for country in LARGE] + [others[start:start + 25] for start in range(0, len(others), 25)]
-    asked = [(group, articles) for group in groups for articles in range(LEAST_ARTICLES_OLD_ASIA, LEAST_ARTICLES)]
+    which the service can tell only of those with a few more articles, or by the places of birth and death together."""
+    asked, everywhere = [], set()
+    for name, belong, more, left_out, large in AFAR:
+        countries = {row[0] for row in kept(folder, f"{name}-countries", lambda: ask(f"""
+            SELECT DISTINCT ?c WHERE {{ {belong} . FILTER EXISTS {{ [] wdt:P27 ?c }} }}"""))}
+        countries = (countries | set(more)) - left_out - everywhere
+        everywhere |= countries
+        others = sorted(countries - set(large))
+        groups = [[country] for country in large if country in countries] + [others[start:start + 25] for start in range(0, len(others), 25)]
+        asked += [(name, group, articles) for group in groups for articles in range(LEAST_ARTICLES_OLD_AFAR, LEAST_ARTICLES)]
 
     def citizens(item):
-        group, articles = item
-        return articles, kept(folder, f"asia-{group[0]}-{len(group)}-{articles}", lambda: ask(f"""
+        name, group, articles = item
+        return articles, kept(folder, f"{name}-{group[0]}-{len(group)}-{articles}", lambda: ask(f"""
             SELECT DISTINCT ?p WHERE {{
               VALUES ?c {{ {" ".join("wd:" + country for country in group)} }}
               ?p wikibase:sitelinks {articles} ; wdt:P27 ?c ; wdt:P31 wd:Q5 .
             }}"""))
 
     def without_country(articles):
-        return articles, kept(folder, f"asia-born-{articles}", lambda: ask(f"""
+        return articles, kept(folder, f"afar-born-{articles}", lambda: ask(f"""
             SELECT DISTINCT ?p ?c WHERE {{
               hint:Query hint:optimizer "None" .
               ?p wikibase:sitelinks {articles} ; wdt:P19 ?place . FILTER NOT EXISTS {{ ?p wdt:P27 [] }}
               ?p wdt:P31 wd:Q5 . ?place wdt:P17 ?c .
             }}"""))
 
+    def lived_there(countries):
+        """Those who were born and died there, or died there and nothing else is known, but have another citizenship or none."""
+        return kept(folder, f"lived-{countries[0]}-{len(countries)}", lambda: ask(f"""
+            SELECT DISTINCT ?p ?articles WHERE {{
+              hint:Query hint:optimizer "None" .
+              VALUES ?c {{ {" ".join("wd:" + country for country in countries)} }}
+              ?place wdt:P17 ?c . ?p wdt:P20 ?place ; wikibase:sitelinks ?articles .
+              FILTER(?articles >= {LEAST_ARTICLES_OLD_AFAR} && ?articles < {LEAST_ARTICLES})
+              ?p wdt:P31 wd:Q5 . FILTER NOT EXISTS {{ ?p wdt:P27 ?c }}
+              OPTIONAL {{ ?p wdt:P19/wdt:P17 ?born }}
+              FILTER(?born = ?c || !BOUND(?born) && NOT EXISTS {{ ?p wdt:P27 [] }})
+            }}"""))
+
+    def born_in_territory(territory):
+        return kept(folder, f"territory-{territory}", lambda: ask(f"""
+            SELECT DISTINCT ?p ?articles WHERE {{
+              hint:Query hint:optimizer "None" .
+              ?place wdt:P131* wd:{territory} . ?p wdt:P19 ?place ; wikibase:sitelinks ?articles .
+              FILTER(?articles >= {LEAST_ARTICLES_OLD_AFAR} && ?articles < {LEAST_ARTICLES})
+              ?p wdt:P31 wd:Q5 .
+            }}"""))
+
+    # Large countries alone, the others eight at a time.
+    alone = [country for *_, large in AFAR for country in large if country in everywhere]
+    others = sorted(everywhere - set(alone))
+    by_place = [[country] for country in alone] + [others[start:start + 8] for start in range(0, len(others), 8)]
     people = {}
     with ThreadPoolExecutor(AT_ONCE) as pool:
+        for rows in [*pool.map(lived_there, by_place), *pool.map(born_in_territory, TERRITORIES)]:
+            people.update((person, int(articles)) for person, articles in rows)
         for articles, rows in pool.map(citizens, asked):
             people.update((row[0], articles) for row in rows)
-        for articles, rows in pool.map(without_country, range(LEAST_ARTICLES_ASIA, LEAST_ARTICLES)):
-            people.update((person, articles) for person, country in rows if country in countries)
+        for articles, rows in pool.map(without_country, range(LEAST_ARTICLES_AFAR, LEAST_ARTICLES)):
+            people.update((person, articles) for person, country in rows if country in everywhere)
     return people
 
 
@@ -445,7 +503,7 @@ FIELD_EXCEPTIONS = {
     "erotic photography model": "stage", "model": "stage", "fashion model": "stage", "military historian": "science", "sports commentator": "sport",
     "autobiographer": "literature", "comics artist": "art", "artistic gymnast": "sport", "motivational speaker": "other",
 }
-_RULER = re.compile(r"\b(king|queen|emperor|empress|prince|princess|president|prime minister|duke|duchess|tsar|sultan|pharaoh|monarch|ruler|politician|chancellor|caliph|khan|consort|noble\w*|count|countess|first lady|dauphin|infant[ae])\b", re.I)
+_RULER = re.compile(r"\b(king|queen|emperor|empress|prince|princess|president|prime minister|duke|duchess|tsar|sultan|pharaoh|monarch|ruler|politician|chancellor|caliph|khan|consort|noble\w*|count|countess|first lady|dauphin|infant[ae]|khagan|khaan|ajaw|oba|emir|amir|nawab|shah|raja|maharaja|cacique|chieftain|nomarch|tlatoani|negus)\b", re.I)
 
 
 def field_of_occupation(label):
@@ -585,7 +643,7 @@ def main(folder, *options):
     for person, *born in in_batches(folder, "legendary-births", LEGENDARY, births_query):
         everyone[person][1].append(born)
     times = {} if listed else times_of_birth(folder)
-    well_known = {person for person, (articles, _) in everyone.items() if articles >= LEAST_ARTICLES}
+    well_known = {person for person, (articles, _) in everyone.items() if articles >= LEAST_ARTICLES} | set(LEGENDARY)
 
     # Who of the people is in the Gauquelin database: born on the same day, with the same name.
     same_day = {}
@@ -605,16 +663,16 @@ def main(folder, *options):
     matches = {person: rows[0] for person, rows in matches.items() if len(rows) == 1 and records[rows[0]["OGID"]] == 1}
     added = matches.keys() - well_known
     there = well_known | added | listed.keys()
-    asia = {person: articles for person, articles in people_of_asia(folder).items() if person not in there}
-    for person, articles in asia.items():
+    afar = {person: articles for person, articles in people_from_afar(folder).items() if person not in there}
+    for person, articles in afar.items():
         everyone[person] = [articles, []]
-    for person, *born in in_batches(folder, "asia-births", asia, births_query):
+    for person, *born in in_batches(folder, "afar-births", afar, births_query):
         everyone[person][1].append(born)
     # Who is described by hand in the other file.
     with open(PROPOSED_PATH, encoding="utf-8") as source:
         by_hand = {person["id"] for person in json.load(source) if "name" in person}
     well_known -= listed.keys() | by_hand
-    chosen = well_known | added | asia.keys()
+    chosen = well_known | added | afar.keys()
     dateless = {person for person in chosen if not everyone[person][1]}
     other_deaths = defaultdict(list)
     for person, kind, *found in in_batches(folder, "other-dates", dateless, other_dates_query):
@@ -628,7 +686,7 @@ def main(folder, *options):
 
     facts = defaultdict(lambda: defaultdict(list))
     for person, kind, value, precision in [*in_batches(folder, "facts", well_known, facts_query), *in_batches(folder, "facts", added, facts_query),
-                                       *in_batches(folder, "facts-asia", asia, facts_query)]:
+                                       *in_batches(folder, "facts-afar", afar, facts_query)]:
         facts[person][kind].append((value, precision) if kind in ("death", "active") else value)
     is_item = re.compile(r"Q\d+").fullmatch  # unknown values have no id
     for person, deaths in other_deaths.items():
@@ -636,21 +694,21 @@ def main(folder, *options):
     occupations = dict(in_batches(folder, "occupations", {item for fact in facts.values() for item in fact["occupation"] if is_item(item)}, labels_query))
 
     def is_wanted(person):
-        """Of the people of Asia with few articles."""
+        """Of the people from afar with few articles."""
         labels = [occupations[item] for item in fact_items(person) if item in occupations]
         field = field_of(labels, "")
         birth = choose_birth(everyone[person][1], references[person])
         years = [year_of(known_part(t, PRECISIONS[p])) for t, p in facts[person]["death"] + facts[person]["active"] if p in PRECISIONS]
         old = last_year_of(birth[0], birth[1]) < OLD if birth else bool(years) and min(years) < OLD
         artist = field == "art" and any(re.search(r"paint|calligraph|sculpt|architect|printmak|potter|ceram|engrav", label) for label in labels)
-        return field != "sport" and (everyone[person][0] >= LEAST_ARTICLES_ASIA or old or artist)
+        return field != "sport" and (everyone[person][0] >= LEAST_ARTICLES_AFAR or old or artist)
 
     def fact_items(person):
         return dict.fromkeys(facts[person]["occupation"])
 
-    chosen -= {person for person in asia if not is_wanted(person)}
+    chosen -= {person for person in afar if not is_wanted(person)}
     texts = defaultdict(lambda: defaultdict(list))
-    for name, group in (("names", well_known), ("names", added), ("names-asia", chosen & asia.keys())):
+    for name, group in (("names", well_known), ("names", added), ("names-afar", chosen & afar.keys())):
         for person, kind, text in in_batches(folder, name, group, names_query):
             texts[person][kind].append(" ".join(text.split()))
     cities = Cities()
@@ -706,13 +764,6 @@ def main(folder, *options):
     count["time of birth"] = len(time_lines)
     count["new"] = len(lines)
     if listed:
-        # Names are asked of all, as the choice of them has changed before.
-        for person, kind, text in in_batches(folder, "names-listed", listed, names_query):
-            texts[person][kind].append(" ".join(text.split()))
-        for person, line in listed.items():
-            row = line.split("\t")
-            if texts[person]["label-ru"] or texts[person]["other"]:
-                listed[person] = "\t".join([*row[:-1], "|".join(other_names(row[1], texts[person]))]).rstrip("\n")
         # Whoever has lost articles meanwhile keeps the place after the one before.
         fame, last = {}, MOST_ARTICLES
         for person in listed:

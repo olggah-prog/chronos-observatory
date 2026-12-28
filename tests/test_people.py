@@ -168,6 +168,13 @@ class DataTests(unittest.TestCase):
             with self.subTest(name=name):
                 self.assertTrue(name in listed)
 
+    def test_the_well_known_people_of_the_southern_continents_are_there(self):
+        listed = {person["name"] for person in self.people}
+        for name in ("Mansa Musa", "Shaka Zulu", "Ezana of Axum", "Ewuare", "Xul Solar", "Hector Hyppolite", "Bennelong", "Pemulwuy",
+                     "Eddie Mabo", "Tupaia", "Hōne Heke", "Colin McCahon", "Kupe"):
+            with self.subTest(name=name):
+                self.assertTrue(name in listed)
+
     def test_every_time_belongs_to_a_whole_date(self):
         whole = {person["id"] for person in self.people if person["precision"] == "day"}
         with open(TIMES_PATH, encoding="utf-8") as source:
