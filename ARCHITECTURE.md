@@ -652,6 +652,17 @@ The page that stood at `/`, with its own wheel and panorama, was removed in Dece
   time moves, until the sky is dragged. Stars are placed by their longitude and latitude in the chart, so names need not agree with those of the star catalogue.
 - `SeasonGlobe.jsx` shows the Earth from the side with the Sun on the left. `utils/sunlight.js` works out the Sun by itself and is set by the exact moments of the server.
 
+## The pole stars of all ages
+
+- `/pole-stars`, "Pole stars" in the upper row: small beside the wheel for the year of the chart, and large with time running. "Whole turn" goes from Vega (12,050 BC) to Vega (AD 13,600),
+  "Egypt" from 5000 BC to 1 BC. `utils/poleStars.js` works out everything, `components/PoleMap.jsx` draws the sky, `components/EgyptAges.jsx` the four lines of Egypt.
+- Everything is reckoned in the browser: the poles of the equator and the ecliptic after Vondrák, Capitaine and Wallace (2011), the stars with their own motions. The ephemeris is not needed, so the picture
+  goes further than the charts. "Chart for this year" works from 4000 BC to 2999. `tests/test_pole_stars.py` compares it with Swiss Ephemeris (needs node and the packages of the frontend).
+- A star farther than 7.5° from the pole is not called a pole star (our choice). Kappa Draconis, a faint star a little nearer than Kochab about 1300 BC, is left out.
+- Egypt: Olga's own idea is that the religion of Egypt flowered when Thuban was the pole star and Sirius had a special place. What the reckoning gives: Thuban was nearest in 2800 BC (0.1°); Sirius came back
+  before dawn at Giza on the longest day about 2850 BC (Sun at -10°; one degree more or less moves this by some 130 years); 1 Thoth fell on that day about 2780 BC, counted back from AD 139.
+  The window says that this is near the first pyramids, that temples are older, and that we know of no text naming it the cause. Keep it so: a coincidence is shown, not a proof.
+
 ## The first screen of the cosmogram
 
 - On a laptop the whole wheel and the timeline are seen without scrolling. The wheel takes the height that is left under the rows above it (`hooks/useTopOf.js`, `wheelWidth` in

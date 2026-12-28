@@ -2,6 +2,7 @@ import { openHere } from '../hooks/useHall'
 
 const PAGES = [
   { id: 'hall', href: '/ancient-skies', name: 'Ancient skies', about: 'Old instruments of the world, set for the chart' },
+  { id: 'poles', href: '/pole-stars', name: 'Pole stars', about: 'The pole stars of all ages, Sirius and Egypt' },
   { id: 'jyotish', href: '/jyotish', name: 'Jyotish', about: 'The chart in the manner of India, with the periods of the planets' },
   { id: 'people', href: '/people', name: 'People', about: 'Charts of known people and your own' },
   { id: 'events', href: '/events', name: 'Events', about: 'Charts of moments of history' },

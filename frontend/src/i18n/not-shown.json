@@ -110,5 +110,6 @@
  "cursor-pointer outline-none [&:focus-visible>.area]:stroke-white",
  "Node",
  "{0}, {1}",
- "{0} · {1}"
+ "{0} · {1}",
+ "https://www.gautschy.ch/~rita/archast/sirius/siriuseng.htm"
 ]

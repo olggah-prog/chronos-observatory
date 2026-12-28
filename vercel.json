@@ -30,6 +30,10 @@
     {
       "source": "/jyotish",
       "destination": "/index.html"
+    },
+    {
+      "source": "/pole-stars",
+      "destination": "/index.html"
     }
   ]
 }
