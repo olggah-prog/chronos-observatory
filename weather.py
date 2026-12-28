@@ -1,19 +1,23 @@
 """The weather of a day at a place, as far back as there are sources for it.
 
 Two kinds of answers are kept apart:
-  calculated  a weather model for a square of about 25 km, hour by hour. ERA5 from 1940 until a few days ago; after that, and for the days ahead, the forecast of ECMWF.
+  calculated  a weather model for a square of the Earth. ERA5 from 1940 until a few days ago, 25 km and hour by hour; after that, and for the days ahead, the forecast of ECMWF;
+              from 1806 to 1939 the 20th Century Reanalysis of NOAA, 1 degree and every three hours.
   measured    what the nearest weather stations wrote down for the day, in some places since the 1830s (GHCN-Daily of NOAA).
 
-Both are read from open buckets of AWS, only the few kilobytes or the one file that is needed, so there is no key, no payment and no limit for non-commercial use as with
+All are read from open archives, only the small parts or the one file that is needed, so there is no key, no payment and no limit for non-commercial use as with
 the usual weather services. Licences: ARCHITECTURE.md, "The weather of the day".
 """
 import csv
 import gzip
 import io
 import os
+import re
+import struct
 import tempfile
 import time
 import urllib.request
+import zlib
 from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime, timedelta, timezone
@@ -25,12 +29,15 @@ import omfiles
 import urllib3
 
 STATIONS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "weather", "stations.tsv.gz")
+HEIGHTS_OF_OLD_DAYS = os.path.join(os.path.dirname(STATIONS), "noaa_20cr_heights.npy")
 MODELS = "https://openmeteo.s3.amazonaws.com/data/"
 MEASURED = "https://noaa-ghcn-pds.s3.amazonaws.com/csv.gz/by_station/"
+OLD_DAYS = "https://downloads.psl.noaa.gov/Datasets/20thC_ReanV3/"
 TIMEOUT = 12
 HOUR = 3600
 
-FIRST_CALCULATED = date(1940, 1, 1)
+FIRST_CALCULATED = date(1806, 1, 1)
+FIRST_OF_ERA5 = date(1940, 1, 1)
 FIRST_MEASURED = 1763
 DAYS_AHEAD = 15
 
@@ -41,6 +48,7 @@ USUAL_DAYS = 7  # before and after the day, for what is usual at a station
 USUAL_YEARS = 10  # fewer do not say what is usual
 
 _files = ThreadPoolExecutor(32, thread_name_prefix="weather")
+_pieces = ThreadPoolExecutor(32, thread_name_prefix="weather-piece")
 _parts = ThreadPoolExecutor(8, thread_name_prefix="weather-part")
 
 
@@ -122,7 +130,8 @@ def _read(path, *where):
 
 
 class _Model:
-    def __init__(self, name, step, length, last_year_file, cells=4):
+    def __init__(self, source, name, step, length, last_year_file, cells=4):
+        self.source, self.square_km = source, 100 // cells
         self.name, self.step, self.length, self.last_year_file, self.cells = name, step, length, last_year_file, cells
 
     def cell(self, latitude, longitude):
@@ -171,9 +180,104 @@ class _Model:
         return values
 
 
-ERA5 = _Model("copernicus_era5", HOUR, 504, 2021)
-ERA5_LAND = _Model("copernicus_era5_land", HOUR, 504, 2021, cells=10)
-FORECAST = _Model("ecmwf_ifs025", 3 * HOUR, 104, 0)
+ERA5 = _Model("ERA5", "copernicus_era5", HOUR, 504, 2021)
+ERA5_LAND = _Model("ERA5", "copernicus_era5_land", HOUR, 504, 2021, cells=10)
+FORECAST = _Model("ECMWF", "ecmwf_ifs025", 3 * HOUR, 104, 0)
+
+
+class _OldDays:
+    """The 20th Century Reanalysis, version 3: the mean of 80 calculations. One netCDF file for a variable and a year, in which every step is a packed map of the Earth.
+
+    The files are HDF5, and of that only what is needed is read here: where the tree with the places of the maps begins, the way down the tree, and the maps.
+    """
+
+    source, square_km, step = "20CR", 100, 3 * HOUR
+    MAP = (181, 360)
+    LAYOUT = re.compile(rb"\x03\x02\x04(.{8})" + re.escape(struct.pack("<4I", 1, *MAP, 4)), re.DOTALL)  # version 3, in pieces, 3 dimensions and the size of a number
+    KEY = 48  # bytes for one branch: size of the piece, filters, three places and one more, address
+    BRANCHES = 64
+
+    def cell(self, latitude, longitude):
+        return round(latitude + 90), round(longitude) % 360
+
+    @staticmethod
+    def _part(url, start, size):
+        answer = _ask(url, f"{start}-{start + size - 1}")
+        return answer and answer.data
+
+    @lru_cache(maxsize=1024)
+    def _tree(self, url):
+        """Where the tree begins, or None if there is no such file."""
+        beginning = self._part(url, 0, 16384)
+        if beginning is None:
+            return None
+        layout = self.LAYOUT.search(beginning)
+        if not layout:
+            raise Unavailable(f"{url} is not as expected")
+        return struct.unpack("<Q", layout[1])[0]
+
+    @lru_cache(maxsize=4096)
+    def _branches(self, url, address):
+        """(level, [(first step, bytes, address)])"""
+        node = self._part(url, address, 24 + self.KEY * self.BRANCHES)
+        if not node or node[:5] != b"TREE\x01":
+            raise Unavailable(f"{url} is not as expected")
+        branches = []
+        for i in range(struct.unpack_from("<H", node, 6)[0]):
+            size, _, step, _, _, _, below = struct.unpack_from("<2I5Q", node, 24 + self.KEY * i)
+            branches.append((step, size, below))
+        return node[5], branches
+
+    def _place(self, url, step):
+        address = self._tree(url)
+        while True:
+            level, branches = self._branches(url, address)
+            first, size, address = max(branch for branch in branches if branch[0] <= step)
+            if level == 0:
+                if first != step:
+                    raise Unavailable(f"{url} has no step {step}")
+                return address, size
+
+    def _steps(self, url, cell, first, count):
+        """`count` values from the step `first`, or None if there is no such file."""
+        if self._tree(url) is None:
+            return None
+        places = [self._place(url, step) for step in range(first, first + count)]
+        # Maps that lie one after another are asked for together.
+        groups = []
+        for address, size in places:
+            if groups and groups[-1][0] + sum(groups[-1][1]) == address:
+                groups[-1][1].append(size)
+            else:
+                groups.append((address, [size]))
+        number = 4 * (cell[0] * self.MAP[1] + cell[1])
+        values = []
+        for (_, sizes), packed in zip(groups, _pieces.map(lambda group: self._part(url, group[0], sum(group[1])), groups)):
+            begin = 0
+            for size in sizes:
+                try:
+                    plain = zlib.decompress(packed[begin:begin + size])
+                except zlib.error as error:
+                    raise Unavailable(str(error))
+                quarter = len(plain) // 4  # the first bytes of all numbers, then the second ones, and so on
+                values.append(struct.unpack("<f", bytes(plain[i * quarter + number // 4] for i in range(4)))[0])
+                begin += size
+        return np.array([value if value > -1e30 else np.nan for value in values])
+
+    def series(self, variable, cell, start, count):
+        """`count` steps from the moment `start`, a multiple of the step in seconds."""
+        moments = [datetime.fromtimestamp(start + i * self.step, timezone.utc) for i in range(count)]
+        values = np.full(count, np.nan)
+        for year in sorted({moment.year for moment in moments}):
+            places = [i for i, moment in enumerate(moments) if moment.year == year]
+            first = int((moments[places[0]] - datetime(year, 1, 1, tzinfo=timezone.utc)).total_seconds()) // self.step
+            found = self._steps(f"{OLD_DAYS}{variable}.{year}.nc", cell, first, len(places))
+            if found is not None:
+                values[places] = found
+        return values
+
+
+OLD = _OldDays()
 
 # our name: name in the files
 _ALIKE = {
@@ -184,9 +288,14 @@ _ALIKE = {
 _VARIABLES = {
     ERA5: {**_ALIKE, "dew_point": "dew_point_2m"},
     FORECAST: {**_ALIKE, "humidity": "relative_humidity_2m"},
+    OLD: {
+        "temperature": "2mSI/air.2m", "lowest": "2mSI/tmin.2m", "highest": "2mSI/tmax.2m", "spread": "spreads/2mSI/air.2m", "humidity": "2mSI/rhum.2m", "pressure": "miscSI/prmsl",
+        "cloud": "miscSI/tcdc.eatm", "cloud_low": "cldLyrSI/tcdc.lowcld", "cloud_middle": "cldLyrSI/tcdc.midcld", "cloud_high": "cldLyrSI/tcdc.topcld",
+        "precipitation": "accumsSI/apcp", "is_snow": "sfcSI/csnow", "snow_depth": "accumsSI/snod", "wind_u": "10mSI/uwnd.10m", "wind_v": "10mSI/vwnd.10m",
+    },
 }
 # These are of the time that ends at the moment, the others are of the moment itself.
-_OF_THE_TIME_BEFORE = {"precipitation", "snowfall", "gust"}
+_OF_THE_TIME_BEFORE = {"precipitation", "snowfall", "is_snow", "gust", "lowest", "highest"}
 
 
 _heights = None
@@ -206,17 +315,25 @@ def _height_map():
     return _heights
 
 
-def _best_cell(latitude, longitude):
+@lru_cache(maxsize=1)
+def _heights_of_old_days():
+    return np.load(HEIGHTS_OF_OLD_DAYS)
+
+
+def _best_cell(model, latitude, longitude):
     """The nearest square with land, and its height. On the coast the nearest one can be all water, where frost and heat are much milder."""
-    row, column = ERA5.cell(latitude, longitude)
-    around = [(r, (column + step) % 1440) for r in range(max(0, row - 1), min(720, row + 1) + 1) for step in (-1, 0, 1)]
-    heights = {cell: float(_height_map()[cell]) for cell in around}
+    height_map = _heights_of_old_days() if model is OLD else _height_map()
+    rows, columns = height_map.shape
+    west = 0 if model is OLD else -180
+    row, column = model.cell(latitude, longitude)
+    around = [(r, (column + step) % columns) for r in range(max(0, row - 1), min(rows - 1, row + 1) + 1) for step in (-1, 0, 1)]
+    heights = {cell: float(height_map[cell]) for cell in around}
     if heights[row, column] > -900:
         return (row, column), heights[row, column]
     land = [cell for cell in around if heights[cell] > -900]
     if not land:
         return (row, column), None
-    nearest = min(land, key=lambda cell: _distance(latitude, longitude, cell[0] / 4 - 90, cell[1] / 4 - 180))
+    nearest = min(land, key=lambda cell: _distance(latitude, longitude, cell[0] * 180 / (rows - 1) - 90, cell[1] * 360 / columns + west))
     return nearest, heights[nearest]
 
 
@@ -232,7 +349,7 @@ def _number(value, digits=1):
 
 
 def _calculated_by(model, start, end, latitude, longitude):
-    cell, height = _best_cell(latitude, longitude)
+    cell, height = _best_cell(model, latitude, longitude)
     step = model.step
     first = -(-start // step) * step  # the first whole step of the local day
     count = (end - first - 1) // step + 1
@@ -243,7 +360,13 @@ def _calculated_by(model, start, end, latitude, longitude):
     elif model is FORECAST:
         snow_job = _files.submit(model.series, "snow_depth", cell, first, count)
     data = {name: job.result() for name, job in jobs.items()}
-    snow = snow_job.result() if snow_job else np.full(count, np.nan)
+    nothing = np.full(count, np.nan)
+    snow = snow_job.result() if snow_job else data.pop("snow_depth", nothing)
+    if model is OLD:
+        for name in ("temperature", "lowest", "highest"):
+            data[name] = data[name] - 273.15
+        data["snowfall"] = data["precipitation"] * data["is_snow"]
+        data["gust"] = nothing
     snow = np.where(snow > 10, np.nan, snow)  # metres: that is a glacier
 
     if np.isnan(data["temperature"]).sum() > count / 6:  # the day is not there, or only its beginning
@@ -267,19 +390,21 @@ def _calculated_by(model, start, end, latitude, longitude):
     digits = {"humidity": 0, "cloud": 0, "cloud_low": 0, "cloud_middle": 0, "cloud_high": 0, "wind_from": 0, "precipitation": 2, "snowfall": 2}
     shown = ("temperature", "humidity", "pressure", "cloud", "cloud_low", "cloud_middle", "cloud_high", "wind", "wind_from", "gust", "precipitation", "snowfall")
     return {
-        "source": "ERA5" if model is ERA5 else "ECMWF",
+        "source": model.source,
+        "square_km": model.square_km,
         "step_hours": step // HOUR,
         "square_height": None if height is None else round(height),
         "at_sea": height is None,
         "hours": [{"utc": moment, **{name: _number(data[name][i], digits.get(name, 1)) for name in shown}} for i, moment in enumerate(moments)],
         "day": {
-            "low": _number(np.nanmin(data["temperature"])), "high": _number(np.nanmax(data["temperature"])), "mean": mean(data["temperature"], 1),
+            "low": _number(np.nanmin(data.get("lowest", data["temperature"]))), "high": _number(np.nanmax(data.get("highest", data["temperature"]))), "mean": mean(data["temperature"], 1),
             "humidity": mean(data["humidity"]), "pressure": mean(data["pressure"]), "cloud": mean(data["cloud"]),
             "cloud_low": mean(data["cloud_low"]), "cloud_middle": mean(data["cloud_middle"]), "cloud_high": mean(data["cloud_high"]),
             "precipitation": total("precipitation"), "snowfall": total("snowfall"),
             "wind": mean(data["wind"], 1), "gust": None if np.isnan(data["gust"]).all() else _number(np.nanmax(data["gust"])),
             "wind_from": _number(np.degrees(np.arctan2(-np.nanmean(data["wind_u"]), -np.nanmean(data["wind_v"]))) % 360, 0) if windy else None,
             "snow_depth_cm": None if np.isnan(snow).all() else _number(np.nanmax(snow) * 100, 0),
+            **({"spread": mean(data["spread"], 1)} if "spread" in data else {}),
         },
     }
 
@@ -287,7 +412,9 @@ def _calculated_by(model, start, end, latitude, longitude):
 def _calculated(day, start, end, latitude, longitude, now):
     if day < FIRST_CALCULATED or day > now.date() + timedelta(days=DAYS_AHEAD):
         return None
-    found = _calculated_by(ERA5, start, end, latitude, longitude) if day < now.date() - timedelta(days=3) else None
+    found = _calculated_by(ERA5, start, end, latitude, longitude) if FIRST_OF_ERA5 <= day < now.date() - timedelta(days=3) else None
+    if found is None and day <= FIRST_OF_ERA5:  # in the east its first day has no beginning
+        found = _calculated_by(OLD, start, end, latitude, longitude)
     if found is None and day > now.date() - timedelta(days=40):
         found = _calculated_by(FORECAST, start, end, latitude, longitude)
         if found:

@@ -668,15 +668,23 @@ The page that stood at `/`, with its own wheel and panorama, was removed in Dece
 ## The weather of the day
 
 - `weather.py` answers `/api/weather`; `WeatherMark.jsx` beside the date in the header, `WeatherOfDay.jsx` (small and large window) and `WeatherHours.jsx` show it. It is asked for when the chart rests.
-- Calculated and measured weather are never mixed: a model gives a mean for a square of 25 km, a station may stand 50 km away. Where there is nothing, the page says so.
+- Calculated and measured weather are never mixed: a model gives a mean for a square of 25 or 100 km, a station may stand 50 km away. Where there is nothing, the page says so.
 - **Only sources that allow commercial use, without a key or payment**, at Olga's wish. Checked in December 2026:
   - ERA5 (1940 until about 6 days ago) is CC BY 4.0 since July 2025; the forecast of ECMWF is CC BY 4.0. Both are read from the bucket `openmeteo` on AWS, CC BY 4.0 too.
     Do not use the free API of Open-Meteo instead: it is only for non-commercial sites. Copernicus and Open-Meteo must be named beside the data.
   - GHCN-Daily of NOAA is CC0. Rows with the source flag E come from ECA&D, which forbids commercial use, so they are left out, in the list of stations and in the files.
     That costs most of Europe before 1940 (Milan from 1763, Prague from 1775).
-- A day needs a dozen short rows of numbers out of files of up to 4 GB. The files are cut so that one place in time lies together, and `omfiles` reads only that, a few kB each.
+- From 1940 a day needs a dozen short rows of numbers out of files of up to 4 GB. The files are cut so that one place in time lies together, and `omfiles` reads only that, a few kB each.
 - The nearest square with land is taken, as on the coast the nearest one can be all water. `HSURF.om` has -999 there.
-- Not there: the 20th Century Reanalysis of NOAA (CC BY 4.0, whole Earth, every 3 hours from 1806 to 2015), which would fill 1806 to 1939. Its server, psl.noaa.gov, was closed to the container.
+- 1806 to 1939: the 20th Century Reanalysis V3 of NOAA, CIRES and DOE (20CR, CC BY 4.0), whole Earth, squares of 1 degree, every 3 hours, the mean of 80 calculations. NOAA calls 1806 to 1835 an experiment.
+  It knows only the air pressure of the time (and the warmth of the sea). It asks for the words of thanks in the large window.
+  - Its server, `downloads.psl.noaa.gov`, gives parts of files. `_OldDays` in `weather.py` reads the few needed pieces of these HDF5 files itself, without `h5py`: a day is 15 variables in about one second.
+    A whole map of the Earth is one packed piece, so it is some 8 MB for a day.
+  - The bounds in the files say that rain, lowest and highest are of the 3 hours after the moment. They are of the 3 hours before it: the temperature of the moment and of the one before lie within
+    lowest and highest, and rain agrees best with ERA5 (1975) that way.
+  - The spread of the 80 is told in the large window. There are many days with a little rain in their mean, so a day is called wet from 2.5 mm on: that gives about as many wet days as the stations had.
+  - Against 219 days of old stations (1836-1939, 212 of them in the United States and Canada): the mean temperature is 2.4 degrees off (median), 5.6 or more on one day in ten, 0.9 too cold on the whole;
+    wet or dry is right on 79 days of 100. The page says so in words; do the comparison again if the text is changed.
 - `data/weather/stations.tsv.gz` is made by `tools/build_weather_data.py`. Years after the last one in the list are thought to go on, so it need not be made often.
 
 ## The pole stars of all ages

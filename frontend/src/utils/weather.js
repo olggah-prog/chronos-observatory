@@ -4,7 +4,7 @@ import { instantOf } from './time'
 
 const DAY = 86400000
 
-export const FIRST_YEAR = 1832 // of the oldest measurements that the server can use
+export const FIRST_YEAR = 1806 // of the oldest calculation; the oldest measurements that the server can use are from 1832
 
 /** The local day of a moment: { day: '1961-04-12', start, end } with instants in milliseconds, or null for times without any records. */
 export function weatherDay(local, clock) {
@@ -27,19 +27,22 @@ export const signed = (value, digits = 1) => {
 export const degrees = (value, digits = 0) => signed(value, digits) + '°'
 export const span = (low, high, digits = 0) => low.toFixed(digits) === high.toFixed(digits) ? degrees(low, digits) : `${degrees(low, digits)} … ${degrees(high, digits)}`
 
-const DRY = 0.3 // mm in a day: models have a little drizzle on most cloudy days
+// mm in a day: models have a little drizzle on most cloudy days, and the mean of 80 calculations has it on nearly all days (compared with old stations)
+const DRY = { ERA5: 0.3, ECMWF: 0.3, '20CR': 2.5 }
 
 /** What the sky was like: { icon, words }, from the calculation, or from what a station saw and measured. */
 export function kindOfDay({ calculated, measured = [] }) {
   if (calculated) {
     const { precipitation, snowfall, cloud } = calculated.day
-    if (precipitation >= DRY) {
+    if (precipitation >= DRY[calculated.source]) {
       const snowy = snowfall / precipitation
       const size = precipitation < 2.5 ? 0 : precipitation < 10 ? 1 : 2
       if (snowy > 0.7) return { icon: 'snow', words: ['Light snow', 'Snow', 'Heavy snow'][size] }
       if (snowy > 0.25) return { icon: 'sleet', words: 'Rain and snow' }
       return { icon: 'rain', words: ['Light rain', 'Rain', 'Heavy rain'][size] }
     }
+    // Some of the 80 calculations have rain or snow, and others have none.
+    if (calculated.source === '20CR' && precipitation >= 1) return { icon: 'cloudy', words: snowfall / precipitation > 0.5 ? 'Cloudy, perhaps a little snow' : 'Cloudy, perhaps a little rain' }
     if (cloud === null) return { icon: null, words: '' }
     return cloud < 20 ? { icon: 'clear', words: 'Clear' } : cloud < 60 ? { icon: 'partly', words: 'Partly cloudy' } : cloud < 90 ? { icon: 'cloudy', words: 'Mostly cloudy' } : { icon: 'cloudy', words: 'Overcast' }
   }
