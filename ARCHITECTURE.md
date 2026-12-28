@@ -431,8 +431,8 @@ To add a comet: a line in `COMETS` of `tools/build_comet_data.py`, run it, then 
 
 - `data/people/people.tsv.gz` is made from Wikidata (CC0) by `tools/build_people_data.py`: people with articles in at least 15
   languages, or 8 where the time of birth is known, the best known first. Living people under 18 are left out.
-  Asia writes in few of these languages, so for its people and those of the Arab world 8 are enough outside sport, and 4 for those born
-  before 1900 and for artists. With `--add` the tool asks only about people who are not in the list, and `build_names.py --new-people` about their names.
+  Asia, Africa, Latin America and Oceania write in few of these languages, so for their people 8 are enough outside sport, and 4 for those
+  born before 1900 and for artists (`AFAR` in the tool says which countries these are). With `--add` the tool asks only about people who are not in the list, and `build_names.py --new-people` about their names.
 - Where only a decade, century or millennium of birth is known the file says so (`0970s`, `-001400c`, `-002000m`), and where nothing is known
   of the birth, `precision` is `active` (a time at which the person lived) or `unknown` (only the death is known). None of these has a chart.
 - `data/people/birth_times.tsv` has the times of birth from the Open Gauquelin Database. It is a file of its own because of its
