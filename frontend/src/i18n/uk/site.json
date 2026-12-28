@@ -1086,5 +1086,14 @@
  "Next instrument": "Наступний інструмент",
  "Open the hall of all seven": "Відкрити залу з усіма сімома",
  "Open the page of people": "Відкрити сторінку людей",
- "Open the page of events": "Відкрити сторінку подій"
+ "Open the page of events": "Відкрити сторінку подій",
+ "Download as text": "Завантажити текстом",
+ "Copy as text": "Скопіювати текстом",
+ "Copied": "Скопійовано",
+ "Could not copy": "Не вдалося скопіювати",
+ "Angles": "Кути",
+ "{0} — {1}: {2}, orb {3}°": "{0} — {1}: {2}, орбіс {3}°",
+ "Star conjunctions": "З’єднання із зорями",
+ "declination {0}°": "схилення {0}°",
+ "The time is not known, so the planets stand as at midday.": "Час невідомий, тому планети стоять як опівдні."
 }

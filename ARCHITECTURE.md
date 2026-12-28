@@ -396,6 +396,12 @@ The code is written in English, and the English text is the key to its translati
 - Share Tech Mono has only the letters of English, so other languages use Iosevka (SIL OFL, `public/licenses`). Names that are Latin in the original,
   such as those on the dials in Prague and Gdansk, and titles of sources are not translated.
 
+## The chart as text
+
+- "Download as text" and "Copy as text" under the wheel give the same text, made on the page by `frontend/src/utils/chartText.js` in the language of the page.
+  It has what is on the wheel at that moment: what is switched off in the menus is not in it.
+- Every line can be read by itself, without columns, so it can be put into a letter as well. The file is UTF-8 with a mark at its start, for editors that would guess wrong.
+
 ## Stars that are off until chosen
 
 - `MORE_STARS` in `sky_engine.py` and `MORE_STAR_FACTS` in `frontend/src/data/facts.js` have the other named stars of the zodiac constellations and Ophiuchus:
@@ -452,6 +458,11 @@ To add a comet: a line in `COMETS` of `tools/build_comet_data.py`, run it, then 
   (Moscow time for the launches from Baikonur, Central European Time for the German surrender). Before time zones it is the mean time of the place.
 - `time` is `known`, `about` or `unknown`. An unknown time is midday, and the chart is drawn as for a person without a time of birth.
 - `/cosmogram?event=gagarin` opens the chart. On that page an event takes the place of the person (`findEvent`).
+- Events of nature have groups of their own (`NATURE_GROUPS` in `frontend/src/utils/history.js`): earthquakes and tsunamis, volcanoes, storms, El Niño and La Niña, unusual
+  phenomena. An earthquake stands at its epicentre, a storm where and when it came ashore. The page says that the charts are no proof that planets cause such things; keep it so.
+- `frontend/src/data/climate.json` has El Niño and La Niña by months: every one since 1950 whose peak in the Oceanic Niño Index of NOAA (public domain) was at least 1.5 °C. The first and last month are
+  the middle ones of the first and last three-month season. One without `end` still goes on: when it is over, add `peak` and `end`, and check `index` again. The 2026 one was entered in December 2026.
+- An event that lasted has `stages` (beginning, peak, end), buttons that move the wheel. In `history.json` that is the field `last`.
 
 ## Parallels and contraparallels
 

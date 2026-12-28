@@ -1086,5 +1086,14 @@
  "Next instrument": "Следующий инструмент",
  "Open the hall of all seven": "Открыть зал со всеми семью",
  "Open the page of people": "Открыть страницу людей",
- "Open the page of events": "Открыть страницу событий"
+ "Open the page of events": "Открыть страницу событий",
+ "Download as text": "Скачать текстом",
+ "Copy as text": "Скопировать текстом",
+ "Copied": "Скопировано",
+ "Could not copy": "Не удалось скопировать",
+ "Angles": "Углы",
+ "{0} — {1}: {2}, orb {3}°": "{0} — {1}: {2}, орбис {3}°",
+ "Star conjunctions": "Соединения со звёздами",
+ "declination {0}°": "склонение {0}°",
+ "The time is not known, so the planets stand as at midday.": "Время неизвестно, поэтому планеты стоят как в полдень."
 }

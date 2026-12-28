@@ -1086,5 +1086,14 @@
  "Next instrument": "अगला यंत्र",
  "Open the hall of all seven": "सातों का कक्ष खोलें",
  "Open the page of people": "लोगों का पृष्ठ खोलें",
- "Open the page of events": "घटनाओं का पृष्ठ खोलें"
+ "Open the page of events": "घटनाओं का पृष्ठ खोलें",
+ "Download as text": "टेक्स्ट के रूप में डाउनलोड करें",
+ "Copy as text": "टेक्स्ट के रूप में कॉपी करें",
+ "Copied": "कॉपी हो गया",
+ "Could not copy": "कॉपी नहीं हो सका",
+ "Angles": "कोण",
+ "{0} — {1}: {2}, orb {3}°": "{0} — {1}: {2}, अंतर {3}°",
+ "Star conjunctions": "तारों से युति",
+ "declination {0}°": "क्रांति {0}°",
+ "The time is not known, so the planets stand as at midday.": "समय अज्ञात है, इसलिए ग्रह दोपहर के अनुसार हैं।"
 }
