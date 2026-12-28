@@ -1,5 +1,7 @@
 numpy>=2.0,<3
 pyerfa>=2.0.1.5,<3
+omfiles>=1.2,<2
+urllib3>=2,<3
 fastapi
 uvicorn[standard]
 tzdata

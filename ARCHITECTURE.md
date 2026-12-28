@@ -661,6 +661,20 @@ The page that stood at `/`, with its own wheel and panorama, was removed in Dece
   height a window scrolls inside.
 - `SeasonGlobe.jsx` shows the Earth from the side with the Sun on the left. `utils/sunlight.js` works out the Sun by itself and is set by the exact moments of the server.
 
+## The weather of the day
+
+- `weather.py` answers `/api/weather`; `WeatherMark.jsx` beside the date in the header, `WeatherOfDay.jsx` (small and large window) and `WeatherHours.jsx` show it. It is asked for when the chart rests.
+- Calculated and measured weather are never mixed: a model gives a mean for a square of 25 km, a station may stand 50 km away. Where there is nothing, the page says so.
+- **Only sources that allow commercial use, without a key or payment**, at Olga's wish. Checked in December 2026:
+  - ERA5 (1940 until about 6 days ago) is CC BY 4.0 since July 2025; the forecast of ECMWF is CC BY 4.0. Both are read from the bucket `openmeteo` on AWS, CC BY 4.0 too.
+    Do not use the free API of Open-Meteo instead: it is only for non-commercial sites. Copernicus and Open-Meteo must be named beside the data.
+  - GHCN-Daily of NOAA is CC0. Rows with the source flag E come from ECA&D, which forbids commercial use, so they are left out, in the list of stations and in the files.
+    That costs most of Europe before 1940 (Milan from 1763, Prague from 1775).
+- A day needs a dozen short rows of numbers out of files of up to 4 GB. The files are cut so that one place in time lies together, and `omfiles` reads only that, a few kB each.
+- The nearest square with land is taken, as on the coast the nearest one can be all water. `HSURF.om` has -999 there.
+- Not there: the 20th Century Reanalysis of NOAA (CC BY 4.0, whole Earth, every 3 hours from 1806 to 2015), which would fill 1806 to 1939. Its server, psl.noaa.gov, was closed to the container.
+- `data/weather/stations.tsv.gz` is made by `tools/build_weather_data.py`. Years after the last one in the list are thought to go on, so it need not be made often.
+
 ## The pole stars of all ages
 
 - `/pole-stars`, "Pole stars" in the upper row: small beside the wheel for the year of the chart, and large with time running. "Whole turn" goes from Vega (12,050 BC) to Vega (AD 13,600),

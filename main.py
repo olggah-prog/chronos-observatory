@@ -2,7 +2,7 @@
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse
 import os
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from typing import Optional
 
 from fastapi import FastAPI, Query, HTTPException
@@ -25,6 +25,7 @@ from planet_cycle import planet_cycle
 from real_sky import real_sky
 from risings import heliacal_left_out, list_parans, list_risings
 from sky_engine import OUT_OF_CALENDAR, FIRST_MOMENT, LAST_MOMENT, SUPPORTED_ZODIACS, find_eclipse, find_season, list_eclipses, get_sky_snapshot, get_cosmogram_snapshot, moment_when_moved
+from weather import weather_of_day
 
 app = FastAPI(
     title="Synchro Observatory",
@@ -396,6 +397,21 @@ def person(
     if not details:
         raise HTTPException(status_code=404, detail="This person is not in the list.")
     return {**name_people([details], lang)[0], "place": name_birthplace(details["place"], lang)}
+
+
+@app.get("/api/weather")
+def weather(
+    day: date = Query(..., description="The local day, Gregorian, e.g. 1961-04-12."),
+    start: int = Query(..., description="When it begins at the place, in seconds of UTC since 1970."),
+    end: int = Query(..., description="When the next one begins."),
+    lat: float = Query(..., ge=-90, le=90),
+    lon: float = Query(..., ge=-180, le=180),
+):
+    """The weather of a day: calculated by a model since 1940, and measured at the nearest stations."""
+    try:
+        return weather_of_day(day, start, end, lat, lon)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
 
 
 # Serve frontend
