@@ -1,8 +1,7 @@
 import unittest
 from datetime import date, timedelta
 
-import swisseph as swe
-
+from astronomy.times import JULIAN, julian_day
 from chinese_year import chinese_years, cycle_start, jupiter_station, new_year, start_of_spring
 
 
@@ -40,7 +39,7 @@ class ChineseYearTests(unittest.TestCase):
 
     def test_jupiter_at_the_beginning_of_the_han_calendar(self):
         # In the first month of 104 BC the Year Star rose in the mansions Dou and Niu, which are in the first station.
-        self.assertEqual(int(jupiter_station(swe.julday(-103, 2, 10, 0, swe.JUL_CAL))), 0)
+        self.assertEqual(int(jupiter_station(julian_day(-103, 2, 10, 0, JULIAN))), 0)
 
 
 if __name__ == "__main__":

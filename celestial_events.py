@@ -12,7 +12,7 @@ from dataclasses import asdict, dataclass, field
 from datetime import timedelta
 from typing import Callable, Iterable, Optional
 
-import swisseph as swe
+from astronomy.times import JULIAN, julian_day
 
 from comet_engine import comet_list, historical_records
 from moments import Moment
@@ -46,7 +46,7 @@ class Source:
 
 def julian_day_of(date: list) -> float:
     """Midnight of a [year, month, day] of the Julian calendar, as in records.json."""
-    return swe.julday(*date, 0.0, swe.JUL_CAL)
+    return julian_day(*date, 0.0, JULIAN)
 
 
 def _passages(start: Moment, end: Moment):
@@ -81,7 +81,7 @@ def _eclipses(start: Moment, end: Moment):
         yield Event(
             id=f"eclipse:{eclipse['body']}:{moment}", kind="eclipse", domain="sky",
             title=f"{eclipse['type'].capitalize()} eclipse of the {eclipse['body']}", start_utc=moment, end_utc=moment,
-            precision="minute", source="Swiss Ephemeris", data={"body": eclipse["body"], "type": eclipse["type"]},
+            precision="minute", source="Own calculation from JPL DE441", data={"body": eclipse["body"], "type": eclipse["type"]},
         )
 
 

@@ -3,11 +3,10 @@ import math
 import os
 import unittest
 
-import swisseph as swe
-
+from astronomy import frames
+from astronomy.times import JULIAN, julian_day
 from chinese_sky import chinese_sky
 from moments import Moment
-from sky_engine import _use_ephemeris
 
 FIGURES = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "frontend", "src", "data", "babylonian_sky.json")
 
@@ -60,14 +59,8 @@ class BabylonianSkyTests(unittest.TestCase):
         self.assertEqual(wrong, ["Rooster", "Arrow", "Bow"])
 
     def test_the_sidereal_zodiac_of_the_site_agrees_with_the_babylonian_one_of_huber(self):
-        _use_ephemeris()
-        day = swe.julday(-99, 1, 1)
-        shifts = []
-        for zodiac in (swe.SIDM_FAGAN_BRADLEY, swe.SIDM_BABYL_HUBER):
-            swe.set_sid_mode(zodiac)
-            shifts.append(swe.get_ayanamsa_ut(day))
-        swe.set_sid_mode(swe.SIDM_FAGAN_BRADLEY)
-        self.assertAlmostEqual(*shifts, delta=0.01)
+        # P. Huber, 1958, from the longitudes of stars and planets in the Babylonian texts: 4°28' in the other direction in 100 BC.
+        self.assertAlmostEqual(frames.ayanamsha(julian_day(-100, 1, 1, 0, JULIAN), mean=True), -(4 + 28 / 60), delta=0.01)
 
 
 if __name__ == "__main__":

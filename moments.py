@@ -4,7 +4,7 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from typing import Union
 
-import swisseph as swe
+from astronomy.times import julian_day
 
 # The Gregorian calendar repeats exactly every 400 years, also in its weekdays.
 _CYCLE_YEARS = 400
@@ -45,7 +45,7 @@ class Moment:
     @property
     def julian_day(self) -> float:
         t = self._shifted
-        return swe.julday(
+        return julian_day(
             t.year - _SHIFT_YEARS, t.month, t.day,
             t.hour + t.minute / 60.0 + t.second / 3600.0 + t.microsecond / 3_600_000_000.0,
         )

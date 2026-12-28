@@ -1,7 +1,7 @@
 // Which star the pole of the sky was near in any age, and when Sirius came back before dawn in Egypt.
 // The axis of the Earth swings round once in about 26,000 years (precession), so the pole goes round among the stars.
 // The poles of the equator and the ecliptic are from J. Vondrák, N. Capitaine, P. Wallace, Astronomy & Astrophysics 534, A22 (2011),
-// with the corrigendum 541, C1 (2012), which holds for 200,000 years. tests/test_pole_stars.py compares them with ERFA and Swiss Ephemeris.
+// with the corrigendum 541, C1 (2012), which holds for 200,000 years. tests/test_pole_stars.py compares them with the calculation of the server.
 // Years are counted through zero, as everywhere: -2799 is 2800 BC.
 
 import { cross, dot, unit } from './realSky'

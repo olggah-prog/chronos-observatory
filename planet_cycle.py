@@ -7,10 +7,12 @@ from datetime import datetime, timedelta
 from functools import lru_cache
 from typing import Union
 
-import swisseph as swe
+import numpy as np
+
+from astronomy import places
 
 from moments import Moment
-from sky_engine import FIRST_MOMENT, LAST_MOMENT, PLANETS, SIDEREAL_FLAG, SUPPORTED_ZODIACS, _use_ephemeris
+from sky_engine import FIRST_MOMENT, LAST_MOMENT, SUPPORTED_ZODIACS, _zodiac_name
 
 YEAR = 365.2422  # days
 
@@ -31,16 +33,10 @@ WITH_SUN = {"Mercury", "Venus", "Mars", "Jupiter", "Saturn"}
 
 
 @lru_cache(maxsize=32)
-def _places(body: int, start: float, step: float, count: int, zodiac: str) -> list:
+def _places(body: str, start: float, step: float, count: int, zodiac: str) -> list:
     """[longitude, distance from the Earth in AU] at every step."""
-    _use_ephemeris()
-    swe.set_sid_mode(swe.SIDM_FAGAN_BRADLEY)
-    flag = SIDEREAL_FLAG if zodiac == "sidereal" else swe.FLG_SWIEPH
-    places = []
-    for i in range(count):
-        longitude, _, distance = swe.calc_ut(start + i * step, body, flag)[0][:3]
-        places.append([round(longitude, 3), round(distance, 4)])
-    return places
+    found = places.ecliptic(body, start + np.arange(count) * step, _zodiac_name(zodiac))
+    return [[round(longitude, 3), round(distance, 4)] for longitude, _, distance in found.tolist()]
 
 
 def planet_cycle(dt: Union[datetime, Moment], body: str, zodiac: str = "sidereal") -> dict:
@@ -61,6 +57,6 @@ def planet_cycle(dt: Union[datetime, Moment], body: str, zodiac: str = "sidereal
         "loops": loops,
         "start_utc": start.isoformat(),
         "step_days": step,
-        "places": _places(PLANETS[body], first, step, count, zodiac),
-        "sun": _places(swe.SUN, first, step, count, zodiac) if body in WITH_SUN else None,
+        "places": _places(body, first, step, count, zodiac),
+        "sun": _places("Sun", first, step, count, zodiac) if body in WITH_SUN else None,
     }

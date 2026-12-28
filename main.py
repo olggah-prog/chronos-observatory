@@ -28,7 +28,7 @@ from sky_engine import OUT_OF_CALENDAR, FIRST_MOMENT, LAST_MOMENT, SUPPORTED_ZOD
 
 app = FastAPI(
     title="Synchro Observatory",
-    description="Real-time and historical planetary positions via Swiss Ephemeris.",
+    description="Real-time and historical planetary positions, calculated from data of NASA's JPL.",
     version="1.0.0",
 )
 
@@ -90,7 +90,7 @@ def cosmogram(
     dt: str = Query(..., description="Birth/event datetime in ISO 8601 with a timezone, Gregorian at all times. Years before 1 AD as in -000043 (44 BC)."),
     lat: float = Query(..., ge=-90, le=90, description="Latitude in decimal degrees."),
     lon: float = Query(..., ge=-180, le=180, description="Longitude in decimal degrees."),
-    house_system: str = Query("P", min_length=1, max_length=1, description="Swiss Ephemeris house system, default Placidus (P)."),
+    house_system: str = Query("P", min_length=1, max_length=1, description="House system: P Placidus (default), K Koch, R Regiomontanus, C Campanus, A equal, W whole sign."),
     zodiac: str = Query("sidereal", description="Zodiac: sidereal (Fagan/Bradley) or tropical."),
     body: Optional[str] = Query(None, description="With turn: answer for the moment when this planet or node has moved by that much."),
     turn: float = Query(0.0, ge=-1080, le=1080, description="Degrees of longitude that body has moved since dt."),

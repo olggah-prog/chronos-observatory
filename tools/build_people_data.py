@@ -31,8 +31,8 @@ from functools import lru_cache
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 sys.path.insert(0, ROOT)
-import swisseph as swe  # noqa: E402
 
+from astronomy.times import GREGORIAN, JULIAN as JULIAN_CALENDAR, calendar_date, julian_day  # noqa: E402
 from city_search import local_utc_offsets, normalize_name  # noqa: E402
 from moments import parse_local  # noqa: E402
 
@@ -219,7 +219,7 @@ def calendar_of(day, calendar):
 def from_julian(day):
     """The Gregorian date of a day that is written in the Julian calendar."""
     year, month, number = map(int, re.match(r"(-?\d+)-(\d\d)-(\d\d)", day).groups())
-    year, month, number, _ = swe.revjul(swe.julday(year, month, number, 12, swe.JUL_CAL), swe.GREG_CAL)
+    year, month, number, _ = calendar_date(julian_day(year, month, number, 12, JULIAN_CALENDAR), GREGORIAN)
     return iso_day(f"{year}-{month:02d}-{number:02d}T")
 
 

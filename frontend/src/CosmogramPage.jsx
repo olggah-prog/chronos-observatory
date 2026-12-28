@@ -1359,7 +1359,7 @@ export default function CosmogramPage() {
                   : <>{dateName(caption.local)}{dayOnly ? ', time not known' : t` ${clockOf(caption.local)} UTC${caption.offset}`}</>} · {view === 'local'
                   ? `${natal ? natal.moment.place : caption.place} · ${HOUSE_SYSTEM_LABELS[houseSystemShown] || houseSystemShown}`
                   : 'World'}{natal && <> · {pair ? pair.outer : 'Transits'} {dateName(caption.local)}{outerDayOnly ? ', time not known' : t` ${clockOf(caption.local)} UTC${caption.offset}`}</>} · {data.meta.zodiac}
-                {data.meta.ayanamsha && ` · ${t(data.meta.ayanamsha.replace('_', ' '))} ${data.meta.ayanamsha_value.toFixed(4)}°`} · Swiss Ephemeris
+                {data.meta.ayanamsha && ` · ${t(data.meta.ayanamsha.replace('_', ' '))} ${data.meta.ayanamsha_value.toFixed(4)}°`} · JPL DE441
               </div>
             </div>
 

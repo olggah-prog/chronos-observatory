@@ -5,8 +5,9 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-import swisseph as swe
-
+from astronomy.houses import horizontal
+from astronomy.frames import angles, direction, nutation, to_ecliptic, to_equator, turn
+from astronomy.times import JULIAN, julian_day, sidereal_angle, terrestrial, universal
 from eclipse_earth import EARTH_RADII_PER_AU, eclipse_on_earth
 from moments import Moment, parse_local
 from sky_engine import (
@@ -29,7 +30,7 @@ from sky_engine import (
 
 def julian(year, month, day):
     """Midnight UTC of a day in the Julian calendar; the year 0 is 1 BC."""
-    return Moment.nearest_minute(swe.julday(year, month, day, 0.0, swe.JUL_CAL))
+    return Moment.nearest_minute(julian_day(year, month, day, 0.0, JULIAN))
 
 
 class AncientTests(unittest.TestCase):
@@ -48,9 +49,10 @@ class AncientTests(unittest.TestCase):
                 found = find_eclipse(julian(*date) + timedelta(days=-4))
                 self.assertEqual((found["body"], found["type"]), ("Sun", name))
                 greatest = Moment.parse(found["greatest_utc"])
-                terrestrial = greatest.julian_day + swe.deltat_ex(greatest.julian_day, swe.FLG_SWIEPH)
-                expected = swe.julday(*date, hour, swe.JUL_CAL)
-                self.assertAlmostEqual(terrestrial, expected, delta=3 / 1440)
+                found_at = float(terrestrial(greatest.julian_day))
+                expected = julian_day(*date, hour, JULIAN)
+                # The Moon of DE441 is minutes of time away from that of the catalogue four thousand years ago.
+                self.assertAlmostEqual(found_at, expected, delta=(3.5 if date[0] > -1000 else 6) / 1440)
                 self.assertEqual(get_cosmogram_snapshot(greatest, 33, 44)["eclipse"]["now"], name)
 
     def test_whole_range_can_be_calculated(self):
@@ -81,6 +83,14 @@ JPL_APOGEES = (
 )
 
 
+# Apparent longitude and declination on 20 May 1990 at 12:30 UTC, from JPL Horizons.
+JPL_1990 = {
+    "Sun": (59.23308, 19.98866), "Moon": (3.54891, 5.13162), "Mercury": (38.36698, 11.1923), "Venus": (18.56479, 5.49379),
+    "Mars": (352.05731, -4.78724), "Jupiter": (100.50682, 23.17542), "Saturn": (295.14465, -20.96106), "Uranus": (279.05219, -23.44885),
+    "Neptune": (284.27332, -21.80888), "Pluto": (226.02937, -1.2999),
+}
+
+
 class PointTests(unittest.TestCase):
     """Lilith, Selena, the Parts of Fortune and Spirit and the Vertex."""
 
@@ -104,9 +114,9 @@ class PointTests(unittest.TestCase):
     def test_true_lilith_agrees_with_jpl(self):
         # The apogee from the osculating elements of the Moon around the Earth in JPL Horizons at these
         # Julian days (TDB), brought to the ecliptic and equinox of date.
-        for julian_day, expected in JPL_APOGEES:
-            jd = julian_day - swe.deltat_ex(julian_day, swe.FLG_SWIEPH)
-            with self.subTest(julian_day=julian_day):
+        for jd_tt, expected in JPL_APOGEES:
+            jd = float(universal(jd_tt))
+            with self.subTest(jd_tt=jd_tt):
                 found = self.points(Moment.nearest_minute(jd))[1]["TrueLilith"]["longitude"]
                 self.assertNear(found, expected, 0.1)
 
@@ -137,7 +147,10 @@ class PointTests(unittest.TestCase):
         for lat in (54.35, 30.0, -40.0):
             moment = datetime(2024, 3, 20, 11, tzinfo=timezone.utc)
             vertex = self.points(moment, lat=lat)[1]["Vertex"]["longitude"]
-            azimuth = swe.azalt(Moment.of(moment).julian_day, swe.ECL2HOR, (18.65, lat, 0.0), 0.0, 0.0, (vertex, 0.0, 1.0))[0]
+            jd = Moment.of(moment).julian_day
+            jd_tt = float(terrestrial(jd))
+            right_ascension, declination, _ = angles(turn(to_equator(jd_tt) @ to_ecliptic(jd_tt).T, direction(vertex, 0.0)))
+            azimuth = horizontal(float(right_ascension), float(declination), lat, float(sidereal_angle(jd, nutation(jd_tt))) + 18.65)[0]
             self.assertAlmostEqual(azimuth, 90.0, delta=0.01)  # counted from the south to the west
 
     def test_same_points_in_both_zodiacs_and_all_years(self):
@@ -375,7 +388,7 @@ class StarTests(unittest.TestCase):
         stars = {s["name"]: s for s in get_cosmogram_snapshot(moment, 54.35, 18.65, zodiac="tropical")["stars"]}
         for name, longitude, latitude in (
             ("Regulus", 149.83, 0.46), ("Spica", 203.84, -2.05), ("Aldebaran", 69.79, -5.47), ("Sirius", 104.08, -39.6),
-            ("Beehive", 127.2, 1.56), ("Pleiades", 59.99, 4.05), ("Sargas", 265.6, -19.65),
+            ("Beehive", 127.32, 1.22), ("Pleiades", 59.99, 4.05), ("Sargas", 265.6, -19.65),
             ("Sadalmelik", 333.35, 10.66), ("Asellus Australis", 128.72, 0.08),
         ):
             self.assertAlmostEqual(stars[name]["longitude"], longitude, delta=0.02)
@@ -494,19 +507,12 @@ class DeclinationAspectTests(unittest.TestCase):
         self.assertEqual(self.kinds(0.3, -0.2), [("contraparallel", 0.1)])
         self.assertEqual(self.kinds(0.3, 0.2), [("parallel", 0.1)])
 
-    def test_declinations_follow_from_the_place_on_the_ecliptic(self):
-        jd = swe.julday(1990, 5, 20, 12.5)
-        obliquity = swe.calc_ut(jd, swe.ECL_NUT, 0)[0][0]
+    def test_declinations_agree_with_jpl(self):
         for zodiac in ("sidereal", "tropical"):
-            chart = get_cosmogram_snapshot(self.MOMENT, 54.35, 18.65, zodiac=zodiac)
-            for body in chart["planets"]:
-                if body["name"] == "SNode":
-                    continue
-                planet_id = swe.MEAN_NODE if body["name"] == "NNode" else getattr(swe, body["name"].upper())
-                longitude, latitude, distance = swe.calc_ut(jd, planet_id, swe.FLG_SWIEPH)[0][:3]
-                expected = swe.cotrans((longitude, latitude, distance), -obliquity)[1]
-                with self.subTest(body=body["name"], zodiac=zodiac):
-                    self.assertAlmostEqual(body["declination"], expected, delta=0.0001)
+            for body in get_cosmogram_snapshot(self.MOMENT, 54.35, 18.65, zodiac=zodiac)["planets"]:
+                if body["name"] in JPL_1990:
+                    with self.subTest(body=body["name"], zodiac=zodiac):
+                        self.assertAlmostEqual(body["declination"], JPL_1990[body["name"]][1], delta=0.00005)
 
     def test_south_node_mirrors_the_north_node_and_has_no_parallels(self):
         chart = get_cosmogram_snapshot(self.MOMENT, 54.35, 18.65)
@@ -660,17 +666,15 @@ class TropicalZodiacTests(unittest.TestCase):
     def snapshot(self, **options):
         return get_cosmogram_snapshot(self.MOMENT, observer_lat=54.35, observer_lon=18.65, **options)
 
-    def test_matches_swiss_ephemeris_tropical_positions(self):
+    def test_tropical_positions_agree_with_jpl(self):
         result = self.snapshot(zodiac="tropical")
-        jd = swe.julday(1990, 5, 20, 12.5)
         bodies = {body["name"]: body for body in result["planets"]}
-        for name, planet_id in (("Sun", swe.SUN), ("Moon", swe.MOON), ("Pluto", swe.PLUTO)):
+        for name, (longitude, _) in JPL_1990.items():
             with self.subTest(body=name):
-                values, _ = swe.calc_ut(jd, planet_id, swe.FLG_SWIEPH | swe.FLG_SPEED)
-                self.assertAlmostEqual(bodies[name]["longitude"], values[0], places=5)
-        _, ascmc = swe.houses(jd, 54.35, 18.65, b"P")
-        self.assertAlmostEqual(result["angles"]["asc"], ascmc[0], places=5)
-        self.assertAlmostEqual(result["angles"]["mc"], ascmc[1], places=5)
+                self.assertAlmostEqual(bodies[name]["longitude"], longitude, delta=0.00005)
+        # From Swiss Ephemeris 2.10, which the site used before.
+        self.assertAlmostEqual(result["angles"]["asc"], 175.9619, delta=0.0002)
+        self.assertAlmostEqual(result["angles"]["mc"], 84.5425, delta=0.0002)
         self.assertEqual(bodies["Sun"]["zodiac_sign"], "Taurus")
         self.assertEqual(result["meta"]["zodiac"], "tropical")
         self.assertIsNone(result["meta"]["ayanamsha"])

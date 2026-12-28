@@ -1,8 +1,7 @@
 """The Jyotish chart: the Lahiri zodiac, the nine grahas and the beginning of the Vimshottari periods."""
 import unittest
 
-import swisseph as swe
-
+from astronomy import frames
 from jyotish import DASHA_YEARS, NAKSHATRA, YEAR, dasha_beginning, grahas_at, grahas_by_day, jyotish_chart
 from moments import Moment
 from sky_engine import get_cosmogram_snapshot
@@ -24,7 +23,7 @@ class JyotishTest(unittest.TestCase):
         chart = jyotish_chart(BIRTH, 54.35, 18.65)
         wheel = get_cosmogram_snapshot(BIRTH, 54.35, 18.65)
         behind = chart["behind_fagan_bradley"]
-        self.assertAlmostEqual(behind, 0.8832, delta=0.0001)
+        self.assertAlmostEqual(behind, 0.8832, delta=0.0003)
         places = {planet["name"]: planet["longitude"] for planet in wheel["planets"]}
         self.assertEqual(len(chart["grahas"]), 9)
         for graha in chart["grahas"]:
@@ -37,7 +36,7 @@ class JyotishTest(unittest.TestCase):
         jyotish_chart(BIRTH, 54.35, 18.65)
         grahas_by_day(BIRTH, 3)
         self.assertEqual(get_cosmogram_snapshot(BIRTH, 54.35, 18.65)["planets"], before)
-        self.assertAlmostEqual(swe.get_ayanamsa_ut(2451545.0), 24.7403, delta=0.0001)
+        self.assertAlmostEqual(frames.ayanamsha(2451545.0, mean=True), 24.7403, delta=0.0002)
 
     def test_periods(self):
         self.assertEqual(sum(years for _, years in DASHA_YEARS), 120)

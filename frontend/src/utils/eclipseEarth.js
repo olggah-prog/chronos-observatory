@@ -3,7 +3,7 @@
 
 const RAD = Math.PI / 180
 const SUN_RADIUS = 696000 / 6378.137
-const MOON_RADIUS = 1738.15 / 6378.137 // the same as in Swiss Ephemeris
+const MOON_RADIUS = 0.2725076 // of the equator of the Earth; the same as in astronomy/eclipses.py
 const POLAR = 1 - 1 / 298.257 // the Earth is a little flat
 // The Sun and Moon are up while their upper edge is seen, lifted a little by the air.
 const HORIZON = Math.sin(-0.833 * RAD)

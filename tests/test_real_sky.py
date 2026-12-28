@@ -1,12 +1,14 @@
+import json
 import math
+import os
 import unittest
 from datetime import datetime, timedelta, timezone
 
-import swisseph as swe
-
+from astronomy import frames, stars
+from astronomy.times import terrestrial
 from moments import Moment
 from real_sky import equator_of_date, real_sky
-from sky_engine import LAST_MOMENT, _use_ephemeris
+from sky_engine import LAST_MOMENT
 
 
 def direction(ra, dec):
@@ -28,32 +30,28 @@ class RealSkyTests(unittest.TestCase):
 
     def test_stars_are_carried_to_the_equator_of_the_date(self):
         for moment in self.MOMENTS:
-            _use_ephemeris()
             jd = moment.julian_day
             matrix = equator_of_date(jd)
-            for star in (",alLyr", ",alVir", ",alUMi"):
+            for star in ("Vega", "Spica", "Polaris"):
                 with self.subTest(moment=moment.isoformat(), star=star):
-                    flags = swe.FLG_SWIEPH | swe.FLG_EQUATORIAL
-                    old = direction(*swe.fixstar2_ut(star, jd, flags | swe.FLG_J2000)[0][:2])
-                    new = direction(*swe.fixstar2_ut(star, jd, flags)[0][:2])
+                    old = frames.turn(frames.to_equator_j2000(), stars.vectors((star,), float(terrestrial(jd))))[0]
+                    new = direction(*stars.equatorial((star,), jd)[0][:2])
                     turned = [sum(m * v for m, v in zip(row, old)) for row in matrix]
                     self.assertLess(apart(turned, new), 0.001)
 
-    def test_a_place_on_the_earth_sees_the_same_as_swiss_ephemeris(self):
+    def test_a_place_on_the_earth_sees_what_jpl_says(self):
         latitude, longitude = 52.23, 21.01
-        for moment in self.MOMENTS:
-            sky = real_sky(moment)
-            for hour in (0, 7, 24):
-                jd = moment.julian_day + hour / 24
-                step = sky["steps"][hour]
-                for name, body in (("Sun", swe.SUN), ("Mars", swe.MARS)):
-                    with self.subTest(moment=moment.isoformat(), hour=hour, body=name):
-                        x, y, z = step["places"][name]
-                        hour_angle = math.radians(step["sidereal"] + longitude) - math.atan2(y, x)
-                        dec, lat = math.atan2(z, math.hypot(x, y)), math.radians(latitude)
-                        altitude = math.degrees(math.asin(math.sin(dec) * math.sin(lat) + math.cos(dec) * math.cos(lat) * math.cos(hour_angle)))
-                        place = swe.calc_ut(jd, body, swe.FLG_SWIEPH | swe.FLG_EQUATORIAL)[0][:3]
-                        self.assertAlmostEqual(altitude, swe.azalt(jd, swe.EQU2HOR, (longitude, latitude, 0), 0, 0, place)[1], delta=0.01)
+        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "horizons_planets.json"), encoding="utf-8") as file:
+            rows = json.load(file)["altitudes"]
+        for row in rows:
+            with self.subTest(row=row):
+                step = real_sky(Moment.parse(row["moment"]))["steps"][row["hour"]]
+                x, y, z = step["places"][row["body"]]
+                hour_angle = math.radians(step["sidereal"] + longitude) - math.atan2(y, x)
+                dec, lat = math.atan2(z, math.hypot(x, y)), math.radians(latitude)
+                altitude = math.degrees(math.asin(math.sin(dec) * math.sin(lat) + math.cos(dec) * math.cos(lat) * math.cos(hour_angle)))
+                # Horizons sees it from the surface of the Earth, and its sidereal time is made for our own age.
+                self.assertAlmostEqual(altitude, row["altitude"], delta=0.01 if row["moment"].startswith("2") else 0.1)
 
     def test_the_day_is_whole(self):
         sky = real_sky(self.MOMENTS[0])

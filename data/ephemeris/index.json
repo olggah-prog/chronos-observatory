@@ -1,0 +1,258 @@
+{
+ "source": "https://ssd.jpl.nasa.gov/ftp/eph/planets/bsp/de441.bsp",
+ "first_jd": 253501.135,
+ "bodies": {
+  "Moon": {
+   "centre": "Earth",
+   "days": 32,
+   "unit_km": 0.001,
+   "count": 80148,
+   "groups": [
+    [
+     4,
+     16
+    ],
+    [
+     2,
+     10
+    ],
+    [
+     1,
+     9
+    ]
+   ]
+  },
+  "EMB": {
+   "centre": "Sun",
+   "days": 96,
+   "unit_km": 0.025,
+   "count": 26716,
+   "groups": [
+    [
+     8,
+     2
+    ],
+    [
+     4,
+     5
+    ],
+    [
+     2,
+     2
+    ],
+    [
+     1,
+     11
+    ]
+   ]
+  },
+  "Sun": {
+   "centre": null,
+   "days": 128,
+   "unit_km": 0.25,
+   "count": 20037,
+   "groups": [
+    [
+     4,
+     2
+    ],
+    [
+     2,
+     2
+    ],
+    [
+     1,
+     8
+    ]
+   ]
+  },
+  "Mercury": {
+   "centre": "Sun",
+   "days": 44,
+   "unit_km": 0.0625,
+   "count": 58290,
+   "groups": [
+    [
+     4,
+     12
+    ],
+    [
+     2,
+     7
+    ],
+    [
+     1,
+     6
+    ]
+   ]
+  },
+  "Venus": {
+   "centre": "Sun",
+   "days": 96,
+   "unit_km": 0.025,
+   "count": 26716,
+   "groups": [
+    [
+     8,
+     2
+    ],
+    [
+     4,
+     6
+    ],
+    [
+     2,
+     3
+    ],
+    [
+     1,
+     5
+    ]
+   ]
+  },
+  "Mars": {
+   "centre": "Sun",
+   "days": 128,
+   "unit_km": 0.0375,
+   "count": 20037,
+   "groups": [
+    [
+     8,
+     2
+    ],
+    [
+     4,
+     5
+    ],
+    [
+     2,
+     2
+    ],
+    [
+     1,
+     8
+    ]
+   ]
+  },
+  "Jupiter": {
+   "centre": null,
+   "days": 400,
+   "unit_km": 0.25,
+   "count": 6412,
+   "groups": [
+    [
+     8,
+     1
+    ],
+    [
+     4,
+     4
+    ],
+    [
+     2,
+     2
+    ],
+    [
+     1,
+     2
+    ]
+   ]
+  },
+  "Saturn": {
+   "centre": null,
+   "days": 400,
+   "unit_km": 0.5,
+   "count": 6412,
+   "groups": [
+    [
+     8,
+     1
+    ],
+    [
+     4,
+     3
+    ],
+    [
+     2,
+     1
+    ],
+    [
+     1,
+     2
+    ]
+   ]
+  },
+  "Uranus": {
+   "centre": null,
+   "days": 800,
+   "unit_km": 1.0,
+   "count": 3206,
+   "groups": [
+    [
+     8,
+     1
+    ],
+    [
+     4,
+     3
+    ],
+    [
+     2,
+     1
+    ],
+    [
+     1,
+     1
+    ]
+   ]
+  },
+  "Neptune": {
+   "centre": null,
+   "days": 800,
+   "unit_km": 1.5,
+   "count": 3206,
+   "groups": [
+    [
+     8,
+     1
+    ],
+    [
+     4,
+     2
+    ],
+    [
+     2,
+     1
+    ],
+    [
+     1,
+     1
+    ]
+   ]
+  },
+  "Pluto": {
+   "centre": null,
+   "days": 800,
+   "unit_km": 1.5,
+   "count": 3206,
+   "groups": [
+    [
+     8,
+     1
+    ],
+    [
+     4,
+     2
+    ],
+    [
+     2,
+     1
+    ],
+    [
+     1,
+     1
+    ]
+   ]
+  }
+ }
+}

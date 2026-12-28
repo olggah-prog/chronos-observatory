@@ -1,12 +1,12 @@
 import unittest
 
-import swisseph as swe
-
+from astronomy import frames, houses
+from astronomy.times import JULIAN, julian_day, sidereal_angle, terrestrial
 from moments import Moment
 from risings import (
     ANGLES, PARAN_ORB, SUN_HORIZON, _angle_at, _crossings, _planet_place, _star_place, heliacal_left_out, list_parans, list_risings,
 )
-from sky_engine import _use_ephemeris, get_cosmogram_snapshot
+from sky_engine import get_cosmogram_snapshot
 
 WARSAW = (52.23, 21.01)
 
@@ -15,34 +15,40 @@ def moment(text):
     return Moment.parse(text + "T00:00:00+00:00")
 
 
+def turned(jd, lon):
+    return float(sidereal_angle(jd, frames.nutation(float(terrestrial(jd))))) + lon
+
+
 def julian(year, month, day):
-    return Moment.nearest_minute(swe.julday(year, month, day, 0.0, swe.JUL_CAL))
+    return Moment.nearest_minute(julian_day(year, month, day, 0.0, JULIAN))
 
 
 class CrossingTests(unittest.TestCase):
-    def test_rising_and_setting_agree_with_swiss_ephemeris(self):
-        _use_ephemeris()
+    # Minutes after midnight UTC of 10 March 2026 in Warsaw, without the air and for the middle of the body, from Swiss Ephemeris 2.10,
+    # which the site used before.
+    KNOWN = {"Sun": (307.53, 646.2, 985.82, 1366.07), "Mars": (291.56, 596.94, 903.0, 1316.46), "Pluto": (248.73, 476.42, 704.12, 1194.51)}
+
+    def test_rising_and_setting_agree_with_another_calculation(self):
         start = moment("2026-03-10").julian_day
-        geopos = (WARSAW[1], WARSAW[0], 0.0)
-        flags = swe.BIT_DISC_CENTER | swe.BIT_NO_REFRACTION
-        for name, body in (("Sun", swe.SUN), ("Mars", swe.MARS), ("Pluto", swe.PLUTO)):
-            for angle, event in (("ASC", swe.CALC_RISE), ("DSC", swe.CALC_SET), ("MC", swe.CALC_MTRANSIT), ("IC", swe.CALC_ITRANSIT)):
-                extra = flags if angle in ("ASC", "DSC") else 0
-                expected = swe.rise_trans(start, body, event | extra, geopos, 0.0, 0.0)[1][0]
-                found = _crossings(_planet_place(name), angle, start, start + 1.1, *WARSAW)[0]
-                self.assertLess(abs(found - expected) * 86400, 5, (name, angle))
+        for name, minutes in self.KNOWN.items():
+            place = _planet_place(name, start, start + 1.1)
+            for angle, expected in zip(ANGLES, minutes):
+                found = _crossings(place, angle, start, start + 1.1, *WARSAW)[0]
+                self.assertAlmostEqual((found - start) * 1440, expected, delta=5 / 60, msg=(name, angle))
+                right_ascension, declination = place(found)
+                height = houses.horizontal(right_ascension, declination, WARSAW[0], turned(found, WARSAW[1]))[1]
+                if angle in ("ASC", "DSC"):
+                    self.assertAlmostEqual(height, 0, delta=0.001)
 
     def test_every_crossing_of_the_moon_is_found_once(self):
-        _use_ephemeris()
         start = moment("2026-03-01").julian_day
-        times = _crossings(_planet_place("Moon"), "MC", start, start + 28, *WARSAW)
+        times = _crossings(_planet_place("Moon", start, start + 28), "MC", start, start + 28, *WARSAW)
         self.assertEqual(len(times), 27)
         self.assertTrue(all(1.0 < b - a < 1.1 for a, b in zip(times, times[1:])))
 
     def test_sun_on_the_horizon_is_on_the_ascendant_of_the_chart(self):
-        _use_ephemeris()
         start = moment("2026-03-10").julian_day
-        sunrise = Moment.nearest_minute(_crossings(_planet_place("Sun"), "ASC", start, start + 1, *WARSAW)[0])
+        sunrise = Moment.nearest_minute(_crossings(_planet_place("Sun", start, start + 1), "ASC", start, start + 1, *WARSAW)[0])
         chart = get_cosmogram_snapshot(sunrise, *WARSAW)
         self.assertAlmostEqual(chart["planets"][0]["longitude"], chart["angles"]["asc"], delta=0.3)
 
@@ -58,8 +64,8 @@ class ParanTests(unittest.TestCase):
             self.assertLessEqual(paran["orb"], PARAN_ORB)
             for name, angle in ((paran["body1"], paran["angle1"]), (paran["body2"], paran["angle2"])):
                 self.assertIn(angle, ANGLES)
-                place = (_star_place(name, when.julian_day) if paran["star"] and name == paran["body2"] else _planet_place(name))(when.julian_day)
-                hour_angle = (swe.sidtime(when.julian_day) * 15 + WARSAW[1] - _angle_at(angle, place, WARSAW[0], 0.0) + 180) % 360 - 180
+                place = (_star_place(name, when.julian_day) if paran["star"] and name == paran["body2"] else _planet_place(name, start.julian_day, end.julian_day))(when.julian_day)
+                hour_angle = (turned(when.julian_day, WARSAW[1]) - _angle_at(angle, place, WARSAW[0], 0.0) + 180) % 360 - 180
                 self.assertLess(abs(hour_angle), PARAN_ORB / 2 + 0.15)  # the moment is to the minute
 
     def test_a_close_conjunction_of_planets_is_a_paran(self):
@@ -104,14 +110,13 @@ class RisingTests(unittest.TestCase):
         self.assertFalse([r for r in risings if r["body"] == "Capella"])
 
     def test_acronychal_rising_is_at_sunset(self):
-        _use_ephemeris()
         for r in list_risings(moment("2026-01-01"), moment("2027-01-01"), 38.0, 23.7):
             if r["kind"] != "acronychal_rising":
                 continue
             jd = Moment.parse(r["utc"]).julian_day
-            sunset, = _crossings(_planet_place("Sun"), "DSC", jd - 0.4, jd + 0.4, 38.0, 23.7, SUN_HORIZON)
+            sunset, = _crossings(_planet_place("Sun", jd - 1, jd + 1), "DSC", jd - 0.4, jd + 0.4, 38.0, 23.7, SUN_HORIZON)
             self.assertLess(abs(sunset - jd) * 1440, 1)
-            place = _star_place(r["body"], jd) if r["star"] else _planet_place(r["body"])
+            place = _star_place(r["body"], jd) if r["star"] else _planet_place(r["body"], jd - 1, jd + 1)
             rises, = _crossings(place, "ASC", jd - 0.4, jd + 0.4, 38.0, 23.7, -34 / 60)
             self.assertLess(abs(rises - jd) * 1440, 5, r["body"])
 

@@ -6,18 +6,20 @@ ayanamsha that the calendar reform of India took in 1955. The rest of the site k
 from datetime import datetime
 from typing import Union
 
-import swisseph as swe
+import numpy as np
+
+from astronomy import places
+from astronomy.frames import ayanamsha
+from astronomy.houses import angles_of_place
+from astronomy.times import terrestrial
 
 from comet_engine import star_of_date, year_of
 from mansions import _nakshatra_table
 from moments import Moment
-from sky_engine import _use_ephemeris
 
 # In the order of the days of the week, with the lunar nodes at the end. The nodes are the mean ones, as on the wheel.
-GRAHAS = {
-    "Sun": swe.SUN, "Moon": swe.MOON, "Mars": swe.MARS, "Mercury": swe.MERCURY, "Jupiter": swe.JUPITER,
-    "Venus": swe.VENUS, "Saturn": swe.SATURN, "NNode": swe.MEAN_NODE,
-}
+GRAHAS = ("Sun", "Moon", "Mars", "Mercury", "Jupiter", "Venus", "Saturn", "NNode")
+LAHIRI = "lahiri"
 NAKSHATRA = 360.0 / 27.0
 
 # The 120 years of Vimshottari. Each nakshatra has the next lord, beginning with Ketu for Ashvini.
@@ -25,22 +27,9 @@ DASHA_YEARS = (("SNode", 7), ("Venus", 20), ("Sun", 6), ("Moon", 10), ("Mars", 7
 YEAR = 365.25  # days
 
 
-def _ayanamsha(jd: float, mode: int) -> float:
-    """How far the zodiac is behind the tropical one. The mode is kept per thread, so it is set back for the other answers."""
-    swe.set_sid_mode(mode)
-    try:
-        return swe.get_ayanamsa_ex_ut(jd, swe.FLG_SWIEPH)[1]
-    finally:
-        swe.set_sid_mode(swe.SIDM_FAGAN_BRADLEY)
-
-
 def grahas_at(jd: float) -> list:
     """[name, longitude, degrees a day] of the nine at a Julian day in Universal Time."""
-    shift = _ayanamsha(jd, swe.SIDM_LAHIRI)
-    found = []
-    for name, body in GRAHAS.items():
-        values = swe.calc_ut(jd, body, swe.FLG_SWIEPH | swe.FLG_SPEED)[0]
-        found.append([name, (values[0] - shift) % 360.0, values[3]])
+    found = [[name, places.ecliptic(name, jd, LAHIRI)[0], places.speed(name, jd)] for name in GRAHAS]
     node = found[-1]
     return found + [["SNode", (node[1] + 180.0) % 360.0, node[2]]]
 
@@ -55,19 +44,19 @@ def dasha_beginning(moon: float) -> dict:
 
 def jyotish_chart(dt: Union[datetime, Moment], latitude: float, longitude: float) -> dict:
     """What a birth chart needs. `ring_shift` is how far the nakshatras on the wheel, which begin at a star (mansions.py), are from these."""
-    _use_ephemeris()
     moment = Moment.of(dt)
     jd = moment.julian_day
-    shift = _ayanamsha(jd, swe.SIDM_LAHIRI)
+    jd_tt = float(terrestrial(jd))
+    shift = float(ayanamsha(jd_tt, LAHIRI))
     grahas = grahas_at(jd)
     table = _nakshatra_table()
     first = table["starts_at"] - 1
     star = star_of_date(table["nakshatras"][first], year_of(jd))[0]
-    ascendant = swe.houses(jd, latitude, longitude, b"W")[1][0]
+    ascendant = angles_of_place(jd, latitude, longitude)[0]
     return {
         "timestamp_utc": moment.isoformat(),
         "ayanamsha": round(shift, 6),
-        "behind_fagan_bradley": round(_ayanamsha(jd, swe.SIDM_FAGAN_BRADLEY) - shift, 6),
+        "behind_fagan_bradley": round(float(ayanamsha(jd_tt, "fagan_bradley")) - shift, 6),
         "ring_shift": round((star - shift - first * NAKSHATRA + 180.0) % 360.0 - 180.0, 4),
         "ascendant": round((ascendant - shift) % 360.0, 6) % 360.0,
         "grahas": [{"name": name, "longitude": round(place, 6) % 360.0, "speed": round(speed, 6)} for name, place, speed in grahas],
@@ -77,11 +66,15 @@ def jyotish_chart(dt: Union[datetime, Moment], latitude: float, longitude: float
 
 def grahas_by_day(dt: Union[datetime, Moment], days: int) -> dict:
     """The nine once a day from `dt` on, at the same hour: longitudes, and whether they go backwards."""
-    _use_ephemeris()
     start = Moment.of(dt).julian_day
-    rows = [grahas_at(start + day) for day in range(days)]
+    jd = start + np.arange(days)
+    longitudes = [places.ecliptic(name, jd, LAHIRI)[:, 0] for name in GRAHAS]
+    speeds = [places.speed(name, jd) for name in GRAHAS]
+    # The South Node is opposite the North one and moves with it.
+    longitudes.append((longitudes[-1] + 180.0) % 360.0)
+    speeds.append(speeds[-1])
     return {
-        "names": [name for name, _, _ in rows[0]],
-        "days": [[round(place, 3) % 360.0 for _, place, _ in row] for row in rows],
-        "backwards": [[int(speed < 0) for _, _, speed in row] for row in rows],
+        "names": [*GRAHAS, "SNode"],
+        "days": [[round(place, 3) % 360.0 for place in row] for row in np.transpose(longitudes).tolist()],
+        "backwards": [[int(speed < 0) for speed in row] for row in np.transpose(speeds).tolist()],
     }

@@ -12,10 +12,10 @@ import math
 import os
 from functools import lru_cache
 
-import swisseph as swe
+from astronomy.frames import about_x, angles, ayanamsha, direction, nutation
+from astronomy.times import terrestrial
 
 from comet_engine import _mansion_edges, lunar_mansion, lunar_mansions, star_of_date, year_of
-from sky_engine import _use_ephemeris
 
 DATA = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data")
 
@@ -46,10 +46,10 @@ def mansions_at(jd: float, planets: list, zodiac: str = "sidereal") -> dict:
     `places` says in which Chinese mansion each of the `planets` of the chart stands. That is decided on the equator,
     so near an edge a body far from the ecliptic, such as the Moon, can be in the mansion next to the one drawn at its longitude.
     """
-    _use_ephemeris()
     year = year_of(jd)
-    tilt = swe.calc_ut(jd, swe.ECL_NUT, 0)[0][0]
-    shift = swe.get_ayanamsa_ex_ut(jd, swe.FLG_SWIEPH)[1] if zodiac == "sidereal" else 0.0
+    jd_tt = float(terrestrial(jd))
+    tilt = nutation(jd_tt)[2]
+    shift = float(ayanamsha(jd_tt)) if zodiac == "sidereal" else 0.0
 
     def shown(longitude):
         return round((longitude - shift) % 360.0, 4) % 360.0
@@ -72,7 +72,7 @@ def mansions_at(jd: float, planets: list, zodiac: str = "sidereal") -> dict:
 
     places = {}
     for body in planets:
-        equatorial = swe.cotrans((body["longitude"] + shift, body["latitude"], 1.0), -tilt)
-        found = lunar_mansion(equatorial[0], jd)
+        right_ascension = float(angles(about_x(-tilt) @ direction(body["longitude"] + shift, body["latitude"]))[0])
+        found = lunar_mansion(right_ascension, jd)
         places[body["name"]] = {"number": found["number"], "degrees": found["degrees"]}
     return {"chinese": chinese, "indian": indian, "places": places}

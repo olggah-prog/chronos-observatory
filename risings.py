@@ -6,7 +6,7 @@ stand there, not their degrees of the ecliptic. The horizon is that of the Ascen
 
 Heliacal rising: the first morning when a body can be seen again before sunrise. Heliacal setting: the last evening
 when it can be seen after sunset. Mercury and Venus, which are never opposite the Sun, also have a first evening and
-a last morning. Whether a body can be seen is decided by the visibility model of Swiss Ephemeris (after B. Schaefer).
+a last morning. Whether a body can be seen is decided by the visibility model of B. Schaefer (`astronomy.visibility`).
 
 Acronychal rising: the body rises as the Sun sets. Acronychal setting: it sets as the Sun rises, which some authors
 call cosmical. Here nothing is asked about visibility, only which day the two are closest to each other.
@@ -15,10 +15,15 @@ import math
 from datetime import timedelta
 from functools import lru_cache
 
-import swisseph as swe
+import numpy as np
+
+from astronomy import places, stars
+from astronomy.frames import nutation
+from astronomy.times import sidereal_angle, terrestrial
+from astronomy.visibility import Track, Twilights
 
 from moments import Moment
-from sky_engine import COSMOGRAM_STARS, FIRST_MOMENT, LAST_MOMENT, PLANETS, _use_ephemeris
+from sky_engine import COSMOGRAM_STARS, FIRST_MOMENT, LAST_MOMENT, PLANETS
 
 ANGLES = ("ASC", "MC", "DSC", "IC")
 PARAN_ORB = 0.5  # degrees that the sky turns between the two, about two minutes of time
@@ -31,29 +36,31 @@ STAR_HORIZON = -34 / 60  # the altitude at which a body is seen on the horizon, 
 SUN_HORIZON = -50 / 60  # the same for the upper edge of the Sun
 
 # Uranus, Neptune and Pluto are left out, being too faint for the naked eye.
-HELIACAL_EVENTS = {1: "heliacal_rising", 2: "heliacal_setting", 3: "evening_first", 4: "morning_last"}
-HELIACAL_PLANETS = {"Mercury": (1, 2, 3, 4), "Venus": (1, 2, 3, 4), "Mars": (1, 2), "Jupiter": (1, 2), "Saturn": (1, 2)}
-# The least number of days until the same can happen again, a little shortened; for a star it is a year.
-LEAST_DAYS = {"Mercury": 40, "Venus": 500, "Mars": 600, "Jupiter": 340, "Saturn": 340}
-STAR_LEAST_DAYS = 340
-# In the light nights near the poles the search can take minutes, and Mercury can fail to appear for years.
+# Whether it is at dawn, and whether the body appears (or is seen for the last time).
+HELIACAL_EVENTS = {
+    "heliacal_rising": (True, True), "heliacal_setting": (False, False), "evening_first": (False, True), "morning_last": (True, False),
+}
+HELIACAL_PLANETS = {
+    "Mercury": tuple(HELIACAL_EVENTS), "Venus": tuple(HELIACAL_EVENTS),
+    **{name: ("heliacal_rising", "heliacal_setting") for name in ("Mars", "Jupiter", "Saturn")},
+}
+# In the light nights near the poles the seasons of visibility fall apart, and Mercury can fail to appear for years.
 HELIACAL_LIMIT = 65.0
 MERCURY_LIMIT = 62.0
 ACRONYCHAL_PLANETS = ("Mars", "Jupiter", "Saturn")
-# Pressure, temperature, humidity and extinction (0: worked out from them); the age and eyesight of the observer.
-USUAL_AIR = (1013.25, 15.0, 40.0, 0.0)
-USUAL_OBSERVER = (36.0, 1.0, 0.0, 0.0, 0.0, 0.0)
 
 
-def _planet_place(name: str):
-    def place(jd):
-        return swe.calc_ut(jd, PLANETS[name], swe.FLG_SWIEPH | swe.FLG_EQUATORIAL)[0][:2]
-    return place
+def _planet_place(name: str, start: float, end: float):
+    """The place of a body as a function of the time, for the days from `start` to `end`."""
+    step = 0.125 if name == "Moon" else 1.0
+    days = np.arange(start - 2.0, end + 2.0 + step, step)
+    track = Track(days, places.equatorial(name, days))
+    return lambda jd: tuple(track(jd).tolist())
 
 
 def _star_place(name: str, jd: float):
     # In a year a star moves by less than the sky turns in some seconds.
-    place = swe.fixstar2_ut("," + COSMOGRAM_STARS[name], jd, swe.FLG_SWIEPH | swe.FLG_EQUATORIAL)[0][:2]
+    place = tuple(stars.equatorial((name,), jd)[0, :2].tolist())
     return lambda _: place
 
 
@@ -62,7 +69,7 @@ def _wrap(degrees: float) -> float:
 
 
 def _sidereal_angle(jd: float, lon: float) -> float:
-    return swe.sidtime(jd) * 15.0 + lon
+    return float(sidereal_angle(jd, nutation(float(terrestrial(jd))))) + lon
 
 
 def _angle_at(angle: str, place: tuple, lat: float, horizon: float):
@@ -119,17 +126,16 @@ def list_parans(start: Moment, end: Moment, lat: float, lon: float) -> list:
     start, end = max(start, FIRST_MOMENT), min(end, LAST_MOMENT)
     if end - start > MAX_PARAN_SPAN:
         raise ValueError("Ask for the parans of no more than two days at once.")
-    _use_ephemeris()
     first, last = start.julian_day, end.julian_day
     longest = PARAN_ORB / TURN_PER_DAY
-    places = [(name, False, _planet_place(name)) for name in PARAN_BODIES]
-    places += [(name, True, _star_place(name, first)) for name in COSMOGRAM_STARS]
+    bodies = [(name, False, _planet_place(name, first, last)) for name in PARAN_BODIES]
+    bodies += [(name, True, _star_place(name, first)) for name in COSMOGRAM_STARS]
     moments = sorted(
-        ((jd, name, is_star, angle) for name, is_star, place in places for angle in ANGLES
+        ((jd, name, is_star, angle) for name, is_star, place in bodies for angle in ANGLES
          for jd in _crossings(place, angle, first - longest, last + longest, lat, lon)),
         key=lambda item: item[0],
     )
-    order = {name: index for index, (name, _, _) in enumerate(places)}
+    order = {name: index for index, (name, _, _) in enumerate(bodies)}
     closest = {}
     for index, one in enumerate(moments):
         for other in moments[index + 1:]:
@@ -156,25 +162,20 @@ def _heliacal(start: float, end: float, lat: float, lon: float):
     left_out = heliacal_left_out(lat)
     if left_out == "all":
         return
-    bodies = [(name, False, name, kinds) for name, kinds in HELIACAL_PLANETS.items() if name != left_out]
-    bodies += [(name, True, "," + designation, (1, 2)) for name, designation in COSMOGRAM_STARS.items()]
-    for name, is_star, designation, kinds in bodies:
+    bodies = [(name, False, kinds) for name, kinds in HELIACAL_PLANETS.items() if name != left_out]
+    bodies += [(name, True, ("heliacal_rising", "heliacal_setting")) for name in COSMOGRAM_STARS]
+    twilights = Twilights(start, end, lat, lon)
+    for name, is_star, kinds in bodies:
         for kind in kinds:
-            search = start - 1.0
-            while search < end:
-                try:
-                    begins, best, _ = swe.heliacal_ut(search, (lon, lat, 0.0), USUAL_AIR, USUAL_OBSERVER, designation, kind, swe.FLG_SWIEPH)[:3]
-                except swe.Error:
-                    break  # it is always or never to be seen from here
-                jd = best if abs(best - begins) < 0.5 else begins
+            morning, appears = HELIACAL_EVENTS[kind]
+            for jd in twilights.turning_points(name, is_star, morning, appears):
                 if start <= jd < end:
-                    yield jd, HELIACAL_EVENTS[kind], name, is_star
-                search = max(search, jd) + (STAR_LEAST_DAYS if is_star else LEAST_DAYS[name])
+                    yield jd, kind, name, is_star
 
 
 def _acronychal(start: float, end: float, lat: float, lon: float):
-    sun = _planet_place("Sun")
-    bodies = [(name, False, _planet_place(name)) for name in ACRONYCHAL_PLANETS]
+    sun = _planet_place("Sun", start, end)
+    bodies = [(name, False, _planet_place(name, start, end)) for name in ACRONYCHAL_PLANETS]
     bodies += [(name, True, _star_place(name, (start + end) / 2)) for name in COSMOGRAM_STARS]
     for sun_angle, angle, kind in (("DSC", "ASC", "acronychal_rising"), ("ASC", "DSC", "acronychal_setting")):
         # A day more on both sides, so that every day has neighbours.
@@ -194,7 +195,6 @@ def _acronychal(start: float, end: float, lat: float, lon: float):
 
 @lru_cache(maxsize=64)
 def _risings(start: Moment, end: Moment, lat: float, lon: float) -> tuple:
-    _use_ephemeris()
     span = start.julian_day, end.julian_day, lat, lon
     found = sorted([*_heliacal(*span), *_acronychal(*span)], key=lambda item: item[0])
     return tuple(

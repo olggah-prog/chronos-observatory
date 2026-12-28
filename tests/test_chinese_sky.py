@@ -3,12 +3,11 @@ import math
 import os
 import unittest
 
-import swisseph as swe
-
+from astronomy import places
 from chinese_sky import DAYS, chinese_sky
 from comet_engine import lunar_mansions
 from moments import Moment
-from sky_engine import _use_ephemeris, get_cosmogram_snapshot
+from sky_engine import get_cosmogram_snapshot
 
 FIGURES = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "frontend", "src", "data", "chinese_sky.json")
 
@@ -19,12 +18,11 @@ def direction(ra, dec):
 
 
 class ChineseSkyTests(unittest.TestCase):
-    def test_days_are_those_of_swiss_ephemeris(self):
+    def test_days_are_those_of_the_calculation(self):
         year = chinese_sky(Moment.parse("2026-01-01T00:00:00+00:00"))
         self.assertEqual({len(places) for places in year["places"].values()}, {DAYS + 1})
-        _use_ephemeris()
         start = Moment.parse(year["start_utc"]).julian_day
-        place = swe.calc_ut(start + 200, swe.JUPITER, swe.FLG_SWIEPH | swe.FLG_EQUATORIAL)[0]
+        place = places.equatorial("Jupiter", start + 200)
         self.assertAlmostEqual(year["places"]["Jupiter"][200][0], place[0], places=3)
         self.assertAlmostEqual(year["places"]["Jupiter"][200][1], place[1], places=3)
 
