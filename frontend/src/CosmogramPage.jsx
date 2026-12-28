@@ -33,8 +33,8 @@ import { chartAddress, isOwn, loadCharts, saveChart } from './utils/people'
 import { pointConjunctions, shownPoints } from './utils/points'
 import { findSelected } from './utils/selection'
 import { seasonPoints } from './utils/seasons'
-import { clockError, clockOf, dateName, isJulian, isoOf, localOf } from './utils/calendar'
-import { clockAt, inRange, instantOf, localTime } from './utils/time'
+import { clockError, clockOf, dateName, dateOf, isJulian, isoOf, localOf } from './utils/calendar'
+import { clockAt, inRange, instantOf, localTime, moveTime } from './utils/time'
 import { useAddress } from './hooks/useAddress'
 import { useHall } from './hooks/useHall'
 import { useSkyBeside } from './utils/skyBeside'
@@ -48,6 +48,8 @@ const SkyPorthole = lazy(() => import('./components/SkyPorthole'))
 const AncientSkiesHall = lazy(() => import('./components/AncientSkiesHall'))
 const HallBeside = lazy(() => import('./components/HallBeside'))
 const JyotishBeside = lazy(() => import('./components/JyotishBeside'))
+const PoleStarsBeside = lazy(() => import('./components/PoleStarsBeside'))
+const PoleStarsWindow = lazy(() => import('./components/PoleStarsWindow'))
 const JyotishWindow = lazy(() => import('./components/JyotishWindow'))
 const RealSkyWindow = lazy(() => import('./components/RealSkyWindow'))
 
@@ -337,9 +339,11 @@ export default function CosmogramPage() {
   const skyBeside = useSkyBeside()
   const hall = useHall()
   const jyotish = useAddress('/jyotish')
+  const poles = useAddress('/pole-stars')
+  const [polesInEgypt, setPolesInEgypt] = useState(false) // the large picture opens at the age of the first pyramids
   const [globeOpen, setGlobeOpen] = useState(false) // the large globe with the eclipse
   const [seasonOpen, setSeasonOpen] = useState(false) // the large picture of solstices and equinoxes
-  const [besideId, setBeside] = useState(null) // what the upper row has opened beside the wheel: 'eclipse', 'season', 'hall', 'jyotish', 'people' or 'events'
+  const [besideId, setBeside] = useState(null) // what the upper row has opened beside the wheel: 'eclipse', 'season', 'hall', 'poles', 'jyotish', 'people' or 'events'
   const [skyGoal, setSkyGoal] = useState(null) // what the sky is turned to after a paran or a rising: { instant, items: [{ name, said }], chosen }
   const [searching, setSearching] = useState(false) // for the nearest eclipse, solstice or equinox
   const [error, setError] = useState('')
@@ -1161,6 +1165,11 @@ export default function CosmogramPage() {
   } : null
   const jyotishDay = natal && data ? Date.parse(data.timestamp_utc) : null
 
+  function openPoles(inEgypt) {
+    setPolesInEgypt(inEgypt)
+    poles.enter()
+  }
+
   // The upper row opens things beside the wheel, and again closes them. Where there is no room, they open large.
   const beside = skyBeside.fits && data && !isPair ? besideId : null
   const besideOr = (id, openLarge) => skyBeside.fits ? () => setBeside(beside === id ? null : id) : openLarge
@@ -1291,9 +1300,9 @@ export default function CosmogramPage() {
             loadEclipses={loadEclipses} onPickEclipse={goToEclipse}
             horizon={!caption.placeUnknown} stars={stars} loadParans={async (...span) => (await loadFromHorizon('parans', ...span)).parans} onPickParan={goToParan}
             loadRisings={(...span) => loadFromHorizon('risings', ...span)} onPickRising={({ body, utc, said }) => goToRising(utc, [{ name: body, said }])} brightness={brightness}>
-            <PageLinks beside={beside} open={{ hall: besideOr('hall', hall.enter), jyotish: besideOr('jyotish', jyotish.enter), people: besideOr('people'), events: besideOr('events'), comets: false }}/>
+            <PageLinks beside={beside} open={{ hall: besideOr('hall', hall.enter), poles: besideOr('poles', () => openPoles(false)), jyotish: besideOr('jyotish', jyotish.enter), people: besideOr('people'), events: besideOr('events'), comets: false }}/>
           </EventBar>}
-          {(!data || isPair) && <PageLinks open={{ hall: !isPair && hall.enter, jyotish: false, ...((data || loading) && { comets: false }) }}/>}
+          {(!data || isPair) && <PageLinks open={{ hall: !isPair && hall.enter, poles: false, jyotish: false, ...((data || loading) && { comets: false }) }}/>}
         </TransitBar>
         {person && data && (person.event ? <HistoryBar event={person.event} dayOnly={dayOnly}/> : <PersonBar person={person.person} dayOnly={dayOnly} addressOf={id => chartAddress(id, hasTransits, natal?.second?.person?.id)}/>)}
         {isPair && natal.second.person && (natal.second.event ? <HistoryBar event={natal.second.event}/>
@@ -1347,6 +1356,7 @@ export default function CosmogramPage() {
               {beside === 'events' && <EventsBeside shown={person?.event?.id} disabled={loading} onPick={id => showFound(() => findEvent(id))} onHide={closeBeside}/>}
               <Suspense fallback={null}>
                 {beside === 'hall' && <HallBeside chart={hallChart} brightness={brightness} loadYear={loadSkyYear} loadCycle={loadChineseYears} onOpen={id => id ? hall.open(id) : hall.enter()} onHide={closeBeside}/>}
+                {beside === 'poles' && <PoleStarsBeside year={dateOf(caption.local).year} onOpen={openPoles} onHide={closeBeside}/>}
                 {beside === 'jyotish' && <JyotishBeside birth={jyotishBirth} day={jyotishDay} nakshatras={data.mansions.indian} brightness={brightness} load={loadJyotish} onOpen={jyotish.enter} onHide={closeBeside}/>}
               </Suspense>
               {sky && skyBeside.shown && <Suspense fallback={null}><RealSkyBeside {...sky} pointed={pointed} stars={stars} onPoint={pointSky} instantOfWheel={() => wheel.current?.instant} onOpen={() => setSkyOpen(true)} onHide={() => skyBeside.setShown(false)}/></Suspense>}
@@ -1389,6 +1399,8 @@ export default function CosmogramPage() {
         {jyotish.isOpen && jyotishBirth && <Suspense fallback={null}><JyotishWindow birth={jyotishBirth} day={jyotishDay} nakshatras={data.mansions.indian} brightness={brightness}
           load={loadJyotish} loadDays={(from, days) => askJyotish('jyotish/days', { days }, from)}
           onPick={instant => natal ? jumpTo(instant) : showTransits(instant)} onClose={jyotish.leave}/></Suspense>}
+        {poles.isOpen && data && !isPair && <Suspense fallback={null}><PoleStarsWindow year={dateOf(caption.local).year} egypt={polesInEgypt} brightness={brightness}
+          onPick={year => jumpTo(moveTime(Date.parse(data.timestamp_utc), 'year', year - dateOf(caption.local).year, line.clock))} onClose={poles.leave}/></Suspense>}
         {hall.isOpen && <Suspense fallback={null}><AncientSkiesHall hall={hall} onLeave={keepForReload} chart={hallChart} note={loading ? 'Calculating…' : error || (isPair ? 'Choose one chart on the cosmogram first' : 'Choose a city on the cosmogram first')}
           brightness={brightness} loadYear={loadSkyYear} loadCycle={loadChineseYears} onPick={jumpTo}/></Suspense>}
       </div>
