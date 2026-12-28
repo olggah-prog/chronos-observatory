@@ -11,6 +11,7 @@ import WeatherIcon from './WeatherIcon'
 
 const TITLE = 'Weather of the day'
 const LINK = 'underline underline-offset-2 hover:text-slate-100'
+const FEW_MEASUREMENTS = Date.UTC(1836, 0, 1) // before that NOAA calls its calculation an experiment
 const known = value => value !== null && value !== undefined
 
 const windText = ({ wind, wind_from }) => known(wind_from) ? t`${wind.toFixed(1)} m/s, ${windName(wind_from)}` : t`${wind.toFixed(1)} m/s`
@@ -20,6 +21,7 @@ const snowText = depth => depth > 0 && depth < 1 ? t`under ${1} cm` : t`${Math.r
 
 /** What the numbers are: a calculation or a forecast. */
 function sourceNote({ source, ahead }) {
+  if (source === '20CR') return 'Calculated by a weather model from the few measurements of air pressure of that time'
   return source === 'ERA5' ? 'Calculated by a weather model from the measurements of that time' : ahead ? 'Forecast' : 'From the latest forecasts; the final calculation comes about a week later'
 }
 
@@ -34,7 +36,7 @@ function Nothing({ weather, isPast }) {
   return (
     <div className={text + ' space-y-1.5'}>
       <p>{isPast ? 'We have found no records for this day and place.' : 'The forecast reaches 15 days ahead.'}</p>
-      {isPast && <p className="text-slate-400">The calculated weather begins in 1940 for the whole Earth. Before that there are only measurements of stations, the oldest from 1832, and very few of them in Europe.</p>}
+      {isPast && <p className="text-slate-400">The calculated weather begins in 1806 for the whole Earth. We have no records of earlier days here.</p>}
     </div>
   )
 }
@@ -91,14 +93,26 @@ function DayRows({ day }) {
   )
 }
 
+/** How far the calculation of the old days can be trusted. */
+function Trust({ day, at }) {
+  return (
+    <p className="mt-3 text-[11px] leading-relaxed text-slate-400">
+      {known(day.spread) && <span>{t`80 calculations of this day differ from each other by about ±${day.spread.toFixed(1)}°; the numbers are their mean.`}{' '}</span>}
+      <span>Compared with old stations, mostly in North America, the temperature is usually 2 to 3 degrees off, and on one day in ten more than 5.</span>
+      {at < FEW_MEASUREMENTS && <span>{' '}{t('Before 1836 there were very few measurements, so take this as a rough picture.')}</span>}
+    </p>
+  )
+}
+
 function HourTable({ calculated, clock }) {
   const every = calculated.step_hours === 1 ? 3 : 1
   const cell = 'py-1 ps-3 text-end tabular-nums whitespace-nowrap'
+  const hasGusts = calculated.hours.some(hour => known(hour.gust))
   return (
     <div className="mt-4 overflow-x-auto">
       <table className="w-full text-[11px] text-slate-200">
         <thead><tr className="text-slate-400">
-          {['Time', '°C', 'Humidity', 'hPa', 'Wind, m/s', 'Gusts', 'Clouds', 'mm'].map((name, i) => <th key={name} scope="col" className={'font-normal ' + (i ? cell : 'py-1 text-start')}>{name}</th>)}
+          {['Time', '°C', 'Humidity', 'hPa', 'Wind, m/s', hasGusts && 'Gusts', 'Clouds', 'mm'].filter(Boolean).map((name, i) => <th key={name} scope="col" className={'font-normal ' + (i ? cell : 'py-1 text-start')}>{name}</th>)}
         </tr></thead>
         <tbody>{calculated.hours.filter((hour, i) => i % every === 0 && hour.temperature !== null).map((hour, i, rows) => {
           // Water fell during the whole time until the next row.
@@ -110,7 +124,7 @@ function HourTable({ calculated, clock }) {
             <td className={cell}>{known(hour.humidity) ? `${hour.humidity}%` : '–'}</td>
             <td className={cell}>{known(hour.pressure) ? Math.round(hour.pressure) : '–'}</td>
             <td className={cell}>{known(hour.wind) ? `${hour.wind.toFixed(1)} ${windName(hour.wind_from)}` : '–'}</td>
-            <td className={cell}>{known(hour.gust) ? hour.gust.toFixed(1) : '–'}</td>
+            {hasGusts && <td className={cell}>{known(hour.gust) ? hour.gust.toFixed(1) : '–'}</td>}
             <td className={cell}>{known(hour.cloud) ? `${hour.cloud}%` : '–'}</td>
             <td className={cell}>{water.toFixed(1)}</td>
           </tr>
@@ -154,15 +168,21 @@ function Station({ station }) {
   )
 }
 
+// NOAA asks for these words.
+const THANKS = 'Support for the Twentieth Century Reanalysis Project version 3 dataset is provided by the U.S. Department of Energy, Office of Science Biological and Environmental Research (BER), by the National Oceanic and Atmospheric Administration Climate Program Office, and by the NOAA Physical Sciences Laboratory.'
+
 const Out = ({ href, children }) => <a href={href} target="_blank" rel="noreferrer" className={LINK}>{children}</a>
 
 function Sources({ calculated, measured }) {
   return (
     <div className="mt-5 space-y-1 text-[10px] leading-relaxed text-slate-500">
-      {calculated && <p>{calculated.at_sea ? 'The numbers are for a square of the sea about 25 km wide.' : t`The numbers are the mean of a square about 25 km wide, ${calculated.square_height} m above the sea. In mountains and on the coast the weather can differ within it.`}</p>}
-      {calculated && <p>{calculated.source === 'ERA5'
-        ? <>ERA5, <Out href="https://climate.copernicus.eu/">Copernicus Climate Change Service</Out>, <Out href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</Out></>
-        : <>ECMWF IFS, <Out href="https://www.ecmwf.int/en/forecasts/datasets/open-data">ECMWF</Out>, <Out href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</Out></>} · <Out href="https://open-meteo.com/">Open-Meteo</Out>, CC BY 4.0. <span>Means and sums for the day are ours.</span></p>}
+      {calculated && <p>{calculated.at_sea ? t`The numbers are for a square of the sea about ${calculated.square_km} km wide.` : t`The numbers are the mean of a square about ${calculated.square_km} km wide, ${calculated.square_height} m above the sea. In mountains and on the coast the weather can differ within it.`}</p>}
+      {calculated && <p>{calculated.source === '20CR'
+        ? <Out href="https://psl.noaa.gov/data/20thC_Rean/">NOAA-CIRES-DOE 20th Century Reanalysis V3</Out>
+        : calculated.source === 'ERA5'
+          ? <>ERA5, <Out href="https://climate.copernicus.eu/">Copernicus Climate Change Service</Out></>
+          : <>ECMWF IFS, <Out href="https://www.ecmwf.int/en/forecasts/datasets/open-data">ECMWF</Out></>}, <Out href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</Out>{calculated.source !== '20CR' && <> · <Out href="https://open-meteo.com/">Open-Meteo</Out>, CC BY 4.0</>}. <span>Means and sums for the day are ours.</span></p>}
+      {calculated?.source === '20CR' && <p dir="ltr">{THANKS}</p>}
       {measured.length > 0 && <p>GHCN-Daily, <Out href="https://www.ncei.noaa.gov/products/land-based-station/global-historical-climatology-network-daily">NOAA</Out></p>}
     </div>
   )
@@ -181,6 +201,7 @@ function LargeWeather({ weather, at, day, instant, isPast, place, clock, brightn
             {calculated && <>
               <p className="mt-2 mb-3 text-[11px] text-slate-400">{sourceNote(calculated)}</p>
               <Hours calculated={calculated} day={day} instant={instant} clock={clock} width={size - 14} height={210}/>
+              {calculated.source === '20CR' && <Trust day={calculated.day} at={at}/>}
               <DayRows day={calculated.day}/>
               <HourTable calculated={calculated} clock={clock}/>
             </>}

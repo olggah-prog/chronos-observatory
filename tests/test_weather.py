@@ -1,6 +1,8 @@
+import struct
 import unittest
+import zlib
 from datetime import date, datetime, timedelta, timezone
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 import numpy as np
 
@@ -71,6 +73,65 @@ class Offline(unittest.TestCase):
         self.assertAlmostEqual(float(weather._humidity(20.0, 9.3)), 50, delta=1)
 
 
+class OldDays(unittest.TestCase):
+    """Reading the maps of the 20th Century Reanalysis, out of a small file made here in the same way."""
+
+    CELL = (138, 10)
+
+    def setUp(self):
+        for method in (weather._OldDays._tree, weather._OldDays._branches):
+            method.cache_clear()
+            self.addCleanup(method.cache_clear)
+        self.file, self.asked = self.make(steps=100), []
+
+    def make(self, steps):
+        def node(level, branches):
+            body = b"".join(struct.pack("<2I5Q", size, 0, step, 0, 0, 0, below) for step, size, below in branches)
+            return (b"TREE" + struct.pack("<BBH2Q", 1, level, len(branches), 0, 0) + body).ljust(24 + 48 * 64, b"\0")
+        maps, places, at = b"", [], 30000
+        for step in range(steps):
+            values = np.full((181, 360), float(step), dtype="<f4")
+            values[0, 0] = -9.96921e36
+            packed = zlib.compress(values.view(np.uint8).reshape(-1, 4).T.tobytes())
+            places.append((step, len(packed), at + len(maps)))
+            maps += packed
+        size = len(node(0, []))
+        leaves = [places[i:i + 40] for i in range(0, steps, 40)]
+        head = b"\x89HDF\r\n\x1a\n".ljust(8100, b"\0") + b"\x03\x02\x04" + struct.pack("<Q4I", 9000, 1, 181, 360, 4)
+        tree = node(1, [(leaf[0][0], 0, 9000 + size * (i + 1)) for i, leaf in enumerate(leaves)]) + b"".join(node(0, leaf) for leaf in leaves)
+        return (head.ljust(9000, b"\0") + tree).ljust(at, b"\0") + maps
+
+    def ask(self, url, part=None):
+        self.asked.append(url)
+        if "1899" not in url:
+            return None
+        first, last = map(int, part.split("-"))
+        return Mock(data=self.file[first:last + 1])
+
+    def test_the_steps_are_found_in_the_tree(self):
+        start = int(datetime(1899, 1, 5, tzinfo=timezone.utc).timestamp())  # step 32, and 40 is on the next leaf
+        with patch.object(weather, "_ask", self.ask):
+            self.assertEqual(list(weather.OLD.series("x", self.CELL, start, 10)), list(range(32, 42)))
+        self.assertLess(len(self.asked), 7)
+
+    def test_what_is_not_there_is_missing(self):
+        start = int(datetime(1898, 12, 31, 18, tzinfo=timezone.utc).timestamp())
+        with patch.object(weather, "_ask", self.ask):
+            self.assertTrue(np.array_equal(weather.OLD.series("x", self.CELL, start, 4), [np.nan, np.nan, 0, 1], equal_nan=True))
+            self.assertTrue(np.isnan(weather.OLD.series("x", (0, 0), start, 4)).all())
+
+    def test_another_kind_of_file_is_not_read_wrongly(self):
+        self.file = b"something else" * 3000
+        with patch.object(weather, "_ask", self.ask), self.assertRaises(weather.Unavailable):
+            weather.OLD.series("x", self.CELL, int(datetime(1899, 1, 1, tzinfo=timezone.utc).timestamp()), 2)
+
+    def test_on_the_coast_the_square_with_land_is_taken(self):
+        cell, height = weather._best_cell(weather.OLD, 40.71, -74.0)
+        self.assertIsNotNone(height)
+        self.assertLessEqual(abs(cell[0] - 131) + abs(cell[1] - 286), 2)
+        self.assertEqual(weather._best_cell(weather.OLD, 0, -30), ((90, 330), None))
+
+
 class FromTheSources(unittest.TestCase):
     """Real answers of the open buckets, for days that are known otherwise."""
 
@@ -82,9 +143,14 @@ class FromTheSources(unittest.TestCase):
 
     def test_the_great_blizzard_of_1888(self):
         found = self.answer(*span(date(1888, 3, 12), -5), 40.71, -74.0)
-        self.assertIsNone(found["calculated"])
+        self.assertEqual((found["calculated"]["source"], len(found["calculated"]["hours"])), ("20CR", 8))
+        self.assertLess(found["calculated"]["day"]["low"], -10)
+        self.assertGreater(found["calculated"]["day"]["snowfall"], 10)
         self.assertLess(found["measured"][0]["low"], -10)
         self.assertGreater(found["measured"][0]["new_snow_cm"], 30)
+
+    def test_the_first_day_of_era5_in_the_east(self):
+        self.assertEqual(self.answer(*span(date(1940, 1, 1), 9), 35.7, 139.7)["calculated"]["source"], "20CR")
 
     def test_model_and_station_agree_on_the_frost_of_1985(self):
         found = self.answer(*span(date(1985, 1, 7), 1), *WARSAW)

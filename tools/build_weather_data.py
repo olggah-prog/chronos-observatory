@@ -1,6 +1,6 @@
-"""Makes data/weather/stations.tsv.gz: which weather stations measured in which years.
+"""Makes data/weather/stations.tsv.gz: which weather stations measured in which years, and noaa_20cr_heights.npy: the heights of the squares of the 20th Century Reanalysis.
 
-    pip install pyarrow
+    pip install pyarrow h5py numpy
     python tools/build_weather_data.py
 
 From GHCN-Daily of NOAA (https://registry.opendata.aws/noaa-ghcn/), which NOAA gives into the public domain (CC0). The values themselves are not kept here:
@@ -11,6 +11,8 @@ non-commercial use of them (https://www.ecad.eu/documents/ECAD_datapolicy.pdf).
 
 Each line: id, latitude, longitude, height in metres (empty if not known), name, years with temperature, years with rain and snow.
 The years with rain end in 1939: later ones have ERA5, and a station with temperature is asked for its rain anyway.
+
+The heights are whole metres, from 90 degrees south to north and from 0 degrees to the east, with -999 where there is only water.
 """
 import gzip
 import io
@@ -22,11 +24,15 @@ import urllib.request
 from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor
 
+import h5py
+import numpy as np
 import pyarrow.compute as pc
 import pyarrow.parquet as pq
 
 BUCKET = "https://noaa-ghcn-pds.s3.amazonaws.com/"
 TARGET = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", "weather", "stations.tsv.gz")
+OLD_DAYS = "https://downloads.psl.noaa.gov/Datasets/20thC_ReanV3/timeInvariantSI/"
+HEIGHTS = os.path.join(os.path.dirname(TARGET), "noaa_20cr_heights.npy")
 FIRST_YEAR = 1763  # the oldest daily measurements in GHCN-Daily
 ERA5_START = 1940
 FEWEST_DAYS = 60  # in a year, or the station is not worth asking
@@ -78,6 +84,14 @@ def as_ranges(years):
     return ",".join(str(first) if first == last else f"{first}-{last}" for first, last in ranges)
 
 
+def make_heights():
+    maps = {}
+    for file, name in (("hgt.sfc.sflx.nc", "hgt"), ("land.sflx.nc", "land")):
+        with urllib.request.urlopen(OLD_DAYS + file, timeout=60) as answer, h5py.File(io.BytesIO(answer.read())) as data:
+            maps[name] = data[name][0]
+    np.save(HEIGHTS, np.where(maps["land"] > 0, np.round(maps["hgt"]), -999).astype(np.int16))
+
+
 def main():
     years = {"TMAX": defaultdict(set), "PRCP": defaultdict(set)}
     this_year = time.gmtime().tm_year
@@ -96,6 +110,7 @@ def main():
             height = float(text[31:37])
             lines.append("\t".join([station, text[12:20].strip(), text[21:30].strip(), "" if height < -900 else f"{height:.0f}", " ".join(text[41:71].split()), as_ranges(warm), as_ranges(wet)]))
     os.makedirs(os.path.dirname(TARGET), exist_ok=True)
+    make_heights()
     with open(TARGET, "wb") as file, gzip.GzipFile(fileobj=file, mode="wb", mtime=0) as packed:
         packed.write(("\n".join(lines) + "\n").encode())
     print(len(lines), "stations")
