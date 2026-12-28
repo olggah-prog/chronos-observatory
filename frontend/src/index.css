@@ -32,6 +32,50 @@
   }
 }
 
+/* A short line between the items of a row, so that a name of two words is seen as one item.
+   On a phone the events have none: their arrows part them, and there is no room for more.
+   The links have none before the first of a row: there it falls outside of them and is cut off. */
+@layer components {
+  .divided > * + *::before {
+    content: '';
+    position: absolute;
+    top: calc(50% - 6px);
+    inset-inline-start: -8px;
+    width: 1px;
+    height: 12px;
+    background: rgb(148 163 184 / 0.6);
+    pointer-events: none;
+  }
+  nav.divided > * {
+    position: relative;
+  }
+  @media (min-width: 640px) {
+    .divided > * {
+      position: relative;
+    }
+    .divided > * + *::before {
+      inset-inline-start: -10px;
+    }
+    /* The arrows at both ends of these have room around them already. */
+    .divided > .time-row {
+      margin-inline: -4px;
+    }
+    .divided > * + .time-row::before {
+      inset-inline-start: -6px;
+    }
+  }
+  @media (max-width: 639px) {
+    div.divided > *::before {
+      display: none;
+    }
+  }
+  @media (max-width: 1023px) {
+    .divided > nav::before {
+      display: none;
+    }
+  }
+}
+
 /* In Arabic the page goes from right to left. Pictures, maps and sliders stay as they are, and so does time:
    the earlier is on the left, as on the line under the wheel. Each text still has its own direction. */
 [dir='rtl'] :is(svg, canvas, input[type='range']) {
