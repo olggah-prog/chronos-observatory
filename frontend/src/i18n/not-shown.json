@@ -149,5 +149,9 @@
  "Node",
  "{0}, {1}",
  "{0} · {1}",
- "https://www.gautschy.ch/~rita/archast/sirius/siriuseng.htm"
+ "https://www.gautschy.ch/~rita/archast/sirius/siriuseng.htm",
+ "[grid-area:1/1]",
+ "opacity-0",
+ "text/plain;charset=utf-8",
+ "position:fixed;top:0;opacity:0"
 ]

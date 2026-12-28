@@ -5,6 +5,7 @@ import AstroGlyph from './components/AstroGlyph'
 import BesideColumn from './components/BesideColumn'
 import BrightnessSlider from './components/BrightnessSlider'
 import ChartLine from './components/ChartLine'
+import ChartTextLinks from './components/ChartTextLinks'
 import CitySearch, { cityLabel } from './components/CitySearch'
 import CoordinateInput, { parseCoordinate } from './components/CoordinateInput'
 import CosmogramWheel from './components/CosmogramWheel'
@@ -24,6 +25,7 @@ import SelectedCard from './components/SelectedCard'
 import Timeline from './components/Timeline'
 import TransitBar from './components/TransitBar'
 import { ASPECT_TYPES, MAJOR_ASPECTS, aspectColor, isClose } from './utils/aspects'
+import { chartText, fileName } from './utils/chartText'
 import { keepChart, takeChart } from './utils/keptChart'
 import { brightRetrograde, loadBrightness, neutral, neutralPart, saveBrightness } from './utils/brightness'
 import { cometName, shownComets } from './utils/comets'
@@ -432,7 +434,7 @@ export default function CosmogramPage() {
           ...natal.data.star_conjunctions.map(c => isAngle(c) ? c : { ...c, body: natalName(c.body) }),
         ].sort((a, b) => a.orb - b.orb)
         : data?.star_conjunctions || []
-      return contacts.filter(c => view === 'local' || !isAngle(c)).filter(c => !hidden.includes(c.body) && !uncertainMoons.includes(c.body)).map(c => ({ ...c, body: spokenName(c.body, pair) }))
+      return contacts.filter(c => view === 'local' || !isAngle(c)).filter(c => !hidden.includes(c.body) && !uncertainMoons.includes(c.body)).map(c => ({ ...c, key: c.body, body: spokenName(c.body, pair) }))
     },
     [data, natal, view, hidden, uncertainMoons, pair]
   )
@@ -1185,6 +1187,26 @@ export default function CosmogramPage() {
     poles.enter()
   }
 
+  // What is on the wheel, as text for a file or for copying.
+  function textOfChart() {
+    const { lat, lon } = shownMoment.current
+    const here = { ...caption, lat, lon, timeUnknown: natal ? outerDayOnly : dayOnly }
+    const own = { title: isPair ? secondName : 'Transits', name: isPair ? secondName : person?.person.name, moment: here, planets, mansions: data.mansions, unsure: natal ? outerDayOnly : dayOnly }
+    const birth = natal && {
+      title: isPair ? firstName : person?.event ? 'Event' : 'Birth', name: isPair ? firstName : person?.person.name,
+      moment: { ...natal.moment, local: localOf(natal.moment.datetime), timeUnknown: dayOnly }, planets: natalPlanets, mansions: natal.data.mansions, unsure: dayOnly,
+    }
+    const chart = natal?.data || data
+    const text = chartText({
+      inner: birth || own, outer: birth && (isPair ? own : { ...own, name: null, moment: { local: caption.local, offset: caption.offset } }), pair, meta: data.meta, houseSystem: houseSystemShown,
+      angles: angles && Object.fromEntries(Object.entries(angles).filter(([name]) => !hidden.includes(name.toUpperCase()))), houses: angles && chart.houses,
+      points, unsurePoints: dayOnly, mansionRings, aspects: listedAspects, stars: stars.filter(star => !hiddenStars.includes(star.name)), starContacts: listedStarContacts, comets,
+      source: `Synchro Observatory · JPL DE441 · ${window.location.origin}/cosmogram`,
+    })
+    const { moment } = birth || own
+    return { name: fileName(isPair ? `${t(firstName)} — ${t(secondName)}` : t(person?.person.name || 'Synchro Observatory'), moment.local, moment.timeUnknown), text }
+  }
+
   // The upper row opens things beside the wheel, and again closes them. Where there is no room, they open large.
   const beside = skyBeside.fits && data && !isPair ? besideId : null
   const besideOr = (id, openLarge) => skyBeside.fits ? () => setBeside(beside === id ? null : id) : openLarge
@@ -1361,6 +1383,7 @@ export default function CosmogramPage() {
                   : 'World'}{natal && <> · {pair ? pair.outer : 'Transits'} {dateName(caption.local)}{outerDayOnly ? ', time not known' : t` ${clockOf(caption.local)} UTC${caption.offset}`}</>} · {data.meta.zodiac}
                 {data.meta.ayanamsha && ` · ${t(data.meta.ayanamsha.replace('_', ' '))} ${data.meta.ayanamsha_value.toFixed(4)}°`} · JPL DE441
               </div>
+              <div style={neutralPart(brightness)}><ChartTextLinks make={textOfChart}/></div>
             </div>
 
             <BesideColumn skyHeight={sky && skyBeside.shown ? skyHeight : 0} style={neutralPart(brightness)}>

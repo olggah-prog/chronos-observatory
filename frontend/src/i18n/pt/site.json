@@ -1086,5 +1086,14 @@
  "Next instrument": "Instrumento seguinte",
  "Open the hall of all seven": "Abrir a sala com os sete",
  "Open the page of people": "Abrir a página de pessoas",
- "Open the page of events": "Abrir a página de acontecimentos"
+ "Open the page of events": "Abrir a página de acontecimentos",
+ "Download as text": "Baixar como texto",
+ "Copy as text": "Copiar como texto",
+ "Copied": "Copiado",
+ "Could not copy": "Não foi possível copiar",
+ "Angles": "Ângulos",
+ "{0} — {1}: {2}, orb {3}°": "{0} — {1}: {2}, orbe {3}°",
+ "Star conjunctions": "Conjunções com estrelas",
+ "declination {0}°": "declinação {0}°",
+ "The time is not known, so the planets stand as at midday.": "A hora não é conhecida, por isso os planetas estão como ao meio-dia."
 }

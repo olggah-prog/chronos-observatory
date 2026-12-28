@@ -5,13 +5,12 @@ import { QUALITY, cometColor, utcDate, whyUnseen } from '../utils/comets'
 import { mansionTitle, palaceOf, partAt, partOfPlanet } from '../utils/mansions'
 import { eclipseName } from '../utils/eclipse'
 import { moonElongation, moonPhase } from '../utils/moon'
-import { dayRange } from '../utils/people'
 import { hasCycle } from '../utils/planetCycle'
 import { PLANET_META } from '../utils/planets'
 import { POINT_COLOR } from '../utils/points'
 import { isMarkedRetrograde } from '../utils/retrograde'
 import { isEquinox } from '../utils/seasons'
-import { signAt } from '../utils/selection'
+import { placeOnDay, signAt } from '../utils/selection'
 import { isRoyal } from '../utils/stars'
 import { spokenName } from '../utils/transits'
 import AstroGlyph from './AstroGlyph'
@@ -31,13 +30,6 @@ function capital(text) {
 const sideOf = degrees => t(degrees < 0 ? 'south@side' : 'north@side')
 const declinationText = degrees => `${Math.abs(degrees).toFixed(2)}° ${sideOf(degrees)}`
 const place = longitude => `${signAt(longitude)} · ${longitude.toFixed(4)}°`
-
-// Without the hour of birth: the signs that the body can be in, and how far it can be from the middle.
-function placeOnDay(body) {
-  const range = dayRange(body)
-  const signs = [...new Set([-range, range].map(away => signAt(body.longitude + away)))]
-  return `${signs.length > 1 ? t`${signs[0]} or ${signs.at(-1)}` : signs[0]} · ${body.longitude.toFixed(range < 0.1 ? 2 : 1)}° ± ${range.toFixed(range < 0.1 ? 2 : 1)}°`
-}
 
 function bodyCard({ body, name, natal }, { chart, natalChart, pair, dayOnly, outerDayOnly, angles, starContacts, season, mansionRings, brightness }) {
   const own = natal ? natalChart : chart

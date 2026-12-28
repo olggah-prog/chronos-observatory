@@ -1,7 +1,9 @@
 import { aspectKey, seasonKey, signKey, starKey } from './highlight'
 import { cometId, isComet } from './comets'
+import { dayRange } from './people'
 import { ZODIAC_META } from './planets'
 import { isNatal, natalName, plainName } from './transits'
+import { t } from '../i18n'
 
 /**
  * What a key of the wheel (see highlight.js) stands for in the chart on the screen: { kind, ... }, or null if
@@ -50,3 +52,10 @@ export function findSelected(key, { mansionRings = [], comets = [], points = [],
 }
 
 export const signAt = longitude => ZODIAC_META[Math.floor(((longitude % 360 + 360) % 360) / 30)].name
+
+/** Without the hour of birth: the signs that the body can be in, and how far it can be from the middle. */
+export function placeOnDay(body) {
+  const range = dayRange(body)
+  const signs = [...new Set([-range, range].map(away => signAt(body.longitude + away)))]
+  return `${signs.length > 1 ? t`${signs[0]} or ${signs.at(-1)}` : t(signs[0])} · ${body.longitude.toFixed(range < 0.1 ? 2 : 1)}° ± ${range.toFixed(range < 0.1 ? 2 : 1)}°`
+}
