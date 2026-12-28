@@ -1340,7 +1340,7 @@ export default function CosmogramPage() {
           </EventBar>}
           {(!data || isPair) && <PageLinks open={{ hall: !isPair && hall.enter, poles: false, jyotish: false, ...((data || loading) && { comets: false }) }}/>}
         </TransitBar>
-        {person && data && (person.event ? <HistoryBar event={person.event} dayOnly={dayOnly}/> : <PersonBar person={person.person} dayOnly={dayOnly} addressOf={id => chartAddress(id, hasTransits, natal?.second?.person?.id)}/>)}
+        {person && data && (person.event ? <HistoryBar event={person.event} dayOnly={dayOnly} instant={Date.parse(data.timestamp_utc)} onStage={isPair ? undefined : jumpTo}/> : <PersonBar person={person.person} dayOnly={dayOnly} addressOf={id => chartAddress(id, hasTransits, natal?.second?.person?.id)}/>)}
         {isPair && natal.second.person && (natal.second.event ? <HistoryBar event={natal.second.event}/>
           : <PersonBar second person={natal.second.person} dayOnly={outerDayOnly} addressOf={id => person?.person && !person.event ? chartAddress(person.person.id, false, id) : chartAddress(id)}/>)}
         {error && !formFloats && <div className="mt-4 p-3 border border-red-400/20 bg-red-400/5 text-red-300 text-xs">{error}</div>}
