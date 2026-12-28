@@ -5,8 +5,7 @@ import { coveredPath } from '../utils/eclipse'
 import { litMoonPath } from '../utils/moon'
 
 // Planet, sign and aspect symbols, drawn as outlines so they look the same on every device.
-// Outlines: Astronomicon by Roberto Corona, SIL Open Font License 1.1
-// (public/licenses/astronomicon-OFL.txt), built by tools/build_glyphs.py.
+// They are our own drawings, built by tools/build_glyphs.py.
 
 const MOON_R = 320 // a little smaller than the circle of the Sun symbol
 const MOON_LINE = 36

@@ -1306,7 +1306,6 @@ export default function CosmogramPage() {
               ? <span role="status" className="text-slate-300">✓ This is your city</span>
               : <button type="button" onClick={rememberCity} className="underline underline-offset-2 hover:text-slate-100">Remember this city</button>)}
             {!manual && <span className="sm:ms-auto">Cities: <a href="https://www.geonames.org/" target="_blank" rel="noreferrer" className="underline underline-offset-2 hover:text-slate-100">GeoNames</a>, CC BY 4.0</span>}
-            <span className={manual ? 'sm:ms-auto' : ''}>Symbols: <a href="/licenses/astronomicon-OFL.txt" target="_blank" rel="noreferrer" className="underline underline-offset-2 hover:text-slate-100">Astronomicon</a>, OFL</span>
           </div>
           {formFloats && error && <div className="sm:col-span-2 lg:col-span-6 text-red-300 text-xs">{error}</div>}
         </form>

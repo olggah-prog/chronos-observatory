@@ -1,6 +1,6 @@
 import { GLOW } from '../utils/highlight'
 
-// A head and a tail, in the same units as the font outlines of AstroGlyph. The head stands in the
+// A head and a tail, in the same units as the outlines of AstroGlyph. The head stands in the
 // middle, so that its place is exact, and the tail points to the right until it is turned.
 const HEAD_R = 110
 const TAIL = 'M120,-62 L430,-150 M150,0 L520,0 M120,62 L430,150'
