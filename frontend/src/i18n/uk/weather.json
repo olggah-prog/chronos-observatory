@@ -19,7 +19,7 @@
  "One of the weather archives does not answer now.": "Один з архівів погоди зараз не відповідає.",
  "We have found no records for this day and place.": "Для цього дня і місця записів не знайшлося.",
  "The forecast reaches 15 days ahead.": "Прогноз є лише на 15 днів уперед.",
- "The calculated weather begins in 1806 for the whole Earth. We have no records of earlier days here.": "Розрахована погода є з 1806 року для всієї Землі. Раніших записів у нас тут немає.",
+ "The calculated weather begins in 1806 for the whole Earth. For earlier days there are only measurements of a few places in Europe and America, the oldest from 1706.": "Розрахована погода є з 1806 року для всієї Землі. Для раніших днів є лише вимірювання в небагатьох місцях Європи та Америки, найдавніші — з 1706 року.",
  "wind {0}": "вітер {0}",
  "Mean temperature": "Середня температура",
  "Highest temperature": "Найвища температура",
@@ -85,5 +85,13 @@
  "Compared with old stations, mostly in North America, the temperature is usually 2 to 3 degrees off, and on one day in ten more than 5.": "Порівняно зі старими станціями, переважно в Північній Америці, температура зазвичай відрізняється на 2–3 градуси, а в один день із десяти — більш ніж на 5.",
  "Before 1836 there were very few measurements, so take this as a rough picture.": "До 1836 року вимірювань було дуже мало, тож це лише приблизна картина.",
  "Cloudy, perhaps a little snow": "Хмарно, можливо, невеликий сніг",
- "Cloudy, perhaps a little rain": "Хмарно, можливо, невеликий дощ"
+ "Cloudy, perhaps a little rain": "Хмарно, можливо, невеликий дощ",
+ "thermometer {0}": "термометр {0}",
+ "Thermometer during the day": "Термометр протягом дня",
+ "Measurements": "Вимірювання",
+ "Selected and converted by us.": "Відібрано й перераховано нами.",
+ "rain": "дощ",
+ "snow": "сніг",
+ "fog": "туман",
+ "northern lights": "північне сяйво"
 }

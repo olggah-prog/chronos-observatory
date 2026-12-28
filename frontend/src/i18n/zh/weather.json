@@ -19,7 +19,7 @@
  "One of the weather archives does not answer now.": "其中一个天气档案暂时没有响应。",
  "We have found no records for this day and place.": "没有找到这一天和这个地点的记录。",
  "The forecast reaches 15 days ahead.": "预报只到未来 15 天。",
- "The calculated weather begins in 1806 for the whole Earth. We have no records of earlier days here.": "计算的天气从 1806 年起覆盖全球。这里没有更早日子的记录。",
+ "The calculated weather begins in 1806 for the whole Earth. For earlier days there are only measurements of a few places in Europe and America, the oldest from 1706.": "推算的天气从1806年起覆盖全球。更早的日子只有欧洲和美洲少数地方的实测记录，最早为1706年。",
  "wind {0}": "风 {0}",
  "Mean temperature": "平均气温",
  "Highest temperature": "最高气温",
@@ -85,5 +85,13 @@
  "Compared with old stations, mostly in North America, the temperature is usually 2 to 3 degrees off, and on one day in ten more than 5.": "与旧气象站（主要在北美）相比，气温通常相差 2 到 3 度，每十天约有一天相差超过 5 度。",
  "Before 1836 there were very few measurements, so take this as a rough picture.": "1836 年以前的观测非常少，因此这只是大致的情况。",
  "Cloudy, perhaps a little snow": "多云，可能有小雪",
- "Cloudy, perhaps a little rain": "多云，可能有小雨"
+ "Cloudy, perhaps a little rain": "多云，可能有小雨",
+ "thermometer {0}": "温度计 {0}",
+ "Thermometer during the day": "当日温度计读数",
+ "Measurements": "实测数据",
+ "Selected and converted by us.": "由我们选取并换算。",
+ "rain": "雨",
+ "snow": "雪",
+ "fog": "雾",
+ "northern lights": "北极光"
 }

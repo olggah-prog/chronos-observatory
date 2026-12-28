@@ -19,7 +19,7 @@
  "One of the weather archives does not answer now.": "أحد أرشيفات الطقس لا يستجيب الآن.",
  "We have found no records for this day and place.": "لم نجد سجلات لهذا اليوم والمكان.",
  "The forecast reaches 15 days ahead.": "تصل التوقعات إلى 15 يومًا.",
- "The calculated weather begins in 1806 for the whole Earth. We have no records of earlier days here.": "يبدأ الطقس المحسوب عام 1806 للأرض كلها. وليست لدينا هنا سجلات لأيام أقدم.",
+ "The calculated weather begins in 1806 for the whole Earth. For earlier days there are only measurements of a few places in Europe and America, the oldest from 1706.": "يبدأ الطقس المحسوب عام 1806 للأرض كلها. أما الأيام الأقدم فلا توجد لها إلا قياسات من أماكن قليلة في أوروبا وأمريكا، أقدمها من عام 1706.",
  "wind {0}": "الرياح {0}",
  "Mean temperature": "متوسط الحرارة",
  "Highest temperature": "أعلى حرارة",
@@ -85,5 +85,13 @@
  "Compared with old stations, mostly in North America, the temperature is usually 2 to 3 degrees off, and on one day in ten more than 5.": "مقارنةً بالمحطات القديمة، ومعظمها في أمريكا الشمالية، تختلف الحرارة عادةً بدرجتين إلى ثلاث درجات، وفي يوم من كل عشرة بأكثر من 5.",
  "Before 1836 there were very few measurements, so take this as a rough picture.": "قبل عام 1836 كانت القياسات قليلة جدًا، فهذه صورة تقريبية فقط.",
  "Cloudy, perhaps a little snow": "غائم، وربما ثلج خفيف",
- "Cloudy, perhaps a little rain": "غائم، وربما مطر خفيف"
+ "Cloudy, perhaps a little rain": "غائم، وربما مطر خفيف",
+ "thermometer {0}": "ميزان الحرارة {0}",
+ "Thermometer during the day": "ميزان الحرارة خلال اليوم",
+ "Measurements": "القياسات",
+ "Selected and converted by us.": "اخترناها وحوّلناها نحن.",
+ "rain": "مطر",
+ "snow": "ثلج",
+ "fog": "ضباب",
+ "northern lights": "الشفق القطبي"
 }

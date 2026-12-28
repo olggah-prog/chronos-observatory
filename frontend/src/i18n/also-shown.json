@@ -143,5 +143,9 @@
  "mm",
  "none",
  "{0}s",
- "{0}s BC"
+ "{0}s BC",
+ "rain",
+ "snow",
+ "fog",
+ "northern lights"
 ]

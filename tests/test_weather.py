@@ -1,3 +1,4 @@
+import os
 import struct
 import unittest
 import zlib
@@ -60,6 +61,26 @@ class Offline(unittest.TestCase):
         found = weather._near(*WARSAW, 1985)
         self.assertEqual([distance for distance, _ in found], sorted(distance for distance, _ in found))
         self.assertLess(found[0][0], 20)
+
+    def test_old_stations_come_with_the_site(self):
+        with patch.object(weather, "_ask", side_effect=AssertionError("asked")):
+            delft, *_ = weather._measured(date(1706, 1, 2), 52.01, 4.36)
+            self.assertEqual((delft["source"], delft["readings"]), ("NL", [6.1]))  # 43 degrees Fahrenheit
+            vienna, *_ = weather._measured(date(1797, 1, 31), 48.22, 16.36)
+            self.assertEqual((vienna["source"], len(vienna["readings"])), ("AT", 3))
+            self.assertNotIn("high", vienna)
+            prague, *_ = weather._measured(date(1787, 10, 29), 50.09, 14.42)  # the first night of Don Giovanni
+            self.assertEqual(prague["source"], "CZ")
+
+    def test_the_parts_of_the_old_stations(self):
+        rows = [row for row in weather._stations()[0] if len(row) == 12]
+        self.assertEqual({row[7] for row in rows}, {"AT", "CH", "CN", "CZ", "DE", "FR", "JP", "LA", "NL", "SE", "ST"})
+        self.assertEqual(sum(int(row[11]) for row in rows), os.path.getsize(weather.OLD_STATIONS + ".bin"))
+        for row in rows[::50]:
+            first, last = date.fromisoformat(row[8]), date.fromisoformat(row[8]) + timedelta(days=int(row[9]) - 1)
+            self.assertTrue(weather._old_station_day(row, first))
+            self.assertLess(last, date(1950, 1, 1))
+            self.assertIsNone(weather._old_station_day(row, last + timedelta(days=1)))
 
     def test_a_series_goes_over_the_new_year(self):
         def steps(model, path, cell, first, count):

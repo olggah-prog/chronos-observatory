@@ -19,7 +19,7 @@
  "One of the weather archives does not answer now.": "मौसम का एक संग्रह अभी उत्तर नहीं दे रहा।",
  "We have found no records for this day and place.": "इस दिन और स्थान के लिए कोई अभिलेख नहीं मिला।",
  "The forecast reaches 15 days ahead.": "पूर्वानुमान 15 दिन आगे तक है।",
- "The calculated weather begins in 1806 for the whole Earth. We have no records of earlier days here.": "गणना किया गया मौसम पूरी पृथ्वी के लिए 1806 से है। उससे पहले के दिनों के अभिलेख यहाँ नहीं हैं।",
+ "The calculated weather begins in 1806 for the whole Earth. For earlier days there are only measurements of a few places in Europe and America, the oldest from 1706.": "गणना किया गया मौसम पूरी पृथ्वी के लिए 1806 से है। उससे पहले के दिनों के लिए यूरोप और अमेरिका के कुछ ही स्थानों के माप हैं, सबसे पुराने 1706 के।",
  "wind {0}": "हवा {0}",
  "Mean temperature": "औसत तापमान",
  "Highest temperature": "अधिकतम तापमान",
@@ -85,5 +85,13 @@
  "Compared with old stations, mostly in North America, the temperature is usually 2 to 3 degrees off, and on one day in ten more than 5.": "पुराने केंद्रों (अधिकतर उत्तरी अमेरिका के) की तुलना में तापमान में सामान्यतः 2 से 3 डिग्री का अंतर होता है, और दस में से एक दिन 5 से अधिक का।",
  "Before 1836 there were very few measurements, so take this as a rough picture.": "1836 से पहले माप बहुत कम थे, इसलिए इसे केवल मोटा-मोटा चित्र मानें।",
  "Cloudy, perhaps a little snow": "बादल, शायद थोड़ा हिमपात",
- "Cloudy, perhaps a little rain": "बादल, शायद थोड़ी वर्षा"
+ "Cloudy, perhaps a little rain": "बादल, शायद थोड़ी वर्षा",
+ "thermometer {0}": "तापमापी {0}",
+ "Thermometer during the day": "दिन भर में तापमापी",
+ "Measurements": "माप",
+ "Selected and converted by us.": "हमने चुना और बदला है।",
+ "rain": "बारिश",
+ "snow": "बर्फ़",
+ "fog": "कोहरा",
+ "northern lights": "उत्तरी ध्रुवीय ज्योति"
 }

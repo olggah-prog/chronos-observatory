@@ -4,7 +4,7 @@ import { instantOf } from './time'
 
 const DAY = 86400000
 
-export const FIRST_YEAR = 1806 // of the oldest calculation; the oldest measurements that the server can use are from 1832
+export const FIRST_YEAR = 1706 // of the oldest measurements; the oldest calculation is from 1806
 
 /** The local day of a moment: { day: '1961-04-12', start, end } with instants in milliseconds, or null for times without any records. */
 export function weatherDay(local, clock) {
@@ -30,6 +30,8 @@ export const span = (low, high, digits = 0) => low.toFixed(digits) === high.toFi
 // mm in a day: models have a little drizzle on most cloudy days, and the mean of 80 calculations has it on nearly all days (compared with old stations)
 const DRY = { ERA5: 0.3, ECMWF: 0.3, '20CR': 2.5 }
 
+const skyOf = cloud => cloud < 20 ? { icon: 'clear', words: 'Clear' } : cloud < 60 ? { icon: 'partly', words: 'Partly cloudy' } : cloud < 90 ? { icon: 'cloudy', words: 'Mostly cloudy' } : { icon: 'cloudy', words: 'Overcast' }
+
 /** What the sky was like: { icon, words }, from the calculation, or from what a station saw and measured. */
 export function kindOfDay({ calculated, measured = [] }) {
   if (calculated) {
@@ -44,13 +46,17 @@ export function kindOfDay({ calculated, measured = [] }) {
     // Some of the 80 calculations have rain or snow, and others have none.
     if (calculated.source === '20CR' && precipitation >= 1) return { icon: 'cloudy', words: snowfall / precipitation > 0.5 ? 'Cloudy, perhaps a little snow' : 'Cloudy, perhaps a little rain' }
     if (cloud === null) return { icon: null, words: '' }
-    return cloud < 20 ? { icon: 'clear', words: 'Clear' } : cloud < 60 ? { icon: 'partly', words: 'Partly cloudy' } : cloud < 90 ? { icon: 'cloudy', words: 'Mostly cloudy' } : { icon: 'cloudy', words: 'Overcast' }
+    return skyOf(cloud)
   }
   const seen = measured.flatMap(station => station.seen || [])
   const wet = measured.find(station => station.precipitation !== undefined)
   if (measured.some(station => station.new_snow_cm > 0)) return { icon: 'snow', words: 'Snow' }
   if (wet?.precipitation > 0) return seen.includes('snow') ? { icon: 'snow', words: 'Snow' } : { icon: 'rain', words: 'Rain or snow' }
+  if (!wet && seen.includes('snow')) return { icon: 'snow', words: 'Snow' }
+  if (!wet && (seen.includes('rain') || seen.includes('drizzle'))) return { icon: 'rain', words: 'Rain' }
   if (seen.includes('fog')) return { icon: 'fog', words: 'Fog' }
+  const cloud = measured.find(station => station.cloud !== undefined)?.cloud
+  if (cloud !== undefined && !wet?.trace) return skyOf(cloud)
   return wet && !wet.trace ? { icon: null, words: 'No rain or snow' } : { icon: null, words: '' }
 }
 
@@ -58,6 +64,7 @@ export function kindOfDay({ calculated, measured = [] }) {
 export function temperatures({ calculated, measured = [] }) {
   if (calculated) return calculated.day
   const station = measured[0]
+  if (station?.readings) return { low: Math.min(...station.readings), high: Math.max(...station.readings) }
   if (!station || (station.high ?? station.low ?? station.mean) === undefined) return null
   return { low: station.low ?? station.mean ?? station.high, high: station.high ?? station.mean ?? station.low }
 }

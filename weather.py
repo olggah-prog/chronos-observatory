@@ -3,7 +3,7 @@
 Two kinds of answers are kept apart:
   calculated  a weather model for a square of the Earth. ERA5 from 1940 until a few days ago, 25 km and hour by hour; after that, and for the days ahead, the forecast of ECMWF;
               from 1806 to 1939 the 20th Century Reanalysis of NOAA, 1 degree and every three hours.
-  measured    what the nearest weather stations wrote down for the day, in some places since the 1830s (GHCN-Daily of NOAA).
+  measured    what the nearest weather stations wrote down for the day (GHCN-Daily of NOAA), and before 1950 also stations from national weather services, the oldest from 1706.
 
 All are read from open archives, only the small parts or the one file that is needed, so there is no key, no payment and no limit for non-commercial use as with
 the usual weather services. Licences: ARCHITECTURE.md, "The weather of the day".
@@ -11,6 +11,7 @@ the usual weather services. Licences: ARCHITECTURE.md, "The weather of the day".
 import csv
 import gzip
 import io
+import lzma
 import os
 import re
 import struct
@@ -29,6 +30,7 @@ import omfiles
 import urllib3
 
 STATIONS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "weather", "stations.tsv.gz")
+OLD_STATIONS = os.path.join(os.path.dirname(STATIONS), "old_stations")  # .tsv.gz is the list and .bin the measurements
 HEIGHTS_OF_OLD_DAYS = os.path.join(os.path.dirname(STATIONS), "noaa_20cr_heights.npy")
 MODELS = "https://openmeteo.s3.amazonaws.com/data/"
 MEASURED = "https://noaa-ghcn-pds.s3.amazonaws.com/csv.gz/by_station/"
@@ -38,7 +40,7 @@ HOUR = 3600
 
 FIRST_CALCULATED = date(1806, 1, 1)
 FIRST_OF_ERA5 = date(1940, 1, 1)
-FIRST_MEASURED = 1763
+FIRST_MEASURED = 1706
 DAYS_AHEAD = 15
 
 FARTHEST = 100  # km to a station
@@ -441,8 +443,11 @@ def _has_year(ranges, year):
 
 @lru_cache(maxsize=1)
 def _stations():
-    with gzip.open(STATIONS, "rt", encoding="utf-8") as file:
-        rows = [line.rstrip("\n").split("\t") for line in file]
+    """Those of GHCN-Daily, whose lines have 7 parts, and the old ones, whose lines have 12."""
+    rows = []
+    for path in (STATIONS, OLD_STATIONS + ".tsv.gz"):
+        with gzip.open(path, "rt", encoding="utf-8") as file:
+            rows += [line.rstrip("\n").split("\t") for line in file]
     return rows, np.array([float(row[1]) for row in rows]), np.array([float(row[2]) for row in rows])
 
 
@@ -521,6 +526,54 @@ def _station_day(station, day):
     return found
 
 
+# The old stations: tools/build_old_stations.py packs a table for each, with these rows and a column for each day.
+OLD_COLUMNS = ["high", "low", "mean", "precipitation", "snow_depth_cm", "new_snow_cm", "cloud", "humidity", "wind", "reading1", "reading2", "reading3", "reading4", "reading5", "seen"]
+MISSING = -32768
+SEEN_BITS = ["rain", "drizzle", "snow", "hail", "thunder", "fog", "glaze", "northern lights"]
+
+
+@lru_cache(maxsize=64)
+def _old_table(place, size, days):
+    with open(OLD_STATIONS + ".bin", "rb") as file:
+        file.seek(place)
+        return np.frombuffer(lzma.decompress(file.read(size)), dtype="<i2").reshape(len(OLD_COLUMNS), days)
+
+
+def _old_station_day(row, day):
+    """The same as _station_day for one of the old stations. `readings` is there where nobody wrote down the lowest, the highest or the mean."""
+    first, days = date.fromisoformat(row[8]), int(row[9])
+    column = (day - first).days
+    if not 0 <= column < days:
+        return None
+    table = _old_table(int(row[10]), int(row[11]), days)
+    values = {name: int(value) for name, value in zip(OLD_COLUMNS, table[:, column]) if value != MISSING}
+    seen = values.pop("seen", 0)
+    readings = [values.pop(name) / 10 for name in OLD_COLUMNS if name.startswith("reading") and name in values]
+    found = {name: round(value / 10) if name in ("cloud", "humidity") else value / 10 for name, value in values.items()}
+    if readings and not {"high", "low", "mean"} & set(found):
+        found["readings"] = readings
+    if seen:
+        found["seen"] = [name for i, name in enumerate(SEEN_BITS) if seen >> i & 1]
+    if "high" in found:
+        usual = []
+        for year in range(first.year, first.year + days // 365 + 2):
+            middle = (date(year, day.month, min(day.day, 28)) - first).days
+            if not 0 <= middle < days:
+                continue
+            both = table[:2, max(0, middle - USUAL_DAYS):middle + USUAL_DAYS + 1]
+            both = both[:, (both != MISSING).all(axis=0)]
+            if both.size:
+                usual.append((year, *both.mean(axis=1) / 10))
+        if len(usual) >= USUAL_YEARS:
+            years, highs, lows = zip(*usual)
+            found["usual"] = {"high": round(float(np.mean(highs)), 1), "low": round(float(np.mean(lows)), 1), "first_year": years[0], "last_year": years[-1]}
+    return found or None
+
+
+def _day_at(row, day):
+    return _station_day(row[0], day) if len(row) == 7 else _old_station_day(row, day)
+
+
 def _measured(day, latitude, longitude):
     """The nearest station with the temperature, and another one if only that has the rain."""
     chosen, wet = None, None
@@ -528,7 +581,7 @@ def _measured(day, latitude, longitude):
     near = _near(latitude, longitude, day.year)
     for begin in range(0, len(near), AT_ONCE):
         group = near[begin:begin + AT_ONCE]
-        jobs = [_files.submit(_station_day, row[0], day) for _, row in group]
+        jobs = [_files.submit(_day_at, row, day) for _, row in group]
         for (distance, row), job in zip(group, jobs):
             try:
                 values = job.result()
@@ -537,8 +590,8 @@ def _measured(day, latitude, longitude):
                 continue
             if not values:
                 continue
-            answer = {"id": row[0], "name": row[4].title(), "distance_km": round(distance), "height": int(row[3]) if row[3] else None, **values}
-            if chosen is None and ("high" in values or "low" in values or "mean" in values):
+            answer = {"id": row[0], "source": row[7] if len(row) > 7 else "GHCN", "name": row[4] if len(row) > 7 else row[4].title(), "distance_km": round(distance), "height": int(row[3]) if row[3] else None, **values}
+            if chosen is None and {"high", "low", "mean", "readings"} & set(values):
                 chosen = answer
             if wet is None and "precipitation" in values:
                 wet = answer
@@ -548,7 +601,7 @@ def _measured(day, latitude, longitude):
         raise Unavailable("stations")
     if chosen is None or wet is None or chosen is wet:
         return [answer for answer in (chosen or wet,) if answer]
-    return [chosen] if "precipitation" in chosen else [chosen, {name: value for name, value in wet.items() if name in ("id", "name", "distance_km", "height", "precipitation", "trace", "new_snow_cm", "snow_depth_cm", "seen")}]
+    return [chosen] if "precipitation" in chosen else [chosen, {name: value for name, value in wet.items() if name in ("id", "source", "name", "distance_km", "height", "precipitation", "trace", "new_snow_cm", "snow_depth_cm", "seen")}]
 
 
 # Together --------------------------------------------------------------------------------------------------------------------------------
