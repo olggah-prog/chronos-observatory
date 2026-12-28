@@ -1,0 +1,21 @@
+{
+ "Saturn return": "عودة زحل",
+ "Solar return": "العودة الشمسية",
+ "Lunar return": "العودة القمرية",
+ "About every 29 years, often three times in a row": "كل 29 سنة تقريبًا، وغالبًا ثلاث مرات متتالية",
+ "Once a year, near the birthday": "مرة في السنة، قرب عيد الميلاد",
+ "Every 27 days": "كل 27 يومًا",
+ "pass {0} of {1}": "المرور {0} من {1}",
+ "{0} of {1}": "{0} من {1}",
+ "Choose a return of Saturn, the Sun or the Moon": "اختر عودة زحل أو الشمس أو القمر",
+ "Returns to the birth chart": "العودات إلى خريطة الميلاد",
+ "What returns": "ما الذي يعود",
+ "These are returns to the sky of today. Enter the birth date at the top first": "هذه عودات إلى سماء اليوم. أدخل تاريخ الميلاد في الأعلى أولًا",
+ "The hour of birth is not known, so these moments are approximate": "ساعة الميلاد غير معروفة، لذلك هذه الأوقات تقريبية",
+ "None in the years of this calendar.": "لا شيء في سنوات هذا التقويم.",
+ "Could not load the returns. Open the list again.": "تعذر تحميل العودات. افتح القائمة مرة أخرى.",
+ "“One chart” shows a return with houses of its own, at the place of birth. “Transits” puts it around the birth chart.": "«خريطة واحدة» تعرض العودة ببيوتها الخاصة، لمكان الميلاد. و«العبور» يضعها حول خريطة الميلاد.",
+ "There is no earlier return: this is the first one after the birth.": "لا توجد عودة أسبق: هذه هي الأولى بعد الميلاد.",
+ "Previous return": "العودة السابقة",
+ "Next return": "العودة التالية"
+}

@@ -13,7 +13,7 @@ const pad = (value, length = 2) => String(value).padStart(length, '0')
 
 // Moments the calculation server can answer for, with room for any time zone.
 const EARLIEST = midnightOf(FIRST_YEAR, 1, 3)
-const LATEST = midnightOf(LAST_YEAR, 12, 29)
+export const LATEST = midnightOf(LAST_YEAR, 12, 29)
 
 // Long before the first time zones every place kept its own mean time. Browsers are asked for it
 // at this moment, because not all of them are right about much earlier ones.

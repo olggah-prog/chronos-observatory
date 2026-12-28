@@ -24,6 +24,7 @@ from names import cities_named, name_birthplace, name_people, name_places, peopl
 from people_search import find_people, person_details
 from planet_cycle import planet_cycle
 from real_sky import real_sky
+from returns import find_return, list_returns
 from risings import heliacal_left_out, list_parans, list_risings
 from sky_engine import OUT_OF_CALENDAR, FIRST_MOMENT, LAST_MOMENT, SUPPORTED_ZODIACS, find_eclipse, find_season, list_eclipses, get_sky_snapshot, get_cosmogram_snapshot, moment_when_moved
 from weather import weather_of_day
@@ -259,6 +260,36 @@ def season(
     """The nearest solstice or equinox."""
     try:
         return find_season(_parse_moment(dt), backwards)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
+
+
+@app.get("/api/return")
+def planet_return(
+    birth: str = Query(..., description="Moment of birth, in ISO 8601 with a timezone."),
+    body: str = Query(..., description="Sun, Moon or Saturn."),
+    dt: str = Query(..., description="Moment to search from, in ISO 8601 with a timezone."),
+    backwards: bool = Query(False, description="Search for the previous return instead of the next one."),
+    zodiac: str = Query("sidereal", description="Zodiac: sidereal (Fagan/Bradley) or tropical."),
+):
+    """The nearest moment after the birth when the body is back at the place that it had then."""
+    try:
+        return find_return(_parse_moment(birth), body, _parse_moment(dt), backwards, zodiac)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
+
+
+@app.get("/api/returns")
+def planet_returns(
+    birth: str = Query(..., description="Moment of birth, in ISO 8601 with a timezone."),
+    body: str = Query(..., description="Sun, Moon or Saturn."),
+    start: str = Query(..., description="Beginning of the time to search, in ISO 8601 with a timezone."),
+    end: str = Query(..., description="End of it, about 120 years later at most, and for the Moon a year."),
+    zodiac: str = Query("sidereal", description="Zodiac: sidereal (Fagan/Bradley) or tropical."),
+):
+    """All moments of that time, after the birth, when the body is back at the place that it had then."""
+    try:
+        return {"returns": list_returns(_parse_moment(birth), body, _parse_moment(start), _parse_moment(end), zodiac)}
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc))
 

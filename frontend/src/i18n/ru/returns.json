@@ -1,0 +1,21 @@
+{
+ "Saturn return": "Возвращение Сатурна",
+ "Solar return": "Соляр",
+ "Lunar return": "Лунар",
+ "About every 29 years, often three times in a row": "Примерно раз в 29 лет, часто три раза подряд",
+ "Once a year, near the birthday": "Раз в год, около дня рождения",
+ "Every 27 days": "Каждые 27 дней",
+ "pass {0} of {1}": "проход {0} из {1}",
+ "{0} of {1}": "{0} из {1}",
+ "Choose a return of Saturn, the Sun or the Moon": "Выбрать возвращение Сатурна, Солнца или Луны",
+ "Returns to the birth chart": "Возвращения к карте рождения",
+ "What returns": "Что возвращается",
+ "These are returns to the sky of today. Enter the birth date at the top first": "Это возвращения к сегодняшнему небу. Сначала введите дату рождения вверху",
+ "The hour of birth is not known, so these moments are approximate": "Час рождения неизвестен, поэтому эти моменты приблизительные",
+ "None in the years of this calendar.": "В годы этого календаря ни одного.",
+ "Could not load the returns. Open the list again.": "Не удалось загрузить возвращения. Откройте список ещё раз.",
+ "“One chart” shows a return with houses of its own, at the place of birth. “Transits” puts it around the birth chart.": "«Одна карта» показывает возвращение с его собственными домами, для места рождения. «Транзиты» ставят его вокруг карты рождения.",
+ "There is no earlier return: this is the first one after the birth.": "Более раннего возвращения нет: это первое после рождения.",
+ "Previous return": "Предыдущее возвращение",
+ "Next return": "Следующее возвращение"
+}
