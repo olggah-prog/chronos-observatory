@@ -24,6 +24,8 @@ import SeasonOnEarth from './components/SeasonOnEarth'
 import SelectedCard from './components/SelectedCard'
 import Timeline from './components/Timeline'
 import TransitBar from './components/TransitBar'
+import WeatherMark from './components/WeatherMark'
+import WeatherOfDay from './components/WeatherOfDay'
 import { ASPECT_TYPES, MAJOR_ASPECTS, aspectColor, isClose } from './utils/aspects'
 import { chartText, fileName } from './utils/chartText'
 import { keepChart, takeChart } from './utils/keptChart'
@@ -41,10 +43,12 @@ import { clockError, clockOf, dateName, dateOf, isJulian, isoOf, localOf } from 
 import { clockAt, inRange, instantOf, localTime, moveTime } from './utils/time'
 import { useAddress } from './hooks/useAddress'
 import { useHall } from './hooks/useHall'
+import { useWeather } from './hooks/useWeather'
 import { useSkyBeside } from './utils/skyBeside'
 import { HOUSE_SYSTEM_LABELS, failsNearPoles } from './utils/houses'
 import { USUAL_ORBS, chartAspects, onlyClosest } from './utils/orbs'
 import { houseOf, natalName, plainName, spokenName, transitAspects } from './utils/transits'
+import { weatherDay } from './utils/weather'
 import { language, t } from './i18n'
 
 // The stars and the drawing of the sky are loaded only when they are needed.
@@ -348,7 +352,8 @@ export default function CosmogramPage() {
   const [polesInEgypt, setPolesInEgypt] = useState(false) // the large picture opens at the age of the first pyramids
   const [globeOpen, setGlobeOpen] = useState(false) // the large globe with the eclipse
   const [seasonOpen, setSeasonOpen] = useState(false) // the large picture of solstices and equinoxes
-  const [besideId, setBeside] = useState(null) // what the upper row has opened beside the wheel: 'eclipse', 'season', 'hall', 'poles', 'jyotish', 'people' or 'events'
+  const [weatherOpen, setWeatherOpen] = useState(false) // the large window with the weather
+  const [besideId, setBeside] = useState(null) // what the upper rows have opened beside the wheel: 'weather', 'eclipse', 'season', 'hall', 'poles', 'jyotish', 'people' or 'events'
   const [skyGoal, setSkyGoal] = useState(null) // what the sky is turned to after a paran or a rising: { instant, items: [{ name, said }], chosen }
   const [searching, setSearching] = useState(false) // for the nearest eclipse, solstice or equinox
   const [error, setError] = useState('')
@@ -944,6 +949,12 @@ export default function CosmogramPage() {
     return response.json()
   }
 
+  async function loadWeather(day) {
+    const response = await fetch(`${API_BASE}/api/weather?${new URLSearchParams(day)}`, { signal: AbortSignal.timeout(2 * TRAVEL_TIMEOUT) })
+    if (!response.ok) throw new Error('Weather not found')
+    return response.json()
+  }
+
   // For the hall of ancient skies.
   async function loadSkyYear(from) {
     const dt = new Date(from).toISOString().replace('Z', '+00:00')
@@ -1166,6 +1177,8 @@ export default function CosmogramPage() {
 
   const isSkyKnown = data && !isPair && !caption.placeUnknown
   const chartPlace = data && !caption.placeUnknown ? { name: caption.place, latitude: Number(shownMoment.current.lat), longitude: Number(shownMoment.current.lon) } : null
+  const weatherPlace = isPair ? null : chartPlace
+  const weather = useWeather({ place: weatherPlace, local: caption?.local, clock: line?.clock, load: loadWeather })
   const sky = isSkyKnown && {
     instant: Date.parse(data.timestamp_utc), clock: line.clock, zodiac, houseSystem: houseSystemShown, brightness, load: loadRealSky, show: skyShow,
     place: chartPlace,
@@ -1230,7 +1243,8 @@ export default function CosmogramPage() {
           <div className="text-[9px] tracking-[0.3em] text-slate-300 uppercase">Synchro Observatory</div>
           <h1 className="text-lg leading-6 tracking-[0.18em] text-white">COSMOGRAM</h1>
         </div>
-        <div className="order-last w-full lg:order-none lg:w-auto lg:flex-1 min-w-0 flex"><ChartLine buttonRef={formLine} text={formText} open={formOpen} onClick={() => setFormOpen(!formOpen)}/></div>
+        <div className="order-last w-full lg:order-none lg:w-auto lg:flex-1 min-w-0 flex items-center gap-4"><ChartLine buttonRef={formLine} text={formText} open={formOpen} onClick={() => setFormOpen(!formOpen)}/>
+          {weatherPlace && <WeatherMark weather={weather} pressed={beside === 'weather'} onClick={besideOr('weather', () => setWeatherOpen(true))}/>}</div>
         <div className="order-3 w-full sm:order-none sm:w-auto sm:ms-auto shrink-0"><BrightnessSlider value={brightnessPosition} onChange={changeBrightness}/></div>
         <div className="ms-auto sm:ms-0 shrink-0"><LanguageChoice onLeave={keepForReload}/></div>
       </header>
@@ -1389,6 +1403,8 @@ export default function CosmogramPage() {
             <BesideColumn skyHeight={sky && skyBeside.shown ? skyHeight : 0} style={neutralPart(brightness)}>
               {!isPair && seasons.length > 0 && <SeasonOnEarth points={seasons} today={season} instant={Date.parse(data.timestamp_utc)} clock={line.clock} brightness={brightness} disabled={loading}
                 place={chartPlace} shown={beside === 'season'} brief={skyBeside.shown} onHide={closeBeside} open={seasonOpen} onOpenChange={setSeasonOpen} onPick={jumpTo}/>}
+              {weatherPlace && <WeatherOfDay weather={weather} day={weatherDay(caption.local, line.clock)} instant={Date.parse(data.timestamp_utc)} dayOnly={!natal && dayOnly} place={weatherPlace} clock={line.clock} brightness={brightness}
+                shown={beside === 'weather'} onHide={closeBeside} open={weatherOpen} onOpenChange={setWeatherOpen}/>}
               {beside === 'people' && <PeopleBeside shown={person?.person?.id} disabled={loading} onPick={id => showFound(() => findPerson(id))} onHide={closeBeside}/>}
               {beside === 'events' && <EventsBeside shown={person?.event?.id} disabled={loading} onPick={id => showFound(() => findEvent(id))} onHide={closeBeside}/>}
               <Suspense fallback={null}>

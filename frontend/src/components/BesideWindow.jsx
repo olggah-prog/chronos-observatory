@@ -1,7 +1,7 @@
 export const PICTURE = 'relative shrink min-h-[8rem] '
 
 /**
- * The small window in the column beside the wheel. It shows what has been chosen in the row above, and `onOpen` opens the same large: `more` are the words for that.
+ * The small window in the column beside the wheel. It shows what has been chosen in the row above, and `onOpen` opens the same large: `more` are the words for that, if there is a large one.
  * Where the large one is a page of its own, `href` leads there. `also` is another link beside that one. `onHide` closes it.
  * It is no taller than its room in BesideColumn, unless it is `whole`: the child with PICTURE gives way, and the rest keeps its height.
  */
@@ -16,7 +16,7 @@ export default function BesideWindow({ box, whole, title, label, more, also, hre
         </button>
       </div>
       {children}
-      <div className="mt-2 flex flex-wrap justify-center gap-x-5">{also}{href ? <a href={href} className={link}>{more}</a> : <button type="button" onClick={onOpen} className={link}>{more}</button>}</div>
+      {more && <div className="mt-2 flex flex-wrap justify-center gap-x-5">{also}{href ? <a href={href} className={link}>{more}</a> : <button type="button" onClick={onOpen} className={link}>{more}</button>}</div>}
     </section>
   )
 }

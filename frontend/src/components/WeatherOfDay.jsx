@@ -1,0 +1,234 @@
+import { useState } from 'react'
+import { t } from '../i18n'
+import { useSize } from '../hooks/useSize'
+import { clockOf, dateName } from '../utils/calendar'
+import { localTime } from '../utils/time'
+import { MM_OF_MERCURY, degrees, hourNear, kindOfDay, signed, span, temperatures, windName } from '../utils/weather'
+import BesideWindow, { PICTURE } from './BesideWindow'
+import PictureWindow from './PictureWindow'
+import WeatherHours from './WeatherHours'
+import WeatherIcon from './WeatherIcon'
+
+const TITLE = 'Weather of the day'
+const LINK = 'underline underline-offset-2 hover:text-slate-100'
+const known = value => value !== null && value !== undefined
+
+const windText = ({ wind, wind_from }) => known(wind_from) ? t`${wind.toFixed(1)} m/s, ${windName(wind_from)}` : t`${wind.toFixed(1)} m/s`
+const pressureText = pressure => t`${Math.round(pressure)} hPa (${Math.round(pressure * MM_OF_MERCURY)} mm Hg)`
+const waterText = amount => t`${amount.toFixed(1)} mm`
+const snowText = depth => depth > 0 && depth < 1 ? t`under ${1} cm` : t`${Math.round(depth)} cm`
+
+/** What the numbers are: a calculation or a forecast. */
+function sourceNote({ source, ahead }) {
+  return source === 'ERA5' ? 'Calculated by a weather model from the measurements of that time' : ahead ? 'Forecast' : 'From the latest forecasts; the final calculation comes about a week later'
+}
+
+/** Why there is nothing to show. `isPast` is for days before today. */
+function Nothing({ weather, isPast }) {
+  const { state, answer, retry } = weather
+  const text = 'text-[11px] leading-relaxed text-slate-300'
+  if (state === 'loading') return <p role="status" className={text + ' text-slate-400'}>Looking for the weather…</p>
+  if (state === 'failed' || answer?.unavailable.length) {
+    return <div className={text}><p>The weather archive does not answer now.</p><button type="button" onClick={retry} className={'py-1 ' + LINK}>Try again</button></div>
+  }
+  return (
+    <div className={text + ' space-y-1.5'}>
+      <p>{isPast ? 'We have found no records for this day and place.' : 'The forecast reaches 15 days ahead.'}</p>
+      {isPast && <p className="text-slate-400">The calculated weather begins in 1940 for the whole Earth. Before that there are only measurements of stations, the oldest from 1832, and very few of them in Europe.</p>}
+    </div>
+  )
+}
+
+function Head({ answer }) {
+  const { icon, words } = kindOfDay(answer)
+  const warmth = temperatures(answer)
+  return (
+    <div className="flex items-center gap-4">
+      <WeatherIcon icon={icon} className="w-11 h-11 text-slate-200"/>
+      <div className="min-w-0">
+        {warmth && <p className="text-xl leading-7 tabular-nums text-white" dir="ltr">{span(warmth.low, warmth.high)}<span className="text-sm text-slate-400">{' C'}</span></p>}
+        {words && <p className="text-[12px] text-slate-300">{words}</p>}
+      </div>
+    </div>
+  )
+}
+
+function Hour({ hour, clock }) {
+  return (
+    <p className="text-[11px] tabular-nums text-slate-300 min-h-[1.5em]">
+      {hour && <><span className="text-slate-100">{clockOf(localTime(hour.utc * 1000, clock))}</span>{` · ${degrees(hour.temperature, 1)}`}{known(hour.wind) && <> · {t`wind ${windText(hour)}`}</>}{hour.precipitation > 0 && <> · {waterText(hour.precipitation)}</>}</>}
+    </p>
+  )
+}
+
+/** The picture of the hours with a line that tells of the one that is pointed at. */
+function Hours({ calculated, day, instant, clock, width, height }) {
+  const [pointed, setPointed] = useState(null)
+  return <>
+    <WeatherHours calculated={calculated} day={day} instant={instant} clock={clock} width={width} height={height} onPoint={setPointed}/>
+    <Hour hour={pointed || (instant === null ? null : hourNear(calculated, instant))} clock={clock}/>
+  </>
+}
+
+function Row({ name, children }) {
+  return <div className="flex justify-between gap-4 py-1 border-b border-white/[0.06]"><dt className="text-slate-400">{name}</dt><dd className="text-end tabular-nums text-slate-100">{children}</dd></div>
+}
+
+function DayRows({ day }) {
+  return (
+    <dl className="mt-3 grid sm:grid-cols-2 gap-x-8 text-[11px]">
+      {known(day.mean) && <Row name="Mean temperature">{degrees(day.mean, 1)}</Row>}
+      {known(day.precipitation) && <Row name="Rain and snow, as water">{day.precipitation ? waterText(day.precipitation) : 'none'}</Row>}
+      {day.snowfall > 0 && <Row name="Of that, snow">{waterText(day.snowfall)}</Row>}
+      {known(day.snow_depth_cm) && <Row name="Snow on the ground">{day.snow_depth_cm ? snowText(day.snow_depth_cm) : 'none'}</Row>}
+      {known(day.cloud) && <Row name="Clouds">{day.cloud}%</Row>}
+      {known(day.cloud_low) && <Row name="Low, middle, high clouds">{`${day.cloud_low}% / ${day.cloud_middle}% / ${day.cloud_high}%`}</Row>}
+      {known(day.humidity) && <Row name="Humidity">{day.humidity}%</Row>}
+      {known(day.pressure) && <Row name="Pressure at sea level">{pressureText(day.pressure)}</Row>}
+      {known(day.wind) && <Row name="Wind">{windText(day)}</Row>}
+      {known(day.gust) && <Row name="Strongest gust">{t`${day.gust.toFixed(1)} m/s`}</Row>}
+    </dl>
+  )
+}
+
+function HourTable({ calculated, clock }) {
+  const every = calculated.step_hours === 1 ? 3 : 1
+  const cell = 'py-1 ps-3 text-end tabular-nums whitespace-nowrap'
+  return (
+    <div className="mt-4 overflow-x-auto">
+      <table className="w-full text-[11px] text-slate-200">
+        <thead><tr className="text-slate-400">
+          {['Time', '°C', 'Humidity', 'hPa', 'Wind, m/s', 'Gusts', 'Clouds', 'mm'].map((name, i) => <th key={name} scope="col" className={'font-normal ' + (i ? cell : 'py-1 text-start')}>{name}</th>)}
+        </tr></thead>
+        <tbody>{calculated.hours.filter((hour, i) => i % every === 0 && hour.temperature !== null).map((hour, i, rows) => {
+          // Water fell during the whole time until the next row.
+          const from = calculated.hours.indexOf(hour)
+          const water = calculated.hours.slice(from, from + every).reduce((sum, item) => sum + (item.precipitation || 0), 0)
+          return <tr key={hour.utc} className="border-t border-white/[0.06]">
+            <th scope="row" className="py-1 text-start font-normal text-slate-400 tabular-nums">{clockOf(localTime(hour.utc * 1000, clock))}</th>
+            <td className={cell}>{signed(hour.temperature)}</td>
+            <td className={cell}>{known(hour.humidity) ? `${hour.humidity}%` : '–'}</td>
+            <td className={cell}>{known(hour.pressure) ? Math.round(hour.pressure) : '–'}</td>
+            <td className={cell}>{known(hour.wind) ? `${hour.wind.toFixed(1)} ${windName(hour.wind_from)}` : '–'}</td>
+            <td className={cell}>{known(hour.gust) ? hour.gust.toFixed(1) : '–'}</td>
+            <td className={cell}>{known(hour.cloud) ? `${hour.cloud}%` : '–'}</td>
+            <td className={cell}>{water.toFixed(1)}</td>
+          </tr>
+        })}</tbody>
+      </table>
+    </div>
+  )
+}
+
+const stationName = station => t`${station.name}, ${station.distance_km} km away`
+
+function StationShort({ station }) {
+  const parts = [
+    known(station.low) && known(station.high) ? span(station.low, station.high, 1) : known(station.high) ? t`highest ${degrees(station.high, 1)}` : known(station.low) ? t`lowest ${degrees(station.low, 1)}` : known(station.mean) && t`mean ${degrees(station.mean, 1)}`,
+    station.precipitation === 0 ? t('no rain or snow') : known(station.precipitation) && waterText(station.precipitation),
+  ].filter(Boolean)
+  return <p>{t`Measured at the station ${stationName(station)}`}: {parts.map((part, i) => <span key={i} className="text-slate-100 tabular-nums whitespace-nowrap">{i ? ' · ' : ''}{part}</span>)}</p>
+}
+
+function Station({ station }) {
+  return (
+    <section className="mt-5">
+      <h3 className="text-[11px] text-slate-100">{t`Measured at the station ${stationName(station)}`}{known(station.height) && <span className="text-slate-400">{t`, ${station.height} m above the sea`}</span>}</h3>
+      <dl className="mt-1 grid sm:grid-cols-2 gap-x-8 text-[11px]">
+        {known(station.high) && <Row name="Highest temperature">{degrees(station.high, 1)}</Row>}
+        {known(station.low) && <Row name="Lowest temperature">{degrees(station.low, 1)}</Row>}
+        {known(station.mean) && <Row name="Mean temperature">{degrees(station.mean, 1)}</Row>}
+        {known(station.precipitation) && <Row name="Rain and snow, as water">{station.trace ? 'a trace' : station.precipitation ? waterText(station.precipitation) : 'none'}</Row>}
+        {known(station.new_snow_cm) && <Row name="New snow">{station.new_snow_cm ? snowText(station.new_snow_cm) : 'none'}</Row>}
+        {known(station.snow_depth_cm) && <Row name="Snow on the ground">{station.snow_depth_cm ? snowText(station.snow_depth_cm) : 'none'}</Row>}
+        {known(station.cloud) && <Row name="Clouds">{station.cloud}%</Row>}
+        {known(station.sun_minutes) && <Row name="Sunshine">{t`about ${Math.round(station.sun_minutes / 60)} h`}</Row>}
+        {known(station.humidity) && <Row name="Humidity">{station.humidity}%</Row>}
+        {known(station.pressure) && <Row name="Pressure at sea level">{pressureText(station.pressure)}</Row>}
+        {known(station.wind) && <Row name="Wind">{windText(station)}</Row>}
+        {known(station.gust) && <Row name="Strongest gust">{t`${station.gust.toFixed(1)} m/s`}</Row>}
+        {station.seen && <Row name="Seen on that day">{station.seen.map(name => t(name)).join(', ')}</Row>}
+      </dl>
+      {station.usual && <p className="mt-1.5 text-[11px] text-slate-400">{t`Usual there in these days of the year: ${span(station.usual.low, station.usual.high, 1)} (${station.usual.first_year} to ${station.usual.last_year})`}</p>}
+    </section>
+  )
+}
+
+const Out = ({ href, children }) => <a href={href} target="_blank" rel="noreferrer" className={LINK}>{children}</a>
+
+function Sources({ calculated, measured }) {
+  return (
+    <div className="mt-5 space-y-1 text-[10px] leading-relaxed text-slate-500">
+      {calculated && <p>{calculated.at_sea ? 'The numbers are for a square of the sea about 25 km wide.' : t`The numbers are the mean of a square about 25 km wide, ${calculated.square_height} m above the sea. In mountains and on the coast the weather can differ within it.`}</p>}
+      {calculated && <p>{calculated.source === 'ERA5'
+        ? <>ERA5, <Out href="https://climate.copernicus.eu/">Copernicus Climate Change Service</Out>, <Out href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</Out></>
+        : <>ECMWF IFS, <Out href="https://www.ecmwf.int/en/forecasts/datasets/open-data">ECMWF</Out>, <Out href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</Out></>} · <Out href="https://open-meteo.com/">Open-Meteo</Out>, CC BY 4.0. <span>Means and sums for the day are ours.</span></p>}
+      {measured.length > 0 && <p>GHCN-Daily, <Out href="https://www.ncei.noaa.gov/products/land-based-station/global-historical-climatology-network-daily">NOAA</Out></p>}
+    </div>
+  )
+}
+
+function LargeWeather({ weather, at, day, instant, isPast, place, clock, brightness, onClose }) {
+  const { answer } = weather
+  const { calculated, measured } = answer || {}
+  const found = calculated || measured?.length
+  return (
+    <PictureWindow title={TITLE} note={`${dateName(localTime(at, clock))} · ${place.name}`} label={TITLE} room={200} brightness={brightness} onClose={onClose}>
+      {size => (
+        <div className="overflow-y-auto overscroll-contain pe-1" style={{ maxHeight: 'calc(100svh - 120px)' }}>
+          {!found ? <Nothing weather={weather} isPast={isPast}/> : <>
+            <Head answer={answer}/>
+            {calculated && <>
+              <p className="mt-2 mb-3 text-[11px] text-slate-400">{sourceNote(calculated)}</p>
+              <Hours calculated={calculated} day={day} instant={instant} clock={clock} width={size - 14} height={210}/>
+              <DayRows day={calculated.day}/>
+              <HourTable calculated={calculated} clock={clock}/>
+            </>}
+            {measured.map(station => <Station key={station.id} station={station}/>)}
+            {answer.unavailable.length > 0 && <p className="mt-3 text-[11px] text-slate-400">One of the weather archives does not answer now.</p>}
+            <Sources calculated={calculated} measured={measured}/>
+          </>}
+        </div>
+      )}
+    </PictureWindow>
+  )
+}
+
+function SmallHours(props) {
+  const [box, width, height] = useSize()
+  return (
+    <div ref={box} className={'mt-3 ' + PICTURE} style={{ height: 170 }}>
+      <div className="absolute inset-0">{width > 0 && <Hours {...props} width={width} height={height - 20}/>}</div>
+    </div>
+  )
+}
+
+function SmallWeather({ weather, day, instant, isPast, clock, onOpen, onHide }) {
+  const { answer } = weather
+  const { calculated, measured } = answer || {}
+  const found = calculated || measured?.length
+  return (
+    <BesideWindow title={TITLE} more={found && 'All about this day'} onOpen={onOpen} onHide={onHide}>
+      {!found ? <Nothing weather={weather} isPast={isPast}/> : <>
+        <Head answer={answer}/>
+        {calculated && <>
+          <SmallHours calculated={calculated} day={day} instant={instant} clock={clock}/>
+          <p className="mt-2 text-[10px] text-slate-500">{sourceNote(calculated)}</p>
+        </>}
+        {measured.length > 0 && <div className="mt-2 text-[11px] leading-relaxed text-slate-300">{measured.map(station => <StationShort key={station.id} station={station}/>)}</div>}
+      </>}
+    </BesideWindow>
+  )
+}
+
+/**
+ * The weather on the day of the chart: a small window beside the wheel, if it is `shown`, and a large one, if it is `open`. `weather` is from useWeather() and `day` from weatherDay().
+ * `instant` is the moment of the chart. With `dayOnly` the hour is not known, and none is marked.
+ */
+export default function WeatherOfDay({ weather, day, instant, dayOnly, place, clock, brightness, shown, onHide, open, onOpenChange }) {
+  const same = { weather, day, clock, instant: dayOnly ? null : instant, isPast: instant < Date.now() }
+  return <>
+    {shown && <SmallWeather {...same} onOpen={() => onOpenChange(true)} onHide={onHide}/>}
+    {open && <LargeWeather {...same} at={instant} place={place} brightness={brightness} onClose={() => onOpenChange(false)}/>}
+  </>
+}

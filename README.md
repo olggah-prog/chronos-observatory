@@ -131,6 +131,11 @@ The drawings of the animals are from [OpenMoji](https://openmoji.org), CC BY-SA 
 Where a planet stands as seen from the Earth, with its distance, step by step through one whole cycle around the given moment:
 8 years and 5 loops for Venus. The page draws the figure in the card of the planet from it.
 
+### `GET /api/weather?day=1961-04-12&start=-275194800&end=-275108400&lat=55.75&lon=37.62`
+
+The weather of a local day (`start` and `end` in seconds of UTC): `calculated` by a weather model since 1940 and for 15 days ahead, and `measured` at the nearest stations,
+the oldest since 1832. Sources and licences: ARCHITECTURE.md, "The weather of the day". `tools/build_weather_data.py` makes the list of stations.
+
 ### `GET /api/cities?q=Моск`
 
 Places whose name starts with `q`, in Latin or Cyrillic letters, with coordinates and IANA time zone.
