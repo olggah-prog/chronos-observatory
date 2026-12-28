@@ -372,28 +372,12 @@ Acceptance:
 
 Dedicated session. Likely main (small/medium) unless it grows — then branch.
 
-## Planned task — Planet glyph set (designed, not started)
+## Symbols of planets, signs and aspects
 
-Problem:
-  Planet symbols on the zodiac wheel (and RealSky) are serif font glyphs.
-  Each glyph has its own intrinsic geometry: Venus/Mars render large and
-  thin-stroked, lunar nodes smaller but heavier, Sun compact. No combination
-  of fontSize values can make the ensemble uniform — the inconsistency is in
-  the typeface, not the numbers.
-
-Goal:
-  Replace font glyphs with a dedicated SVG icon set: 12 planet/node symbols
-  with identical stroke width, identical bounding box, single visual weight.
-  Apply in both ZodiacWheel and VisibleSkyMap so the two views share one
-  symbol language.
-
-Approach options:
-  - adopt an existing open astronomical SVG glyph set with uniform style, or
-  - draw a custom minimal set (museum-grade: thin uniform stroke, no fill
-    decoration).
-
-Scope: visual layer only. No astronomy, no layout changes.
-Daylight session with visual iterations; goes to main per workflow policy.
+- `frontend/src/data/astro_glyphs.json` is made by `tools/build_glyphs.py`, where each symbol is written as lines and arcs of one width with round ends.
+- They are our own, drawn from the traditional forms and not traced from any font, so that the site owes nobody a credit for them.
+  To add or change one, edit its lines in the tool and run it. Do not take outlines from a font.
+- The page fills the outlines, so a symbol has the same look in SVG and on a canvas, and the glow of a chosen one follows its edge.
 
 ## Languages
 
