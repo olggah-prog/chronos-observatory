@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { useWidth } from '../hooks/useWidth'
+import { useSize } from '../hooks/useSize'
 import { language, t } from '../i18n'
 import { yearName } from '../utils/calendar'
 import { EGYPT_EVENTS, EGYPT_FIRST, EGYPT_LAST, MEETING_SPAN, NEW_YEARS, siriusOver, thubanDistance } from '../utils/poleStars'
@@ -25,7 +25,7 @@ export function siriusDays(days) {
 
 /** Four things side by side on one line of time, from 5000 BC to 1 BC: Thuban, Sirius, the calendar and the first ages of Egypt. A pull or a click sets the `year`. */
 export default function EgyptAges({ year, onYear }) {
-  const [box, width] = useWidth()
+  const [box, width] = useSize()
   const isNarrow = width < NARROW
   const row = isNarrow ? NARROW_ROW : ROW
   const TALL = TOPS[3] + EGYPT_EVENTS.length * row + 24

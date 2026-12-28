@@ -141,7 +141,7 @@ export default function SeasonGlobe({ sun, place, width, tall: part, label }) {
       const [far, level] = at(high)
       if (Math.abs(level - height) > size * 1.3) write(`${Math.abs(sun.latitude).toFixed(1)}°`, [far + 9, level], 'left', `rgb(${GOLD})`)
     }
-  }, [sun, place?.name, place?.latitude, place?.longitude, width])
+  }, [sun, place?.name, place?.latitude, place?.longitude, width, tall])
 
   return <canvas ref={canvas} role="img" aria-label={label} style={{ width, height: tall }} className="block"/>
 }

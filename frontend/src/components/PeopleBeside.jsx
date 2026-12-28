@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { usePeople } from '../hooks/usePeople'
 import { loadCharts } from '../utils/people'
-import BesideWindow from './BesideWindow'
+import BesideWindow, { PICTURE } from './BesideWindow'
 import { knownItems, ownItem } from './PersonSearch'
 
 const ROW = 'w-full px-2 py-1.5 rounded text-start hover:bg-white/10 disabled:opacity-60 '
@@ -17,7 +17,7 @@ export default function PeopleBeside({ shown, disabled, onPick, onHide }) {
     <BesideWindow title="People" more="Open the page of people" href="/people" onHide={onHide}>
       <input type="search" value={text} autoComplete="off" spellCheck="false" aria-label="Name" placeholder="Type a name, in English or Russian" onChange={event => setText(event.target.value)}
         className="w-full bg-[#091321] border border-white/15 rounded px-2 py-2 text-xs text-slate-200"/>
-      <ul aria-busy={status === 'loading'} className="mt-2 h-80 overflow-y-auto">
+      <ul aria-busy={status === 'loading'} className={'mt-2 h-80 overflow-y-auto ' + PICTURE}>
         {items.map(({ id, name, about }) => (
           <li key={id}>
             <button type="button" disabled={disabled} aria-current={id === shown || undefined} onClick={() => onPick(id)} className={ROW + (id === shown ? 'bg-white/10' : '')}>

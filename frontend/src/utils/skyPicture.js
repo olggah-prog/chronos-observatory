@@ -104,8 +104,11 @@ export function useSkyPicture({ frame, camera, place, scene, controls, small = f
         if (Math.abs(nearTurn(eye.azimuth, best.azimuth)) + Math.abs(best.height - eye.height) + Math.abs(best.field - eye.field) > 0.1) eye.to = best
       } else if (small && !eye.held && !eye.to) {
         const best = firstLook(sky, here.latitude, width, tall, controls)
+        // In a lower or higher picture the horizon must be found anew.
         if (best.worthAt(eye.azimuth) < best.worth / 2) eye.to = best
+        else if (eye.tall && eye.tall !== tall) eye.to = { ...best, azimuth: eye.azimuth }
       }
+      eye.tall = tall
       if (eye.to) {
         const part = still ? 1 : 1 - Math.exp(-passed / (small ? GLIDE.small : GLIDE.large))
         eye.azimuth = (eye.azimuth + nearTurn(eye.azimuth, eye.to.azimuth) * part + 360) % 360

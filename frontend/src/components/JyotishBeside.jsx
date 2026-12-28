@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { greatPeriods, loadStyle, nakshatraOf, partAt, partsOf, signOf } from '../utils/jyotish'
 import { dateName } from '../utils/calendar'
 import { localTime } from '../utils/time'
-import BesideWindow from './BesideWindow'
+import BesideWindow, { PICTURE } from './BesideWindow'
 import JyotishChart from './JyotishChart'
 import { t } from '../i18n'
 
@@ -57,8 +57,8 @@ export default function JyotishBeside({ birth, day, nakshatras, brightness, load
   }
   return (
     <BesideWindow title={birth.name ? t`Jyotish · ${birth.name}` : 'Jyotish'} label="Jyotish chart" more="Open the large chart" onOpen={onOpen} onHide={onHide}>
-      <button type="button" onClick={onOpen} title="Open the large chart" className="block w-full max-w-[20rem] mx-auto aspect-square hover:brightness-110">
-        {picture ? <span aria-hidden="true" className="block w-full h-full pointer-events-none [&_*]:!pointer-events-none">{picture}</span>
+      <button type="button" onClick={onOpen} title="Open the large chart" className={'block w-full max-w-[20rem] mx-auto aspect-square hover:brightness-110 ' + PICTURE}>
+        {picture ? <span aria-hidden="true" className="absolute inset-0 pointer-events-none [&_*]:!pointer-events-none">{picture}</span>
           : <span role="status" className="text-[11px] text-slate-300">{failed ? 'Could not calculate this chart.' : 'Calculating…'}</span>}
       </button>
       {failed && <div className="mt-2 text-center"><button type="button" onClick={() => setTries(tries + 1)} className="text-[11px] text-slate-200 underline underline-offset-2 hover:text-white">Try again</button></div>}
