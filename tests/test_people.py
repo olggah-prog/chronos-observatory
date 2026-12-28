@@ -2,8 +2,7 @@ import gzip
 import json
 import unittest
 
-import swisseph as swe
-
+from astronomy.times import GREGORIAN, JULIAN, julian_day
 from city_search import normalize_name
 from moments import Moment
 from people_search import COLUMNS, FIELDS, MOST_AT_ONCE, PEOPLE_PATH, PROPOSED_PATH, TIMES_PATH, find_people, person_details
@@ -107,8 +106,8 @@ class ProposedDatesTests(unittest.TestCase):
             with self.subTest(person=person):
                 details = person_details(person)
                 year, month, day = details["birth"].rsplit("-", 2)
-                in_file = swe.julday(int(year), int(month), int(day), 12, swe.GREG_CAL)
-                self.assertEqual(in_file, swe.julday(*date, 12, swe.JUL_CAL))
+                in_file = julian_day(int(year), int(month), int(day), 12, GREGORIAN)
+                self.assertEqual(in_file, julian_day(*date, 12, JULIAN))
                 self.assertIsNone(details["time"])
                 self.assertEqual((details["local"], details["precision"]), (details["birth"] + "T12:00", "day"))
                 Moment.parse(details["local"] + ":00" + details["offset"])

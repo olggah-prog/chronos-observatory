@@ -2,8 +2,7 @@ import json
 import os
 import unittest
 
-import swisseph as swe
-
+from astronomy.times import GREGORIAN, JULIAN, julian_day
 from city_search import local_utc_offsets
 from moments import Moment, parse_local
 
@@ -74,7 +73,7 @@ class HistoryTests(unittest.TestCase):
         for event, date in {"caesar": (-43, 3, 15), "constantinople": (1453, 5, 29), "columbus": (1492, 10, 12), "luther": (1517, 10, 31)}.items():
             with self.subTest(event=event):
                 year, month, day = self.by_id[event]["local"].split("T")[0].rsplit("-", 2)
-                self.assertEqual(swe.julday(int(year), int(month), int(day), 12, swe.GREG_CAL), swe.julday(*date, 12, swe.JUL_CAL))
+                self.assertEqual(julian_day(int(year), int(month), int(day), 12, GREGORIAN), julian_day(*date, 12, JULIAN))
 
 
 if __name__ == "__main__":

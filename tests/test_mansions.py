@@ -2,8 +2,8 @@ import json
 import os
 import unittest
 
-import swisseph as swe
-
+from astronomy import frames
+from astronomy.times import terrestrial
 from comet_engine import _mansion_edges, lunar_mansion, lunar_mansions
 from mansions import DATA, mansions_at, nakshatra_starts
 from moments import Moment
@@ -68,7 +68,7 @@ class BothTest(unittest.TestCase):
         first, sidereal = chart("1986-02-09T11:00:00+00:00")
         _, tropical = chart("1986-02-09T11:00:00+00:00", "tropical")
         self.assertEqual(sidereal["places"], tropical["places"])
-        shift = swe.get_ayanamsa_ex_ut(first["julian_day"], swe.FLG_SWIEPH)[1]
+        shift = frames.ayanamsha(terrestrial(first["julian_day"]))
         for a, b in zip(sidereal["chinese"], tropical["chinese"]):
             self.assertAlmostEqual(difference(b["longitude"], a["longitude"]), shift, delta=3e-4)
 

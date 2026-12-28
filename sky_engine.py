@@ -609,7 +609,8 @@ def _get_season_points(jd: float, sidereal: bool) -> list:
 
 
 # The White Moon, or Selena, of astrologers: a second moon of the Earth that does not exist, on a perfect circle.
-# Mean longitude of date at J2000 and its motion in a Julian century, from seorbel.txt of Swiss Ephemeris.
+# Mean longitude of date at J2000 and its motion in a Julian century, the convention that all programs share.
+# It is a round of just under seven years; nothing in the sky can confirm it.
 SELENA = (242.2205555, 5143.5418158)
 
 

@@ -7,7 +7,7 @@
 ```
 
 This starts:
-- **Backend** (FastAPI + Swiss Ephemeris) on `http://localhost:8000`
+- **Backend** (FastAPI and our own astronomical calculation) on `http://localhost:8000`
 - **Frontend** (React + Vite) on `http://localhost:3000`
 
 Stop with `Ctrl+C`.
@@ -18,7 +18,11 @@ The servers are managed by `./dev.sh` — not by Claude Code.
 
 # Synchro Observatory
 
-A FastAPI backend for real-time and historical planetary positions using the Swiss Ephemeris.
+A FastAPI backend for real-time and historical planetary positions.
+
+Everything is calculated by our own code in `astronomy`, from the ephemeris DE441 of NASA's
+[Jet Propulsion Laboratory](https://ssd.jpl.nasa.gov/doc/de440_de441.html), whose data are free for any use. `tools/build_ephemeris.py` makes the
+files in `data/ephemeris` from it. Precession, nutation and aberration come from [ERFA](https://github.com/liberfa/erfa) (BSD licence).
 
 ## Requirements
 

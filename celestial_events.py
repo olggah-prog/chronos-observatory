@@ -81,7 +81,7 @@ def _eclipses(start: Moment, end: Moment):
         yield Event(
             id=f"eclipse:{eclipse['body']}:{moment}", kind="eclipse", domain="sky",
             title=f"{eclipse['type'].capitalize()} eclipse of the {eclipse['body']}", start_utc=moment, end_utc=moment,
-            precision="minute", source="Swiss Ephemeris", data={"body": eclipse["body"], "type": eclipse["type"]},
+            precision="minute", source="Own calculation from JPL DE441", data={"body": eclipse["body"], "type": eclipse["type"]},
         )
 
 

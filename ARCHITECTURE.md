@@ -48,8 +48,8 @@ Not "themes" — states of the atmosphere of time:
 
 ## Astronomical Engine Strategy
 
-### Core: Swiss Ephemeris
-Primary backend for all calculations:
+### Core: our own calculation in `astronomy`
+Primary backend for all calculations, from the ephemeris DE441 of JPL (see "Our own ephemeris" at the end):
 - planets, Moon, Sun
 - sidereal/tropical zodiac
 - houses, ASC/MC
@@ -58,7 +58,6 @@ Primary backend for all calculations:
 ### Validation references
 - Stellarium — golden test comparisons (longitude, RA/Dec, alt/az, Moon phase)
 - NASA Horizons — high-precision cross-check
-- Swiss Ephemeris CLI — direct ephemeris baseline
 
 ### Real Sky inspiration from Stellarium
 - atmosphere, horizon, twilight logic
@@ -67,7 +66,6 @@ Primary backend for all calculations:
 - rise/set/culmination
 
 ### Future: Premium Accuracy Mode
-- optional JPL DE440/DE441 ephemerides
 - atmospheric refraction corrections
 - heliacal visibility with magnitude + twilight + Moon phase
 
@@ -82,9 +80,9 @@ Primary backend for all calculations:
 
 | Zone | Range | Backend | Notes |
 |------|-------|---------|-------|
-| Modern | 1550–2650 CE | Swiss Ephemeris / DE440 | Max confidence, cross-validate with Stellarium + NASA Horizons |
-| Historical | −13200–+17191 | Swiss Ephemeris / DE431/DE441 | Reliable, but less cross-reference available |
-| Deep Time | outside above | Swiss Ephemeris long-range | Model-based, show confidence indicator in UI |
+| Modern | 1550–2650 CE | JPL DE441 | Max confidence, cross-validate with Stellarium + NASA Horizons |
+| Historical | 4000 BC–2999 AD | JPL DE441 | Reliable, but the turning of the Earth is uncertain by hours in the oldest times |
+| Deep Time | outside above | none | No data on the server |
 
 ### Core Principle
 **Synchro should never silently degrade.**
@@ -96,14 +94,13 @@ If date range or calculation confidence changes, the UI must reflect it:
 
 ### NOT like Time Nomad
 No artificial "1500 CE limit".
-Synchro is a serious time instrument — full Swiss Ephemeris range available,
+Synchro is a serious time instrument — 4000 BC to 2999 AD available,
 with honest confidence labeling per zone.
 
 ### Validation Pipeline
-1. Primary: Swiss Ephemeris (always)
+1. Primary: `astronomy` with JPL DE441 (always)
 2. Cross-check: Stellarium golden tests
 3. High-precision: NASA Horizons (spot checks)
-4. Future: optional JPL DE440/DE441 for Modern zone
 
 ## Current Development Priority
 
@@ -154,7 +151,7 @@ projection without first reconciling the azimuth convention against the server.
 
 Next task — RealSky planets during Play:
   Implement a safe server throttle (fetch /sky every 1-2 s during Play) so planet
-  alt/az come from Swiss Ephemeris, advancing in sync with the locally projected
+  alt/az come from the backend, advancing in sync with the locally projected
   stars, without returning the wheel jitter.
 
 ## RESOLVED — RealSky planets during Play (playCheckpoint throttle)
@@ -164,7 +161,7 @@ The known issue above (planets static on RealSky during Play) is resolved.
 Solution: a playCheckpoint state in App.jsx. While isPlaying, a 1500ms timer
 copies the current seekDt into playCheckpoint; useSkyData is fed
 (isPlaying ? playCheckpoint : deferredDt). Stars keep riding the fast masterTime
-via local LST projection; planets receive accurate Swiss Ephemeris alt/az
+via local LST projection; planets receive accurate alt/az
 checkpoints from the backend roughly every 1.5s. No frontend alt/az projection.
 
 Backend GET /sky confirmed to fire ~once per 1.5s during Play (verified in
@@ -186,7 +183,7 @@ Minor known issue (low severity, deferred):
 
 Synchro separates astronomical truth from perceptual rendering.
 
-The backend, powered by Swiss Ephemeris, is the source of truth for:
+The backend is the source of truth for:
 - Sun
 - Moon
 - planets
@@ -342,7 +339,7 @@ Problem:
 Goal:
   Interpolate planet alt/az on the frontend BETWEEN two consecutive backend
   checkpoints, so planets visually glide. Endpoints of every interpolation
-  segment are authoritative Swiss Ephemeris values — the frontend never
+  segment are authoritative backend values — the frontend never
   invents positions, it only blends between two server truths.
 
 Source of truth:
@@ -408,7 +405,7 @@ The code is written in English, and the English text is the key to its translati
 ## Comets and transient events
 
 - `comet_engine.py` adds comets beside `sky_engine.py`, which is not changed. The Sun, the Earth, precession, nutation and
-  the ayanamsha are still those of Swiss Ephemeris.
+  the ayanamsha are those of `astronomy`, as for the planets.
 - One set of orbital elements is not good for other centuries, because planets change the orbit at each return. So
   `data/comets/paths` has states integrated by JPL for each return, and there is no comet where JPL has no orbit.
   `tests/data/horizons_comets.json` checks the places against JPL: about 0.1" now, a few arcseconds in antiquity.
@@ -472,8 +469,9 @@ To add a comet: a line in `COMETS` of `tools/build_comet_data.py`, run it, then 
 
 - `points` in the answer of `/api/cosmogram`: Black Moon Lilith (mean and true), Selena, the Parts of Fortune and Spirit, the Vertex.
   Nothing stands in the sky at them, so they are not among `planets`, are off until switched on, and stay half transparent.
-- Lilith is the apogee of Swiss Ephemeris, which reaches back to 4000 BC; the true one is checked against JPL Horizons in the tests.
-  Selena is not a real body: its even motion is copied from `seorbel.txt` of Swiss Ephemeris.
+- Lilith is reckoned in `astronomy/places.py`; the true one, from the path of the Moon at the moment, is checked against JPL Horizons in the tests.
+  Selena is not a real body: its even motion, two numbers, is the convention that astrological programs share. We first met it in `seorbel.txt` of
+  Swiss Ephemeris and found no other published source; it is the only thing on the site known from there.
 - By night the Sun and Moon change places in the Parts of Fortune and Spirit; night is when the Sun's centre is below the horizon.
 - `needs_place` marks those counted from the horizon. They are not there in the World view or without a time of birth.
 - Their only aspect is the conjunction, calculated on the page (`frontend/src/utils/points.js`) with an orb of 3°, or the orb chosen for conjunctions.
@@ -506,8 +504,8 @@ To add a comet: a line in `COMETS` of `tools/build_comet_data.py`, run it, then 
 
 - `/jyotish`, "Jyotish" in the upper row of the cosmogram: the chart of the wheel as Indian astrology draws it. It is a dialog over the cosmogram (`hooks/useAddress.js` keeps the address),
   not in the hall of ancient skies, because it is a living tradition and another view of the chart, not an instrument. Not there in a synastry.
-- `jyotish.py` gives the nine grahas and the Ascendant in the zodiac of Lahiri, and when the first period began; `/api/jyotish/days` gives the grahas day by day. The ayanamsha mode of
-  Swiss Ephemeris is set back to Fagan/Bradley after every use, as the rest of the site relies on it. The two zodiacs are 0.8832° apart at all times.
+- `jyotish.py` gives the nine grahas and the Ascendant in the zodiac of Lahiri, and when the first period began; `/api/jyotish/days` gives the grahas day by day. The two
+  zodiacs are 0.8834° apart at all times.
 - `utils/jyotish.js` has the rest: houses are whole signs, the Vimshottari periods (years of 365.25 days; some schools take 360), the navamsha, dignities and aspects by house, and the places in the squares.
   In the northern square the houses stand still, in the southern one the signs do. The nodes are the mean ones, as on the wheel; schools differ on their aspects and dignities, so none are given.
 - The planets of the birth are inside the square and those of the chosen day around it. The three lines of periods (`components/DashaBands.jsx`) are also the timeline.
@@ -616,13 +614,12 @@ To add a comet: a line in `COMETS` of `tools/build_comet_data.py`, run it, then 
 
 - While there is an eclipse in the chart, a small globe beside the wheel shows where on the Earth it is seen; a click opens a large one
   that can be turned (`EclipseOnEarth.jsx`, `EclipseGlobe.jsx`). In a synastry it is not there.
-- `/api/eclipse/earth` (`eclipse_earth.py`) gives only the places of the Sun and Moon from Swiss Ephemeris every 5 minutes. The page
+- `/api/eclipse/earth` (`eclipse_earth.py`) gives only the places of the Sun and Moon every 5 minutes. The page
   works out from them what each point of the Earth sees (`frontend/src/utils/eclipseEarth.js`), so the globe turns without asking the server.
 - For a solar eclipse the lines say how much of the Sun's disc (its area) is hidden at most while the Sun is up, and the golden path is that
   of the total or annular eclipse. Day, night and the Moon's shadow are those of the moment shown; the large globe has its own
   play button and does not move the chart. For a lunar eclipse the lines say where the Moon is up for all of the umbral eclipse, or for a part of it.
-- The Sun and Moon count as up while their upper edge is seen (centre at -0.833°). Swiss Ephemeris stops a little earlier, so at the
-  sunrise and sunset edge the two differ by a few percent; elsewhere they agree within 1%.
+- The Sun and Moon count as up while their upper edge is seen (centre at -0.833°).
 - The outlines of the land are Natural Earth (public domain) from the `world-atlas` package, loaded only when they are needed.
 
 ## The Real Sky window (replaces the old RealSky page)
@@ -658,7 +655,7 @@ The page that stood at `/`, with its own wheel and panorama, was removed in Dece
 - `/pole-stars`, "Pole stars" in the upper row: small beside the wheel for the year of the chart, and large with time running. "Whole turn" goes from Vega (12,050 BC) to Vega (AD 13,600),
   "Egypt" from 5000 BC to 1 BC. `utils/poleStars.js` works out everything, `components/PoleMap.jsx` draws the sky, `components/EgyptAges.jsx` the four lines of Egypt.
 - Everything is reckoned in the browser: the poles of the equator and the ecliptic after Vondrák, Capitaine and Wallace (2011), the stars with their own motions. The ephemeris is not needed, so the picture
-  goes further than the charts. "Chart for this year" works from 4000 BC to 2999. `tests/test_pole_stars.py` compares it with Swiss Ephemeris (needs node and the packages of the frontend).
+  goes further than the charts. "Chart for this year" works from 4000 BC to 2999. `tests/test_pole_stars.py` compares it with the server (needs node and the packages of the frontend).
 - A star farther than 7.5° from the pole is not called a pole star (our choice). Kappa Draconis, a faint star a little nearer than Kochab about 1300 BC, is left out.
 - Egypt: Olga's own idea is that the religion of Egypt flowered when Thuban was the pole star and Sirius had a special place. What the reckoning gives: Thuban was nearest in 2800 BC (0.1°); Sirius came back
   before dawn at Giza on the longest day about 2850 BC (Sun at -10°; one degree more or less moves this by some 130 years); 1 Thoth fell on that day about 2780 BC, counted back from AD 139.
@@ -670,3 +667,16 @@ The page that stood at `/`, with its own wheel and panorama, was removed in Dece
   `CosmogramWheel.jsx`), so anything new above the wheel makes it smaller. On a low window the wheel stays at 480 px and the timeline goes below the edge.
 - The form with the date and the city is one line in the header (`ChartLine`). It opens over the wheel, and closes when a new chart has come. It opens by itself when there is no chart,
   when the second person of a synastry is to be chosen, and when a field is not right.
+
+## Our own ephemeris
+
+- `astronomy` replaced Swiss Ephemeris in December 2026, at Olga's wish: its licence asks either to open the whole site or to pay. Keep it that way: do not add `pyswisseph`
+  or its files, and do not read its source to write ours. The code follows published formulas, which are named where they are used.
+- `data/ephemeris` (46 MB) holds the Sun, Moon and planets of JPL's DE441 from 4019 BC to 3004 AD as Chebyshev series of whole numbers, rounded so that nothing moves by more than 0.003".
+  `python tools/build_ephemeris.py WORK_FOLDER` fetches only the needed part of DE441 and makes them anew; it needs `jplephem`. NAIF allows any use of its kernels, commercial too.
+  The files are read by `numpy.memmap`, so the server takes into memory only the years that are asked for.
+- `data/ephemeris/delta_t.json`: the slowing of the Earth, from Morrison, Stephenson, Hohenkerk and Zawilski (2021) and the IERS. `data/ephemeris/stars.json` comes from HYG by `tools/build_star_data.py`.
+- Checked against JPL Horizons (`tests/test_astronomy.py`): places agree within 0.003" at all times. Longitudes on the ecliptic of date agree within 0.06" in our age and differ up to 25" in 4000 BC,
+  because Horizons keeps to a precession made for our age and we use Vondrák, Capitaine and Wallace (2011), made for 200,000 years.
+- Against the calculation used before: the same in our time (under 0.001°); the Moon up to 0.2° away in 4000 BC, where the older data had less exact motion, and the Ascendant up to about 1°.
+- Heliacal risings follow the visibility model of B. E. Schaefer (1993), and house cusps come from the geometry of each system.

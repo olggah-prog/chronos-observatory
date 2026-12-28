@@ -222,7 +222,7 @@ export default function CometsPage() {
         <div>
           <div className="text-[10px] tracking-[0.38em] text-slate-300 uppercase">Synchro Observatory</div>
           <h1 className="text-xl sm:text-2xl tracking-[0.18em] text-white mt-1">COMETS</h1>
-          <p className="text-[9px] tracking-[0.2em] text-slate-500 uppercase mt-1">JPL orbits · Swiss Ephemeris</p>
+          <p className="text-[9px] tracking-[0.2em] text-slate-500 uppercase mt-1">JPL orbits</p>
         </div>
         <div className="flex flex-col-reverse sm:flex-row items-end sm:items-center gap-x-5 gap-y-1">
           <LanguageChoice/>

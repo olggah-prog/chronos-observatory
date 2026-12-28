@@ -21,11 +21,14 @@ import time
 import urllib.parse
 import urllib.request
 
+import numpy as np
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 
-import swisseph as swe  # noqa: E402
 import comet_engine  # noqa: E402
+from astronomy import frames, places  # noqa: E402
+from astronomy.times import GREGORIAN, JULIAN, calendar_date, julian_day, universal  # noqa: E402
 from comet_engine import GM_SUN, two_body  # noqa: E402
 from moments import Moment  # noqa: E402
 
@@ -171,8 +174,8 @@ def limit_in(text):
         return None
     year = int(match[3]) if match[2] == "A.D." else 1 - int(match[3])
     month, day = MONTHS.index(match[4].upper()) + 1, int(match[5])
-    calendar = swe.GREG_CAL if (year, month, day) >= (1582, 10, 15) else swe.JUL_CAL
-    return match[1], swe.julday(year, month, day, 0.0, calendar)
+    calendar = GREGORIAN if (year, month, day) >= (1582, 10, 15) else JULIAN
+    return match[1], julian_day(year, month, day, 0.0, calendar)
 
 
 def states_of(record, start, end):
@@ -247,15 +250,15 @@ def elements(base, jd):
 
 
 def utc(jd_tt):
-    return Moment.nearest_minute(jd_tt - swe.deltat_ex(jd_tt, swe.FLG_SWIEPH)).isoformat()
+    return Moment.nearest_minute(float(universal(jd_tt))).isoformat()
 
 
 def year_of(jd):
-    return swe.revjul(jd, swe.JUL_CAL if jd < 2299160.5 else swe.GREG_CAL)[0]
+    return calendar_date(jd, JULIAN if jd < 2299160.5 else GREGORIAN)[0]
 
 
 def year_start(year):
-    return swe.julday(year, 1, 1, 0.0, swe.JUL_CAL if year < 1583 else swe.GREG_CAL)
+    return julian_day(year, 1, 1, 0.0, JULIAN if year < 1583 else GREGORIAN)
 
 
 def ahead_years(records):
@@ -358,10 +361,11 @@ def brightest(light, path):
     """The estimated magnitude at its best."""
     best = 99.0
     for jd, *state in path["states"]:
+        days = np.arange(jd, jd + STEP)
+        suns = -frames.turn(frames.ecliptic_j2000(), places.earth_from_sun(days)) / places.AU
         for day in range(STEP):
             place = two_body(state[:3], state[3:], day)
-            sun = swe.calc(jd + day, swe.SUN, swe.FLG_SWIEPH | swe.FLG_XYZ | swe.FLG_J2000)[0]
-            distance = math.sqrt(sum((a + b) ** 2 for a, b in zip(place, sun)))
+            distance = math.sqrt(sum((a + b) ** 2 for a, b in zip(place, suns[day])))
             r = math.sqrt(sum(x * x for x in place))
             best = min(best, light["m1"] + 5 * math.log10(distance) + light["k1"] * math.log10(r))
     return best

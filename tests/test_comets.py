@@ -5,9 +5,9 @@ import os
 import unittest
 from concurrent.futures import ThreadPoolExecutor
 
-import swisseph as swe
-
 import comet_engine
+from astronomy import frames
+from astronomy.times import GREGORIAN, JULIAN, julian_day, terrestrial, universal
 from celestial_events import PRECISIONS, SOURCES, julian_day_of, list_events
 from comet_engine import (
     comet_conjunctions, comet_details, comet_ids, comet_list, comet_position, comet_track, comets_at,
@@ -25,8 +25,8 @@ def difference(a, b):
 
 
 def day(year, month, day_of_month, hour=0.0):
-    calendar = swe.JUL_CAL if (year, month, day_of_month) < (1582, 10, 15) else swe.GREG_CAL
-    return swe.julday(year, month, day_of_month, hour, calendar)
+    calendar = JULIAN if (year, month, day_of_month) < (1582, 10, 15) else GREGORIAN
+    return julian_day(year, month, day_of_month, hour, calendar)
 
 
 class TwoBodyTest(unittest.TestCase):
@@ -53,9 +53,7 @@ class HorizonsTest(unittest.TestCase):
         self.assertGreaterEqual(len(rows), 20)
         for row in rows:
             with self.subTest(comet=row["comet"], jd=row["jd_tt"]):
-                jd = row["jd_tt"]
-                for _ in range(3):
-                    jd = row["jd_tt"] - swe.deltat_ex(jd, swe.FLG_SWIEPH)
+                jd = float(universal(row["jd_tt"]))
                 place = comet_position(row["comet"], jd, "tropical")
                 # Precession in old times is modelled a little differently by JPL.
                 allowed = 1.0 if row["jd_tt"] > 2378497 else 5.0
@@ -117,7 +115,7 @@ class PlaceTest(unittest.TestCase):
     def test_sidereal_and_tropical_differ_by_the_ayanamsha(self):
         jd = day(1986, 4, 1)
         sidereal, tropical = (comet_position("1P", jd, zodiac) for zodiac in ("sidereal", "tropical"))
-        self.assertAlmostEqual(difference(tropical["longitude"], sidereal["longitude"]), swe.get_ayanamsa_ex_ut(jd, swe.FLG_SWIEPH)[1], places=5)
+        self.assertAlmostEqual(difference(tropical["longitude"], sidereal["longitude"]), frames.ayanamsha(terrestrial(jd)), places=5)
         self.assertEqual(tropical["latitude"], sidereal["latitude"])
 
     def test_speed_is_the_change_of_longitude(self):
