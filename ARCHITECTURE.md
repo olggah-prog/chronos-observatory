@@ -625,6 +625,19 @@ To add a comet: a line in `COMETS` of `tools/build_comet_data.py`, run it, then 
   its arc and no aspects, in either ring.
 - Address: `/cosmogram?person=Q37463&with=Q7186`; the first is inside.
 
+## Progressions and solar arcs
+
+- With transits, `MovingChoice` at the top left of the wheel says what moves around the birth chart: the transits, its secondary progressions
+  (a day after the birth for a year of 365.2422 days) or its solar arc directions (everything moves on by the arc of the progressed Sun).
+- `directions.py` works them out: `/api/cosmogram` with `birth` and `directed` adds `directed` to the chart of the day. On the page
+  `chartOnWheel` puts its planets on the wheel; `data` stays the sky of the day, for the weather, Real Sky, eclipses and the rest.
+- The Midheaven moves by the solar arc in longitude. The progressed Ascendant is the one that belongs to that Midheaven at the place of birth, the
+  directed one moves by the arc. They stand among the moving planets as "Progressed ASC" and so on, and make all aspects to birth planets.
+- Usual orb 1°. No comets and eclipse symbols; planets moved by solar arc have no declination, so no parallels. Without the hour of birth
+  there are no angles, and the moving Moon gets an arc and no aspects.
+- Pulling a planet moves the date; in progressions only the Sun to Mars, as slower ones would need thousands of years.
+- Address: `/cosmogram?person=Q937&transits=progressions` or `solar_arc`.
+
 ## Eclipses on the globe
 
 - While there is an eclipse in the chart, a small globe beside the wheel shows where on the Earth it is seen; a click opens a large one

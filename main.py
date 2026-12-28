@@ -15,6 +15,7 @@ from city_search import city_near, local_utc_offsets, main_city_of_timezone, sea
 from comet_engine import (
     comet_conjunctions, comet_details, comet_ids, comet_list, comet_track, comets_at, find_perihelion, historical_records, lunar_mansions,
 )
+from directions import directed_chart, when_directed
 from eclipse_earth import eclipse_on_earth
 from jyotish import grahas_by_day, jyotish_chart
 from mansions import mansions_at
@@ -96,10 +97,17 @@ def cosmogram(
     body: Optional[str] = Query(None, description="With turn: answer for the moment when this planet or node has moved by that much."),
     turn: float = Query(0.0, ge=-1080, le=1080, description="Degrees of longitude that body has moved since dt."),
     keep_horizon: bool = Query(False, description="With body: move by whole sidereal days, so that the Ascendant stays."),
+    birth: Optional[str] = Query(None, description="With directed: the moment of birth; lat and lon are then the place of birth."),
+    directed: Optional[str] = Query(None, description="progressions or solar_arc: adds the birth chart moved on to dt in this way."),
 ):
     parsed_dt = _parse_moment(dt)
+    born = _parse_moment(birth) if birth else None
+    if bool(born) != bool(directed):
+        raise HTTPException(status_code=422, detail="Give both birth and directed, or neither.")
     try:
-        if body:
+        if body and directed:
+            parsed_dt = when_directed(born, parsed_dt, directed, body, turn, zodiac)
+        elif body:
             parsed_dt = moment_when_moved(parsed_dt, body, turn, zodiac=zodiac, keep_horizon=keep_horizon)
         chart = get_cosmogram_snapshot(
             parsed_dt, observer_lat=lat, observer_lon=lon, house_system=house_system.upper(),
@@ -108,6 +116,8 @@ def cosmogram(
         chart["comets"] = comets_at(Moment.of(parsed_dt).julian_day, zodiac)
         chart["comet_conjunctions"] = comet_conjunctions(chart["comets"], chart["planets"], chart["stars"])
         chart["mansions"] = mansions_at(chart["julian_day"], chart["planets"], zodiac)
+        if directed:
+            chart["directed"] = directed_chart(born, parsed_dt, directed, lat, lon, zodiac)
         return chart
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc))

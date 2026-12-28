@@ -1,5 +1,6 @@
 import { aspectKey, seasonKey, signKey, starKey } from './highlight'
 import { cometId, isComet } from './comets'
+import { movingAngle } from './directions'
 import { dayRange } from './people'
 import { ZODIAC_META } from './planets'
 import { isNatal, natalName, plainName } from './transits'
@@ -24,6 +25,7 @@ export function findSelected(key, { mansionRings = [], comets = [], points = [],
     if (point) return { kind: 'point', name, point }
     const list = isNatal(name) ? natalPlanets : planets
     const body = list.find(planet => planet.name === plainName(name))
+    if (body && movingAngle(name)) return { kind: 'angle', name, longitude: body.longitude }
     if (body) return { kind, name, body, natal: isNatal(name) }
     const longitude = angles?.[name.toLowerCase()]
     return longitude === undefined ? null : { kind: 'angle', name, longitude }

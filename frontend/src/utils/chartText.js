@@ -37,8 +37,9 @@ function bodyLine(body, unsure, hasHouses, name = titleOf(body.name)) {
     body.declination !== undefined && !(unsure && body.name === 'Moon') && t`declination ${body.declination.toFixed(2)}°`, isMarkedRetrograde(body) && 'R')
 }
 
-/** When and where: `moment` is { local, offset, place, placeUnknown, timeUnknown, lat, lon }. Transits have no place, only a clock. */
-function momentLines({ local, offset, place: where, placeUnknown, timeUnknown, lat, lon }) {
+/** When and where: `moment` is { local, offset, place, placeUnknown, timeUnknown, lat, lon }. Transits have no place, only a clock.
+ *  `note` says what day after the birth, or what solar arc, stands for that moment. */
+function momentLines({ local, offset, place: where, placeUnknown, timeUnknown, lat, lon, note }) {
   const [latitude, longitude] = [lat, lon].map(value => String(Number(Number(value).toFixed(4))))
   const isNamed = where && where !== `${lat}, ${lon}`
   return [
@@ -46,6 +47,7 @@ function momentLines({ local, offset, place: where, placeUnknown, timeUnknown, l
     timeUnknown && t('The time is not known, so the planets stand as at midday.'),
     placeUnknown ? t('Place not known') : isNamed && t(where),
     !placeUnknown && lat !== undefined && joined([line(t('Latitude'), latitude), line(t('Longitude'), longitude)]),
+    note && t(note),
   ].filter(Boolean)
 }
 

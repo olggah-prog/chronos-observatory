@@ -2,6 +2,7 @@ import { ANGLE_FACTS, ASPECT_MEANINGS, BODY_FACTS, POINT_FACTS, SEASON_FACTS, SI
 import { aspectColor, isByDeclination } from '../utils/aspects'
 import { brightPlanet, brightRetrograde, neutral } from '../utils/brightness'
 import { QUALITY, cometColor, utcDate, whyUnseen } from '../utils/comets'
+import { movingAngle } from '../utils/directions'
 import { mansionTitle, palaceOf, partAt, partOfPlanet } from '../utils/mansions'
 import { eclipseName } from '../utils/eclipse'
 import { moonElongation, moonPhase } from '../utils/moon'
@@ -33,6 +34,7 @@ const place = longitude => `${signAt(longitude)} · ${longitude.toFixed(4)}°`
 
 function bodyCard({ body, name, natal }, { chart, natalChart, pair, dayOnly, outerDayOnly, angles, starContacts, season, mansionRings, brightness }) {
   const own = natal ? natalChart : chart
+  const directed = natal ? null : chart.directed // its planets move in years of life
   const elongation = moonElongation(own.planets)
   const facts = BODY_FACTS[body.name]
   const unsure = Boolean(natal) === Boolean(natalChart) ? dayOnly : !natal && outerDayOnly
@@ -47,7 +49,9 @@ function bodyCard({ body, name, natal }, { chart, natalChart, pair, dayOnly, out
     mark: isMarkedRetrograde(body) && <RetrogradeLetter color={brightRetrograde(brightness)}/>,
     lines: [
       unsure ? placeOnDay(body) : `${body.zodiac_sign} · ${body.longitude.toFixed(4)}°${angles ? t` · House ${body.house ?? '—'}` : ''}`,
-      t`${body.retrograde ? 'Retrograde' : 'Direct'} · ${body.speed_deg_per_day.toFixed(4)}°/day`,
+      directed?.kind === 'solar_arc' ? t`${directed.arc.toFixed(4)}° from the place at birth`
+        : directed ? t`${body.retrograde ? 'Retrograde' : 'Direct'} · ${body.speed_deg_per_day.toFixed(4)}° in a year of life`
+          : t`${body.retrograde ? 'Retrograde' : 'Direct'} · ${body.speed_deg_per_day.toFixed(4)}°/day`,
     ],
     notes: [
       phase && phase.name + (eclipse ? '' : t` · ${phase.percent}% lit`),
@@ -56,7 +60,7 @@ function bodyCard({ body, name, natal }, { chart, natalChart, pair, dayOnly, out
     ],
     rows: [
       ['What it is', facts.what],
-      ['Distance', !isNode && (body.name === 'Moon'
+      ['Distance', !isNode && body.distance_au !== undefined && (body.name === 'Moon'
         ? t`${(Math.round(body.distance_au * KM_PER_AU / 1000) * 1000).toLocaleString('en-US')} km`
         : t`${body.distance_au.toFixed(2)} × Earth to Sun`)],
       ['Declination', !(unsure && body.name === 'Moon') && body.declination !== undefined && t`${declinationText(body.declination)} of the celestial equator`],
@@ -92,14 +96,14 @@ function pointCard({ point }, { natalChart, pointOrb, angles, dayOnly, brightnes
 }
 
 function angleCard({ name, longitude }, { starContacts }) {
-  const { title, what, meaning } = ANGLE_FACTS[name]
+  const { title, what, meaning } = ANGLE_FACTS[movingAngle(name) || name]
   return {
     kind: 'Angle of the chart',
-    symbol: <span className="w-10 text-center text-base text-slate-200">{name}</span>,
+    symbol: <span className="w-10 text-center text-base text-slate-200">{movingAngle(name) || name}</span>,
     title,
     lines: [place(longitude)],
     rows: [
-      ['What it is', what],
+      ['What it is', movingAngle(name) ? 'The angle of the birth chart, moved on to this age' : what],
       ['Near stars', starContacts.filter(contact => contact.body === name).map(contact => `${contact.star} ${contact.orb.toFixed(2)}°`).join(', ')],
       ['In astrology', capital(meaning)],
     ],
@@ -126,7 +130,7 @@ function starCard({ star }, { chart, starContacts, brightness }) {
   }
 }
 
-function signCard({ sign }, { natalChart, pair, planets, natalPlanets, points, angles, stars, brightness }) {
+function signCard({ sign }, { natalChart, moving, pair, planets, natalPlanets, points, angles, stars, brightness }) {
   const { image, quality, ruler, modernRuler } = SIGN_FACTS[sign.name]
   const inSign = list => list.filter(item => signAt(item.longitude) === sign.name).map(item => item.name).join(', ')
   const angleList = Object.entries(angles || {}).map(([name, longitude]) => ({ name: name.toUpperCase(), longitude }))
@@ -139,7 +143,7 @@ function signCard({ sign }, { natalChart, pair, planets, natalPlanets, points, a
       ['Element', capital(sign.element)],
       ['Quality', capital(quality)],
       ['Ruler', modernRuler ? t`${ruler}, in modern astrology ${modernRuler}` : ruler],
-      [pair ? pair.outer : natalChart ? 'Transits here' : 'Planets here', inSign(planets) || 'None'],
+      [pair ? pair.outer : natalChart ? moving.here : 'Planets here', inSign(planets) || 'None'],
       [pair ? pair.inner : 'Birth planets', natalChart && (inSign(natalPlanets) || 'None')],
       ['Points here', inSign(points)],
       ['Angles here', inSign(angleList)],
@@ -150,7 +154,7 @@ function signCard({ sign }, { natalChart, pair, planets, natalPlanets, points, a
 
 const MANSION_KIND = { chinese: 'Lunar mansion', indian: 'Nakshatra' }
 
-function mansionCard({ part }, { chart, natalChart, pair, dayOnly, outerDayOnly, planets, natalPlanets, angles, mansionRings, unequalNakshatras, brightness }) {
+function mansionCard({ part }, { chart, natalChart, moving, pair, dayOnly, outerDayOnly, planets, natalPlanets, angles, mansionRings, unequalNakshatras, brightness }) {
   const isChinese = part.culture === 'chinese'
   const ring = mansionRings.find(({ culture }) => culture === part.culture)
   const names = list => list.map(item => item.name).join(', ')
@@ -171,7 +175,7 @@ function mansionCard({ part }, { chart, natalChart, pair, dayOnly, outerDayOnly,
       ['Its star', !isChinese && `${part.star}${starHome.key === part.key ? '' : t`; it stands in ${starHome.name} in this division`}`],
       ['Deity', !isChinese && capital(part.deity)],
       ['Division', !isChinese && (unequalNakshatras ? 'Unequal, as in Garga' : 'Equal, as in the Vedanga Jyotisha')],
-      [pair ? pair.outer : natalChart ? 'Transits here' : 'Planets here', inside(planets, chart, natalChart ? outerDayOnly : dayOnly)],
+      [pair ? pair.outer : natalChart ? moving.here : 'Planets here', inside(planets, chart, natalChart ? outerDayOnly : dayOnly)],
       [pair ? pair.inner : 'Birth planets', natalChart && inside(natalPlanets, natalChart, dayOnly)],
       ['Angles here', names(angleList.filter(({ longitude }) => partAt(ring, longitude)?.key === part.key))],
     ],
@@ -246,10 +250,11 @@ const CARDS = { body: bodyCard, point: pointCard, angle: angleCard, star: starCa
  *  `loadCycle` gets the figure of a planet, and `onPickMoment` moves the chart to a moment chosen on it. */
 export default function SelectedCard({ selected, clock, loadCycle, onPickMoment, ...chart }) {
   const { kind, symbol, title, mark, lines, notes = [], rows, link } = CARDS[selected.kind](selected, chart)
+  const { directed } = chart.chart
   // With transits and in a synastry the same planet is on the wheel twice.
   const inner = chart.pair ? chart.pair.inner : 'birth chart'
-  const outer = chart.pair ? chart.pair.outer : 'transit'
-  const whose = chart.natalChart && (selected.kind === 'body' ? ` · ${selected.natal ? inner : outer}` : ['angle', 'point'].includes(selected.kind) ? ` · ${inner}` : '')
+  const outer = chart.pair ? chart.pair.outer : chart.moving?.whose
+  const whose = chart.natalChart && (selected.kind === 'body' ? ` · ${selected.natal ? inner : outer}` : selected.kind === 'angle' && movingAngle(selected.name) ? ` · ${outer}` : ['angle', 'point'].includes(selected.kind) ? ` · ${inner}` : '')
   return (
     <section data-card={selected.kind} className="border border-white/10 rounded p-4 bg-white/[0.025]">
       <div className="text-[9px] tracking-[0.25em] text-slate-500 uppercase mb-3">{kind}{whose}</div>
@@ -269,9 +274,9 @@ export default function SelectedCard({ selected, clock, loadCycle, onPickMoment,
           </div>
         ))}
       </dl>
-      {selected.kind === 'body' && hasCycle(selected.body.name) && <PlanetCycle key={selected.body.name} body={selected.body.name}
-        instant={Date.parse((selected.natal ? chart.natalChart : chart.chart).timestamp_utc)} zodiac={chart.chart.meta.zodiac} clock={clock} brightness={chart.brightness}
-        load={loadCycle} onPick={selected.natal || chart.pair ? undefined : onPickMoment}/>}
+      {selected.kind === 'body' && hasCycle(selected.body.name) && (selected.natal || directed?.kind !== 'solar_arc') && <PlanetCycle key={selected.body.name} body={selected.body.name}
+        instant={Date.parse(selected.natal ? chart.natalChart.timestamp_utc : directed?.progressed_utc || chart.chart.timestamp_utc)} zodiac={chart.chart.meta.zodiac} clock={clock} brightness={chart.brightness}
+        load={loadCycle} onPick={selected.natal || chart.pair || directed ? undefined : onPickMoment}/>}
       {link && <a href={link.href} className="inline-block mt-3 text-[11px] text-slate-300 underline underline-offset-2 hover:text-slate-100">{link.text}</a>}
     </section>
   )

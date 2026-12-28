@@ -83,14 +83,17 @@ function Arrow({ direction, unit, disabled, onPress, onRelease, onStep }) {
 /**
  * Moves the chart through time. `start` ({ instant }) is where it stands; a new object puts the line there.
  * `label`, if any, stands before the date and says what it is the date of.
+ * `slow` is for a chart in which a month moves about as much as an hour does in the sky; each kind keeps its own step.
  * With `dayOnly` the hour of the start is not known, and none is shown until time is moved.
  * `isBehind()` says that the wheel has yet to begin the latest step.
  * `onMove(instant, { stepTime })` is called for every step on the way, with the time in ms for the wheel to get there.
  * `wheelAt()` gives the moment the wheel has reached, `haltWheel()` stops it there.
  * `onStop(instant)` is called when the line has come to rest.
  */
-export default function Timeline({ label, start, place, dayOnly, disabled, isBehind, wheelAt, haltWheel, onMove, onStop, onNow, onReturn }) {
-  const [unit, setUnit] = useState('hour')
+export default function Timeline({ label, slow, start, place, dayOnly, disabled, isBehind, wheelAt, haltWheel, onMove, onStop, onNow, onReturn }) {
+  const [units, setUnits] = useState({ usual: 'hour', slow: 'month' })
+  const pace = slow ? 'slow' : 'usual'
+  const unit = units[pace]
   // The line is `position` steps away from the anchor; it is a whole number when at rest.
   // While an arrow is held, the wheel follows a little later, and the moment it has `reached` is shown.
   const [state, setState] = useState({ anchor: start.instant, position: 0, reached: null })
@@ -255,7 +258,7 @@ export default function Timeline({ label, start, place, dayOnly, disabled, isBeh
     const instant = instantAt(live.current.position)
     const moving = Boolean(motion.current)
     moveAnchor(instant)
-    setUnit(next)
+    setUnits({ ...units, [pace]: next })
     if (moving) onStop(instant)
   }
 

@@ -36,8 +36,8 @@ export function transitAspects(planets, natalPlanets, angles, orbs) {
     const byLongitude = longitudeAspects(planet.longitude, target.longitude, orbs, onlyConjunction)
       // Opposite one node is on the other one, and that conjunction is shown already.
       .filter(({ type }) => type !== 'opposition' || NODES.includes(planet.name) === NODES.includes(target.name))
-    // Angles and points have no declination here, and the South Node mirrors the North Node.
-    const hasDeclination = target.declination !== undefined && ![planet.name, target.name].includes('SNode')
+    // Angles, points and planets moved by solar arc have no declination here, and the South Node mirrors the North Node.
+    const hasDeclination = ![planet.declination, target.declination].includes(undefined) && ![planet.name, target.name].includes('SNode')
     return [...byLongitude, ...(hasDeclination ? declinationAspects(planet.declination, target.declination, orbs) : [])]
       .map(aspect => ({ planet1: planet.name, planet2: target.key, ...aspect }))
   }))

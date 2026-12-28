@@ -53,10 +53,10 @@ export function lifeYears({ birth, death, life, precision }) {
 }
 
 // `second` is the id of the other person of a synastry.
-export const chartAddress = (id, transits, second) => '/cosmogram?' + new URLSearchParams({ person: id, ...(transits && { transits: 1 }), ...(second && { with: second }) })
+export const chartAddress = (id, transits, second) => '/cosmogram?' + new URLSearchParams({ person: id, ...(transits && { transits: transits === true || transits === 'transits' ? 1 : transits }), ...(second && { with: second }) })
 
 // How far to each side of its place at midday a body can be when only the day is known, in degrees.
-export const dayRange = body => Math.abs(body.speed_deg_per_day) / 2
+export const dayRange = body => Math.abs(body.birth_speed_deg_per_day ?? body.speed_deg_per_day) / 2
 
 // Charts that the person has saved are kept only in this browser, and never sent anywhere but for
 // the calculation of the moment. The "chronos." prefix is the one of all the other saved things.

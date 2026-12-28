@@ -73,16 +73,25 @@ def _quadrant_cusps(system: str, turned: float, latitude: float, tilt: float, as
     return cusps
 
 
+def _ascendant(turned: float, latitude: float, tilt: float, mc: float) -> float:
+    asc = _rising(turned, latitude, tilt)
+    # Beyond the polar circles it can be the setting degree that is east of the upper MC; the Ascendant follows the MC.
+    return (asc + 180.0) % 360.0 if (asc - mc) % 360.0 > 180.0 else asc
+
+
+def ascendant_of(mc: float, latitude: float, tilt: float) -> float:
+    """The tropical Ascendant of a place when this tropical degree is on its Midheaven."""
+    turned = math.degrees(math.atan2(_sin(mc) * _cos(tilt), _cos(mc)))
+    return _ascendant(turned, latitude, tilt, mc)
+
+
 def angles_of_place(jd: float, latitude: float, longitude: float) -> tuple:
     """Tropical Ascendant, Midheaven and Vertex, how far the sky is turned over the place, and the true obliquity."""
     nutation = frames.nutation(float(terrestrial(jd)))
     tilt = nutation[2]
     turned = (float(sidereal_angle(jd, nutation)) + longitude) % 360.0
     mc = _on_meridian(turned, tilt)
-    asc = _rising(turned, latitude, tilt)
-    # Beyond the polar circles it can be the setting degree that is east of the upper MC; the Ascendant follows the MC.
-    if (asc - mc) % 360.0 > 180.0:
-        asc = (asc + 180.0) % 360.0
+    asc = _ascendant(turned, latitude, tilt, mc)
     colatitude = 90.0 - latitude if latitude >= 0 else -90.0 - latitude
     vertex = _rising(turned + 180.0, colatitude, tilt)
     # The ecliptic crosses the circle through east, zenith and west twice. In the tropics the formula can give the eastern crossing.
