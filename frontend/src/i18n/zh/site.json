@@ -1086,5 +1086,14 @@
  "Next instrument": "下一件仪器",
  "Open the hall of all seven": "打开七件仪器的展厅",
  "Open the page of people": "打开人物页面",
- "Open the page of events": "打开事件页面"
+ "Open the page of events": "打开事件页面",
+ "Download as text": "下载为文本",
+ "Copy as text": "复制为文本",
+ "Copied": "已复制",
+ "Could not copy": "无法复制",
+ "Angles": "四轴点",
+ "{0} — {1}: {2}, orb {3}°": "{0} — {1}：{2}，容许度 {3}°",
+ "Star conjunctions": "与恒星合相",
+ "declination {0}°": "赤纬 {0}°",
+ "The time is not known, so the planets stand as at midday.": "时间不明，因此行星按正午的位置列出。"
 }

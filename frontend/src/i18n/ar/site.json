@@ -1086,5 +1086,14 @@
  "Next instrument": "الأداة التالية",
  "Open the hall of all seven": "افتح قاعة الأدوات السبع",
  "Open the page of people": "افتح صفحة الأشخاص",
- "Open the page of events": "افتح صفحة الأحداث"
+ "Open the page of events": "افتح صفحة الأحداث",
+ "Download as text": "تنزيل كنص",
+ "Copy as text": "نسخ كنص",
+ "Copied": "تم النسخ",
+ "Could not copy": "تعذّر النسخ",
+ "Angles": "نقاط الزوايا",
+ "{0} — {1}: {2}, orb {3}°": "{0} — {1}: {2}، سماح {3}°",
+ "Star conjunctions": "اقتران بالنجوم",
+ "declination {0}°": "الميل {0}°",
+ "The time is not known, so the planets stand as at midday.": "الوقت غير معروف، لذلك تقف الكواكب كما عند منتصف النهار."
 }
