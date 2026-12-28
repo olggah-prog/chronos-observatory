@@ -20,7 +20,7 @@ const LEFT_OUT = {
 /**
  * Heliacal and acronychal risings and settings of a year at the place of the chart. It opens at the year of
  * `instant`, by the clock of `place`, with the nearest one in the middle. `load(from, to, signal)` gets
- * { risings, heliacal_left_out }; `onPick(rising)` is called with the chosen one. `stars` are those of the chart.
+ * { risings, heliacal_left_out }; `onPick(rising)` is called with the chosen one, and `said` in it is the word for what happens. `stars` are those of the chart.
  */
 export default function RisingList({ instant, place, stars, brightness, disabled, load, onPick }) {
   const [year, setYear] = useState(() => dateOf(localTime(instant, place)).year)
@@ -70,7 +70,7 @@ export default function RisingList({ instant, place, stars, brightness, disabled
           const current = away(rising) < 60000
           return (
             <button key={rising.kind + rising.body + rising.utc} type="button" disabled={disabled || !ready} data-nearest={rising === nearest || undefined}
-              aria-current={current || undefined} onClick={() => onPick(rising)}
+              aria-current={current || undefined} onClick={() => onPick({ ...rising, said: kinds[rising.kind] })}
               className={'w-full h-8 px-1.5 flex items-center gap-2 rounded text-start text-[11px] whitespace-nowrap hover:bg-white/10 ' + (current ? 'bg-white/10 text-white' : 'text-slate-300')}>
               <span className="w-12 rtl:w-16 text-end tabular-nums">{dayName(month, day)}</span>
               <span className="tabular-nums text-slate-500">{clockOf(local)}</span>

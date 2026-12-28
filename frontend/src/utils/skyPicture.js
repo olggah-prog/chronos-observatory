@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import starsFile from '../data/sky_stars.bin?url'
-import { readStars, skyAt, starsInYear, turn, viewOf } from './realSky'
-import { drawOver, firstLook, nearTurn } from './skyLines'
+import { onEcliptic, readStars, skyAt, starsInYear, turn, viewOf } from './realSky'
+import { drawOver, firstLook, lookAt, nearTurn } from './skyLines'
 import { createPainter, discsOf, lightOf } from './skyPainter'
 
 const HOUR = 3600000
@@ -12,7 +12,9 @@ const calm = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').match
 /**
  * Draws the sky above `place` into the element of `frame`, in every frame of the browser.
  *
- * `scene(passed)` tells what to draw, after that many ms: { instant, day, shift, housesOf, chosen, path, show, brightness }.
+ * `scene(passed)` tells what to draw, after that many ms: { instant, day, shift, housesOf, chosen, path, show, brightness, pointed }.
+ * `pointed` ({ name, at, chosen }) are to be marked, stars by `at`, their longitude from the equinox and latitude. The picture begins with a look at the chosen one,
+ * and a small one then follows it.
  * `day` is from real_sky.py; without one that has the instant, the picture stays as it is.
  * `camera` is a ref with { azimuth, height, field }, and `to`, where it glides. It is filled when the first picture is drawn.
  * `controls`: pixels at the bottom that are covered. A `small` picture has fewer words, is drawn only when something changes, and
@@ -76,7 +78,7 @@ export function useSkyPicture({ frame, camera, place, scene, controls, small = f
       if (!width || !tall) return
       const look = camera.current
       if (small && look && !look.to) {
-        const needs = [day, instant, here.latitude, here.longitude, state.shift, state.houseSystem, show, state.brightness, ratio, width, tall, look.azimuth, look.height]
+        const needs = [day, instant, here.latitude, here.longitude, state.shift, state.houseSystem, show, state.brightness, ratio, width, tall, look.azimuth, look.height, state.pointed]
         if (needs.every((value, i) => value === drawn[i])) return
         drawn = needs
       }
@@ -93,9 +95,14 @@ export function useSkyPicture({ frame, camera, place, scene, controls, small = f
         }
       }
       const sky = skyAt(day, instant, here)
-      camera.current ||= firstLook(sky, here.latitude, width, tall, controls)
+      const pointed = (state.pointed || []).map(({ name, at, chosen }) => ({ name, at, chosen, v: at ? onEcliptic(sky.ecliptic, ...at) : sky.bodies[name].direction }))
+      const wanted = pointed.find(({ chosen }) => chosen)
+      camera.current ||= wanted ? lookAt(wanted.v) : firstLook(sky, here.latitude, width, tall, controls)
       const eye = camera.current
-      if (small && !eye.held && !eye.to) {
+      if (small && !eye.held && wanted) {
+        const best = lookAt(wanted.v)
+        if (Math.abs(nearTurn(eye.azimuth, best.azimuth)) + Math.abs(best.height - eye.height) + Math.abs(best.field - eye.field) > 0.1) eye.to = best
+      } else if (small && !eye.held && !eye.to) {
         const best = firstLook(sky, here.latitude, width, tall, controls)
         if (best.worthAt(eye.azimuth) < best.worth / 2) eye.to = best
       }
@@ -114,7 +121,7 @@ export function useSkyPicture({ frame, camera, place, scene, controls, small = f
       pen.setTransform(ratio, 0, 0, ratio, 0, 0)
       const direction = index => turn(sky.stars, [places[index * 3], places[index * 3 + 1], places[index * 3 + 2]])
       const marks = drawOver(pen, {
-        view, sky, discs, light, stars: { direction, magnitudes: stars.magnitudes }, shift: state.shift, show, small, bare,
+        view, sky, discs, light, stars: { direction, magnitudes: stars.magnitudes }, pointed, shift: state.shift, show, small, bare,
         houses: show.houses ? state.housesOf(sky, state.shift) : null, chosen: state.chosen?.star === undefined ? state.chosen?.name : null,
         path: state.path, brightness: state.brightness, field: eye.field,
       })

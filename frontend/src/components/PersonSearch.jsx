@@ -6,11 +6,12 @@ import { language, t } from '../i18n'
 const API_BASE = import.meta.env.VITE_API_URL || ''
 const SEARCH_DELAY_MS = 200
 
-const ownItem = ({ id, name, datetime, timeUnknown }) =>
+/** A saved chart in a list: { id, name, about }. */
+export const ownItem = ({ id, name, datetime, timeUnknown }) =>
   ({ id, name, about: t`My chart · ${dateName(localOf(datetime))}${timeUnknown ? '' : `, ${clockOf(localOf(datetime))}`}` })
 
-// Only a whole date has a chart. Where nobody knows the date, each proposed one has its own.
-const knownItems = ({ id, name, matched_name, precision, proposed, description, ...person }) =>
+/** The charts of a known person. Only a whole date has a chart. Where nobody knows the date, each proposed one has its own. */
+export const knownItems = ({ id, name, matched_name, precision, proposed, description, ...person }) =>
   proposed.length ? proposed.map(date => ({ id: date.id, name, about: t`Proposed date ${knownDate(date.birth)} · ${date.by}` }))
     : precision === 'day' ? [{ id, name: matched_name ? `${matched_name} · ${name}` : name, about: [lifeYears(person), description].filter(Boolean).join(' · ') }] : []
 

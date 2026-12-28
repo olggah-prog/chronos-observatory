@@ -1,23 +1,24 @@
 import { openHere } from '../hooks/useHall'
 
-const LISTS = [
-  { href: '/people', name: 'People', about: 'Charts of known people and your own' },
-  { href: '/events', name: 'Events', about: 'Charts of moments of history' },
+const PAGES = [
+  { id: 'hall', href: '/ancient-skies', name: 'Ancient skies', about: 'Old instruments of the world, set for the chart' },
+  { id: 'jyotish', href: '/jyotish', name: 'Jyotish', about: 'The chart in the manner of India, with the periods of the planets' },
+  { id: 'people', href: '/people', name: 'People', about: 'Charts of known people and your own' },
+  { id: 'events', href: '/events', name: 'Events', about: 'Charts of moments of history' },
+  { id: 'comets', href: '/comets', name: 'Comets', about: 'All comets, orbits and history' },
 ]
 
-const COMETS = { href: '/comets', name: 'Comets', about: 'All comets, orbits and history' }
-const HALL = { href: '/ancient-skies', name: 'Ancient skies', about: 'Old instruments of the world, set for the chart' }
-const JYOTISH = { href: '/jyotish', name: 'Jyotish', about: 'The chart in the manner of India, with the periods of the planets' }
-
 /**
- * The way to the other pages. The page of comets is opened from the Comets menu; `withComets` is for when there is no chart and so no menu.
- * `onOpenJyotish` opens the Indian chart over this page, and `onOpenHall` opens the hall of ancient skies over this page; without them there is no way there.
+ * The way to the other pages. `open` has a function for each that opens over or beside this page, by its id; false leaves that one out, and without one it is a plain link.
+ * `beside` is the id of the one that is open in the small window. The page of comets is opened from the Comets menu; it is only here when there is no chart and so no menu.
  */
-export default function PageLinks({ withComets, onOpenHall, onOpenJyotish }) {
-  const pages = [...(onOpenHall ? [{ ...HALL, onClick: openHere(onOpenHall) }] : []), ...(onOpenJyotish ? [{ ...JYOTISH, onClick: openHere(onOpenJyotish) }] : []), ...LISTS, ...(withComets ? [COMETS] : [])]
+export default function PageLinks({ open, beside }) {
   return (
     <nav aria-label="Pages" className="flex items-center gap-x-4 sm:gap-x-3 ps-1.5 sm:ps-0 text-[11px] tracking-[0.12em] uppercase text-slate-100">
-      {pages.map(({ href, name, about, onClick }) => <a key={href} href={href} title={about} onClick={onClick} className="py-1.5 whitespace-nowrap hover:text-white hover:underline underline-offset-4">{name}</a>)}
+      {PAGES.filter(({ id }) => open[id] !== false).map(({ id, href, name, about }) => (
+        <a key={id} href={href} title={about} aria-current={beside === id || undefined} onClick={open[id] && openHere(open[id])}
+          className="py-1.5 whitespace-nowrap hover:text-white hover:underline aria-[current]:text-white aria-[current]:underline underline-offset-4">{name}</a>
+      ))}
     </nav>
   )
 }

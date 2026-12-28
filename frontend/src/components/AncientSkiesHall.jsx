@@ -1,12 +1,11 @@
-import { Suspense, lazy, useEffect, useRef, useState } from 'react'
+import { Suspense, lazy, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { hallAddress, openHere } from '../hooks/useHall'
 import { useRun } from '../hooks/useRun'
-import { useYears } from '../hooks/useYears'
-import { INSTRUMENTS, lacking } from '../utils/ancientSkies'
+import { useSkies } from '../hooks/useSkies'
+import { INSTRUMENTS, lacking, momentOf, stillWanted, writtenFor } from '../utils/ancientSkies'
 import { neutral, neutralPart } from '../utils/brightness'
-import { clockOf, dateName, dateOf, yearName } from '../utils/calendar'
-import { inRange, localTime } from '../utils/time'
-import { cycleStart } from '../utils/yearAnimals'
+import { clockOf, dateName } from '../utils/calendar'
+import { localTime } from '../utils/time'
 import { t } from '../i18n'
 import LanguageChoice from './LanguageChoice'
 
@@ -21,53 +20,13 @@ const WINDOWS = {
   'gdansk-clock': lazy(() => import('./GdanskClockWindow')),
 }
 
-const WRITTEN = { time: clockOf, date: dateName, year: local => yearName(dateOf(local).year) }
-const smooth = part => part * part * (3 - 2 * part)
-const stillWanted = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
-
-/** The answers of the server are kept, so that an instrument opens at once with the year that its small picture has. */
-function useKept(load) {
-  const kept = useRef(new Map())
-  return key => {
-    if (!kept.current.has(key)) {
-      const answer = load(key)
-      kept.current.set(key, answer)
-      answer.catch(() => kept.current.delete(key))
-    }
-    return kept.current.get(key)
-  }
-}
-
-/** The sixty Chinese years, each loaded once; `of(first)` gives them or null. */
-function useCycles(load) {
-  const cycles = useRef(new Map())
-  const [, setLoaded] = useState(0)
-  const [failed, setFailed] = useState(false)
-  return {
-    failed,
-    of: first => cycles.current.get(first) || null,
-    want: first => {
-      if (cycles.current.has(first)) return
-      cycles.current.set(first, null)
-      setFailed(false)
-      load(first).then(cycle => {
-        cycles.current.set(first, cycle)
-        setLoaded(count => count + 1)
-      }).catch(() => {
-        cycles.current.delete(first)
-        setFailed(true)
-      })
-    },
-  }
-}
-
 function Exhibit({ item, chart, brightness, yearOf, cycleOf, isActive, onDone, onPoint, onSeen, onOpen }) {
   const frame = useRef(null)
   const [width, setWidth] = useState(0)
   const { part, isFaded } = useRun(isActive, onDone)
   const missing = chart && lacking(item, chart)
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const sizes = new ResizeObserver(() => setWidth(frame.current.clientWidth))
     sizes.observe(frame.current)
     const views = new IntersectionObserver(([entry]) => onSeen(entry.isIntersecting), { threshold: 0.6 })
@@ -78,8 +37,7 @@ function Exhibit({ item, chart, brightness, yearOf, cycleOf, isActive, onDone, o
     }
   }, [])
 
-  const there = chart && chart.instant + (item.isEven ? part : smooth(part)) * item.lasts
-  const instant = chart && (inRange(there) ? there : chart.instant)
+  const instant = chart && momentOf(item, chart.instant, part)
   const Tag = chart && !missing ? 'a' : 'div'
   const link = Tag === 'a' && { href: hallAddress(item.id), onClick: openHere(onOpen) }
   return (
@@ -96,7 +54,7 @@ function Exhibit({ item, chart, brightness, yearOf, cycleOf, isActive, onDone, o
             </Suspense>}
           </div>
         </div>
-        <p aria-hidden="true" className="h-5 mt-1 text-[10px] leading-5 tabular-nums text-slate-400">{part > 0 && !isFaded && WRITTEN[item.shows](localTime(instant, chart.clock))}</p>
+        <p aria-hidden="true" className="h-5 mt-1 text-[10px] leading-5 tabular-nums text-slate-400">{part > 0 && !isFaded && writtenFor(item, localTime(instant, chart.clock))}</p>
         <h2 className="text-[13px] tracking-[0.14em] uppercase text-white underline-offset-4 group-hover:underline">{item.name}</h2>
         <p className="mt-1 text-[10px] text-slate-400">{item.from}</p>
         <p className="mt-2 mx-auto max-w-[17rem] text-[12px] leading-relaxed text-slate-300">{missing ? t`To set it, ${missing} must be known.` : item.text}</p>
@@ -113,28 +71,18 @@ function Exhibit({ item, chart, brightness, yearOf, cycleOf, isActive, onDone, o
  */
 export default function AncientSkiesHall({ chart, note, hall, brightness, loadYear, loadCycle, onPick, onLeave }) {
   const dialog = useRef(null)
+  const [isOpen, setIsOpen] = useState(false) // the window of an instrument opens only after the hall, or it would be under it
   const [turn, setTurn] = useState(0) // whose turn it is to move; only one does at a time
   const [pointed, setPointed] = useState(null)
   const [seen, setSeen] = useState([])
   const [isStill] = useState(stillWanted)
-  const [yearFrom, cycleFrom] = [useKept(loadYear), useKept(loadCycle)]
-  const years = useYears(yearFrom, chart?.clock)
-  const cycles = useCycles(cycleFrom)
+  const skies = useSkies(chart, loadYear, loadCycle)
 
   useEffect(() => {
     dialog.current.showModal()
     dialog.current.focus() // not the first link, which would be framed
+    setIsOpen(true)
   }, [])
-
-  const number = chart && dateOf(localTime(chart.instant, chart.clock)).year
-  function wantAll() {
-    if (!chart) return
-    // What the small pictures come to: the year after, and twelve Chinese years on.
-    years.want(number)
-    if (inRange(chart.instant + 366 * 86400000)) years.want(number + 1)
-    for (const first of new Set([number - 1, number, number + 13].map(cycleStart))) cycles.want(first)
-  }
-  useEffect(wantAll, [number])
 
   const count = INSTRUMENTS.length
   const canMove = i => seen.includes(i) && !lacking(INSTRUMENTS[i], chart)
@@ -144,7 +92,7 @@ export default function AncientSkiesHall({ chart, note, hall, brightness, loadYe
 
   const Window = hall.id && WINDOWS[hall.id]
   const opened = hall.id && INSTRUMENTS.find(({ id }) => id === hall.id)
-  const canOpen = chart && opened && !lacking(opened, chart)
+  const canOpen = isOpen && chart && opened && !lacking(opened, chart)
   const local = chart && localTime(chart.instant, chart.clock)
 
   return (
@@ -158,7 +106,7 @@ export default function AncientSkiesHall({ chart, note, hall, brightness, loadYe
             <h1 className="text-xl sm:text-2xl tracking-[0.18em] text-white mt-1">ANCIENT SKIES</h1>
             <p className="mt-1 text-[11px] leading-relaxed text-slate-400">
               {chart ? t`Set for ${dateName(local)}${chart.time ? `, ${clockOf(local)}` : ''}${chart.place ? `, ${chart.place.name.split(',')[0]}` : ''}` : note}
-              {(years.failed || cycles.failed) && <span role="status" className="block text-slate-200">Some instruments could not be loaded. <button type="button" onClick={wantAll} className="underline underline-offset-2 hover:text-white">Try again</button></span>}
+              {skies.failed && <span role="status" className="block text-slate-200">Some instruments could not be loaded. <button type="button" onClick={skies.ask} className="underline underline-offset-2 hover:text-white">Try again</button></span>}
             </p>
           </div>
           <div className="shrink-0 -my-2 flex flex-col-reverse sm:flex-row items-end sm:items-center gap-x-5">
@@ -168,14 +116,14 @@ export default function AncientSkiesHall({ chart, note, hall, brightness, loadYe
         </header>
         <ul className="max-w-7xl mx-auto px-5 pt-8 lg:pt-3 pb-12 lg:pb-6 flex flex-wrap justify-center gap-x-8 gap-y-14 lg:gap-x-[3%] lg:gap-y-7">
           {INSTRUMENTS.map((item, i) => (
-            <Exhibit key={item.id} item={item} chart={chart} brightness={brightness} yearOf={years.of} cycleOf={cycles.of} isActive={moving === i}
+            <Exhibit key={item.id} item={item} chart={chart} brightness={brightness} yearOf={skies.yearOf} cycleOf={skies.cycleOf} isActive={moving === i}
               onDone={() => { if (pointed === null) setTurn((i + 1) % count) }} onPoint={isOn => setPointed(isOn ? i : null)} onSeen={isIn => onSeen(i, isIn)} onOpen={() => hall.open(item.id)}/>
           ))}
         </ul>
       </dialog>
       {canOpen && <Suspense fallback={null}>
         <Window instant={chart.instant} place={chart.place} clock={chart.clock} mansions={chart.mansions} dayOnly={!chart.time} brightness={brightness}
-          load={hall.id === 'year-animals' ? cycleFrom : yearFrom} onPick={instant => { onPick(instant); hall.leave() }} onClose={hall.close}/>
+          load={hall.id === 'year-animals' ? skies.loadCycle : skies.loadYear} onPick={instant => { onPick(instant); hall.leave() }} onClose={hall.close}/>
       </Suspense>}
     </>
   )

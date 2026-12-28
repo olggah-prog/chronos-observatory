@@ -41,6 +41,13 @@ export function firstLook(sky, latitude, width, tall, controls) {
   return { azimuth: best.azimuth, height: Math.max(mean - 22, Math.min(height, lowest)), field: FIELD, worth: best.worth, worthAt }
 }
 
+/** Where to look to see one direction well: it stands a little off the middle, on the side away from the horizon, so that the ground is seen too. */
+export function lookAt(v) {
+  const height = heightOf(v)
+  const part = Math.max(-1, Math.min(1, height / 40))
+  return { azimuth: azimuthOf(v), height: clampHeight(height - 16 * part + 8 * (1 - Math.abs(part))), field: FIELD }
+}
+
 /** Turns `look` ({ azimuth, height }) by degrees to the right and up. */
 export function lookBy(look, right, up) {
   delete look.to
@@ -109,9 +116,10 @@ function drawAcross(pen, view, points, color, [above, below], width) {
 /**
  * Lines, symbols and words over the painted sky. In a `small` picture the bodies have only their symbols, and stars and constellations no names.
  * A `bare` one has only the horizon.
- * Returns what can be clicked: { name, star, x, y, reach }.
+ * `pointed` ({ name, at, v, chosen }, `at` only for stars) are marked with a ring and a name, also by day and below the horizon, where the star itself is not to be seen.
+ * Returns what can be clicked: { name, star, at, x, y, reach }.
  */
-export function drawOver(pen, { view, sky, discs, light, stars, shift, houses, chosen, path, show, brightness, field, small, bare }) {
+export function drawOver(pen, { view, sky, discs, light, stars, shift, houses, chosen, pointed = [], path, show, brightness, field, small, bare }) {
   const { width, tall } = view
   pen.clearRect(0, 0, width, tall)
   const room = makeRoom()
@@ -135,6 +143,21 @@ export function drawOver(pen, { view, sky, discs, light, stars, shift, houses, c
     room.take([at.x - mark.radius, at.y - mark.radius, 2 * mark.radius, 2 * mark.radius])
     return mark
   })
+
+  // Nothing else is written where these are.
+  const rings = bare ? [] : pointed.map(({ name, at: place, v, chosen: isChosen }) => {
+    const known = placed.find(mark => mark.name === name)
+    const at = known || toScreen(view, v)
+    const reach = (known && known.radius > 6 ? known.radius : 5) + 6
+    if (!inside(at, reach)) return null
+    room.take([at.x - reach, at.y - reach, 2 * reach, 2 * reach])
+    pen.font = `${isChosen ? 12 : 11}px ${CANVAS_FONT}`
+    const wide = pen.measureText(t(name)).width
+    const places = [[at.x + reach + 5, at.y - 8, wide, 16], [at.x - reach - 5 - wide, at.y - 8, wide, 16], [at.x - wide / 2, at.y - reach - 20, wide, 16], [at.x - wide / 2, at.y + reach + 4, wide, 16]]
+    const fitting = places.filter(([x, y]) => x > 3 && x + wide < width - 3 && y > 3 && y < tall - 18)
+    // A large picture has the names of all planets anyway.
+    return { name, place, isChosen, x: at.x, y: at.y, reach, box: small || place ? room.find(fitting.length ? fitting : places) : null }
+  }).filter(Boolean)
 
   // The horizon, with the directions of the compass.
   drawLine(pen, view, Array.from({ length: 181 }, (_, i) => towards(i * 2, 0)), 'rgba(200,214,235,0.34)', 1)
@@ -309,7 +332,7 @@ export function drawOver(pen, { view, sky, discs, light, stars, shift, houses, c
       pen.lineWidth = 0.8
       pen.stroke()
     }
-    if (name === chosen && radius < 30) {
+    if (name === chosen && radius < 30 && !rings.some(ring => ring.name === name)) {
       pen.beginPath()
       pen.arc(x, y, radius + 6, 0, 2 * Math.PI)
       pen.strokeStyle = 'rgba(255,255,255,0.65)'
@@ -317,6 +340,22 @@ export function drawOver(pen, { view, sky, discs, light, stars, shift, houses, c
       pen.stroke()
     }
     pen.globalAlpha = 1
+  }
+
+  for (const { name, place, isChosen, x, y, reach, box } of rings) {
+    if (place) {
+      marks.push({ name, at: place, x, y, reach: 16 })
+      pen.beginPath()
+      pen.arc(x, y, 1.8, 0, 2 * Math.PI)
+      pen.fillStyle = '#fff'
+      pen.fill()
+    }
+    pen.beginPath()
+    pen.arc(x, y, reach, 0, 2 * Math.PI)
+    pen.strokeStyle = `rgba(${GOLD},${isChosen ? 0.95 : 0.5})`
+    pen.lineWidth = isChosen ? 1.6 : 1
+    pen.stroke()
+    if (box) write(t(name), box[0], box[1] + 8.5, isChosen ? '#fff' : 'rgba(226,232,240,0.85)', isChosen ? 12 : 11, 'left')
   }
 
   if (small) return marks
@@ -329,6 +368,7 @@ export function drawOver(pen, { view, sky, discs, light, stars, shift, houses, c
     const at = toScreen(view, v)
     if (!inside(at)) continue
     marks.push({ star: index, name, x: at.x, y: at.y, reach: 14 })
+    if (rings.some(ring => ring.place && Math.hypot(ring.x - at.x, ring.y - at.y) < 6)) continue
     pen.font = `10px ${CANVAS_FONT}`
     const wide = pen.measureText(t(name)).width
     const box = room.find([[at.x + 8, at.y - 6, wide, 12], [at.x - 8 - wide, at.y - 6, wide, 12]])

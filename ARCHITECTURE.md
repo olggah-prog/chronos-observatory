@@ -643,6 +643,15 @@ The page that stood at `/`, with its own wheel and panorama, was removed in Dece
 - `components/RealSkyBeside.jsx` is the small sky in the column beside the wheel (from 1280 px; on narrower screens the button opens the window). It follows the
   wheel while time runs slowly, and goes from chart to chart when it runs by days or more. It is drawn only when something changes. The choice is kept in the browser.
 
+## The small window beside the wheel
+
+- From 1280 px, Season, Ancient skies, Jyotish, People and Events of the upper row open in the column beside the wheel (`besideId` in `CosmogramPage.jsx`, frame in
+  `BesideWindow.jsx`), and from there large. On narrower screens they open large at once, or as their own page. One of them is open at a time, above the small sky; an eclipse chosen
+  in the row puts its globe first. A click with a key held down still opens the address in a new tab. In a synastry the words are links as before.
+- A paran or a heliacal rising turns the small sky to its star or planet (`skyGoal`, `pointed`), marks it with a golden ring, also by day and below the horizon, and follows it while
+  time moves, until the sky is dragged. Stars are placed by their longitude and latitude in the chart, so names need not agree with those of the star catalogue.
+- `SeasonGlobe.jsx` shows the Earth from the side with the Sun on the left. `utils/sunlight.js` works out the Sun by itself and is set by the exact moments of the server.
+
 ## The first screen of the cosmogram
 
 - On a laptop the whole wheel and the timeline are seen without scrolling. The wheel takes the height that is left under the rows above it (`hooks/useTopOf.js`, `wheelWidth` in
