@@ -8,6 +8,7 @@ export const each = (types, orb) => Object.fromEntries(types.map(type => [type, 
 export const USUAL_ORBS = {
   one: { conjunction: 10, opposition: 8, trine: 6, square: 6, sextile: 4, ...each(MINOR_ASPECTS, 2), ...each(DECLINATION_ASPECTS, 1) },
   transits: each([...MAJOR_ASPECTS, ...MINOR_ASPECTS, ...DECLINATION_ASPECTS], 1),
+  directed: each([...MAJOR_ASPECTS, ...MINOR_ASPECTS, ...DECLINATION_ASPECTS], 1), // progressions and solar arcs
   synastry: { ...each(MAJOR_ASPECTS, 3), ...each([...MINOR_ASPECTS, ...DECLINATION_ASPECTS], 1) },
 }
 

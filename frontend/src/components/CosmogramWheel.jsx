@@ -8,6 +8,7 @@ import { HOUSE_SYSTEMS } from '../utils/houses'
 import { MORE_STARS, MORE_STAR_NAMES, POINT_FACTS } from '../data/facts'
 import { dayRange } from '../utils/people'
 import { cometColor, cometName, isComet, tailSide, whyUnseen } from '../utils/comets'
+import { movingAngle } from '../utils/directions'
 import { mansionTitle, partAt } from '../utils/mansions'
 import { eclipseName } from '../utils/eclipse'
 import { moonElongation } from '../utils/moon'
@@ -59,6 +60,7 @@ const NATAL_WIDTH = 35
 const NATAL_SYMBOL = 21
 const NATAL_HOUSE_WIDTH = 19
 const NATAL_COLOR = 'rgba(226,232,242,0.82)' // one quiet colour for all, so that they are not taken for the moving ones
+const MOVING_ANGLE_COLOR = '#7fb8ad' // apart from the angles of the birth, which have no colour
 const TRANSIT_LEAD_OPACITY = 0.75
 
 const LINE = 'rgba(210,220,235,0.34)'
@@ -141,7 +143,7 @@ function lighten(hex) {
 }
 
 function planetColor(name, brightness) {
-  return brightPlanet(name, lighten(isPoint(name) ? POINT_COLOR : PLANET_META[name]?.color || '#cbd5e1'), brightness)
+  return brightPlanet(name, lighten(isPoint(name) ? POINT_COLOR : PLANET_META[name]?.color || (movingAngle(name) ? MOVING_ANGLE_COLOR : '#cbd5e1')), brightness)
 }
 
 // When its place has to change because another symbol comes near, the letter slides there.
@@ -375,7 +377,7 @@ function AspectControls({ aspects, brightness, orbs, usualOrbs, onOrbsChange, sh
 
 // A switch for every planet and node and, when there is a place, for every angle.
 // With transits the birth planets have switches of their own.
-function PlanetControls({ planets, eclipse, natal, pair, brightness, angles, hidden, onChange }) {
+function PlanetControls({ planets, eclipse, natal, pair, moving, brightness, angles, hidden, onChange }) {
   const row = (name, glyph) => (
     <Switch key={name} on={!hidden.includes(name)}
       onChange={on => onChange(on ? hidden.filter(item => item !== name) : [...hidden, name])}>
@@ -384,9 +386,9 @@ function PlanetControls({ planets, eclipse, natal, pair, brightness, angles, hid
   )
   return (
     <Dropdown id="planet-panel" text="Planets" buttonLabel="Choose planets" panelLabel="Planets and angles shown on the wheel" panelClass="w-72">
-      {natal && <div className="pt-1 pb-1 text-[9px] tracking-[0.2em] text-slate-500 uppercase">{pair ? pair.outer : 'Transits'}, outside</div>}
+      {natal && <div className="pt-1 pb-1 text-[9px] tracking-[0.2em] text-slate-500 uppercase">{pair ? pair.outer : moving.label}, outside</div>}
       <div className="grid grid-cols-2 gap-x-2">
-        {planets.map(({ name }) => row(name, <AstroGlyph name={name} size={16} color={planetColor(name, brightness)} moonElongation={moonElongation(planets)} eclipse={eclipse} brightness={brightness}/>))}
+        {planets.map(({ name }) => row(name, movingAngle(name) ? null : <AstroGlyph name={name} size={16} color={planetColor(name, brightness)} moonElongation={moonElongation(planets)} eclipse={eclipse} brightness={brightness}/>))}
       </div>
       {natal && <>
         <div className="mt-2 pt-2 pb-1 border-t border-white/10 text-[9px] tracking-[0.2em] text-slate-500 uppercase">{pair ? pair.inner : 'Birth chart'}, inside</div>
@@ -542,11 +544,12 @@ function StarControls({ stars, brightness, hidden, onChange, onToggleAll }) {
  * with transits; `pointChoice` says which ones, see shownPoints(). They cannot be pulled either.
  * `mansionRings` are the rings of lunar mansions to be drawn, see shownMansions(), and `mansionChoice` says which ones.
  * `onSelect(key)` is called with the item to tell about beside the wheel.
- * `corner` stands in the free corner at the top right of the wheel.
+ * `corner` stands in the free corner at the top right of the wheel, and `startCorner` in the one at the top left.
+ * `moving` is what goes around the birth chart, one of MOVING; `canPull(name)` says which of the planets can be pulled.
  * `skyNote` is the line under the wheel when there is an eclipse, solstice or equinox and nothing is highlighted,
  * and `skyAction` a button beside it.
  */
-export default function CosmogramWheel({ data, natal, pair, dayOnly, outerDayOnly, orbs, usualOrbs, onOrbsChange, corner, motion, wheel, pulled, onPull, timeline, skyNote, skyAction, seasons, stars, starContacts, hiddenStars, onHiddenStarsChange, mansionRings, mansionChoice, onMansionChoiceChange, comets, cometChoice, onCometChoiceChange, cometPassages, points, natalPoints, pointChoice, onPointChoiceChange, aspects, shownAspects, onShownAspectsChange, hidden, onHiddenChange, onSelect, selectedPlanet, highlighted, onHighlightedChange, brightness, view, onViewChange, zodiac, onZodiacChange, houseSystem, houseSystemShown, onHouseSystemChange }) {
+export default function CosmogramWheel({ data, natal, pair, dayOnly, outerDayOnly, orbs, usualOrbs, onOrbsChange, corner, startCorner, moving, canPull, motion, wheel, pulled, onPull, timeline, skyNote, skyAction, seasons, stars, starContacts, hiddenStars, onHiddenStarsChange, mansionRings, mansionChoice, onMansionChoiceChange, comets, cometChoice, onCometChoiceChange, cometPassages, points, natalPoints, pointChoice, onPointChoiceChange, aspects, shownAspects, onShownAspectsChange, hidden, onHiddenChange, onSelect, selectedPlanet, highlighted, onHighlightedChange, brightness, view, onViewChange, zodiac, onZodiacChange, houseSystem, houseSystemShown, onHouseSystemChange }) {
   const lastShownAspects = useRef(shownAspects)
   const lastHiddenStars = useRef(MORE_STAR_NAMES)
   const svg = useRef(null)
@@ -588,7 +591,7 @@ export default function CosmogramWheel({ data, natal, pair, dayOnly, outerDayOnl
     ] : []
     const tails = comets.map(comet => ({ name: cometName(comet.id), title: comet.name, longitude: comet.longitude, zodiac_sign: comet.zodiac_sign, tail: tailSide(comet, data.planets[0]), unseen: whyUnseen(comet) }))
     const calculated = points.filter(point => showAngles || !point.needs_place).map(point => ({ ...point, title: POINT_FACTS[point.name].title }))
-    return placeSymbols([...data.planets, ...calculated, ...labels, ...tails].filter(item => !hidden.includes(item.label || item.name)))
+    return placeSymbols([...data.planets.filter(({ name }) => showAngles || !movingAngle(name)), ...calculated, ...labels, ...tails].filter(item => !hidden.includes(item.label || item.name)))
   }, [data.planets, angles, showAngles, hidden, comets, points])
 
   const natalSymbols = useMemo(
@@ -752,7 +755,7 @@ export default function CosmogramWheel({ data, natal, pair, dayOnly, outerDayOnl
   function planetAt(event) {
     const { p, matrix } = pointOf(event)
     const { reach } = event.pointerType === 'touch' ? FINGER_GRAB : MOUSE_GRAB
-    const [nearest] = nearestFirst(drawnSymbols.filter(item => !item.label && !isComet(item.name) && !isPoint(item.name)), ({ at }) => Math.hypot(p.x - at.x, p.y - at.y))
+    const [nearest] = nearestFirst(drawnSymbols.filter(item => !item.label && !isComet(item.name) && !isPoint(item.name) && canPull(item.name)), ({ at }) => Math.hypot(p.x - at.x, p.y - at.y))
     return nearest?.distance * matrix.a <= Math.max(reach, 13 * matrix.a) ? nearest.item.name : null
   }
 
@@ -847,16 +850,17 @@ export default function CosmogramWheel({ data, natal, pair, dayOnly, outerDayOnl
           <ZodiacControls shown={showZodiac} onShownChange={setShowZodiac} seasonsShown={showSeasons} onSeasonsShownChange={setShowSeasons} zodiac={zodiac} onZodiacChange={onZodiacChange}/>
           <MansionControls choice={mansionChoice} onChange={onMansionChoiceChange}/>
           {angles && <HouseControls shown={housesOn} onShownChange={setHousesOn} system={houseSystem} systemShown={houseSystemShown} onSystemChange={onHouseSystemChange}/>}
-          <PlanetControls natal={natal} pair={pair} planets={data.planets} eclipse={data.eclipse} brightness={brightness} angles={angles} hidden={hidden} onChange={onHiddenChange}/>
+          <PlanetControls natal={natal} pair={pair} moving={moving} planets={data.planets.filter(({ name }) => angles || !movingAngle(name))} eclipse={data.eclipse} brightness={brightness} angles={angles} hidden={hidden} onChange={onHiddenChange}/>
           <AspectControls aspects={aspects} brightness={brightness} orbs={orbs} usualOrbs={usualOrbs} onOrbsChange={onOrbsChange} shown={shownAspects}
             onToggleAll={on => onShownAspectsChange(on ? lastShownAspects.current : [])} onToggleType={toggleAspectType}/>
           {stars.length > 0 && <StarControls stars={stars} brightness={brightness} hidden={hiddenStars} onChange={changeHiddenStars}
             onToggleAll={on => onHiddenStarsChange(on ? lastHiddenStars.current : stars.map(star => star.name))}/>}
           {data.points && <PointControls choice={pointChoice} onChange={onPointChoiceChange} onShow={name => onSelect(bodyKey(natal ? natalName(name) : name))} brightness={brightness}
             noHorizon={angles ? null : dayOnly ? 'These need the time of birth, which is not known:' : 'These need a place, so they are not in the World view:'}/>}
-          <CometControls comets={data.comets || []} shown={comets} choice={cometChoice} onChange={onCometChoiceChange} passages={cometPassages} brightness={brightness}/>
+          <CometControls comets={data.comets || []} shown={comets} choice={cometChoice} onChange={onCometChoiceChange} passages={cometPassages} noneHere={moving.label !== 'Transits'} brightness={brightness}/>
         </div>
       </div>
+      {startCorner && <div className="relative z-10 sm:h-0 mt-2 sm:mt-0" style={neutralPart(brightness)}><div className="sm:absolute start-0 top-1">{startCorner}</div></div>}
       {corner && <div className="relative z-10 h-0" style={neutralPart(brightness)}><div className="absolute end-0 -top-4 sm:top-0">{corner}</div></div>}
       <div className="w-full max-w-[650px] mx-auto">
         <div ref={place} className="mx-auto" style={{ width: wheelWidth(top) }}>
@@ -982,9 +986,10 @@ export default function CosmogramWheel({ data, natal, pair, dayOnly, outerDayOnl
               const color = planetColor(name, lit ? 1 : quiet ? Math.min(0, brightness) : brightness)
               return <g key={name} data-body={name} opacity={quiet ? QUIET_OPACITY : undefined}>
                 <title>{pair ? spokenName(name, pair) : item.title || name} · {placeText(item, false)} · {item.zodiac_sign}{angles && t` · House ${(natal ? houseOf(item.longitude, houses) : item.house) ?? '—'}`}{isMarkedRetrograde(item) && ' · Retrograde'}{data.eclipse?.body === name && ` · ${eclipseName(data.eclipse)}`}</title>
-                <circle cx={at.x} cy={at.y} r="15" fill="transparent" style={isPoint(name) || !onPull ? undefined : { touchAction: 'none' }}/>
+                <circle cx={at.x} cy={at.y} r="15" fill="transparent" style={isPoint(name) || !onPull || !canPull(name) ? undefined : { touchAction: 'none' }}/>
                 <polyline points={pointer} fill="none" stroke={color} strokeWidth={lit ? 1.6 : active ? 0.9 : 0.5} vectorEffect="non-scaling-stroke"/>
-                <GlyphPath name={name} at={at} size={28} fill={color} lit={lit} moonElongation={moonElongation(data.planets)} eclipse={data.eclipse} brightness={lit ? 1 : brightness}/>
+                {movingAngle(name) ? <text x={at.x} y={at.y} textAnchor="middle" dominantBaseline="central" fontSize="13" fontWeight={lit ? 700 : undefined} fill={color}>{movingAngle(name)}</text>
+                  : <GlyphPath name={name} at={at} size={28} fill={color} lit={lit} moonElongation={moonElongation(data.planets)} eclipse={data.eclipse} brightness={lit ? 1 : brightness}/>}
                 {retrogradeMarks[name] && <RetrogradeMark at={at} offset={retrogradeMarks[name]} color={brightRetrograde(lit ? 1 : brightness)}/>}
               </g>
             })}

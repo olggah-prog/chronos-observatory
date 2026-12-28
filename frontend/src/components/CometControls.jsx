@@ -17,8 +17,9 @@ const PARTS = [
  * Everything about comets: the way to their page, the dates to go to and which of them stand on the wheel.
  * `comets` are all those with a reliable orbit at the moment of the chart, `shown` those that are on the wheel now; for `choice` see shownComets().
  * `passages` are the properties of CometPassages, except the brightness; without them the chart cannot be moved in time.
+ * `noneHere` says that comets have no place on this wheel.
  */
-export default function CometControls({ comets, shown, choice, onChange, passages, brightness }) {
+export default function CometControls({ comets, shown, choice, onChange, passages, noneHere, brightness }) {
   const [part, setPart] = useState('dates')
   const isShown = id => shown.some(comet => comet.id === id)
   return (
@@ -26,7 +27,7 @@ export default function CometControls({ comets, shown, choice, onChange, passage
       {close => <>
         <div className="mb-1 pb-1 border-b border-white/10"><PageLink href="/comets" name="All comets" about="Their orbits and history"/></div>
         {passages && <div className="flex py-1.5"><Choice name="Comets" options={PARTS} value={part} onChange={setPart}/></div>}
-        {passages && part === 'dates' ? <CometPassages {...passages} brightness={brightness} onPick={(...comet) => { close(); passages.onPick(...comet) }}/> : <>
+        {noneHere ? <p className="py-1 text-[11px] text-slate-400">Comets are shown with transits, not with progressions and solar arcs.</p> : passages && part === 'dates' ? <CometPassages {...passages} brightness={brightness} onPick={(...comet) => { close(); passages.onPick(...comet) }}/> : <>
           <Switch on={choice.bright} onChange={on => onChange({ ...choice, bright: on })}>
             <span className="text-start tracking-[0.04em] normal-case">Bright comets appear by themselves</span>
           </Switch>

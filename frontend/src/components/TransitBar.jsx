@@ -2,7 +2,7 @@ import { neutralPart } from '../utils/brightness'
 
 const MODES = [
   { value: 'one', label: 'One chart', hint: 'The chart of one moment' },
-  { value: 'transits', label: 'Transits', hint: 'The date and place below become the birth chart, and the planets of today move around it' },
+  { value: 'transits', label: 'Transits', hint: 'The date and place below become the birth chart, and the planets of today, its progressions or solar arcs move around it' },
   { value: 'synastry', label: 'Synastry', hint: 'The charts of two people on one wheel, and the aspects between them' },
 ]
 

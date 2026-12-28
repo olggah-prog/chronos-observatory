@@ -650,33 +650,9 @@ def _get_points(jd: float, zodiac: str, asc: float, vertex: float, latitude: flo
     return points
 
 
-def get_cosmogram_snapshot(
-    dt: Union[datetime, Moment],
-    observer_lat: float,
-    observer_lon: float,
-    house_system: str = "P",
-    zodiac: str = "sidereal",
-) -> dict:
-    """Return a cosmogram snapshot, separate from the live-sky endpoint."""
-    dt = Moment.of(dt)
-    if (
-        not math.isfinite(observer_lat)
-        or not math.isfinite(observer_lon)
-        or not -90 <= observer_lat <= 90
-        or not -180 <= observer_lon <= 180
-    ):
-        raise ValueError("Latitude/longitude out of range.")
-    house_system = house_system.upper()
-    if house_system not in SUPPORTED_HOUSE_SYSTEMS:
-        raise ValueError(
-            "Unsupported house system. Choose one of: P, W, A, K, R, C."
-        )
-    if zodiac not in SUPPORTED_ZODIACS:
-        raise ValueError("Unsupported zodiac. Choose sidereal or tropical.")
-    sidereal = zodiac == "sidereal"
+def get_chart_planets(jd: float, zodiac: str) -> tuple:
+    """The planets and nodes of a chart, without houses, and their longitudes before rounding."""
     frame = _zodiac_name(zodiac)
-
-    jd = dt.julian_day
     planets = []
     exact_longitudes = []
     for name in PLANETS:
@@ -706,6 +682,37 @@ def get_cosmogram_snapshot(
             "declination": -node["declination"],
             "zodiac_sign": _zodiac_sign((node["longitude"] + 180.0) % 360.0),
         })
+    return planets, exact_longitudes
+
+
+def get_cosmogram_snapshot(
+    dt: Union[datetime, Moment],
+    observer_lat: float,
+    observer_lon: float,
+    house_system: str = "P",
+    zodiac: str = "sidereal",
+) -> dict:
+    """Return a cosmogram snapshot, separate from the live-sky endpoint."""
+    dt = Moment.of(dt)
+    if (
+        not math.isfinite(observer_lat)
+        or not math.isfinite(observer_lon)
+        or not -90 <= observer_lat <= 90
+        or not -180 <= observer_lon <= 180
+    ):
+        raise ValueError("Latitude/longitude out of range.")
+    house_system = house_system.upper()
+    if house_system not in SUPPORTED_HOUSE_SYSTEMS:
+        raise ValueError(
+            "Unsupported house system. Choose one of: P, W, A, K, R, C."
+        )
+    if zodiac not in SUPPORTED_ZODIACS:
+        raise ValueError("Unsupported zodiac. Choose sidereal or tropical.")
+    sidereal = zodiac == "sidereal"
+    frame = _zodiac_name(zodiac)
+
+    jd = dt.julian_day
+    planets, exact_longitudes = get_chart_planets(jd, zodiac)
 
     try:
         cusps, exact_asc, exact_mc, vertex = house_cusps(jd, observer_lat, observer_lon, house_system, frame)
