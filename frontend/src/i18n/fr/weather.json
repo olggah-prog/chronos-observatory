@@ -19,7 +19,7 @@
  "One of the weather archives does not answer now.": "Une des archives météo ne répond pas pour le moment.",
  "We have found no records for this day and place.": "Nous n’avons trouvé aucun relevé pour ce jour et ce lieu.",
  "The forecast reaches 15 days ahead.": "La prévision va jusqu’à 15 jours.",
- "The calculated weather begins in 1806 for the whole Earth. We have no records of earlier days here.": "Le temps calculé commence en 1806 pour toute la Terre. Nous n’avons pas ici de relevés de jours plus anciens.",
+ "The calculated weather begins in 1806 for the whole Earth. For earlier days there are only measurements of a few places in Europe and America, the oldest from 1706.": "Le temps calculé commence en 1806 pour toute la Terre. Pour les jours plus anciens, il n’y a que les mesures de quelques lieux d’Europe et d’Amérique, les plus anciennes de 1706.",
  "wind {0}": "vent {0}",
  "Mean temperature": "Température moyenne",
  "Highest temperature": "Température maximale",
@@ -85,5 +85,13 @@
  "Compared with old stations, mostly in North America, the temperature is usually 2 to 3 degrees off, and on one day in ten more than 5.": "Par rapport aux anciennes stations, surtout en Amérique du Nord, la température s’écarte en général de 2 à 3 degrés, et un jour sur dix de plus de 5.",
  "Before 1836 there were very few measurements, so take this as a rough picture.": "Avant 1836, il y avait très peu de mesures : ce n’est donc qu’une image approximative.",
  "Cloudy, perhaps a little snow": "Nuageux, peut-être un peu de neige",
- "Cloudy, perhaps a little rain": "Nuageux, peut-être un peu de pluie"
+ "Cloudy, perhaps a little rain": "Nuageux, peut-être un peu de pluie",
+ "thermometer {0}": "thermomètre {0}",
+ "Thermometer during the day": "Thermomètre au cours de la journée",
+ "Measurements": "Mesures",
+ "Selected and converted by us.": "Choisies et converties par nous.",
+ "rain": "pluie",
+ "snow": "neige",
+ "fog": "brouillard",
+ "northern lights": "aurore boréale"
 }

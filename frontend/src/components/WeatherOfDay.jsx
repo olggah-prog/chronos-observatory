@@ -36,7 +36,7 @@ function Nothing({ weather, isPast }) {
   return (
     <div className={text + ' space-y-1.5'}>
       <p>{isPast ? 'We have found no records for this day and place.' : 'The forecast reaches 15 days ahead.'}</p>
-      {isPast && <p className="text-slate-400">The calculated weather begins in 1806 for the whole Earth. We have no records of earlier days here.</p>}
+      {isPast && <p className="text-slate-400">The calculated weather begins in 1806 for the whole Earth. For earlier days there are only measurements of a few places in Europe and America, the oldest from 1706.</p>}
     </div>
   )
 }
@@ -136,9 +136,12 @@ function HourTable({ calculated, clock }) {
 
 const stationName = station => t`${station.name}, ${station.distance_km} km away`
 
+const readingsText = readings => readings.map(value => degrees(value, 1)).join(', ')
+
 function StationShort({ station }) {
   const parts = [
     known(station.low) && known(station.high) ? span(station.low, station.high, 1) : known(station.high) ? t`highest ${degrees(station.high, 1)}` : known(station.low) ? t`lowest ${degrees(station.low, 1)}` : known(station.mean) && t`mean ${degrees(station.mean, 1)}`,
+    station.readings && t`thermometer ${readingsText(station.readings)}`,
     station.precipitation === 0 ? t('no rain or snow') : known(station.precipitation) && waterText(station.precipitation),
   ].filter(Boolean)
   return <p>{t`Measured at the station ${stationName(station)}`}: {parts.map((part, i) => <span key={i} className="text-slate-100 tabular-nums whitespace-nowrap">{i ? ' · ' : ''}{part}</span>)}</p>
@@ -152,6 +155,7 @@ function Station({ station }) {
         {known(station.high) && <Row name="Highest temperature">{degrees(station.high, 1)}</Row>}
         {known(station.low) && <Row name="Lowest temperature">{degrees(station.low, 1)}</Row>}
         {known(station.mean) && <Row name="Mean temperature">{degrees(station.mean, 1)}</Row>}
+        {station.readings && <Row name="Thermometer during the day">{readingsText(station.readings)}</Row>}
         {known(station.precipitation) && <Row name="Rain and snow, as water">{station.trace ? 'a trace' : station.precipitation ? waterText(station.precipitation) : 'none'}</Row>}
         {known(station.new_snow_cm) && <Row name="New snow">{station.new_snow_cm ? snowText(station.new_snow_cm) : 'none'}</Row>}
         {known(station.snow_depth_cm) && <Row name="Snow on the ground">{station.snow_depth_cm ? snowText(station.snow_depth_cm) : 'none'}</Row>}
@@ -171,6 +175,26 @@ function Station({ station }) {
 // NOAA asks for these words.
 const THANKS = 'Support for the Twentieth Century Reanalysis Project version 3 dataset is provided by the U.S. Department of Energy, Office of Science Biological and Environmental Research (BER), by the National Oceanic and Atmospheric Administration Climate Program Office, and by the NOAA Physical Sciences Laboratory.'
 
+// From tools/build_old_stations.py, but for the first: name, link and licence.
+const STATIONS_FROM = {
+  GHCN: ['NOAA, GHCN-Daily', 'https://www.ncei.noaa.gov/products/land-based-station/global-historical-climatology-network-daily'],
+  AT: ['GeoSphere Austria', 'https://doi.org/10.60669/gs6w-jd70', 'CC BY 4.0'],
+  CH: ['MeteoSwiss', 'https://www.meteoswiss.admin.ch/services-and-publications/service/open-data.html', 'CC BY 4.0'],
+  CN: ['Png, Chen, Chu & Feng, NUS Republican China Weather Database', 'https://zenodo.org/records/3380868', 'CC BY 4.0'],
+  CZ: ['Český hydrometeorologický ústav', 'https://opendata.chmi.cz/', 'CC BY 4.0'],
+  DE: ['Deutscher Wetterdienst', 'https://opendata.dwd.de/climate_environment/CDC/', 'CC BY 4.0'],
+  FR: ['Météo-France', 'https://www.data.gouv.fr/datasets/donnees-climatologiques-de-base-quotidiennes', 'Licence Ouverte 2.0'],
+  JP: ['Japan Meteorological Agency', 'https://www.data.jma.go.jp/stats/etrn/', 'PDL 1.0'],
+  LA: ['Domínguez-Castro et al. (2017), PANGAEA', 'https://doi.org/10.1594/PANGAEA.871490', 'CC BY 3.0'],
+  NL: ['KNMI', 'https://www.knmi.nl/nederland-nu/klimatologie/daggegevens/antieke-waarnemingen', 'CC BY 4.0'],
+  SE: ['SMHI', 'https://www.smhi.se/data', 'CC BY 4.0'],
+  ST: ['Moberg, Bolin Centre for Climate Research', 'https://doi.org/10.17043/stockholm-historical-daily-temperature-2', 'ODC-By 1.0'],
+}
+const LICENCES = {
+  'CC BY 4.0': 'https://creativecommons.org/licenses/by/4.0/', 'CC BY 3.0': 'https://creativecommons.org/licenses/by/3.0/', 'ODC-By 1.0': 'https://opendatacommons.org/licenses/by/1-0/',
+  'Licence Ouverte 2.0': 'https://www.etalab.gouv.fr/licence-ouverte-open-licence/', 'PDL 1.0': 'https://www.digital.go.jp/en/resources/open_data/public_data_license_v1.0',
+}
+
 const Out = ({ href, children }) => <a href={href} target="_blank" rel="noreferrer" className={LINK}>{children}</a>
 
 function Sources({ calculated, measured }) {
@@ -183,7 +207,10 @@ function Sources({ calculated, measured }) {
           ? <>ERA5, <Out href="https://climate.copernicus.eu/">Copernicus Climate Change Service</Out></>
           : <>ECMWF IFS, <Out href="https://www.ecmwf.int/en/forecasts/datasets/open-data">ECMWF</Out></>}, <Out href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</Out>{calculated.source !== '20CR' && <> · <Out href="https://open-meteo.com/">Open-Meteo</Out>, CC BY 4.0</>}. <span>Means and sums for the day are ours.</span></p>}
       {calculated?.source === '20CR' && <p dir="ltr">{THANKS}</p>}
-      {measured.length > 0 && <p>GHCN-Daily, <Out href="https://www.ncei.noaa.gov/products/land-based-station/global-historical-climatology-network-daily">NOAA</Out></p>}
+      {[...new Set(measured.map(station => station.source))].map(source => {
+        const [name, href, licence] = STATIONS_FROM[source]
+        return <p key={source}><span>Measurements</span>: <Out href={href}>{name}</Out>{licence && <>, <Out href={LICENCES[licence]}>{licence}</Out></>}{source !== 'GHCN' && <>. <span>Selected and converted by us.</span></>}</p>
+      })}
     </div>
   )
 }
@@ -191,7 +218,7 @@ function Sources({ calculated, measured }) {
 function LargeWeather({ weather, at, day, instant, isPast, place, clock, brightness, onClose }) {
   const { answer } = weather
   const { calculated, measured } = answer || {}
-  const found = calculated || measured?.length
+  const found = calculated || measured?.length > 0
   return (
     <PictureWindow title={TITLE} note={`${dateName(localTime(at, clock))} · ${place.name}`} label={TITLE} room={200} brightness={brightness} onClose={onClose}>
       {size => (
@@ -227,7 +254,7 @@ function SmallHours(props) {
 function SmallWeather({ weather, day, instant, isPast, clock, onOpen, onHide }) {
   const { answer } = weather
   const { calculated, measured } = answer || {}
-  const found = calculated || measured?.length
+  const found = calculated || measured?.length > 0
   return (
     <BesideWindow title={TITLE} more={found && 'All about this day'} onOpen={onOpen} onHide={onHide}>
       {!found ? <Nothing weather={weather} isPast={isPast}/> : <>

@@ -19,7 +19,7 @@
  "One of the weather archives does not answer now.": "天気の記録庫の一つが今は応答しません。",
  "We have found no records for this day and place.": "この日と場所の記録は見つかりませんでした。",
  "The forecast reaches 15 days ahead.": "予報は15日先までです。",
- "The calculated weather begins in 1806 for the whole Earth. We have no records of earlier days here.": "計算による天気は1806年から地球全体にあります。それより前の日の記録はここにはありません。",
+ "The calculated weather begins in 1806 for the whole Earth. For earlier days there are only measurements of a few places in Europe and America, the oldest from 1706.": "計算による天気は1806年から地球全体にあります。それより前の日は、ヨーロッパとアメリカ大陸のわずかな場所の観測だけで、最も古いものは1706年です。",
  "wind {0}": "風 {0}",
  "Mean temperature": "平均気温",
  "Highest temperature": "最高気温",
@@ -85,5 +85,13 @@
  "Compared with old stations, mostly in North America, the temperature is usually 2 to 3 degrees off, and on one day in ten more than 5.": "昔の観測所（主に北アメリカ）と比べると、気温はふつう2～3度違い、10日に1日は5度以上違います。",
  "Before 1836 there were very few measurements, so take this as a rough picture.": "1836年より前は観測がごくわずかなので、おおまかな様子として見てください。",
  "Cloudy, perhaps a little snow": "曇り、弱い雪の可能性",
- "Cloudy, perhaps a little rain": "曇り、弱い雨の可能性"
+ "Cloudy, perhaps a little rain": "曇り、弱い雨の可能性",
+ "thermometer {0}": "温度計 {0}",
+ "Thermometer during the day": "その日の温度計",
+ "Measurements": "観測",
+ "Selected and converted by us.": "当サイトで選択・換算しました。",
+ "rain": "雨",
+ "snow": "雪",
+ "fog": "霧",
+ "northern lights": "オーロラ"
 }

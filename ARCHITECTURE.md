@@ -673,7 +673,7 @@ The page that stood at `/`, with its own wheel and panorama, was removed in Dece
   - ERA5 (1940 until about 6 days ago) is CC BY 4.0 since July 2025; the forecast of ECMWF is CC BY 4.0. Both are read from the bucket `openmeteo` on AWS, CC BY 4.0 too.
     Do not use the free API of Open-Meteo instead: it is only for non-commercial sites. Copernicus and Open-Meteo must be named beside the data.
   - GHCN-Daily of NOAA is CC0. Rows with the source flag E come from ECA&D, which forbids commercial use, so they are left out, in the list of stations and in the files.
-    That costs most of Europe before 1940 (Milan from 1763, Prague from 1775).
+    The measurements below stand in for most of what that costs, but not all of it (Milan from 1763 is missing).
 - From 1940 a day needs a dozen short rows of numbers out of files of up to 4 GB. The files are cut so that one place in time lies together, and `omfiles` reads only that, a few kB each.
 - The nearest square with land is taken, as on the coast the nearest one can be all water. `HSURF.om` has -999 there.
 - 1806 to 1939: the 20th Century Reanalysis V3 of NOAA, CIRES and DOE (20CR, CC BY 4.0), whole Earth, squares of 1 degree, every 3 hours, the mean of 80 calculations. NOAA calls 1806 to 1835 an experiment.
@@ -685,7 +685,21 @@ The page that stood at `/`, with its own wheel and panorama, was removed in Dece
   - The spread of the 80 is told in the large window. There are many days with a little rain in their mean, so a day is called wet from 2.5 mm on: that gives about as many wet days as the stations had.
   - Against 219 days of old stations (1836-1939, 212 of them in the United States and Canada): the mean temperature is 2.4 degrees off (median), 5.6 or more on one day in ten, 0.9 too cold on the whole;
     wet or dry is right on 79 days of 100. The page says so in words; do the comparison again if the text is changed.
+    100 days of the old stations of Europe, China, Japan and Latin America (1806-1939) gave the same: 2.0 off (median), 4.5 or more on one day in ten, 1.5 too cold, most in the Alps.
 - `data/weather/stations.tsv.gz` is made by `tools/build_weather_data.py`. Years after the last one in the list are thought to go on, so it need not be made often.
+- `data/weather/old_stations.bin` with its list `old_stations.tsv.gz` is made by `tools/build_old_stations.py`: measurements before 1950 of stations that began before 1940. They come with the site,
+  because most of the archives give a whole country or a century in one file. Each is named in the window beside its numbers. Checked at the sources in December 2026:
+  - CC BY 4.0: [KNMI](https://dataplatform.knmi.nl/dataset/antieke-reeksen-v1-0) (Netherlands, from 1706), [SMHI](https://www.smhi.se/data) (Sweden),
+    [GeoSphere](https://data.hub.geosphere.at/en/dataset/klima-v2-1d) (Austria), [DWD](https://opendata.dwd.de/climate_environment/CDC/Terms_of_use.pdf) (Germany),
+    [MeteoSwiss](https://opendatadocs.meteoswiss.ch/general/terms-of-use), [CHMI](https://opendata.chmi.cz/) (Czechia),
+    [NUS Republican China Weather Database](https://zenodo.org/records/3380868) (1912 to 1949).
+  - Others that allow commercial use: [Météo-France](https://www.data.gouv.fr/datasets/donnees-climatologiques-de-base-quotidiennes) with its lands overseas (Licence Ouverte 2.0),
+    [Stockholm from 1756](https://bolin.su.se/data/stockholm-historical-temps-daily-2) (ODC-By), [JMA](https://www.jma.go.jp/jma/en/copyright.html) (Japan, 12 cities, Public Data License 1.0),
+    [Latin America 1754 to 1905](https://doi.org/10.1594/PANGAEA.871490) (CC BY 3.0).
+  - Not allowed, do not add: [HIST-DAILY](https://zenodo.org/records/23102283) (480 places of Europe from 1658, non-commercial), NIWA (New Zealand), HungaroMet (no changes without consent),
+    ClimUAsd (Ukraine, only for research), Oxford (no licence stated). Nothing open was found for Russia, India and most of Africa.
+  - Left out as wrong: Breda 1726 to 1741 (a thermometer with an unknown scale), days whose lowest is above the highest, and the clouds of Potsdam.
+  - Before about 1860 many observers wrote down the thermometer two to five times a day and no lowest, highest or mean. Then the window shows these numbers as they are and calls none of them the lowest.
 
 ## The pole stars of all ages
 
