@@ -5,7 +5,9 @@ People: Wikidata (https://www.wikidata.org/), CC0. Birth times: Open Gauquelin D
 
 Dates in the files are Gregorian at all times, as everywhere on the server; `calendar` says in
 which one the source gives them, or "doubtful" where the source calls a day Gregorian before that
-calendar began: such a day is read as a Julian one. A date of birth known only to the month or year stays that way.
+calendar began: such a day is read as a Julian one. A date of birth known only to the month or year stays that way,
+and so do "0970s", a decade, "-001400c", the 14th century BC, and "-002000m", a millennium. `precision` is "active" where
+only a time is known at which the person lived, and "unknown" where there is only the date of death.
 
 proposed_births.json is written by hand: people whose date of birth is not known, with the dates that
 others have proposed. Each of these dates has a chart of its own, under an id such as "Q302.molnar".
@@ -47,7 +49,7 @@ def _people():
     """Rows for the index, the best known people first.
 
     Proposed dates take the place of the date in the list. Whoever is not in the list has all the
-    columns in the file of proposed dates, and comes first.
+    columns in the file of proposed dates, and comes first. Other columns there take the place of those in the list as well.
     """
     with open(PROPOSED_PATH, encoding="utf-8") as source:
         proposed = {person["id"]: person for person in json.load(source)}
@@ -56,6 +58,7 @@ def _people():
         person = proposed.get(row["id"])
         if not person:
             return list(row.values()), None, None
+        row.update({column: person[column] for column in COLUMNS if column in person})
         row.update(birth="", precision="proposed", calendar="", other_births="", description=person["description"])
         return list(row.values()), person["life"], json.dumps(person["proposed"])
 

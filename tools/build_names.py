@@ -4,7 +4,9 @@ Usage:
     python tools/build_names.py WORK_FOLDER CITIES500_JSON COUNTRIES_JSON LANGUAGE...
 
 Asks the Wikidata Query Service (CC0). Answers are kept in WORK_FOLDER, so that a run that was cut short goes on where it
-stopped, and a new language asks only for itself; allow about half an hour for one. The two JSON files are those of
+stopped, and a new language asks only for itself; allow about half an hour for one. After people were added to the list,
+    python tools/build_names.py WORK_FOLDER --new-people LANGUAGE...
+asks only about those who have no line in any of these languages yet, and leaves all others as they are. The two JSON files are those of
 tools/build_city_data.py, of the same version as data/cities.tsv.gz. Names of countries come from the Unicode CLDR
 through Node.js. Chinese needs `pip install opencc-python-reimplemented`, as Wikidata mixes simplified and traditional
 characters and the site has the simplified ones.
@@ -30,6 +32,7 @@ SPARQL = "https://query.wikidata.org/sparql"
 AGENT = "synchro-observatory-build/1.0 (data import script)"
 PEOPLE_AT_ONCE = 700
 CITIES_AT_ONCE = 400
+NEW_PEOPLE_AT_ONCE = 300  # as they are asked about in all languages
 LEAST_POPULATION = 1000  # for a city to be asked about
 # Letters of a language, for those that are not written in Latin ones: a label in other letters is not a translation.
 SCRIPTS = {"ru": "CYRILLIC", "uk": "CYRILLIC", "zh": "CJK", "ja": ("CJK", "HIRAGANA", "KATAKANA"), "hi": "DEVANAGARI", "ar": "ARABIC"}
@@ -193,6 +196,66 @@ def country_names(language, countries):
     return {countries[code]: name for code, name in found.items() if name != code}
 
 
+def write_names(language, lines):
+    unique = {line[:2]: line for line in sorted(lines)}
+    # A fixed mtime keeps the file identical when the data has not changed.
+    with open(os.path.join(ROOT, "data", "names", f"{language}.tsv.gz"), "wb") as raw, gzip.GzipFile(fileobj=raw, mode="wb", mtime=0) as packed:
+        packed.write(("\n".join(map("\t".join, unique.values())) + "\n").encode("utf-8"))
+    print(f"{language}: {len(unique)} names written", flush=True)
+
+
+def listed_people():
+    """{id: English name}"""
+    with gzip.open(os.path.join(ROOT, "data", "people", "people.tsv.gz"), "rt", encoding="utf-8", newline="\n") as source:
+        people = {line.split("\t")[0]: line.split("\t")[1] for line in source}
+    with open(os.path.join(ROOT, "data", "people", "proposed_births.json"), encoding="utf-8") as source:
+        for person in json.load(source):
+            people.setdefault(person["id"], person.get("name", ""))
+    return people
+
+
+def person_lines(language, people, found):
+    """Lines of the file for (id, name, description) in the language."""
+    write = one_script(language)
+    for item, name, about in found:
+        if name == people.get(item):
+            name = ""
+        if name or about:
+            yield "person", item, write(name), write(about)
+
+
+def add_people(folder, *languages):
+    """Ask in all languages at once about those who have no line in any of them."""
+    os.makedirs(folder, exist_ok=True)
+    people = listed_people()
+    lines = {}
+    for language in languages:
+        with gzip.open(os.path.join(ROOT, "data", "names", f"{language}.tsv.gz"), "rt", encoding="utf-8", newline="\n") as source:
+            lines[language] = {tuple(line.rstrip("\n").split("\t")) for line in source}
+    known = {line[1] for each in lines.values() for line in each if line[0] == "person"}
+
+    def question(part):
+        items = " ".join("wd:" + item for item in part)
+        for row in ask(
+            f"SELECT ?item ?name ?about WHERE {{ VALUES ?item {{ {items} }} "
+            f"{{ ?item rdfs:label ?name FILTER(LANG(?name) IN ({', '.join(quoted([language]) for language in languages)})) }} UNION "
+            f"{{ ?item schema:description ?about FILTER(LANG(?about) IN ({', '.join(quoted([language]) for language in languages)})) }} }}"
+        ):
+            yield row.get("name@") or row["about@"], row["item"].split("/")[-1], row.get("name", ""), row.get("about", "")
+
+    path = os.path.join(folder, "new-people.tsv")
+    fetch(path, [item for item in people if item not in known], NEW_PEOPLE_AT_ONCE, question)
+    found = {language: {} for language in languages}
+    for language, item, name, about in lines_of(path):
+        texts = found[language].setdefault(item, ["", ""])
+        if is_own(name, language):
+            texts[0] = person_name(name)
+        texts[1] = texts[1] or about
+    for language in languages:
+        lines[language].update(person_lines(language, people, ((item, *texts) for item, texts in found[language].items())))
+        write_names(language, lines[language])
+
+
 def main(folder, cities_path, countries_path, *languages):
     with open(cities_path, encoding="utf-8") as source:
         cities = sorted(json.load(source).values(), key=lambda item: item["geonameid"])
@@ -200,23 +263,14 @@ def main(folder, cities_path, countries_path, *languages):
         countries = {code: item["name"] for code, item in json.load(source).items()}
     with gzip.open(os.path.join(ROOT, "data", "cities.tsv.gz"), "rt", encoding="utf-8", newline="\n") as source:
         places = [line.split("\t")[:5] for line in source]
-    with gzip.open(os.path.join(ROOT, "data", "people", "people.tsv.gz"), "rt", encoding="utf-8", newline="\n") as source:
-        people = {line.split("\t")[0]: line.split("\t")[1] for line in source}
+    people = listed_people()
     if [city["name"] for city in cities] != [place[0] for place in places]:
         raise SystemExit("CITIES500_JSON is not the version that data/cities.tsv.gz was made from.")
-    with open(os.path.join(ROOT, "data", "people", "proposed_births.json"), encoding="utf-8") as source:
-        for person in json.load(source):
-            people.setdefault(person["id"], person.get("name", ""))
     regions = sorted({(city["countrycode"], place[1]) for city, place in zip(cities, places) if place[1]})
 
     for language in languages:
         write = one_script(language)
-        lines = set()
-        for item, name, about in people_names(folder, language, list(people)):
-            if name == people.get(item):
-                name = ""
-            if name or about:
-                lines.add(("person", item, write(name), write(about)))
+        lines = set(person_lines(language, people, people_names(folder, language, list(people))))
         lines.update(("country", english, name, "") for english, name in country_names(language, countries).items() if name != english)
         lines.update(("region", f"{country}|{region}", write(name), "") for (country, region), name in region_names(folder, language, regions, countries).items() if name != region)
         names = city_names(folder, language, cities)
@@ -224,12 +278,11 @@ def main(folder, cities_path, countries_path, *languages):
             own = names.get(str(city["geonameid"]))
             if own and own != name:
                 lines.add(("city", place_key(name, float(latitude), float(longitude)), write(own), ""))
-        unique = {line[:2]: line for line in sorted(lines)}
-        # A fixed mtime keeps the file identical when the data has not changed.
-        with open(os.path.join(ROOT, "data", "names", f"{language}.tsv.gz"), "wb") as raw, gzip.GzipFile(fileobj=raw, mode="wb", mtime=0) as packed:
-            packed.write(("\n".join(map("\t".join, unique.values())) + "\n").encode("utf-8"))
-        print(f"{language}: {len(unique)} names written", flush=True)
+        write_names(language, lines)
 
 
 if __name__ == "__main__":
-    main(*sys.argv[1:])
+    if sys.argv[2:3] == ["--new-people"]:
+        add_people(sys.argv[1], *sys.argv[3:])
+    else:
+        main(*sys.argv[1:])

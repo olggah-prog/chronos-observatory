@@ -16,10 +16,13 @@ export function weatherDay(local, clock) {
 const WINDS = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW']
 export const windName = degrees => t(`${WINDS[Math.round(degrees / 45) % 8]}@wind`)
 
+// In a text written from right to left the minus would go to the other side of its number without this unseen mark.
+const MINUS = (document.documentElement.dir === 'rtl' ? '\u200e' : '') + '−'
+
 /** "−4.2" with a true minus */
 export const signed = (value, digits = 1) => {
   const text = value.toFixed(digits)
-  return Number(text) < 0 ? '−' + text.slice(1) : text.replace('-', '')
+  return Number(text) < 0 ? MINUS + text.slice(1) : text.replace('-', '')
 }
 export const degrees = (value, digits = 0) => signed(value, digits) + '°'
 export const span = (low, high, digits = 0) => low.toFixed(digits) === high.toFixed(digits) ? degrees(low, digits) : `${degrees(low, digits)} … ${degrees(high, digits)}`

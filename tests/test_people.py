@@ -73,8 +73,15 @@ class BirthTests(unittest.TestCase):
         self.assertEqual([source.get("for") for source in details["sources"]], [None, "time"])
 
     def test_no_chart_without_a_day(self):
-        details = person_details("Q692")  # Shakespeare, April 1564
-        self.assertEqual((details["birth"], details["precision"], details["local"]), ("1564-04", "month", None))
+        cases = {
+            "Q469439": ("1630", "year"),  # Shitao
+            "Q81794": ("-001400c", "century"),  # Akhenaten
+        }
+        for person, expected in cases.items():
+            with self.subTest(person=person):
+                details = person_details(person)
+                self.assertIsNone(details["local"])
+                self.assertEqual((details["birth"], details["precision"]), expected)
 
     def test_unknown_people(self):
         for person in ("Q1", "", "937", "Q937'"):
@@ -97,11 +104,17 @@ class ProposedDatesTests(unittest.TestCase):
     def test_dates_are_those_of_the_sources(self):
         # As the sources write them, in the Julian calendar; year 0 is 1 BC.
         written = {
+            "Q9441.fagan": (-622, 4, 14), "Q9441.ceylon": (-623, 4, 26), "Q9441.japan": (-562, 4, 8), "Q9441.early": (-1886, 4, 9),
+            "Q4604.teachers": (-550, 10, 4), "Q4604.chronicles": (-551, 10, 9),
+            "Q859.thargelion": (-428, 5, 21), "Q859.usual": (-426, 5, 21), "Q913.thargelion": (-466, 5, 20),
+            "Q9077.adar": (-1392, 3, 1), "Q35811.jafarey": (-1766, 4, 10),
+            "Q42891.midnight": (-3227, 7, 19), "Q42891.bansal": (-3227, 7, 21), "Q42891.hari": (-3111, 7, 27),
+            "Q692.george": (1564, 4, 23), "Q7226.epiphany": (1412, 1, 6),
             "Q302.tradition": (0, 12, 25), "Q302.epiphanius": (-1, 1, 6), "Q302.clement": (-2, 11, 18),
             "Q302.martin": (-2, 9, 11), "Q302.molnar": (-5, 4, 17), "Q302.hughes": (-6, 9, 15),
             "Q9458.falaki": (571, 4, 20), "Q9458.tradition": (570, 8, 20), "Q9458.hijri": (570, 5, 5),
         }
-        self.assertEqual({date["id"] for person in ("Q302", "Q9458") for date in person_details(person)["proposed"]}, set(written))
+        self.assertEqual({date["id"] for person in {key.split(".")[0] for key in written} for date in person_details(person)["proposed"]}, set(written))
         for person, date in written.items():
             with self.subTest(person=person):
                 details = person_details(person)
@@ -129,7 +142,10 @@ class DataTests(unittest.TestCase):
         for person in self.people:
             self.assertTrue(person["name"])
             self.assertIn(person["field"], FIELDS)
-            self.assertIn(person["precision"], ("day", "month", "year"))
+            self.assertRegex(person["birth"], {
+                "day": r"^-?\d+-\d\d-\d\d$", "month": r"^-?\d+-\d\d$", "year": r"^-?\d+$", "decade": r"^-?\d+0s$",
+                "century": r"^-?\d+c$", "millennium": r"^-?\d+m$", "active": r"^-?\d+(-\d\d)*[scm]?$", "unknown": "^$",
+            }[person["precision"]])
             self.assertEqual(bool(person["latitude"]), bool(person["timezone"]), person["id"])
             if person["precision"] == "day":
                 Moment.parse(person["birth"] + "T12:00:00+00:00")
@@ -141,7 +157,16 @@ class DataTests(unittest.TestCase):
                 self.assertEqual("name" in person, person["id"] not in listed, person["id"])
 
     def test_no_children(self):
-        self.assertFalse([person["id"] for person in self.people if not person["death"] and person["birth"] > "2009"])
+        living = [person for person in self.people if not person["death"] and not person["birth"].startswith("-")]
+        self.assertFalse([person["id"] for person in living if person["birth"] > "2009"])
+        # A decade or century that begins earlier can still end in the years of the children.
+        self.assertFalse([person["id"] for person in living if person["precision"] in ("decade", "century") and person["birth"] >= "2000s"])
+
+    def test_the_great_people_of_asia_and_antiquity_are_there(self):
+        listed = {person["name"] for person in self.people}
+        for name in ("Plato", "Pythagoras", "Homer", "Moses", "Abraham", "Laozi", "Imhotep", "Akhenaten", "Zoroaster", "Kalidasa", "Gilgamesh", "Yellow Emperor", "Wu Zhen", "Ma Yuan"):
+            with self.subTest(name=name):
+                self.assertTrue(name in listed)
 
     def test_every_time_belongs_to_a_whole_date(self):
         whole = {person["id"] for person in self.people if person["precision"] == "day"}

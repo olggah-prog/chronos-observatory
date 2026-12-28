@@ -33,13 +33,13 @@ export default function PersonBar({ person, dayOnly, addressOf, second }) {
     <section aria-label="Whose chart it is" className="mt-5 px-1 flex flex-wrap items-baseline gap-x-6 gap-y-1.5">
       <div className="flex flex-wrap items-baseline gap-x-3">
         <h2 className="text-lg text-white">{person.name}</h2>
-        <span className="text-[12px] text-slate-400">{own ? 'My chart, kept only in this browser' : [lifeYears(person), person.description || FIELDS[person.field]].join(' · ')}</span>
+        <span className="text-[12px] text-slate-400">{own ? 'My chart, kept only in this browser' : [lifeYears(person), person.description || FIELDS[person.field]].filter(Boolean).join(' · ')}</span>
       </div>
       {!second && <a href="/people" className={'sm:ms-auto text-[11px] text-slate-300 ' + LINK}>All people</a>}
       <p className="w-full text-[12px] leading-relaxed text-slate-400">
         {proposal && <>
           <span className="text-slate-300">The date of birth is not known; {born} is a hypothesis.</span> {proposal.by}: {proposal.why}. Source: <Source source={proposal.source}/>.{' '}
-          Other proposed dates: {person.proposed.filter(date => date !== proposal).map((date, index) => <span key={date.id}>{index > 0 && ', '}<a href={addressOf(date.id)} title={date.by} className={LINK}>{knownDate(date.birth)}</a></span>)}.{' '}
+          {person.proposed.length > 1 && <>Other proposed dates: {person.proposed.filter(date => date !== proposal).map((date, index) => <span key={date.id}>{index > 0 && ', '}<a href={addressOf(date.id)} title={date.by} className={LINK}>{knownDate(date.birth)}</a></span>)}.{' '}</>}
         </>}
         {born && !proposal && <>Born {born}{oldStyle && t` · ${oldStyle} in the old calendar, as the source has it`}. Source: <Source source={person.sources[0]}/>, CC0{timeSource && <>; time: <Source source={timeSource}/>, CC BY-SA 4.0</>}. </>}
         {doubts.map(doubt => <span key={doubt} className="text-slate-300">{doubt} </span>)}

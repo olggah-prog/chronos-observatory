@@ -10,18 +10,19 @@ const LINK = 'underline underline-offset-2 hover:text-slate-100 disabled:opacity
 const ROW = 'border-b border-white/[0.06] grid grid-cols-[minmax(0,1fr)_auto] sm:grid-cols-[minmax(0,1fr)_9.5rem_5.5rem] items-center gap-x-4'
 const TRANSITS = 'text-end text-[11px] text-slate-400 underline underline-offset-2 hover:text-slate-100'
 
-// Nobody knows the date of birth, so there is a chart for each date that has been proposed.
+// Nobody knows the date of birth for certain, so there is a chart for each date that has been proposed.
 function PersonWithProposedDates({ person: { name, matched_name, life, description, proposed } }) {
   return (
     <li className="border-b border-white/[0.06] py-2.5">
       <span className="block text-[14px] text-slate-100">{name}{matched_name && <span className="text-slate-400"> · {matched_name}</span>}</span>
       <span className="block text-[11px] text-slate-400">{life} · {description}</span>
-      <p className="mt-1.5 text-[11px] text-slate-400">The date of birth is not known. These dates have been proposed; each has its own chart:</p>
+      <p className="mt-1.5 text-[11px] text-slate-400">{proposed.length > 1 ? 'The date of birth is not known. These dates have been proposed; each has its own chart:'
+        : 'The date of birth is not known. One has been proposed:'}</p>
       <ul className="mt-1 ps-3 border-s border-white/10">
         {proposed.map(({ id, birth, by, why }) => (
           <li key={id} className="grid grid-cols-[minmax(0,1fr)_auto] sm:grid-cols-[minmax(0,1fr)_5.5rem] items-center gap-x-4">
-            <a href={chartAddress(id)} title={t`Chart for ${knownDate(birth)}`} className="min-w-0 py-1.5 sm:grid sm:grid-cols-[6.5rem_minmax(0,1fr)] hover:bg-white/[0.04]">
-              <span className="block text-[12px] text-slate-200">{knownDate(birth)}</span>
+            <a href={chartAddress(id)} title={t`Chart for ${knownDate(birth)}`} className="min-w-0 py-1.5 sm:grid sm:grid-cols-[8.5rem_minmax(0,1fr)] hover:bg-white/[0.04]">
+              <span className="block text-[12px] text-slate-200 whitespace-nowrap">{knownDate(birth)}</span>
               <span className="block text-[11px] leading-relaxed text-slate-400">{by}<span className="block text-slate-500">{why}</span></span>
             </a>
             <a href={chartAddress(id, true)} title={t`Today’s planets around the chart for ${knownDate(birth)}`} className={TRANSITS}>Transits</a>
@@ -37,7 +38,7 @@ function Person({ person }) {
   const text = (
     <>
       <span className="block text-[14px] text-slate-100">{name}{matched_name && <span className="text-slate-400"> · {matched_name}</span>}</span>
-      <span className="block text-[11px] text-slate-400 truncate">{lifeYears(person)} · {description || FIELDS[field]}</span>
+      <span className="block text-[11px] text-slate-400 truncate">{[lifeYears(person), description || FIELDS[field]].filter(Boolean).join(' · ')}</span>
     </>
   )
   // The planets of a whole month or year are not one chart, so there is none.
@@ -45,7 +46,7 @@ function Person({ person }) {
   return (
     <li className={ROW}>
       {exact ? <a href={chartAddress(id)} title={t`Chart of ${name}`} className="min-w-0 py-2.5 hover:bg-white/[0.04]">{text}</a> : <div className="min-w-0 py-2.5 opacity-60">{text}</div>}
-      <span className="hidden sm:block text-[11px] text-slate-400">{knownDate(birth)}<span className="block text-slate-500">{!exact ? 'day not known, no chart' : time_known ? 'time known' : ''}</span></span>
+      <span className="hidden sm:block text-[11px] text-slate-400">{birth && precision !== 'active' && knownDate(birth)}<span className="block text-slate-500">{!exact ? 'day not known, no chart' : time_known ? 'time known' : ''}</span></span>
       {exact ? <a href={chartAddress(id, true)} title={t`Today’s planets around the chart of ${name}`} className={TRANSITS}>Transits</a> : <span className="sm:hidden text-[11px] text-slate-500">no chart</span>}
     </li>
   )
