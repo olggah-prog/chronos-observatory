@@ -46,6 +46,126 @@ export const STAR_FACTS = {
   Zubeneshamali: { constellation: 'Libra', ly: 185, spectrum: 'B', name: 'northern claw (of the scorpion)', ptolemy: 'Jupiter and Mercury' },
 }
 
+// The stars that are shown only when they are chosen, by constellation. Mebsuta has its usual class, G, as data/hyg.csv
+// has a wrong one, and no distance to Polis. Ptolemy's likeness is missing where his part of the figure is not sure.
+const MORE_STAR_FACTS = {
+  Aries: {
+    Sheratan: { ly: 59, spectrum: 'A', name: 'the two signs', ptolemy: 'Mars and Saturn' },
+    Bharani: { ly: 166, spectrum: 'B', name: 'a lunar mansion of India' },
+    Mesarthim: { ly: 164, spectrum: 'A', ptolemy: 'Mars and Saturn' },
+    Botein: { ly: 170, spectrum: 'K', name: 'the little belly', ptolemy: 'Venus' },
+  },
+  Taurus: {
+    Elnath: { ly: 134, spectrum: 'B', name: 'the butting one', ptolemy: 'Mars' },
+    Tianguan: { ly: 445, spectrum: 'B', name: 'gate of heaven', ptolemy: 'Mars' },
+    Chamukuy: { ly: 150, spectrum: 'A', ptolemy: 'Saturn, partly Mercury' },
+    Ain: { ly: 147, spectrum: 'K', name: 'the eye (of the bull)', ptolemy: 'Saturn, partly Mercury' },
+    'Prima Hyadum': { ly: 162, spectrum: 'G', name: 'first of the Hyades', ptolemy: 'Saturn, partly Mercury' },
+    'Secunda Hyadum': { ly: 156, spectrum: 'G', name: 'second of the Hyades', ptolemy: 'Saturn, partly Mercury' },
+  },
+  Gemini: {
+    Alhena: { ly: 109, spectrum: 'A', name: 'the brand (on the neck of a camel)', ptolemy: 'Mercury, partly Venus' },
+    Tejat: { ly: 232, spectrum: 'M', ptolemy: 'Mercury, partly Venus' },
+    Mebsuta: { ly: 845, spectrum: 'G', name: 'the outstretched paw (of a lion)' },
+    Propus: { ly: 385, spectrum: 'M', name: 'the forward foot', ptolemy: 'Mercury, partly Venus' },
+    Alzirr: { ly: 59, spectrum: 'F', name: 'the button', ptolemy: 'Mercury, partly Venus' },
+    Wasat: { ly: 60, spectrum: 'F', name: 'the middle', ptolemy: 'Saturn' },
+    Mekbuda: { ly: 1376, spectrum: 'G', name: 'the folded paw (of a lion)' },
+  },
+  Cancer: {
+    Tarf: { ly: 303, spectrum: 'K', name: 'the glance (of the lion)' },
+    'Asellus Australis': { ly: 131, spectrum: 'K', name: 'southern donkey colt', ptolemy: 'Mars and the Sun' },
+    Acubens: { ly: 188, spectrum: 'A', name: 'the claws', ptolemy: 'Saturn and Mercury' },
+    'Asellus Borealis': { ly: 181, spectrum: 'A', name: 'northern donkey colt', ptolemy: 'Mars and the Sun' },
+    Tegmine: { ly: 82, spectrum: 'G', name: 'the shell (of the crab)' },
+  },
+  Leo: {
+    Algieba: { ly: 130, spectrum: 'K', name: 'the forehead (of the lion)', ptolemy: 'Saturn, partly Mercury' },
+    Zosma: { ly: 58, spectrum: 'A', name: 'the girdle', ptolemy: 'Saturn and Venus' },
+    'Ras Elased Australis': { ly: 247, spectrum: 'G', name: 'southern star of the lion’s head', ptolemy: 'Saturn, partly Mars' },
+    Chertan: { ly: 165, spectrum: 'A', name: 'the rib (of the lion)' },
+    Adhafera: { ly: 274, spectrum: 'F', name: 'the braid (of the lion’s mane)', ptolemy: 'Saturn, partly Mercury' },
+    Subra: { ly: 130, spectrum: 'A' },
+    Rasalas: { ly: 124, spectrum: 'K', name: 'northern star of the lion’s head', ptolemy: 'Saturn, partly Mars' },
+    Alterf: { ly: 329, spectrum: 'K', name: 'the glance (of the lion)' },
+  },
+  Virgo: {
+    Porrima: { ly: 38, spectrum: 'F', name: 'a Roman goddess of prophecy', ptolemy: 'Mercury, partly Venus' },
+    Heze: { ly: 74, spectrum: 'A' },
+    Minelauva: { ly: 198, spectrum: 'M', ptolemy: 'Mercury, partly Venus' },
+    Zavijava: { ly: 36, spectrum: 'F', name: 'corner of the barking dog', ptolemy: 'Mercury, partly Mars' },
+    Zaniah: { ly: 265, spectrum: 'A', name: 'the corner', ptolemy: 'Mercury, partly Venus' },
+    Syrma: { ly: 73, spectrum: 'F', name: 'the trailing robe', ptolemy: 'Mercury, partly Mars' },
+    Kang: { ly: 255, spectrum: 'K', name: 'the neck, a lunar mansion of China', ptolemy: 'Mercury, partly Mars' },
+    Khambalia: { ly: 186, spectrum: 'A', ptolemy: 'Mercury, partly Mars' },
+  },
+  Libra: {
+    Brachium: { ly: 288, spectrum: 'M', name: 'the arm' },
+    Zubenelhakrabi: { ly: 163, spectrum: 'K', name: 'claw of the scorpion', ptolemy: 'Saturn, partly Mars' },
+  },
+  Scorpius: {
+    Dschubba: { ly: 491, spectrum: 'B', name: 'the forehead (of the scorpion)', ptolemy: 'Mars, partly Saturn' },
+    Larawag: { ly: 64, spectrum: 'K', ptolemy: 'Saturn, partly Venus' },
+    Girtab: { ly: 483, spectrum: 'B', name: 'the scorpion', ptolemy: 'Saturn, partly Venus' },
+    Lesath: { ly: 576, spectrum: 'B', name: 'the sting', ptolemy: 'Mercury and Mars' },
+    Paikauhale: { ly: 474, spectrum: 'B', ptolemy: 'Mars, partly Jupiter' },
+    Alniyat: { ly: 697, spectrum: 'B', ptolemy: 'Mars, partly Jupiter' },
+    Fang: { ly: 586, spectrum: 'B', name: 'the room, a lunar mansion of China', ptolemy: 'Mars, partly Saturn' },
+    Xamidimura: { ly: 501, spectrum: 'B', name: 'eyes of the lion', ptolemy: 'Saturn, partly Venus' },
+    Pipirima: { ly: 474, spectrum: 'B', ptolemy: 'Saturn, partly Venus' },
+    Iklil: { ly: 472, spectrum: 'B', name: 'the crown (of the forehead)' },
+    Jabbah: { ly: 474, spectrum: 'B', name: 'the forehead (of the scorpion)' },
+  },
+  Ophiuchus: {
+    Rasalhague: { ly: 49, spectrum: 'A', name: 'head of the serpent bearer', ptolemy: 'Saturn, partly Venus' },
+    Sabik: { ly: 88, spectrum: 'A', name: 'the preceding one', ptolemy: 'Saturn, partly Venus' },
+    'Yed Prior': { ly: 171, spectrum: 'M', name: 'the hand, the star ahead', ptolemy: 'Saturn, partly Venus' },
+    Cebalrai: { ly: 82, spectrum: 'K', name: 'the shepherd’s dog', ptolemy: 'Saturn, partly Venus' },
+    'Yed Posterior': { ly: 106, spectrum: 'G', name: 'the hand, the star behind', ptolemy: 'Saturn, partly Venus' },
+    Marfik: { ly: 173, spectrum: 'A', name: 'the elbow', ptolemy: 'Saturn, partly Venus' },
+  },
+  Sagittarius: {
+    'Kaus Australis': { ly: 143, spectrum: 'B', name: 'southern part of the bow', ptolemy: 'Jupiter and Mars' },
+    Ascella: { ly: 88, spectrum: 'A', name: 'the armpit' },
+    'Kaus Media': { ly: 348, spectrum: 'K', name: 'middle of the bow', ptolemy: 'Jupiter and Mars' },
+    'Kaus Borealis': { ly: 78, spectrum: 'K', name: 'northern part of the bow', ptolemy: 'Jupiter and Mars' },
+    Albaldah: { ly: 510, spectrum: 'F', name: 'the town' },
+    Alnasl: { ly: 97, spectrum: 'K', name: 'the arrowhead', ptolemy: 'Mars and the Moon' },
+    Polis: { spectrum: 'B', name: 'the city', ptolemy: 'Jupiter and Mars' },
+    Rukbat: { ly: 182, spectrum: 'B', name: 'the archer’s knee' },
+    'Arkab Prior': { ly: 314, spectrum: 'B', name: 'the hamstring, the star ahead', ptolemy: 'Jupiter and Saturn' },
+    'Arkab Posterior': { ly: 134, spectrum: 'F', name: 'the hamstring, the star behind', ptolemy: 'Jupiter and Saturn' },
+    Terebellum: { ly: 85, spectrum: 'G', ptolemy: 'Venus, partly Saturn' },
+    Ainalrami: { ly: 1125, spectrum: 'K', name: 'the archer’s eye', ptolemy: 'the Sun and Mars' },
+  },
+  Capricornus: {
+    Algedi: { ly: 106, spectrum: 'G', name: 'the goat', ptolemy: 'Venus, partly Mars' },
+    Nashira: { ly: 157, spectrum: 'A', name: 'the lucky star of Nashira', ptolemy: 'Saturn and Jupiter' },
+    Alshat: { ly: 253, spectrum: 'B', ptolemy: 'Venus, partly Mars' },
+  },
+  Aquarius: {
+    Sadalsuud: { ly: 537, spectrum: 'G', name: 'the luckiest of the lucky', ptolemy: 'Saturn and Mercury' },
+    Sadalmelik: { ly: 524, spectrum: 'G', name: 'lucky star of the king', ptolemy: 'Saturn and Mercury' },
+    Skat: { ly: 161, spectrum: 'A', name: 'the leg' },
+    Albali: { ly: 208, spectrum: 'A', name: 'the swallower', ptolemy: 'Saturn and Mercury' },
+    Sadachbia: { ly: 164, spectrum: 'A', name: 'lucky star of the tents' },
+    Ancha: { ly: 187, spectrum: 'G' },
+    Situla: { ly: 214, spectrum: 'K', name: 'the bucket' },
+  },
+  Pisces: {
+    Alpherg: { ly: 350, spectrum: 'G', ptolemy: 'Saturn and Jupiter' },
+    Alrescha: { ly: 151, spectrum: 'A', name: 'the cord', ptolemy: 'Mars, partly Mercury' },
+    Torcular: { ly: 279, spectrum: 'K', name: 'the wine press', ptolemy: 'Saturn and Jupiter' },
+    Fumalsamakah: { ly: 408, spectrum: 'B', name: 'mouth of the fish', ptolemy: 'Mercury, partly Saturn' },
+    Revati: { ly: 174, spectrum: 'A', name: 'a lunar mansion of India', ptolemy: 'Saturn, partly Mercury' },
+  },
+}
+export const MORE_STARS = Object.entries(MORE_STAR_FACTS).map(([constellation, stars]) => ({ constellation, names: Object.keys(stars) }))
+export const MORE_STAR_NAMES = MORE_STARS.flatMap(({ names }) => names)
+for (const [constellation, stars] of Object.entries(MORE_STAR_FACTS)) {
+  for (const [name, facts] of Object.entries(stars)) STAR_FACTS[name] = { constellation, ...facts }
+}
+
 export const SPECTRUM_COLOR = { B: 'blue-white', A: 'white', F: 'yellow-white', G: 'yellow', K: 'orange', M: 'red' }
 
 // `ruler` is the traditional one; Uranus, Neptune and Pluto were added after they were discovered.

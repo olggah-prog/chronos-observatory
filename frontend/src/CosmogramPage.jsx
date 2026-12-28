@@ -1,4 +1,5 @@
 import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react'
+import { MORE_STAR_NAMES } from './data/facts'
 import { flushSync } from 'react-dom'
 import AstroGlyph from './components/AstroGlyph'
 import BesideColumn from './components/BesideColumn'
@@ -322,7 +323,7 @@ export default function CosmogramPage() {
   const [chosenView, setView] = useState('local')
   const [shownAspects, setShownAspects] = useState(MAJOR_ASPECTS)
   const [hidden, setHidden] = useState([]) // planets, nodes and angles switched off
-  const [hiddenStars, setHiddenStars] = useState([])
+  const [hiddenStars, setHiddenStars] = useState(MORE_STAR_NAMES)
   const [cometChoice, setCometChoice] = useState(() => {
     const { instant, comet } = askedInAddress()
     return { bright: true, chosen: [], off: [], visited: comet && { id: comet, instant: instant ?? Date.now() } }
@@ -456,6 +457,8 @@ export default function CosmogramPage() {
   const angles = view === 'local' ? (natal?.data || data)?.angles : null
   const selected = data && (findSelected(selectedKey, { mansionRings, comets, points, planets, natalPlanets, angles, stars, seasons, aspects })
     || (planets.length ? { kind: 'body', body: planets[0], name: planets[0].name } : null))
+  // A card tells about the usual stars even when they are off, and about the others only when they are chosen.
+  const cardStarContacts = starContacts.filter(({ star }) => !MORE_STAR_NAMES.includes(star) || !hiddenStars.includes(star) || star === selected?.star?.name)
   const selectedBody = ['body', 'point'].includes(selected?.kind) ? selected.name : null
   // Aspects of the selected planet or angle come first.
   const isOwn = a => selected && 'name' in selected && (a.planet1 === selected.name || a.planet2 === selected.name)
@@ -1376,7 +1379,7 @@ export default function CosmogramPage() {
                 place={chartPlace} className={beside === 'eclipse' ? 'order-first' : ''}
                 load={loadEclipseOnEarth} open={globeOpen} onOpenChange={setGlobeOpen}/>}
               {selected && <SelectedCard selected={selected} pointOrb={pointOrb} chart={data} natalChart={natal?.data} pair={pair} dayOnly={dayOnly} outerDayOnly={outerDayOnly} planets={planets} natalPlanets={natalPlanets} points={points} angles={angles} mansionRings={mansionRings} unequalNakshatras={mansionChoice.unequal}
-                stars={stars.filter(star => !hiddenStars.includes(star.name))} starContacts={starContacts} cometContacts={cometContacts} season={season} brightness={brightness}
+                stars={stars.filter(star => !hiddenStars.includes(star.name))} starContacts={cardStarContacts} cometContacts={cometContacts} season={season} brightness={brightness}
                 clock={line.clock} loadCycle={loadCycle} onPickMoment={jumpTo}/>}
 
               <section className="border border-white/10 rounded p-4 bg-white/[0.025]">
@@ -1394,7 +1397,7 @@ export default function CosmogramPage() {
                 </div>
               </section>
 
-              {hiddenStars.length < stars.length && <section className="border border-white/10 rounded p-4 bg-white/[0.025]">
+              {stars.some(star => !hiddenStars.includes(star.name)) && <section className="border border-white/10 rounded p-4 bg-white/[0.025]">
                 <div className="text-[9px] tracking-[0.25em] text-slate-500 uppercase mb-3">Star conjunctions · orb {data.meta.star_orb}° · {listedStarContacts.length}</div>
                 <div className="space-y-2">
                   {listedStarContacts.map(c=><div key={c.star + c.body} className="flex items-center justify-between gap-2 text-[9px]">

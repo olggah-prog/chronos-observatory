@@ -1,7 +1,9 @@
 import math
+import re
 import unittest
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
+from pathlib import Path
 
 import swisseph as swe
 
@@ -10,6 +12,7 @@ from moments import Moment, parse_local
 from sky_engine import (
     BODY_MOTION,
     COSMOGRAM_STARS,
+    MORE_STARS,
     _get_declination_aspects,
     _get_major_aspects,
     _get_minor_aspects,
@@ -354,7 +357,12 @@ class StarTests(unittest.TestCase):
 
     def test_every_star_is_found_in_the_catalogue(self):
         stars = get_cosmogram_snapshot(self.MOMENT, 54.35, 18.65)["stars"]
-        self.assertEqual([star["name"] for star in stars], list(COSMOGRAM_STARS))
+        self.assertEqual([star["name"] for star in stars], [*COSMOGRAM_STARS, *MORE_STARS])
+
+    def test_the_page_knows_the_same_stars_to_choose(self):
+        facts = (Path(__file__).parents[1] / "frontend/src/data/facts.js").read_text(encoding="utf-8")
+        table = facts.split("const MORE_STAR_FACTS = {")[1].split("\n}\n")[0]
+        self.assertEqual(re.findall(r"^    '?([\w ]+?)'?: {", table, re.MULTILINE), list(MORE_STARS))
 
     def test_same_result_in_a_worker_thread(self):
         # Swiss Ephemeris keeps its settings per thread, and the server uses worker threads.
@@ -368,6 +376,7 @@ class StarTests(unittest.TestCase):
         for name, longitude, latitude in (
             ("Regulus", 149.83, 0.46), ("Spica", 203.84, -2.05), ("Aldebaran", 69.79, -5.47), ("Sirius", 104.08, -39.6),
             ("Beehive", 127.2, 1.56), ("Pleiades", 59.99, 4.05), ("Sargas", 265.6, -19.65),
+            ("Sadalmelik", 333.35, 10.66), ("Asellus Australis", 128.72, 0.08),
         ):
             self.assertAlmostEqual(stars[name]["longitude"], longitude, delta=0.02)
             self.assertAlmostEqual(stars[name]["latitude"], latitude, delta=0.02)

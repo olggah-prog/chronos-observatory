@@ -184,6 +184,107 @@ COSMOGRAM_STARS = {
     "Zubenelgenubi": "al-2Lib",
     "Zubeneshamali": "beLib",
 }
+# The other stars with well-known names in the twelve constellations of the zodiac and in Ophiuchus, which
+# the ecliptic crosses too. The page shows them only when they are chosen, and `risings.py` leaves them out.
+MORE_STARS = {
+    # Aries
+    "Sheratan": "beAri",
+    "Bharani": "41Ari",
+    "Mesarthim": "gaAri",
+    "Botein": "deAri",
+    # Taurus
+    "Elnath": "beTau",
+    "Tianguan": "zeTau",
+    "Chamukuy": "th-2Tau",
+    "Ain": "epTau",
+    "Prima Hyadum": "gaTau",
+    "Secunda Hyadum": "de-1Tau",
+    # Gemini
+    "Alhena": "gaGem",
+    "Tejat": "muGem",
+    "Mebsuta": "epGem",
+    "Propus": "etGem",
+    "Alzirr": "xiGem",
+    "Wasat": "deGem",
+    "Mekbuda": "zeGem",
+    # Cancer
+    "Tarf": "beCnc",
+    "Asellus Australis": "deCnc",
+    "Acubens": "alCnc",
+    "Asellus Borealis": "gaCnc",
+    "Tegmine": "zeCnc",
+    # Leo
+    "Algieba": "ga-1Leo",
+    "Zosma": "deLeo",
+    "Ras Elased Australis": "epLeo",
+    "Chertan": "thLeo",
+    "Adhafera": "zeLeo",
+    "Subra": "omiLeo",
+    "Rasalas": "muLeo",
+    "Alterf": "laLeo",
+    # Virgo
+    "Porrima": "gaVir",
+    "Heze": "zeVir",
+    "Minelauva": "deVir",
+    "Zavijava": "beVir",
+    "Zaniah": "etVir",
+    "Syrma": "ioVir",
+    "Kang": "kaVir",
+    "Khambalia": "laVir",
+    # Libra
+    "Brachium": "siLib",
+    "Zubenelhakrabi": "gaLib",
+    # Scorpius
+    "Dschubba": "deSco",
+    "Larawag": "epSco",
+    "Girtab": "kaSco",
+    "Lesath": "upSco",
+    "Paikauhale": "taSco",
+    "Alniyat": "siSco",
+    "Fang": "piSco",
+    "Xamidimura": "mu-1Sco",
+    "Pipirima": "mu-2Sco",
+    "Iklil": "rhSco",
+    "Jabbah": "nuSco",
+    # Ophiuchus
+    "Rasalhague": "alOph",
+    "Sabik": "etOph",
+    "Yed Prior": "deOph",
+    "Cebalrai": "beOph",
+    "Yed Posterior": "epOph",
+    "Marfik": "laOph",
+    # Sagittarius
+    "Kaus Australis": "epSgr",
+    "Ascella": "zeSgr",
+    "Kaus Media": "deSgr",
+    "Kaus Borealis": "laSgr",
+    "Albaldah": "piSgr",
+    "Alnasl": "ga-2Sgr",
+    "Polis": "muSgr",
+    "Rukbat": "alSgr",
+    "Arkab Prior": "be-1Sgr",
+    "Arkab Posterior": "be-2Sgr",
+    "Terebellum": "omeSgr",
+    "Ainalrami": "nu-1Sgr",
+    # Capricornus
+    "Algedi": "al-2Cap",
+    "Nashira": "gaCap",
+    "Alshat": "nuCap",
+    # Aquarius
+    "Sadalsuud": "beAqr",
+    "Sadalmelik": "alAqr",
+    "Skat": "deAqr",
+    "Albali": "epAqr",
+    "Sadachbia": "gaAqr",
+    "Ancha": "thAqr",
+    "Situla": "kaAqr",
+    # Pisces
+    "Alpherg": "etPsc",
+    "Alrescha": "alPsc",
+    "Torcular": "omiPsc",
+    "Fumalsamakah": "bePsc",
+    "Revati": "zePsc",
+}
 STAR_ORB = 2.0  # the same as in _get_fixed_stars
 
 SUPPORTED_HOUSE_SYSTEMS = {"P", "W", "A", "K", "R", "C"}
@@ -302,7 +403,7 @@ def _use_ephemeris() -> None:
 
 def _get_cosmogram_stars(jd: float, flag: int) -> list:
     stars = []
-    for name, designation in COSMOGRAM_STARS.items():
+    for name, designation in {**COSMOGRAM_STARS, **MORE_STARS}.items():
         values = swe.fixstar2_ut("," + designation, jd, flag)[0]
         longitude = round(values[0] % 360.0, 6)
         stars.append({
