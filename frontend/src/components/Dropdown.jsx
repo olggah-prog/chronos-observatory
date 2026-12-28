@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from 'react'
 // middle under the button, or on a phone under the whole group.
 // With `atRight`, its right end is under that of the button.
 // `children` can be a function; it gets the one that closes the panel.
-export default function Dropdown({ id, text, buttonLabel, panelLabel, panelClass, below, center, atRight, disabled, before, children }) {
+export default function Dropdown({ id, text, buttonLabel, panelLabel, panelClass, below, center, atRight, disabled, children }) {
   const [open, setOpen] = useState(false)
   const root = useRef(null)
   const opener = useRef(null)
@@ -39,7 +39,6 @@ export default function Dropdown({ id, text, buttonLabel, panelLabel, panelClass
 
   return (
     <div ref={root} className={'flex items-center gap-1 ' + (below || atRight ? 'relative' : center ? 'sm:relative' : '')}>
-      {before}
       <button ref={opener} type="button" disabled={disabled} aria-label={buttonLabel} aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)}
         className={'flex items-center hover:text-slate-100 disabled:opacity-40 ' + look}>
         {text}
