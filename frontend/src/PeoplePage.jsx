@@ -1,46 +1,14 @@
-import { useEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import LanguageChoice from './components/LanguageChoice'
+import { usePeople } from './hooks/usePeople'
 import { dateName, localOf, clockOf } from './utils/calendar'
 import { FIELDS, addFromFile, chartAddress, chartsAsFile, deleteChart, knownDate, lifeYears, loadCharts } from './utils/people'
-import { language, t } from './i18n'
+import { t } from './i18n'
 
-const API_BASE = import.meta.env.VITE_API_URL || ''
-const SEARCH_DELAY_MS = 200
 const TITLE = 'text-[10px] tracking-[0.25em] text-slate-500 uppercase'
 const LINK = 'underline underline-offset-2 hover:text-slate-100 disabled:opacity-40'
 const ROW = 'border-b border-white/[0.06] grid grid-cols-[minmax(0,1fr)_auto] sm:grid-cols-[minmax(0,1fr)_9.5rem_5.5rem] items-center gap-x-4'
 const TRANSITS = 'text-end text-[11px] text-slate-400 underline underline-offset-2 hover:text-slate-100'
-
-// The list of the server for this search; `more()` adds the next part to it.
-function usePeople(query, field, withTime) {
-  const [state, setState] = useState({ people: [], more: false, status: 'loading' })
-  const request = useRef(null)
-
-  async function load(start) {
-    request.current?.abort()
-    const { signal } = request.current = new AbortController()
-    setState(before => ({ ...before, status: 'loading' }))
-    try {
-      const params = new URLSearchParams({ q: query, start, lang: language, with_time: withTime, ...(field && { field }) })
-      const response = await fetch(`${API_BASE}/api/people?${params}`, { signal })
-      if (!response.ok) throw new Error('Search failed')
-      const { people, more } = await response.json()
-      setState(before => ({ people: start ? [...before.people, ...people] : people, more, status: 'done' }))
-    } catch {
-      if (!signal.aborted) setState(before => ({ ...before, status: 'failed' }))
-    }
-  }
-
-  useEffect(() => {
-    const timer = setTimeout(() => load(0), query ? SEARCH_DELAY_MS : 0)
-    return () => {
-      clearTimeout(timer)
-      request.current?.abort()
-    }
-  }, [query, field, withTime])
-
-  return { ...state, loadMore: () => load(state.people.length) }
-}
 
 // Nobody knows the date of birth, so there is a chart for each date that has been proposed.
 function PersonWithProposedDates({ person: { name, matched_name, life, description, proposed } }) {

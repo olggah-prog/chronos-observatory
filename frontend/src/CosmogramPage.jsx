@@ -9,12 +9,15 @@ import CosmogramWheel from './components/CosmogramWheel'
 import DateTimeFields from './components/DateTimeFields'
 import EclipseOnEarth from './components/EclipseOnEarth'
 import EventBar from './components/EventBar'
+import EventsBeside from './components/EventsBeside'
 import HistoryBar from './components/HistoryBar'
 import LanguageChoice from './components/LanguageChoice'
 import PageLinks from './components/PageLinks'
+import PeopleBeside from './components/PeopleBeside'
 import PersonBar from './components/PersonBar'
 import PersonSearch from './components/PersonSearch'
 import SaveChart from './components/SaveChart'
+import SeasonOnEarth from './components/SeasonOnEarth'
 import SelectedCard from './components/SelectedCard'
 import Timeline from './components/Timeline'
 import TransitBar from './components/TransitBar'
@@ -43,12 +46,15 @@ import { language, t } from './i18n'
 const RealSkyBeside = lazy(() => import('./components/RealSkyBeside'))
 const SkyPorthole = lazy(() => import('./components/SkyPorthole'))
 const AncientSkiesHall = lazy(() => import('./components/AncientSkiesHall'))
+const HallBeside = lazy(() => import('./components/HallBeside'))
+const JyotishBeside = lazy(() => import('./components/JyotishBeside'))
 const JyotishWindow = lazy(() => import('./components/JyotishWindow'))
 const RealSkyWindow = lazy(() => import('./components/RealSkyWindow'))
 
 const API_BASE = import.meta.env.VITE_API_URL || ''
 
 const INPUT_CLASS = 'w-full bg-[#091321] border border-white/15 rounded px-2 py-2 text-xs text-slate-200'
+const ACTION_CLASS = 'py-1.5 underline underline-offset-2 hover:text-slate-100'
 const LABEL_CLASS = 'block text-[8px] tracking-[0.2em] text-slate-500 uppercase mb-1'
 
 // While time moves, the next chart is asked for only after the previous one has come,
@@ -332,6 +338,9 @@ export default function CosmogramPage() {
   const hall = useHall()
   const jyotish = useAddress('/jyotish')
   const [globeOpen, setGlobeOpen] = useState(false) // the large globe with the eclipse
+  const [seasonOpen, setSeasonOpen] = useState(false) // the large picture of solstices and equinoxes
+  const [besideId, setBeside] = useState(null) // what the upper row has opened beside the wheel: 'eclipse', 'season', 'hall', 'jyotish', 'people' or 'events'
+  const [skyGoal, setSkyGoal] = useState(null) // what the sky is turned to after a paran or a rising: { instant, items: [{ name, said }], chosen }
   const [searching, setSearching] = useState(false) // for the nearest eclipse, solstice or equinox
   const [error, setError] = useState('')
   const [formOpen, setFormOpen] = useState(false) // the date and the city are one line until they are to be changed
@@ -426,6 +435,13 @@ export default function CosmogramPage() {
   // They go by kind, and the closest of a kind is first, as `aspects` go by orb.
   const listedAspects = aspects.filter(a => MAJOR_ASPECTS.includes(a.type) || shownAspects.includes(a.type))
     .sort((a, b) => ASPECT_TYPES.indexOf(a.type) - ASPECT_TYPES.indexOf(b.type))
+
+  // Stars are where they stand in the chart, counted from the equinox.
+  const pointed = useMemo(() => skyGoal && data ? skyGoal.items.map(({ name, said }) => {
+    const star = data.stars.find(item => item.name === name)
+    const at = star && [star.longitude + (data.meta.zodiac === 'tropical' ? 0 : data.meta.ayanamsha_value), star.latitude]
+    return { name, at, chosen: name === skyGoal.chosen, said: Math.abs(Date.parse(data.timestamp_utc) - skyGoal.instant) < 60000 ? said : '' }
+  }) : undefined, [skyGoal, data])
 
   const mansionRings = useMemo(() => shownMansions(data?.mansions, mansionChoice), [data, mansionChoice])
   const angles = view === 'local' ? (natal?.data || data)?.angles : null
@@ -754,6 +770,7 @@ export default function CosmogramPage() {
     lastMoment.current = moment
     nextMoment.current = null
     dropPull()
+    setSkyGoal(null)
     setSelectedKey(bodyKey('Sun'))
     run()
   }
@@ -864,6 +881,7 @@ export default function CosmogramPage() {
   }
 
   function jumpTo(instant) {
+    setSkyGoal(null)
     setLine({ instant, clock: shownMoment.current.clock })
     settleAt(instant)
     travelTo(instant)
@@ -884,6 +902,7 @@ export default function CosmogramPage() {
       if (found.comet) return goToComet(found.comet, found.perihelion_utc)
       jumpTo(Date.parse(found.greatest_utc || found.exact_utc))
       setSelectedKey(bodyKey(found.body || 'Sun'))
+      setBeside(kind)
     } catch (err) {
       setError(err.name === 'TimeoutError' ? 'The server did not answer in time. Try again.' : err.message || NOT_FOUND)
     } finally {
@@ -926,6 +945,8 @@ export default function CosmogramPage() {
     return response.json()
   }
 
+  const loadJyotish = ({ instant, latitude, longitude }) => askJyotish('jyotish', { lat: latitude, lon: longitude }, instant)
+
   async function loadCycle(body, instant, zodiac, signal) {
     const dt = new Date(instant).toISOString().replace('Z', '+00:00')
     const response = await fetch(`${API_BASE}/api/planet-cycle?${new URLSearchParams({ dt, body, zodiac })}`, { signal })
@@ -949,10 +970,27 @@ export default function CosmogramPage() {
     return response.json()
   }
 
-  function goToRising({ body, star, utc }) {
+  // `items` are the bodies and stars that something happens to, the one to look at first: { name, said }.
+  function goToRising(utc, items) {
     setError('')
     jumpTo(Date.parse(utc))
-    setSelectedKey(star ? starKey(body) : bodyKey(body))
+    setSkyGoal({ instant: Date.parse(utc), items, chosen: items[0].name })
+    selectFromSky(items[0].name)
+    setBeside(null)
+    if (skyBeside.fits) skyBeside.setShown(true)
+  }
+
+  const selectFromSky = name => setSelectedKey(stars.some(star => star.name === name) ? starKey(name) : bodyKey(name))
+
+  // Whoever chooses a paran with a star looks for the star.
+  function goToParan({ body1, angle1, body2, angle2, star, middle_utc }) {
+    const items = [{ name: body1, said: angle1 }, { name: body2, said: angle2 }]
+    goToRising(middle_utc, star ? items.reverse() : items)
+  }
+
+  function pointSky(name) {
+    setSkyGoal({ ...skyGoal, chosen: name })
+    if (name) selectFromSky(name)
   }
 
   async function loadComets(signal) {
@@ -973,6 +1011,7 @@ export default function CosmogramPage() {
     setError('')
     jumpTo(Date.parse(greatest_utc))
     setSelectedKey(bodyKey(body))
+    setBeside('eclipse')
   }
 
   async function fetchChart(params, travels) {
@@ -1105,9 +1144,10 @@ export default function CosmogramPage() {
   }
 
   const isSkyKnown = data && !isPair && !caption.placeUnknown
+  const chartPlace = data && !caption.placeUnknown ? { name: caption.place, latitude: Number(shownMoment.current.lat), longitude: Number(shownMoment.current.lon) } : null
   const sky = isSkyKnown && {
     instant: Date.parse(data.timestamp_utc), clock: line.clock, zodiac, houseSystem: houseSystemShown, brightness, load: loadRealSky, show: skyShow,
-    place: { name: caption.place, latitude: Number(shownMoment.current.lat), longitude: Number(shownMoment.current.lon) },
+    place: chartPlace,
   }
   // What the ancient instruments are set for. Some of them need no place, and some no hour.
   const hallChart = data && !isPair ? {
@@ -1119,6 +1159,23 @@ export default function CosmogramPage() {
     instant: Date.parse((natal?.data || data).timestamp_utc), clock: natal ? natal.moment.clock : line.clock, name: person?.person.name,
     latitude: Number(birthMoment.lat), longitude: Number(birthMoment.lon), hasTime: !dayOnly, hasPlace: !birthMoment.placeUnknown,
   } : null
+  const jyotishDay = natal && data ? Date.parse(data.timestamp_utc) : null
+
+  // The upper row opens things beside the wheel, and again closes them. Where there is no room, they open large.
+  const beside = skyBeside.fits && data && !isPair ? besideId : null
+  const besideOr = (id, openLarge) => skyBeside.fits ? () => setBeside(beside === id ? null : id) : openLarge
+  const closeBeside = () => setBeside(null)
+
+  // A person or an event from the small window takes the place of the chart, and the transits stay.
+  async function showFound(find) {
+    setError('')
+    touched.current = true
+    try {
+      showPerson(await find(), Boolean(natal))
+    } catch (err) {
+      setError(err.message)
+    }
+  }
 
   return (
     <main className="min-h-screen text-slate-100" style={{background:`radial-gradient(ellipse at 50% 30%, ${neutral('#101b29', brightness)} 0%, ${neutral('#070e18', brightness)} 54%, ${neutral('#03070d', brightness)} 100%)`}}>
@@ -1230,13 +1287,13 @@ export default function CosmogramPage() {
           {formFloats && error && <div className="sm:col-span-2 lg:col-span-6 text-red-300 text-xs">{error}</div>}
         </form>
         <TransitBar mode={mode} natal={natal} orb={orb} onOrbChange={isPair ? setSynastryOrb : setTransitOrb} disabled={loading || !ready} onChange={changeMode} brightness={brightness}>
-          {data && !isPair && <EventBar instant={Date.parse(data.timestamp_utc)} place={line.clock} disabled={loading} searching={searching} onEvent={goToEvent}
+          {data && !isPair && <EventBar instant={Date.parse(data.timestamp_utc)} place={line.clock} disabled={loading} searching={searching} onEvent={goToEvent} onSeason={besideOr('season', () => setSeasonOpen(true))} seasonShown={beside === 'season'}
             loadEclipses={loadEclipses} onPickEclipse={goToEclipse}
-            horizon={!caption.placeUnknown} stars={stars} loadParans={async (...span) => (await loadFromHorizon('parans', ...span)).parans} onPickParan={({ body1, middle_utc }) => goToRising({ body: body1, utc: middle_utc })}
-            loadRisings={(...span) => loadFromHorizon('risings', ...span)} onPickRising={goToRising} brightness={brightness}>
-            <PageLinks onOpenHall={hall.enter} onOpenJyotish={jyotish.enter}/>
+            horizon={!caption.placeUnknown} stars={stars} loadParans={async (...span) => (await loadFromHorizon('parans', ...span)).parans} onPickParan={goToParan}
+            loadRisings={(...span) => loadFromHorizon('risings', ...span)} onPickRising={({ body, utc, said }) => goToRising(utc, [{ name: body, said }])} brightness={brightness}>
+            <PageLinks beside={beside} open={{ hall: besideOr('hall', hall.enter), jyotish: besideOr('jyotish', jyotish.enter), people: besideOr('people'), events: besideOr('events'), comets: false }}/>
           </EventBar>}
-          {(!data || isPair) && <PageLinks withComets={!data && !loading} onOpenHall={isPair ? undefined : hall.enter}/>}
+          {(!data || isPair) && <PageLinks open={{ hall: !isPair && hall.enter, jyotish: false, ...((data || loading) && { comets: false }) }}/>}
         </TransitBar>
         {person && data && (person.event ? <HistoryBar event={person.event} dayOnly={dayOnly}/> : <PersonBar person={person.person} dayOnly={dayOnly} addressOf={id => chartAddress(id, hasTransits, natal?.second?.person?.id)}/>)}
         {isPair && natal.second.person && (natal.second.event ? <HistoryBar event={natal.second.event}/>
@@ -1266,7 +1323,11 @@ export default function CosmogramPage() {
                 view={view} onViewChange={setView} zodiac={zodiac} onZodiacChange={changeZodiac}
                 houseSystem={houseSystem} houseSystemShown={loading ? houseSystem : houseSystemShown} onHouseSystemChange={changeHouseSystem}
                 seasons={seasons} skyNote={isPair ? '' : [eclipseNote, seasonNote].filter(Boolean).join(' · ')}
-                skyAction={eclipse && !isPair && <button type="button" onClick={() => setGlobeOpen(true)} className="py-1.5 underline underline-offset-2 hover:text-slate-100">See it on the globe</button>}
+                skyAction={!isPair && <>
+                  {eclipse && <button type="button" onClick={() => setGlobeOpen(true)} className={ACTION_CLASS}>See it on the globe</button>}
+                  {season && beside !== 'season' && <button type="button" onClick={besideOr('season', () => setSeasonOpen(true))} className={ACTION_CLASS}>See it in a picture</button>}
+                  {sky && pointed && !skyBeside.shown && <button type="button" onClick={() => setSkyOpen(true)} className={ACTION_CLASS}>{t`See in the sky: ${pointed.map(({ name }) => t(name)).join(', ')}`}</button>}
+                </>}
                 timeline={!isPair && <Timeline label={natal && 'Transits'} dayOnly={!natal && dayOnly} start={line} place={line.clock} disabled={loading} isBehind={() => Boolean(nextMoment.current)} onMove={travelTo} onStop={settleAt} wheelAt={() => wheel.current.instant} haltWheel={haltWheel}
                   onNow={() => jumpTo(Math.floor(Date.now() / 60000) * 60000)} onReturn={() => jumpTo(origin)}/>}/>
               <div style={neutralPart(brightness)}><OldDateNote local={natal ? Math.min(caption.local, localOf(natal.moment.datetime)) : caption.local}/></div>
@@ -1279,10 +1340,18 @@ export default function CosmogramPage() {
               </div>
             </div>
 
-            <aside style={neutralPart(brightness)} className="space-y-5">
-              {sky && skyBeside.shown && <Suspense fallback={null}><RealSkyBeside {...sky} instantOfWheel={() => wheel.current?.instant} onOpen={() => setSkyOpen(true)} onHide={() => skyBeside.setShown(false)}/></Suspense>}
+            <aside style={neutralPart(brightness)} className="flex flex-col gap-5">
+              {!isPair && seasons.length > 0 && <SeasonOnEarth points={seasons} today={season} instant={Date.parse(data.timestamp_utc)} clock={line.clock} brightness={brightness} disabled={loading}
+                place={chartPlace} shown={beside === 'season'} onHide={closeBeside} open={seasonOpen} onOpenChange={setSeasonOpen} onPick={jumpTo}/>}
+              {beside === 'people' && <PeopleBeside shown={person?.person?.id} disabled={loading} onPick={id => showFound(() => findPerson(id))} onHide={closeBeside}/>}
+              {beside === 'events' && <EventsBeside shown={person?.event?.id} disabled={loading} onPick={id => showFound(() => findEvent(id))} onHide={closeBeside}/>}
+              <Suspense fallback={null}>
+                {beside === 'hall' && <HallBeside chart={hallChart} brightness={brightness} loadYear={loadSkyYear} loadCycle={loadChineseYears} onOpen={id => id ? hall.open(id) : hall.enter()} onHide={closeBeside}/>}
+                {beside === 'jyotish' && <JyotishBeside birth={jyotishBirth} day={jyotishDay} nakshatras={data.mansions.indian} brightness={brightness} load={loadJyotish} onOpen={jyotish.enter} onHide={closeBeside}/>}
+              </Suspense>
+              {sky && skyBeside.shown && <Suspense fallback={null}><RealSkyBeside {...sky} pointed={pointed} stars={stars} onPoint={pointSky} instantOfWheel={() => wheel.current?.instant} onOpen={() => setSkyOpen(true)} onHide={() => skyBeside.setShown(false)}/></Suspense>}
               {eclipse && !isPair && <EclipseOnEarth key={eclipse.greatest_utc} eclipse={eclipse} instant={Date.parse(data.timestamp_utc)} clock={line.clock} brightness={brightness}
-                place={caption.placeUnknown ? null : { name: caption.place, latitude: Number(shownMoment.current.lat), longitude: Number(shownMoment.current.lon) }}
+                place={chartPlace} className={beside === 'eclipse' ? 'order-first' : ''}
                 load={loadEclipseOnEarth} open={globeOpen} onOpenChange={setGlobeOpen}/>}
               {selected && <SelectedCard selected={selected} chart={data} natalChart={natal?.data} pair={pair} dayOnly={dayOnly} outerDayOnly={outerDayOnly} planets={planets} natalPlanets={natalPlanets} points={points} angles={angles} mansionRings={mansionRings} unequalNakshatras={mansionChoice.unequal}
                 stars={stars.filter(star => !hiddenStars.includes(star.name))} starContacts={starContacts} cometContacts={cometContacts} season={season} brightness={brightness}
@@ -1316,9 +1385,9 @@ export default function CosmogramPage() {
             </aside>
           </div>
         )}
-        {sky && skyOpen && <Suspense fallback={null}><RealSkyWindow {...sky} onShowChange={setSkyShow} onPick={jumpTo} onClose={() => setSkyOpen(false)}/></Suspense>}
-        {jyotish.isOpen && jyotishBirth && <Suspense fallback={null}><JyotishWindow birth={jyotishBirth} day={natal ? Date.parse(data.timestamp_utc) : null} nakshatras={data.mansions.indian} brightness={brightness}
-          load={({ instant, latitude, longitude }) => askJyotish('jyotish', { lat: latitude, lon: longitude }, instant)} loadDays={(from, days) => askJyotish('jyotish/days', { days }, from)}
+        {sky && skyOpen && <Suspense fallback={null}><RealSkyWindow {...sky} pointed={pointed} onShowChange={setSkyShow} onPick={jumpTo} onClose={() => setSkyOpen(false)}/></Suspense>}
+        {jyotish.isOpen && jyotishBirth && <Suspense fallback={null}><JyotishWindow birth={jyotishBirth} day={jyotishDay} nakshatras={data.mansions.indian} brightness={brightness}
+          load={loadJyotish} loadDays={(from, days) => askJyotish('jyotish/days', { days }, from)}
           onPick={instant => natal ? jumpTo(instant) : showTransits(instant)} onClose={jyotish.leave}/></Suspense>}
         {hall.isOpen && <Suspense fallback={null}><AncientSkiesHall hall={hall} onLeave={keepForReload} chart={hallChart} note={loading ? 'Calculating…' : error || (isPair ? 'Choose one chart on the cosmogram first' : 'Choose a city on the cosmogram first')}
           brightness={brightness} loadYear={loadSkyYear} loadCycle={loadChineseYears} onPick={jumpTo}/></Suspense>}

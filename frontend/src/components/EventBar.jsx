@@ -9,11 +9,12 @@ import RisingList from './RisingList'
  * Comets have their own menu, see CometControls.
  * `instant` is where the chart stands, by the clock of `place`.
  * `onEvent(kind, direction)` goes to the nearest 'eclipse' or 'season' (a solstice or equinox).
+ * `onSeason()` shows the picture of solstices and equinoxes, and `seasonShown` says that it is there.
  * `loadEclipses` and `onPickEclipse` are for the list of eclipses, see EclipseList.
  * `loadParans`, `onPickParan`, `loadRisings` and `onPickRising` are for the lists of what happens on the horizon;
  * without a known place, `horizon` is false and they are not there. `children` stand at the end.
  */
-export default function EventBar({ instant, place, disabled, searching, onEvent, loadEclipses, onPickEclipse, horizon, stars, loadParans, onPickParan, loadRisings, onPickRising, brightness, children }) {
+export default function EventBar({ instant, place, disabled, searching, onEvent, onSeason, seasonShown, loadEclipses, onPickEclipse, horizon, stars, loadParans, onPickParan, loadRisings, onPickRising, brightness, children }) {
   const busy = disabled || searching
   return (
     <div role="group" aria-label="Events in the sky" className="relative sm:static flex flex-wrap items-center gap-x-1.5 sm:gap-x-3">
@@ -23,7 +24,10 @@ export default function EventBar({ instant, place, disabled, searching, onEvent,
             onPick={eclipse => { close(); onPickEclipse(eclipse) }}/>}
         </Dropdown>
       </EventJump>
-      <EventJump label="Season" what="solstice or equinox" disabled={busy} onJump={direction => onEvent('season', direction)}/>
+      <EventJump label="Season" what="solstice or equinox" disabled={busy} onJump={direction => onEvent('season', direction)}>
+        <button type="button" disabled={disabled} aria-pressed={seasonShown} onClick={onSeason} title="How the Sun lights the Earth on this day, at a solstice and at an equinox"
+          className="py-1.5 text-[11px] tracking-[0.12em] uppercase text-slate-100 hover:text-white hover:underline aria-pressed:text-white aria-pressed:underline underline-offset-4 disabled:opacity-40">Season</button>
+      </EventJump>
       {horizon && <>
         <Dropdown center id="paran-panel" text="Parans" buttonLabel="Parans of a day" panelLabel="Parans of a day" panelClass="w-[22.5rem] max-w-[calc(100vw-3.5rem)]" disabled={disabled}>
           {close => <ParanList instant={instant} place={place} stars={stars} brightness={brightness} disabled={disabled} load={loadParans}

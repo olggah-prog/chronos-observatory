@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { brightPlanet, brightRetrograde } from '../utils/brightness'
 import { SIGNS, SIZE, degreeOf, placeOf, placesBeside, placesIn } from '../utils/jyotish'
 import { PLANET_META } from '../utils/planets'
@@ -6,7 +6,7 @@ import { t } from '../i18n'
 import { GlyphPath } from './AstroGlyph'
 
 const LINE = 'rgba(203,213,225,0.55)'
-const MARGIN = 72 // for the planets of the day
+const [WIDE, NARROW] = [72, 3] // around the square: with the planets of the day, and in a `bare` chart without them
 const PLANET = 34
 const OF_DAY = 24
 const outline = points => 'M' + points.map(point => point.join(' ')).join('L') + 'Z'
@@ -22,13 +22,16 @@ function pressable(key, chosen, label, onChoose) {
 /**
  * The chart as a square in the northern or the southern `style`. `inside` are the planets of the birth, { key, name, sign, longitude, backwards }, and
  * 'ASC' among them; `outside` those of the day, which stand beside the houses. Without `degrees` the numbers under the symbols are left out.
+ * A `bare` one is only a picture: nothing in it can be chosen, and there is no room around it.
  * `first` is the sign of the first house, `lit` the signs that the chosen planet looks at, and `litColor` its colour.
  */
-export default function JyotishChart({ style, first, inside, outside, degrees, elongation, dayElongation, chosen, lit, litName, brightness, onChoose, label }) {
+export default function JyotishChart({ style, first, inside, outside, degrees, elongation, dayElongation, chosen, lit, litName, bare, brightness, onChoose, label }) {
+  const margin = bare ? NARROW : WIDE
+  const press = (...args) => bare ? {} : pressable(...args)
   const drawing = useRef(null)
   const [unit, setUnit] = useState(1) // pixels
-  useEffect(() => {
-    const sizes = new ResizeObserver(() => setUnit(Math.min(drawing.current.clientWidth, drawing.current.clientHeight) / (SIZE + 2 * MARGIN) || 1))
+  useLayoutEffect(() => {
+    const sizes = new ResizeObserver(() => setUnit(Math.min(drawing.current.clientWidth, drawing.current.clientHeight) / (SIZE + 2 * margin) || 1))
     sizes.observe(drawing.current)
     return () => sizes.disconnect()
   }, [])
@@ -37,7 +40,7 @@ export default function JyotishChart({ style, first, inside, outside, degrees, e
   const red = brightRetrograde(brightness)
   const nameOf = name => t({ NNode: 'Rahu', SNode: 'Ketu' }[name] || name)
   return (
-    <svg ref={drawing} viewBox={`${-MARGIN} ${-MARGIN} ${SIZE + 2 * MARGIN} ${SIZE + 2 * MARGIN}`} role="group" aria-label={label} className="block w-full h-full select-none">
+    <svg ref={drawing} viewBox={`${-margin} ${-margin} ${SIZE + 2 * margin} ${SIZE + 2 * margin}`} role="group" aria-label={label} className="block w-full h-full select-none">
       {SIGNS.map((name, sign) => {
         const place = placeOf(style, sign, first)
         const house = (sign - first + 12) % 12 + 1
@@ -50,7 +53,7 @@ export default function JyotishChart({ style, first, inside, outside, degrees, e
         const [corner] = place.points
         return (
           <g key={name}>
-            <g {...pressable(key, chosen, t`House ${house}, ${name}`, onChoose)}>
+            <g {...press(key, chosen, t`House ${house}, ${name}`, onChoose)}>
               <path d={outline(place.points)} className="area" stroke="none" fill={chosen === key ? 'rgba(226,232,240,0.09)' : isLit ? colorOf(litName) : 'transparent'} fillOpacity={isLit && chosen !== key ? 0.16 : 1}/>
               <GlyphPath name={name} at={place.sign} size={20} fill="rgba(203,213,225,0.6)"/>
               {/* The first house of a southern chart can be anywhere, so its corner is crossed, as is the custom. */}
@@ -60,7 +63,7 @@ export default function JyotishChart({ style, first, inside, outside, degrees, e
               const { x, y } = at[i]
               const isChosen = chosen === own
               return (
-                <g key={own} {...pressable(own, chosen, body === 'ASC' ? t('Ascendant') : nameOf(body), onChoose)}>
+                <g key={own} {...press(own, chosen, body === 'ASC' ? t('Ascendant') : nameOf(body), onChoose)}>
                   <title>{body === 'ASC' ? t('Ascendant') : nameOf(body)}</title>
                   <rect className="area" x={x - 21 * scale} y={y - 19 * scale} width={42 * scale} height={(degrees ? 46 : 38) * scale} rx="5" stroke="none" fill={isChosen ? 'rgba(226,232,240,0.14)' : 'transparent'}/>
                   {body === 'ASC'
@@ -74,7 +77,7 @@ export default function JyotishChart({ style, first, inside, outside, degrees, e
             {day.map(({ key: own, name: body, backwards }, i) => {
               const { x, y } = beside[i]
               return (
-                <g key={own} {...pressable(own, chosen, t`${nameOf(body)} on this day`, onChoose)}>
+                <g key={own} {...press(own, chosen, t`${nameOf(body)} on this day`, onChoose)}>
                   <title>{t`${nameOf(body)} on this day`}</title>
                   <rect className="area" x={x - 14} y={y - 14} width="28" height="28" rx="4" stroke="none" fill={chosen === own ? 'rgba(226,232,240,0.14)' : 'transparent'}/>
                   <GlyphPath name={body} at={{ x, y }} size={OF_DAY} fill={colorOf(body)} moonElongation={dayElongation} lit={chosen === own} brightness={brightness}/>

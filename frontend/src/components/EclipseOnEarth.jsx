@@ -60,7 +60,7 @@ function GlobeWindow({ title, when, seen, map, instant, clock, brightness, onClo
  * `eclipse` is the one in the chart, `instant` the moment of the chart, and `place` where it is, or null.
  * `load(greatest_utc, signal)` gets the places of the Sun and Moon during the eclipse. Give a `key` for each eclipse.
  */
-export default function EclipseOnEarth({ eclipse, instant, clock, place, brightness, load, open, onOpenChange }) {
+export default function EclipseOnEarth({ eclipse, instant, clock, place, brightness, load, open, onOpenChange, className = '' }) {
   const [drawn, setDrawn] = useState(null)
   const [failed, setFailed] = useState(false)
 
@@ -98,7 +98,7 @@ export default function EclipseOnEarth({ eclipse, instant, clock, place, brightn
   }
 
   return (
-    <section className="border border-white/10 rounded p-4 bg-white/[0.025]">
+    <section className={'border border-white/10 rounded p-4 bg-white/[0.025] ' + className}>
       <div className="text-[9px] tracking-[0.25em] text-slate-500 uppercase mb-3">{title} · where it is seen</div>
       <button type="button" onClick={() => onOpenChange(true)} title="Open the large globe" className="block mx-auto rounded-full hover:brightness-110">
         {globe(SMALL, false, instant)}

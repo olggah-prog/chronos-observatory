@@ -1,7 +1,7 @@
 import { t } from '../i18n'
 
 // A word between two small arrows, to the previous and the next event of that kind.
-// Instead of the word there can be a drop-down list, as `children`. With `wide`, the arrows stand at the ends of the row.
+// Instead of the word there can be a drop-down list or a button, as `children`. With `wide`, the arrows stand at the ends of the row.
 export default function EventJump({ label, what, wide, disabled, onJump, children }) {
   return (
     <div role="group" aria-label={label} className={'time-row flex items-center text-slate-300 ' + (wide ? 'justify-between' : '')}>

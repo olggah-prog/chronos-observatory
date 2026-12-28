@@ -56,11 +56,13 @@ function useDays(load, clock, instant) {
   return { day: days.current.get(start) || null, start, next, failed, prepare: () => want(next), retry: () => { setFailed(false); want(start) } }
 }
 
+const isStar = ({ star, at }) => star !== undefined || Boolean(at)
+
 function describe({ day, sky, houses, chosen, place, clock, zodiac, start, next, stars }) {
-  const v = chosen.star === undefined ? sky.bodies[chosen.name].direction : stars.direction(chosen.star)
+  const v = chosen.at ? onEcliptic(sky.ecliptic, ...chosen.at) : chosen.star === undefined ? sky.bodies[chosen.name].direction : stars.direction(chosen.star)
   const height = Math.round(heightOf(v))
   const lines = [`${height === 0 ? 'On the horizon' : t`${Math.abs(height)}° ${height > 0 ? 'above' : 'below'} the horizon`} · ${windOf(azimuthOf(v))}`]
-  if (chosen.star !== undefined) return ['Star', ...lines]
+  if (isStar(chosen)) return ['Star', ...lines]
   const longitude = longitudeOf(sky, chosen.name, zodiac === 'tropical' ? 0 : day.ayanamsha)
   const [whole, minutes] = [Math.floor(longitude % 30), Math.floor(longitude % 1 * 60)]
   lines.unshift(`${ZODIAC_META[Math.floor(longitude / 30)].name} ${whole}°${String(minutes).padStart(2, '0')}′${houses ? t` · house ${houseAt(houses, longitude + (zodiac === 'tropical' ? 0 : day.ayanamsha))}` : ''}`)
@@ -88,16 +90,18 @@ function Arrow({ back, label, onClick }) {
  * the moment of the chart, and does not move the chart until `onPick(instant)`.
  * `houseSystem` is the one of the chart; another can be chosen here, to see how it divides the sky.
  * `show` ({ figures, zodiac, houses, daylight }) tells what is switched on; the small sky beside the chart shows the same.
+ * `pointed` is as for the small sky; it opens with a look at the chosen one.
  * `load(from)` gets the day that begins at that instant, see real_sky.py. `clock` is the clock of the place.
  */
-export default function RealSkyWindow({ instant: chartInstant, place, clock, zodiac, houseSystem, show, onShowChange, brightness, load, onPick, onClose }) {
+export default function RealSkyWindow({ instant: chartInstant, place, clock, zodiac, houseSystem, show, onShowChange, brightness, load, pointed, onPick, onClose }) {
   const dialog = useRef(null)
   const frame = useRef(null) // the box with the two canvases
   const camera = useRef(null) // { azimuth, height, field }, and `to`, where it glides
   const [instant, setInstant] = useState(chartInstant)
   const [playing, setPlaying] = useState(false)
-  const [chosen, setChosen] = useState(null) // { name, star }
+  const [chosen, setChosen] = useState(() => pointed?.find(item => item.chosen) || null) // { name }, with `star`, its number in the catalogue, or `at`, as in useSkyPicture, for a star
   const [system, setSystem] = useState(houseSystem)
+  const marked = useMemo(() => pointed?.map(item => ({ ...item, chosen: item.name === chosen?.name })), [pointed, chosen])
   const { day, start, next, failed, prepare, retry } = useDays(load, clock, instant)
   const shownDay = useRef(null)
   if (day) shownDay.current = day
@@ -105,7 +109,7 @@ export default function RealSkyWindow({ instant: chartInstant, place, clock, zod
   const shift = zodiac === 'tropical' ? 0 : day?.ayanamsha
   const housesOf = (sky, by) => housesInSky(system, place.latitude, sky.angles, by, (longitude, latitude) => onEcliptic(sky.ecliptic, longitude, latitude))
   const path = useMemo(() => {
-    if (!day || !chosen || chosen.star !== undefined) return null
+    if (!day || !chosen || isStar(chosen)) return null
     const points = []
     for (let at = start; at <= next; at += HOUR / 3) points.push({ v: bodyAt(day, at, place, chosen.name).direction, hour: (at - start) % HOUR ? null : Math.round(localTime(at, clock) / HOUR) % 24 })
     return { points }
@@ -113,7 +117,7 @@ export default function RealSkyWindow({ instant: chartInstant, place, clock, zod
 
   // The picture is drawn in every frame from what is here now.
   const now = useRef({})
-  now.current = { ...now.current, instant, day: day || shownDay.current, chosen, show, brightness, shift: shift ?? now.current.shift, housesOf, path, playing, start, next }
+  now.current = { ...now.current, instant, day: day || shownDay.current, chosen, pointed: marked, show, brightness, shift: shift ?? now.current.shift, housesOf, path, playing, start, next }
 
   useEffect(() => {
     dialog.current.showModal()
@@ -182,7 +186,7 @@ export default function RealSkyWindow({ instant: chartInstant, place, clock, zod
       const box = frame.current.getBoundingClientRect()
       const [x, y] = [event.clientX - box.left, event.clientY - box.top]
       const near = (picture.current.marks || []).map(mark => ({ ...mark, away: Math.hypot(mark.x - x, mark.y - y) })).filter(mark => mark.away < mark.reach).sort((a, b) => a.away - b.away)[0]
-      setChosen(near ? { name: near.name, star: near.star } : null)
+      setChosen(near ? { name: near.name, star: near.star, at: near.at } : null)
     },
     onLostPointerCapture: event => fingers.current.delete(event.pointerId),
     onKeyDown: event => {
@@ -251,7 +255,7 @@ export default function RealSkyWindow({ instant: chartInstant, place, clock, zod
               const above = sky && sky.bodies[body].direction[2] > 0
               const label = t`${body}, ${above ? 'above' : 'below'} the horizon`
               return (
-                <button key={body} type="button" onClick={() => find(body)} aria-label={t`Find ${label}`} title={label} aria-pressed={chosen?.name === body && chosen.star === undefined}
+                <button key={body} type="button" onClick={() => find(body)} aria-label={t`Find ${label}`} title={label} aria-pressed={chosen?.name === body}
                   className={'w-8 h-8 sm:w-9 sm:h-9 flex items-center justify-center rounded-full hover:bg-white/10 aria-pressed:bg-white/15 ' + (above ? '' : 'opacity-40')}>
                   <AstroGlyph name={body} size={19} color="#e2e8f0"/>
                 </button>

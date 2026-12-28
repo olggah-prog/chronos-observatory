@@ -1,6 +1,8 @@
 // The instruments of the hall of ancient skies, from the oldest to the youngest.
 
 import { t } from '../i18n'
+import { clockOf, dateName, dateOf, yearName } from './calendar'
+import { inRange } from './time'
 
 const DAY = 86400000
 
@@ -47,3 +49,17 @@ export function lacking({ needs }, chart) {
   const [first, second] = missing.map(need => WORDS[need])
   return second ? t`${first} and ${second}` : first || null
 }
+
+/** The moment that the small picture of an instrument has come to, when `part` of its run has passed. */
+export function momentOf({ isEven, lasts }, start, part) {
+  const there = start + (isEven ? part : part * part * (3 - 2 * part)) * lasts
+  return inRange(there) ? there : start
+}
+
+const WRITTEN = { time: clockOf, date: dateName, year: local => yearName(dateOf(local).year) }
+
+/** What is written under the picture while it moves. */
+export const writtenFor = ({ shows }, local) => WRITTEN[shows](local)
+
+/** Whether the person has asked the computer for less movement. */
+export const stillWanted = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
