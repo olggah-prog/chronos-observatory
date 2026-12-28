@@ -7,6 +7,7 @@ import Choice from './Choice'
 import EgyptAges, { siriusDays } from './EgyptAges'
 import PlayBar from './PlayBar'
 import PoleMap from './PoleMap'
+import SkySources from './SkySources'
 import { t } from '../i18n'
 
 const SPANS = { turn: { from: FIRST, to: LAST, time: 52000 }, egypt: { from: EGYPT_FIRST, to: EGYPT_LAST, time: 25000 } }
@@ -150,6 +151,7 @@ export default function PoleStarsWindow({ year: chartYear, egypt, brightness, on
             <Choice name="What goes by" options={VIEWS} value={view} onChange={change}/>
             <button type="button" disabled={!canPick} onClick={() => { onPick(shown); dialog.current.close() }} title="The same day and time in that year. The chart can go from 4000 BC to 2999."
               className="py-1.5 text-[11px] text-slate-200 underline underline-offset-2 hover:text-white disabled:opacity-40">Chart for this year</button>
+            <SkySources/>
           </div>
         </div>
       </div>

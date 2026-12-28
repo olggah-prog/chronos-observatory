@@ -110,8 +110,9 @@ They are kept in `data/comets`, so the site asks nobody while it runs; `python t
 ### `GET /api/real-sky?dt=2026-08-12T00:00:00Z`
 
 The Sun, Moon, planets and bright comets for 24 hours, from which the page draws the sky above any place (the Real Sky window
-on the cosmogram). Its stars come from `data/hyg.csv` ([HYG](https://www.astronexus.com/projects/hyg), CC BY-SA 4.0);
-`python tools/build_sky_data.py` builds the files for the page. The Milky Way and the face of the Moon are drawn by a formula.
+on the cosmogram). Its stars come from `data/hyg.csv` ([HYG](https://www.astronexus.com/projects/hyg), CC BY-SA 4.0),
+and the lines of its constellations are those of [Stellarium](https://github.com/Stellarium/stellarium/tree/master/skycultures/modern), CC BY-SA 4.0, less two in
+Canis Major whose stars are too faint. `python tools/build_sky_data.py` builds the files for the page, which keep that licence. The Milky Way and the face of the Moon are drawn by a formula.
 
 ### `GET /api/chinese-sky?dt=2026-01-01T00:00:00Z`
 

@@ -62,6 +62,7 @@ export default function RisingList({ instant, place, stars, brightness, disabled
     <div ref={root}>
       <div className="flex justify-center pt-1 pb-1"><Choice name="Kind of rising and setting" options={SORTS} value={sort} onChange={setSort}/></div>
       <p className="py-1 text-center text-[10px] text-slate-500">{what}</p>
+      {sort === 'heliacal' && <p className="pb-1 text-center text-[10px] text-slate-400">Dates are approximate, give or take a few days: they depend on the weather, the air and the eyes</p>}
       <YearChoice year={year} onChange={setYear}/>
       <div ref={list} aria-live="polite" aria-busy={!ready} className={'relative mt-2 pt-1 h-64 overflow-y-auto border-t border-white/10 ' + (ready ? '' : 'opacity-40')}>
         {risings.map(rising => {

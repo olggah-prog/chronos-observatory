@@ -276,8 +276,9 @@ destabilized by low-priority architectural work.
 
 ## Constellation Lines V1 — DONE
 
-Source: Stellarium western sky culture constellationship.fab (pinned commit
-3c8d3c4), GPLv2+ data, credit Stellarium. Converted to
+Source: Stellarium "modern" (formerly "western") sky culture constellationship.fab,
+the same file as in Stellarium 24.4, where its licence is CC BY-SA 4.0
+(skycultures/modern/info.ini). The credit is `components/SkySources.jsx`. Converted to
 frontend/src/data/constellations_v1.json: {"Con": [[hipA,hipB],...]} — 88
 constellations, 674/676 segments covered by stars_v1.json (99.7%; 2 dropped in
 CMa, endpoint stars fainter than mag 6.5).

@@ -9,6 +9,7 @@ import { FIELD, clampHeight, dragSky, lookBy } from '../utils/skyLines'
 import { useSkyPicture } from '../utils/skyPicture'
 import { instantOf, localTime, moveTime } from '../utils/time'
 import AstroGlyph from './AstroGlyph'
+import SkySources from './SkySources'
 import Switch from './Switch'
 import { t } from '../i18n'
 
@@ -287,7 +288,7 @@ export default function RealSkyWindow({ instant: chartInstant, place, clock, zod
             <Switch on={show.daylight} onChange={on => onShowChange({ ...show, daylight: on })}>Daylight</Switch>
             <button type="button" disabled={!isMoved} onClick={() => { onPick(Math.round(instant / 60000) * 60000); dialog.current.close() }}
               className="py-1.5 text-[11px] text-slate-200 underline underline-offset-2 hover:text-white disabled:opacity-40">Chart for this moment</button>
-            <span className="text-[10px] text-slate-500">Stars: <a href="https://www.astronexus.com/projects/hyg" target="_blank" rel="noreferrer" className="underline underline-offset-2 hover:text-slate-200">HYG</a>, CC BY-SA 4.0</span>
+            <SkySources/>
           </div>
         </div>
       </div>
