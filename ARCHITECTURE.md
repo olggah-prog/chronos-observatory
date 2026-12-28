@@ -470,6 +470,15 @@ To add a comet: a line in `COMETS` of `tools/build_comet_data.py`, run it, then 
   and so are the angles and calculated points. Transits are compared on the page (`frontend/src/utils/transits.js`).
 - They are off until switched on in the Aspects menu, and are drawn as their symbol: a double line, for a contraparallel with a stroke across.
 
+## Orbs
+
+- "Orb" beside "One chart / Transits / Synastry" sets how far from exact an aspect can be, from 1° to 20°, for each of the three separately
+  (`OrbChoice.jsx`, `utils/orbs.js`). Transits begin with 1° and a synastry with 3°.
+- One chart begins with "Usual": the aspects of the server, with an orb for each kind (`MAJOR_ASPECTS` in `sky_engine.py`). With a chosen orb
+  the page compares the same bodies by itself (`majorAspects`), and all major aspects have that orb.
+- Over 15° a pair can be within reach of two major aspects; only the closer one counts.
+- Minor aspects and parallels keep narrow orbs whatever is chosen: at most 2° and 1° in one chart, 1° in transits and a synastry.
+
 ## Calculated points
 
 - `points` in the answer of `/api/cosmogram`: Black Moon Lilith (mean and true), Selena, the Parts of Fortune and Spirit, the Vertex.
@@ -478,7 +487,7 @@ To add a comet: a line in `COMETS` of `tools/build_comet_data.py`, run it, then 
   Selena is not a real body: its even motion is copied from `seorbel.txt` of Swiss Ephemeris.
 - By night the Sun and Moon change places in the Parts of Fortune and Spirit; night is when the Sun's centre is below the horizon.
 - `needs_place` marks those counted from the horizon. They are not there in the World view or without a time of birth.
-- Their only aspect is the conjunction, calculated on the page (`frontend/src/utils/points.js`) with an orb of 3°, or the transit orb.
+- Their only aspect is the conjunction, calculated on the page (`frontend/src/utils/points.js`) with an orb of 3°, or the chosen one.
   With transits they belong to the birth chart.
 
 ## Lunar mansions

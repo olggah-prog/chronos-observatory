@@ -1,3 +1,4 @@
+import { nearestMajor } from './orbs'
 import { POINTS } from './points'
 import { t } from '../i18n'
 
@@ -5,15 +6,11 @@ import { t } from '../i18n'
 // Only longitudes that the server has calculated are compared here.
 // In a synastry the planets of a second person take the place of the moving ones, and nothing moves.
 
-export const TRANSIT_ORBS = [1, 2, 3, 5] // degrees; the person chooses one, the first is the usual
-export const USUAL_SYNASTRY_ORB = 3
 const WIDEST_MINOR_ORB = 1
 
-const ANGLE_OF = {
-  conjunction: 0, sextile: 60, square: 90, trine: 120, opposition: 180,
+const MINOR_ANGLES = {
   semisextile: 30, semisquare: 45, quintile: 72, sesquiquadrate: 135, biquintile: 144, quincunx: 150,
 }
-const MAJOR = ['conjunction', 'sextile', 'square', 'trine', 'opposition']
 
 // As in the birth chart itself, the angles, the South Node and calculated points take part only in conjunctions.
 const ANGLES = ['ASC', 'DSC', 'MC', 'IC']
@@ -56,12 +53,12 @@ export function transitAspects(planets, natalPlanets, angles, orb) {
     if (NODES.includes(planet.name) && NODES.includes(target.name) && (planet.name !== 'NNode' || target.name !== 'NNode')) return []
     const onlyConjunction = [planet.name, target.name].some(name => CONJUNCTION_ONLY.includes(name))
     const separation = apart(planet.longitude, target.longitude)
-    const byLongitude = Object.entries(ANGLE_OF).flatMap(([type, angle]) => {
+    const near = [nearestMajor(separation), ...Object.entries(MINOR_ANGLES).map(([type, angle]) => ({ type, angle, distance: Math.abs(separation - angle), minor: true }))]
+    const byLongitude = near.flatMap(({ type, angle, distance, minor }) => {
       if (onlyConjunction && type !== 'conjunction') return []
       // Opposite one node is on the other one, and that conjunction is shown already.
       if (type === 'opposition' && NODES.includes(planet.name) !== NODES.includes(target.name)) return []
-      const distance = Math.abs(separation - angle)
-      if (distance > (MAJOR.includes(type) ? orb : minorOrb(orb))) return []
+      if (distance > (minor ? minorOrb(orb) : orb)) return []
       return [{ planet1: planet.name, planet2: target.key, type, angle, separation, orb: distance }]
     })
     return [...byLongitude, ...declinationAspect(planet, target, orb)]

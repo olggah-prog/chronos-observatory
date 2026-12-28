@@ -17,6 +17,7 @@ import { useTopOf } from '../hooks/useTopOf'
 import { MARK_SIZE, isMarkedRetrograde, placeMarks } from '../utils/retrograde'
 import { isEquinox } from '../utils/seasons'
 import { placeInnerSymbols, placeSymbols } from '../utils/wheelLayout'
+import { WIDEST_USUAL_ORB } from '../utils/orbs'
 import { houseOf, isNatal, minorOrb, natalName, plainName, spokenName } from '../utils/transits'
 import { isBright, isCluster, isRoyal, outerRadius, placeStars, starColor } from '../utils/stars'
 import AstroGlyph, { GlyphPath } from './AstroGlyph'
@@ -107,7 +108,6 @@ function midAngle(a, b) {
 }
 
 const CONJUNCTION_WIDTH = 5
-const WIDEST_CONJUNCTION = 11 // degrees: a little more than the server's orb
 
 const ANGLES = ['ASC', 'DSC', 'MC', 'IC']
 
@@ -501,7 +501,7 @@ function StarControls({ stars, brightness, hidden, onChange, onToggleAll }) {
  * `skyNote` is the line under the wheel when there is an eclipse, solstice or equinox and nothing is highlighted,
  * and `skyAction` a button beside it.
  */
-export default function CosmogramWheel({ data, natal, pair, dayOnly, outerDayOnly, transitOrb, corner, motion, wheel, pulled, onPull, timeline, skyNote, skyAction, seasons, stars, starContacts, hiddenStars, onHiddenStarsChange, mansionRings, mansionChoice, onMansionChoiceChange, comets, cometChoice, onCometChoiceChange, cometPassages, points, natalPoints, pointChoice, onPointChoiceChange, aspects, shownAspects, onShownAspectsChange, hidden, onHiddenChange, onSelect, selectedPlanet, highlighted, onHighlightedChange, brightness, view, onViewChange, zodiac, onZodiacChange, houseSystem, houseSystemShown, onHouseSystemChange }) {
+export default function CosmogramWheel({ data, natal, pair, dayOnly, outerDayOnly, orb, corner, motion, wheel, pulled, onPull, timeline, skyNote, skyAction, seasons, stars, starContacts, hiddenStars, onHiddenStarsChange, mansionRings, mansionChoice, onMansionChoiceChange, comets, cometChoice, onCometChoiceChange, cometPassages, points, natalPoints, pointChoice, onPointChoiceChange, aspects, shownAspects, onShownAspectsChange, hidden, onHiddenChange, onSelect, selectedPlanet, highlighted, onHighlightedChange, brightness, view, onViewChange, zodiac, onZodiacChange, houseSystem, houseSystemShown, onHouseSystemChange }) {
   const lastShownAspects = useRef(shownAspects)
   const lastHiddenStars = useRef([])
   const svg = useRef(null)
@@ -608,7 +608,7 @@ export default function CosmogramWheel({ data, natal, pair, dayOnly, outerDayOnl
     const key = aspectKey(aspect)
     if (aspect.type === 'conjunction') {
       // On the way between two charts a fast body can be far from its conjunction; there is none then.
-      if (Math.abs(signedArc(second - first)) > WIDEST_CONJUNCTION) return []
+      if (Math.abs(signedArc(second - first)) > (orb || WIDEST_USUAL_ORB) + 1) return []
       return [{ key, aspect, arc: conjunctionArc(turnOf(first), turnOf(second), contentRadius, natal ? TRANSIT_ARC_HALF : undefined) }]
     }
     if (isByDeclination(aspect.type) && Math.abs(signedArc(second - first)) < PAIR_ARC_WITHIN) {
@@ -803,7 +803,7 @@ export default function CosmogramWheel({ data, natal, pair, dayOnly, outerDayOnl
           <MansionControls choice={mansionChoice} onChange={onMansionChoiceChange}/>
           {angles && <HouseControls shown={housesOn} onShownChange={setHousesOn} system={houseSystem} systemShown={houseSystemShown} onSystemChange={onHouseSystemChange}/>}
           <PlanetControls natal={natal} pair={pair} planets={data.planets} eclipse={data.eclipse} brightness={brightness} angles={angles} hidden={hidden} onChange={onHiddenChange}/>
-          <AspectControls aspects={aspects} brightness={brightness} minorOrb={natal ? minorOrb(transitOrb) : data.meta.minor_aspect_orb} declinationOrb={natal ? minorOrb(transitOrb) : data.meta.declination_orb} shown={shownAspects}
+          <AspectControls aspects={aspects} brightness={brightness} minorOrb={natal ? minorOrb(orb) : Math.min(orb || Infinity, data.meta.minor_aspect_orb)} declinationOrb={natal ? minorOrb(orb) : data.meta.declination_orb} shown={shownAspects}
             onToggleAll={on => onShownAspectsChange(on ? lastShownAspects.current : [])} onToggleType={toggleAspectType}/>
           {stars.length > 0 && <StarControls stars={stars} brightness={brightness} hidden={hiddenStars} onChange={changeHiddenStars}
             onToggleAll={on => onHiddenStarsChange(on ? lastHiddenStars.current : stars.map(star => star.name))}/>}
@@ -864,7 +864,7 @@ export default function CosmogramWheel({ data, natal, pair, dayOnly, outerDayOnl
               const lit = isLit(key)
               const color = aspectColor(aspect.type, lit ? 1 : brightness)
               if (isByDeclination(aspect.type)) {
-                const widest = natal ? minorOrb(transitOrb) : data.meta.declination_orb
+                const widest = natal ? minorOrb(orb) : data.meta.declination_orb
                 return <PairLine key={key} type={aspect.type} arc={arc} from={from} to={to} color={color} lit={lit} opacity={lit ? 1 : brightOpacity(1 - 0.4 * aspect.orb / widest, brightness)}/>
               }
               if (arc) return <ConjunctionArc key={key} arc={arc} color={color} lit={lit}/>
@@ -875,7 +875,7 @@ export default function CosmogramWheel({ data, natal, pair, dayOnly, outerDayOnl
                 <line data-aspect={aspect.type} {...ends} stroke={color}
                 strokeDasharray={minor ? MINOR_DASH : undefined}
                 strokeOpacity={minor && !lit ? brightOpacity(0.7, brightness) : undefined}
-                strokeWidth={lit ? 2.4 : 1.1} opacity={lit ? 1 : brightOpacity(Math.max(0.4, 1 - aspect.orb / (natal ? 2.5 * transitOrb : 10)), brightness)}/>
+                strokeWidth={lit ? 2.4 : 1.1} opacity={lit ? 1 : brightOpacity(Math.max(0.4, 1 - aspect.orb / (orb ? 2.5 * orb : 10)), brightness)}/>
               </g>
             })}
 
