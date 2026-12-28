@@ -5,10 +5,15 @@ The page draws them as a dial (frontend/src/utils/yearAnimals.js).
 import math
 from functools import lru_cache
 
-import swisseph as swe
+import numpy as np
+
+from astronomy import places
+from astronomy.ephemeris import LAST_DAY, OutOfData
+from astronomy.frames import angles, ecliptic_j2000, nutation, to_ecliptic, turn
+from astronomy.seasons import meeting, sun_near, turned_by
+from astronomy.times import julian_day as day_of_date, terrestrial
 
 from comet_engine import _mansion_edges
-from sky_engine import _use_ephemeris
 
 FIRST_OF_A_CYCLE = 1984  # 甲子, Wood Rat
 CYCLE = 60
@@ -29,31 +34,18 @@ STATIONS = [(8, 12), (10, 8), (12, 16), (15, 5), (17, 7), (19, 12), (22, 16), (2
 HAN = -104  # 105 BC, when the calendar of these stations was made
 
 
-def _turn(angle: float) -> float:
-    return (angle + 180.0) % 360.0 - 180.0
+def _longitude(julian_day: float, body: str) -> float:
+    return places.ecliptic(body, julian_day)[0]
 
 
-def _longitude(julian_day: float, body: int) -> float:
-    return swe.calc_ut(julian_day, body, swe.FLG_SWIEPH)[0][0]
-
-
-def _sun_at(longitude: float, near: float) -> float:
-    """When the Sun is at a tropical longitude, close to `near`."""
-    for _ in range(8):
-        step = _turn(_longitude(near, swe.SUN) - longitude) / 360.0 * YEAR
-        near -= step
-        if abs(step) < 1e-6:
-            break
-    return near
-
-
+@lru_cache(maxsize=4096)
 def _new_moon(near: float) -> float:
-    for _ in range(12):
-        step = _turn(_longitude(near, swe.MOON) - _longitude(near, swe.SUN)) / 360.0 * MONTH
-        near -= step
-        if abs(step) < 1e-6:
-            break
-    return near
+    return meeting(lambda jd: turned_by(_longitude(jd, "Moon") - _longitude(jd, "Sun")), near, 360.0 / MONTH)
+
+
+@lru_cache(maxsize=1024)
+def _winter_solstice(year: int) -> float:
+    return sun_near(270.0, day_of_date(year, 12, 21))
 
 
 def _day_in_china(julian_day: float, year: int) -> int:
@@ -69,9 +61,8 @@ def new_year(year: int) -> int:
     The month of the winter solstice is the eleventh. Of thirteen months between two solstices, the first in which the Sun enters no sign
     is a leap month and has no number of its own. The New Year is the first day of the second month after the eleventh.
     """
-    _use_ephemeris()
-    solstice = _sun_at(270.0, swe.julday(year - 1, 12, 21))
-    next_solstice = _sun_at(270.0, solstice + YEAR)
+    solstice = _winter_solstice(year - 1)
+    next_solstice = _winter_solstice(year)
 
     def day(moment):
         return _day_in_china(moment, year)
@@ -92,7 +83,7 @@ def new_year(year: int) -> int:
     if has_leap_month:
         for i in (1, 2):
             if year >= TRUE_SUN_SINCE:
-                terms = [_sun_at(270.0 + 30.0 * part, solstice + YEAR / 12 * part) for part in range(5)]
+                terms = [sun_near(270.0 + 30.0 * part, solstice + YEAR / 12 * part) for part in range(5)]
             else:
                 terms = [solstice + (next_solstice - solstice) / 12 * part for part in range(5)]
             if not any(first_days[i] <= day(term) < first_days[i + 1] for term in terms):
@@ -102,16 +93,16 @@ def new_year(year: int) -> int:
 
 def start_of_spring(year: int) -> int:
     """Lichun, when the Sun is halfway between the winter solstice and the spring equinox, in seconds from 1970."""
-    _use_ephemeris()
-    return round((_sun_at(315.0, swe.julday(year, 2, 4)) - UNIX_EPOCH) * 86400)
+    return round((sun_near(315.0, day_of_date(year, 2, 4)) - UNIX_EPOCH) * 86400)
 
 
 @lru_cache(maxsize=1)
 def _station_edges() -> tuple:
     """Where the stations begin on the ecliptic, as longitudes of J2000: they stay with the stars."""
     mansions = _mansion_edges(HAN)
-    start = swe.julday(HAN, 1, 1)
-    tilt = math.radians(swe.calc_ut(start, swe.ECL_NUT)[0][1])
+    start = day_of_date(HAN, 1, 1)
+    longitude_shift, tilt_shift, tilt = nutation(float(terrestrial(start)))
+    tilt = math.radians(tilt - tilt_shift)
     precession = _longitude_shift(start)
     edges = []
     for mansion, degree in STATIONS:
@@ -122,15 +113,22 @@ def _station_edges() -> tuple:
 
 def _longitude_shift(julian_day: float) -> float:
     """What precession adds to a longitude from that day to J2000."""
-    return _turn(swe.calc_ut(julian_day, swe.SUN, swe.FLG_SWIEPH | swe.FLG_J2000)[0][0] - _longitude(julian_day, swe.SUN))
+    equinox = to_ecliptic(float(terrestrial(julian_day)))[0]
+    return turned_by(float(angles(ecliptic_j2000() @ equinox)[0]))
+
+
+def jupiter_stations(julian_days: np.ndarray) -> list:
+    """Jupiter's places in the twelve stations, from 0 to 12: the whole part is the station, the rest is how far Jupiter is in it."""
+    edges = np.array(_station_edges())
+    widths = (np.roll(edges, -1) - edges) % 360.0
+    longitudes = angles(turn(ecliptic_j2000(), places.vectors("Jupiter", terrestrial(julian_days))))[0]
+    past = (longitudes[:, None] - edges) % 360.0
+    stations = past.argmin(axis=1)
+    return (stations + past.min(axis=1) / widths[stations]).tolist()
 
 
 def jupiter_station(julian_day: float) -> float:
-    """Jupiter's place in the twelve stations, from 0 to 12: the whole part is the station, the rest is how far Jupiter is in it."""
-    edges = _station_edges()
-    longitude = swe.calc_ut(julian_day, swe.JUPITER, swe.FLG_SWIEPH | swe.FLG_J2000)[0][0]
-    station = min(range(12), key=lambda i: (longitude - edges[i]) % 360.0)
-    return station + ((longitude - edges[station]) % 360.0) / ((edges[(station + 1) % 12] - edges[station]) % 360.0)
+    return jupiter_stations(np.array([julian_day]))[0]
 
 
 def cycle_start(year: int) -> int:
@@ -144,29 +142,26 @@ def chinese_years(first: int) -> dict:
     `new_years` are days and `springs` seconds from 1970; None where the planet data end. `jupiter` has a place in the stations for every
     tenth day from the day `jupiter_from`, going on over 12 without a jump.
     """
-    _use_ephemeris()
 
     def known(calculate, *args):
         try:
             return calculate(*args)
-        except swe.Error:
+        except OutOfData:
             return None
 
     years = range(first, first + CYCLE + 1)
-    start = math.floor(swe.julday(first, 1, 1) - UNIX_EPOCH)
+    start = math.floor(day_of_date(first, 1, 1) - UNIX_EPOCH)
     days = range(start, start + round((CYCLE + 1.3) * YEAR), JUPITER_STEP)
-    places = []
-    for day in days:
-        place = known(jupiter_station, UNIX_EPOCH + day)
-        if place is None:
-            break
-        before = places[-1] if places else place
-        places.append(round(before + (place - before + 6.0) % 12.0 - 6.0, 3))
+    julian_days = UNIX_EPOCH + np.array(days)
+    line = []
+    for place in jupiter_stations(julian_days[julian_days < LAST_DAY]):
+        before = line[-1] if line else place
+        line.append(round(before + (place - before + 6.0) % 12.0 - 6.0, 3))
     return {
         "first": first,
         "new_years": [known(new_year, year) for year in years],
         "springs": [known(start_of_spring, year) for year in years],
         "jupiter_from": start,
         "jupiter_step": JUPITER_STEP,
-        "jupiter": places,
+        "jupiter": line,
     }

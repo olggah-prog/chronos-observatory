@@ -2,36 +2,24 @@ from datetime import datetime, timedelta, timezone
 from typing import Optional, Union
 
 import math
-import os
-import swisseph as swe
 
+from astronomy import eclipses, places, stars
+from astronomy.frames import about_x, angles as directions, ayanamsha, centuries, direction, nutation
+from astronomy.houses import angles_of_place, horizontal, houses as house_cusps
+from astronomy.seasons import sun_after, sun_near
+from astronomy.brightness import illuminated
+from astronomy.times import terrestrial
 from moments import Moment
 
-EPHE_PATH = os.getenv("EPHE_PATH", os.path.join(os.path.dirname(os.path.abspath(__file__)), "ephe"))
-swe.set_ephe_path(EPHE_PATH)
-swe.set_sid_mode(swe.SIDM_FAGAN_BRADLEY)
 AYANAMSHA_NAME = "fagan_bradley"
-SIDEREAL_FLAG = swe.FLG_SWIEPH | swe.FLG_SPEED | swe.FLG_SIDEREAL
-
-PLANETS = {
-    "Sun":     swe.SUN,
-    "Moon":    swe.MOON,
-    "Mercury": swe.MERCURY,
-    "Venus":   swe.VENUS,
-    "Mars":    swe.MARS,
-    "Jupiter": swe.JUPITER,
-    "Saturn":  swe.SATURN,
-    "Uranus":  swe.URANUS,
-    "Neptune": swe.NEPTUNE,
-    "Pluto":   swe.PLUTO,
-    "NNode":   swe.MEAN_NODE,
-}
+PLANETS = ("Sun", "Moon", "Mercury", "Venus", "Mars", "Jupiter", "Saturn", "Uranus", "Neptune", "Pluto", "NNode")
 
 ZODIAC_SIGNS = [
     "Aries", "Taurus", "Gemini", "Cancer", "Leo", "Virgo",
     "Libra", "Scorpio", "Sagittarius", "Capricorn", "Aquarius", "Pisces",
 ]
 
+AU_PER_PARSEC = 206264.806
 INNER_PLANETS = {"Mercury", "Venus"}
 
 FIXED_STARS = [
@@ -67,44 +55,33 @@ def _is_applying(planet_speed: float, planet_lon: float, star_lon: float) -> boo
 
 
 def _get_fixed_stars(jd: float, planet_data: list, orb: float = 2.0) -> dict:
-    swe.set_ephe_path(os.getenv("EPHE_PATH", os.path.join(os.path.dirname(os.path.abspath(__file__)), "ephe")))
-    ayanamsha_value = round(swe.get_ayanamsa(jd), 6)
-    stars = []
+    ayanamsha_value = round(ayanamsha(terrestrial(jd), mean=True), 6)
+    found = []
     conjunctions = []
 
-    for name in FIXED_STARS:
-        try:
-            ret, xx, serr = swe.fixstar2(name, jd, swe.FLG_SWIEPH | swe.FLG_SPEED)
-            ayan = swe.get_ayanamsa(jd)
-            ret = tuple([ret[0] - ayan] + list(ret[1:]))
-            star_lon = float(ret[0])
-            star_lat = float(ret[1])
-            star_dist = float(ret[2])
+    names = ["Pleiades" if name == "Alcyone" else name for name in FIXED_STARS]
+    for name, (star_lon, star_lat, star_dist) in zip(FIXED_STARS, stars.ecliptic(names, jd, AYANAMSHA_NAME).tolist()):
+        found.append({
+            "name":      name,
+            "lon":       round(star_lon, 4),
+            "lat":       round(star_lat, 4),
+            "dist_pc":   round(star_dist / AU_PER_PARSEC, 4),
+            "zodiac_sign": _zodiac_sign(star_lon),
+        })
 
-            stars.append({
-                "name":      name,
-                "lon":       round(star_lon, 4),
-                "lat":       round(star_lat, 4),
-                "dist_pc":   round(star_dist, 4),
-                "zodiac_sign": _zodiac_sign(star_lon),
-            })
-
-            for p in planet_data:
-                p_lon   = p["longitude"]
-                p_speed = p["speed_deg_per_day"]
-                diff    = _angular_diff(p_lon, star_lon)
-                if diff <= orb:
-                    conjunctions.append({
-                        "star":       name,
-                        "planet":     p["name"],
-                        "orb":        round(diff, 4),
-                        "applying":   _is_applying(p_speed, p_lon, star_lon),
-                        "star_lon":   round(star_lon, 4),
-                        "planet_lon": round(p_lon, 4),
-                    })
-        except Exception as e:
-            print("[fixed_stars] " + name + ": " + str(e))
-            continue
+        for p in planet_data:
+            p_lon   = p["longitude"]
+            p_speed = p["speed_deg_per_day"]
+            diff    = _angular_diff(p_lon, star_lon)
+            if diff <= orb:
+                conjunctions.append({
+                    "star":       name,
+                    "planet":     p["name"],
+                    "orb":        round(diff, 4),
+                    "applying":   _is_applying(p_speed, p_lon, star_lon),
+                    "star_lon":   round(star_lon, 4),
+                    "planet_lon": round(p_lon, 4),
+                })
 
     return {
         "meta": {
@@ -113,7 +90,7 @@ def _get_fixed_stars(jd: float, planet_data: list, orb: float = 2.0) -> dict:
             "zodiac":          "sidereal",
             "orb":             orb,
         },
-        "stars":        stars,
+        "stars":        found,
         "conjunctions": sorted(conjunctions, key=lambda x: x["orb"]),
     }
 
@@ -142,149 +119,149 @@ MINOR_ASPECTS = tuple(
 
 DECLINATION_ORB = 1.0  # degrees, for parallels and contraparallels
 
-# Stars shown on the cosmogram, by their designation in ephe/sefstars.txt: the brightest
-# ones and those near the ecliptic or long used in astrology.
-COSMOGRAM_STARS = {
-    "Achernar": "alEri",
-    "Acrab": "be-1Sco",
-    "Aldebaran": "alTau",
-    "Algenib": "gaPeg",
-    "Algol": "bePer",
-    "Algorab": "deCrv",
-    "Alkaid": "etUMa",
-    "Altair": "alAql",
-    "Antares": "alSco",
-    "Arcturus": "alBoo",
-    "Beehive": "M44",  # an open star cluster, also called Praesepe
-    "Betelgeuse": "alOri",
-    "Canopus": "alCar",
-    "Capella": "alAur",
-    "Castor": "alGem",
-    "Dabih": "beCap",
-    "Deneb": "alCyg",
-    "Deneb Algedi": "deCap",
-    "Denebola": "beLeo",
-    "Fomalhaut": "alPsA",
-    "Hamal": "alAri",
-    "Markab": "alPeg",
-    "Mirach": "beAnd",
-    "Nunki": "siSgr",
-    "Pleiades": "etTau",  # the cluster stands at Alcyone, its brightest star
-    "Pollux": "beGem",
-    "Procyon": "alCMi",
-    "Regulus": "alLeo",
-    "Rigel": "beOri",
-    "Sargas": "thSco",
-    "Scheat": "bePeg",
-    "Shaula": "laSco",
-    "Sirius": "alCMa",
-    "Spica": "alVir",
-    "Vega": "alLyr",
-    "Vindemiatrix": "epVir",
-    "Zubenelgenubi": "al-2Lib",
-    "Zubeneshamali": "beLib",
-}
+# Stars shown on the cosmogram: the brightest ones and those near the ecliptic or long used in astrology.
+# Their places are in data/ephemeris/stars.json, which tools/build_star_data.py makes.
+COSMOGRAM_STARS = (
+    "Achernar",
+    "Acrab",
+    "Aldebaran",
+    "Algenib",
+    "Algol",
+    "Algorab",
+    "Alkaid",
+    "Altair",
+    "Antares",
+    "Arcturus",
+    "Beehive",  # an open star cluster, also called Praesepe
+    "Betelgeuse",
+    "Canopus",
+    "Capella",
+    "Castor",
+    "Dabih",
+    "Deneb",
+    "Deneb Algedi",
+    "Denebola",
+    "Fomalhaut",
+    "Hamal",
+    "Markab",
+    "Mirach",
+    "Nunki",
+    "Pleiades",  # the cluster stands at Alcyone, its brightest star
+    "Pollux",
+    "Procyon",
+    "Regulus",
+    "Rigel",
+    "Sargas",
+    "Scheat",
+    "Shaula",
+    "Sirius",
+    "Spica",
+    "Vega",
+    "Vindemiatrix",
+    "Zubenelgenubi",
+    "Zubeneshamali",
+)
 # The other stars with well-known names in the twelve constellations of the zodiac and in Ophiuchus, which
 # the ecliptic crosses too. The page shows them only when they are chosen, and `risings.py` leaves them out.
-MORE_STARS = {
+MORE_STARS = (
     # Aries
-    "Sheratan": "beAri",
-    "Bharani": "41Ari",
-    "Mesarthim": "gaAri",
-    "Botein": "deAri",
+    "Sheratan",
+    "Bharani",
+    "Mesarthim",
+    "Botein",
     # Taurus
-    "Elnath": "beTau",
-    "Tianguan": "zeTau",
-    "Chamukuy": "th-2Tau",
-    "Ain": "epTau",
-    "Prima Hyadum": "gaTau",
-    "Secunda Hyadum": "de-1Tau",
+    "Elnath",
+    "Tianguan",
+    "Chamukuy",
+    "Ain",
+    "Prima Hyadum",
+    "Secunda Hyadum",
     # Gemini
-    "Alhena": "gaGem",
-    "Tejat": "muGem",
-    "Mebsuta": "epGem",
-    "Propus": "etGem",
-    "Alzirr": "xiGem",
-    "Wasat": "deGem",
-    "Mekbuda": "zeGem",
+    "Alhena",
+    "Tejat",
+    "Mebsuta",
+    "Propus",
+    "Alzirr",
+    "Wasat",
+    "Mekbuda",
     # Cancer
-    "Tarf": "beCnc",
-    "Asellus Australis": "deCnc",
-    "Acubens": "alCnc",
-    "Asellus Borealis": "gaCnc",
-    "Tegmine": "zeCnc",
+    "Tarf",
+    "Asellus Australis",
+    "Acubens",
+    "Asellus Borealis",
+    "Tegmine",
     # Leo
-    "Algieba": "ga-1Leo",
-    "Zosma": "deLeo",
-    "Ras Elased Australis": "epLeo",
-    "Chertan": "thLeo",
-    "Adhafera": "zeLeo",
-    "Subra": "omiLeo",
-    "Rasalas": "muLeo",
-    "Alterf": "laLeo",
+    "Algieba",
+    "Zosma",
+    "Ras Elased Australis",
+    "Chertan",
+    "Adhafera",
+    "Subra",
+    "Rasalas",
+    "Alterf",
     # Virgo
-    "Porrima": "gaVir",
-    "Heze": "zeVir",
-    "Minelauva": "deVir",
-    "Zavijava": "beVir",
-    "Zaniah": "etVir",
-    "Syrma": "ioVir",
-    "Kang": "kaVir",
-    "Khambalia": "laVir",
+    "Porrima",
+    "Heze",
+    "Minelauva",
+    "Zavijava",
+    "Zaniah",
+    "Syrma",
+    "Kang",
+    "Khambalia",
     # Libra
-    "Brachium": "siLib",
-    "Zubenelhakrabi": "gaLib",
+    "Brachium",
+    "Zubenelhakrabi",
     # Scorpius
-    "Dschubba": "deSco",
-    "Larawag": "epSco",
-    "Girtab": "kaSco",
-    "Lesath": "upSco",
-    "Paikauhale": "taSco",
-    "Alniyat": "siSco",
-    "Fang": "piSco",
-    "Xamidimura": "mu-1Sco",
-    "Pipirima": "mu-2Sco",
-    "Iklil": "rhSco",
-    "Jabbah": "nuSco",
+    "Dschubba",
+    "Larawag",
+    "Girtab",
+    "Lesath",
+    "Paikauhale",
+    "Alniyat",
+    "Fang",
+    "Xamidimura",
+    "Pipirima",
+    "Iklil",
+    "Jabbah",
     # Ophiuchus
-    "Rasalhague": "alOph",
-    "Sabik": "etOph",
-    "Yed Prior": "deOph",
-    "Cebalrai": "beOph",
-    "Yed Posterior": "epOph",
-    "Marfik": "laOph",
+    "Rasalhague",
+    "Sabik",
+    "Yed Prior",
+    "Cebalrai",
+    "Yed Posterior",
+    "Marfik",
     # Sagittarius
-    "Kaus Australis": "epSgr",
-    "Ascella": "zeSgr",
-    "Kaus Media": "deSgr",
-    "Kaus Borealis": "laSgr",
-    "Albaldah": "piSgr",
-    "Alnasl": "ga-2Sgr",
-    "Polis": "muSgr",
-    "Rukbat": "alSgr",
-    "Arkab Prior": "be-1Sgr",
-    "Arkab Posterior": "be-2Sgr",
-    "Terebellum": "omeSgr",
-    "Ainalrami": "nu-1Sgr",
+    "Kaus Australis",
+    "Ascella",
+    "Kaus Media",
+    "Kaus Borealis",
+    "Albaldah",
+    "Alnasl",
+    "Polis",
+    "Rukbat",
+    "Arkab Prior",
+    "Arkab Posterior",
+    "Terebellum",
+    "Ainalrami",
     # Capricornus
-    "Algedi": "al-2Cap",
-    "Nashira": "gaCap",
-    "Alshat": "nuCap",
+    "Algedi",
+    "Nashira",
+    "Alshat",
     # Aquarius
-    "Sadalsuud": "beAqr",
-    "Sadalmelik": "alAqr",
-    "Skat": "deAqr",
-    "Albali": "epAqr",
-    "Sadachbia": "gaAqr",
-    "Ancha": "thAqr",
-    "Situla": "kaAqr",
+    "Sadalsuud",
+    "Sadalmelik",
+    "Skat",
+    "Albali",
+    "Sadachbia",
+    "Ancha",
+    "Situla",
     # Pisces
-    "Alpherg": "etPsc",
-    "Alrescha": "alPsc",
-    "Torcular": "omiPsc",
-    "Fumalsamakah": "bePsc",
-    "Revati": "zePsc",
-}
+    "Alpherg",
+    "Alrescha",
+    "Torcular",
+    "Fumalsamakah",
+    "Revati",
+)
 STAR_ORB = 2.0  # the same as in _get_fixed_stars
 
 SUPPORTED_HOUSE_SYSTEMS = {"P", "W", "A", "K", "R", "C"}
@@ -292,7 +269,7 @@ SUPPORTED_ZODIACS = {"sidereal", "tropical"}
 
 
 def _house_number(longitude: float, cusps: list) -> int:
-    """Return the house containing a longitude, using Swiss Ephemeris cusp order."""
+    """Return the house containing a longitude; cusps in order from the first house."""
     if len(cusps) != 12:
         raise ValueError("Exactly 12 house cusps are required.")
 
@@ -391,29 +368,24 @@ def _get_point_conjunctions(planets: list, angles: dict) -> list:
     return conjunctions
 
 
-def _use_ephemeris() -> None:
-    """Point Swiss Ephemeris at its data; to be called before every calculation.
-
-    The path is kept per thread, and the server answers from worker threads. The folder has the star
-    catalogue and the planet files for the years before 1 AD, where the built-in ephemeris is less
-    exact and ends in 3000 BC. From 1 AD on there are no files, so the built-in one is used.
-    """
-    swe.set_ephe_path(EPHE_PATH)
+def _zodiac_name(zodiac: str) -> str:
+    """The zodiac of the site as `astronomy` calls it."""
+    return AYANAMSHA_NAME if zodiac == "sidereal" else zodiac
 
 
-def _get_cosmogram_stars(jd: float, flag: int) -> list:
-    stars = []
-    for name, designation in {**COSMOGRAM_STARS, **MORE_STARS}.items():
-        values = swe.fixstar2_ut("," + designation, jd, flag)[0]
-        longitude = round(values[0] % 360.0, 6)
-        stars.append({
+def _get_cosmogram_stars(jd: float, zodiac: str) -> list:
+    names = (*COSMOGRAM_STARS, *MORE_STARS)
+    found = []
+    for name, (longitude, latitude, _) in zip(names, stars.ecliptic(names, jd, zodiac).tolist()):
+        longitude = round(longitude % 360.0, 6)
+        found.append({
             "name": name,
             "longitude": longitude,
-            "latitude": round(values[1], 6),
-            "magnitude": round(swe.fixstar2_mag("," + designation)[0], 2),
+            "latitude": round(latitude, 6),
+            "magnitude": round(stars.magnitude(name), 2),
             "zodiac_sign": _zodiac_sign(longitude),
         })
-    return stars
+    return found
 
 
 def _get_star_conjunctions(stars: list, planets: list, angles: dict) -> list:
@@ -464,50 +436,51 @@ def moment_when_moved(
         raise ValueError("Unsupported zodiac. Choose sidereal or tropical.")
     if not math.isfinite(turn) or abs(turn) > MAX_TURN:
         raise ValueError("The body cannot be moved that far at once.")
-    _use_ephemeris()
     dt = Moment.of(dt)
     first = (FIRST_MOMENT - dt) / timedelta(days=1)
     last = (LAST_MOMENT - dt) / timedelta(days=1)
     start = dt.julian_day
-    flag = SIDEREAL_FLAG if zodiac == "sidereal" else swe.FLG_SWIEPH | swe.FLG_SPEED
+    zodiac = _zodiac_name(zodiac)
     fastest, shortest_step = BODY_MOTION[body]
     usual = -1 if body == "NNode" else 1
     wanted = 1 if turn >= 0 else -1
     goal = abs(turn)
 
     def place(days):
-        values, _ = swe.calc_ut(start + days, PLANETS[body], flag)
-        return values[0], values[3]
+        return places.ecliptic(body, start + days, zodiac)[0]
+
+    def speed(days):
+        return places.speed(body, start + days, zodiac)
 
     def search(direction, only_unusual):
         """Days to the first moment the goal is reached; None if the unusual motion ends before."""
         days, passed = 0.0, 0.0
-        longitude, _ = place(0.0)
+        longitude = place(0.0)
         while passed < goal:
             # The body cannot pass the goal within a step, unless it is the shortest one.
             step = min(max((goal - passed) / fastest, shortest_step), 90.0 / fastest)
             next_days = days + direction * step
             if not first <= next_days <= last:
                 raise ValueError(OUT_OF_CALENDAR)
-            next_longitude, speed = place(next_days)
+            next_longitude = place(next_days)
             next_passed = passed + wanted * ((next_longitude - longitude + 180.0) % 360.0 - 180.0)
             if next_passed >= goal:
                 near, far = days, next_days
                 while abs(far - near) > 1e-5:
                     middle = (near + far) / 2
-                    moved = wanted * ((place(middle)[0] - longitude + 180.0) % 360.0 - 180.0)
+                    moved = wanted * ((place(middle) - longitude + 180.0) % 360.0 - 180.0)
                     if passed + moved < goal:
                         near = middle
                     else:
                         far = middle
                 return far
-            if only_unusual and speed * usual >= 0:
+            if only_unusual and speed(next_days) * usual >= 0:
                 return None
             days, passed, longitude = next_days, next_passed, next_longitude
         return days
 
     days = None
-    if place(0.0)[1] * usual < 0:
+    if speed(0.0) * usual < 0:
         days = search(-wanted * usual, only_unusual=True)
     if days is None:
         days = search(wanted * usual, only_unusual=False)
@@ -516,37 +489,18 @@ def moment_when_moved(
     return dt + timedelta(minutes=round(days * 1440))
 
 
-ECLIPSE_NAMES = (
-    # Hybrid comes first: its bit stands for "annular here, total there".
-    (swe.ECL_ANNULAR_TOTAL, "hybrid"), (swe.ECL_TOTAL, "total"), (swe.ECL_ANNULAR, "annular"),
-    (swe.ECL_PARTIAL, "partial"), (swe.ECL_PENUMBRAL, "penumbral"),
-)
-
-
-def _eclipse_name(flags: int) -> str:
-    return next(name for bit, name in ECLIPSE_NAMES if flags & bit)
-
-
-def _find_eclipse(jd: float, body: str, backwards: bool = False) -> tuple:
-    """The nearest eclipse of the Sun or Moon anywhere on Earth: its type and the moment it is greatest."""
-    search = swe.sol_eclipse_when_glob if body == "Sun" else swe.lun_eclipse_when
-    flags, times = search(jd, swe.FLG_SWIEPH, 0, backwards)
-    return _eclipse_name(flags), times[0]
-
-
 def find_eclipse(dt: Union[datetime, Moment], backwards: bool = False) -> dict:
     """The next or previous eclipse of either kind, as seen from the whole Earth, to the nearest minute."""
-    _use_ephemeris()
     dt = Moment.of(dt)
     jd = dt.julian_day
     # A couple of minutes on, so that the eclipse found last time is not found again.
     start = jd + (-0.002 if backwards else 0.002)
-    found = [(*_find_eclipse(start, body, backwards), body) for body in ("Sun", "Moon")]
-    name, greatest, body = min(found, key=lambda item: abs(item[1] - jd))
+    found = min((eclipses.next_eclipse(body, start, backwards) for body in ("Sun", "Moon")), key=lambda item: abs(item.greatest - jd))
+    greatest = found.greatest
     days = greatest - jd
     if not (FIRST_MOMENT - dt) / timedelta(days=1) <= days <= (LAST_MOMENT - dt) / timedelta(days=1):
         raise ValueError(OUT_OF_CALENDAR)
-    return {"body": body, "type": name, "greatest_utc": Moment.nearest_minute(greatest).isoformat()}
+    return {"body": found.body, "type": found.kind, "greatest_utc": Moment.nearest_minute(greatest).isoformat()}
 
 
 def list_eclipses(start: Union[datetime, Moment], end: Union[datetime, Moment]) -> list:
@@ -554,19 +508,18 @@ def list_eclipses(start: Union[datetime, Moment], end: Union[datetime, Moment]) 
     start, end = max(Moment.of(start), FIRST_MOMENT), min(Moment.of(end), LAST_MOMENT)
     if end - start > MAX_ECLIPSE_SPAN:
         raise ValueError("Ask for the eclipses of no more than about a year at once.")
-    _use_ephemeris()
-    eclipses = []
+    found = []
     for body in ("Sun", "Moon"):
         jd = start.julian_day - 0.002  # the search may leave out an eclipse at its very start
         while True:
-            name, greatest = _find_eclipse(jd, body)
-            moment = Moment.nearest_minute(greatest)
+            eclipse = eclipses.next_eclipse(body, jd)
+            moment = Moment.nearest_minute(eclipse.greatest)
             if moment >= end:
                 break
             if moment >= start:
-                eclipses.append((moment, {"body": body, "type": name, "greatest_utc": moment.isoformat()}))
-            jd = greatest + 10.0  # the next one is at least a lunar month away
-    return [eclipse for _, eclipse in sorted(eclipses, key=lambda item: item[0])]
+                found.append((moment, {"body": body, "type": eclipse.kind, "greatest_utc": moment.isoformat()}))
+            jd = eclipse.greatest + 10.0  # the next one is at least a lunar month away
+    return [eclipse for _, eclipse in sorted(found, key=lambda item: item[0])]
 
 
 def _get_eclipse(jd: float) -> Optional[dict]:
@@ -577,44 +530,36 @@ def _get_eclipse(jd: float) -> Optional[dict]:
     radii of the eclipsed disc, with north up and east on the left; None while there is only penumbra.
     The Sun is given as seen from the place on Earth where most of it is covered.
     """
-    sun = swe.calc_ut(jd, swe.SUN, swe.FLG_SWIEPH)[0]
-    moon = swe.calc_ut(jd, swe.MOON, swe.FLG_SWIEPH)[0]
+    sun, moon = places.ecliptic("Sun", jd), places.ecliptic("Moon", jd)
     ahead = (moon[0] - sun[0] + 90.0) % 360.0 - 90.0  # -90 to 270: 0 new, 180 full
     body = "Sun" if ahead < 90.0 else "Moon"
     ahead -= 0.0 if body == "Sun" else 180.0
     if abs(ahead) > 3.0 or abs(moon[1]) > 2.0:
         return None
 
+    going_on = eclipses.solar_now(jd) if body == "Sun" else eclipses.lunar_now(jd)
+    if not going_on:
+        return None
     apart = math.hypot(ahead, moon[1])
+    now, magnitude, penumbra = going_on["kind"], going_on["magnitude"], going_on.get("penumbral_magnitude")
     if body == "Sun":
-        flags, _, how = swe.sol_eclipse_where(jd, swe.FLG_SWIEPH)
-        if not flags or how[0] <= 0:
-            return None
-        now, magnitude, penumbra = _eclipse_name(flags), how[0], None
-        radius = how[1]
+        radius = going_on["ratio"]
         # In a central eclipse the discs share one centre at the best place.
-        distance = 0.0 if now in ("total", "annular", "hybrid") else 1.0 + radius - 2.0 * magnitude
+        distance = 0.0 if now in ("total", "annular") else 1.0 + radius - 2.0 * magnitude
         x, y = -ahead, -moon[1]
     else:
-        # The returned flags depend on the place, the magnitudes do not.
-        _, how = swe.lun_eclipse_how(jd, (0.0, 0.0, 0.0), swe.FLG_SWIEPH)
-        magnitude, penumbra = how[0], how[1]
-        if penumbra <= 0:
-            return None
-        now = "total" if magnitude >= 1 else "partial" if magnitude > 0 else "penumbral"
-        moon_radius = math.degrees(math.asin(1737.4 / (moon[2] * 149597870.7)))
-        distance = apart / moon_radius
+        distance = going_on["distance"]
         radius = 2.0 * magnitude - 1.0 + distance
         x, y = ahead, moon[1]
 
-    name, greatest = _find_eclipse(jd - 0.5, body)
+    whole = eclipses.next_eclipse(body, jd - 0.5)
     scale = distance / apart if apart else 0.0
     return {
         "body": body,
-        "type": name,
+        "type": whole.kind,
         "now": now,
-        "greatest_utc": Moment.nearest_minute(greatest).isoformat(),
-        "magnitude": round(magnitude, 4),
+        "greatest_utc": Moment.nearest_minute(whole.greatest).isoformat(),
+        "magnitude": round(max(magnitude, 0.0), 4),
         "penumbral_magnitude": None if penumbra is None else round(penumbra, 4),
         "cover": None if now == "penumbral" else {
             "x": round(x * scale, 4), "y": round(y * scale, 4), "radius": round(radius, 4),
@@ -632,13 +577,12 @@ SEASON_POINTS = (
 
 def find_season(dt: Union[datetime, Moment], backwards: bool = False) -> dict:
     """The next or previous solstice or equinox, to the nearest minute."""
-    _use_ephemeris()
     dt = Moment.of(dt)
     jd = dt.julian_day
     # A couple of minutes on, so that the one found last time is not found again.
     # They are at most 94 days apart, so the previous one is always among those of the last 100 days.
     start = jd - 100.0 if backwards else jd + 0.002
-    found = [(swe.solcross_ut(degree, start, swe.FLG_SWIEPH), name) for name, degree in SEASON_POINTS]
+    found = [(sun_after(degree, start), name) for name, degree in SEASON_POINTS]
     exact, name = max(item for item in found if item[0] < jd - 0.002) if backwards else min(found)
     days = exact - jd
     if not (FIRST_MOMENT - dt) / timedelta(days=1) <= days <= (LAST_MOMENT - dt) / timedelta(days=1):
@@ -648,14 +592,14 @@ def find_season(dt: Union[datetime, Moment], backwards: bool = False) -> dict:
 
 def _get_season_points(jd: float, sidereal: bool) -> list:
     """The places of the solstices and equinoxes in the zodiac, and when the Sun is there, nearest to `jd`."""
-    sun = swe.calc_ut(jd, swe.SUN, swe.FLG_SWIEPH)[0][0]
+    sun = places.ecliptic("Sun", jd)[0]
     # With nutation, as in the sidereal longitudes of the planets.
-    shift = swe.get_ayanamsa_ex_ut(jd, swe.FLG_SWIEPH)[1] if sidereal else 0.0
+    shift = ayanamsha(terrestrial(jd)) if sidereal else 0.0
     points = []
     for name, degree in SEASON_POINTS:
         # The Sun is never more than a few days away from its mean motion.
         about = jd + ((degree - sun + 180.0) % 360.0 - 180.0) / 360.0 * 365.2422
-        exact = swe.solcross_ut(degree, about - 10.0, swe.FLG_SWIEPH)
+        exact = sun_near(degree, about)
         points.append({
             "name": name,
             "longitude": round((degree - shift) % 360.0, 6),
@@ -669,7 +613,7 @@ def _get_season_points(jd: float, sidereal: bool) -> list:
 SELENA = (242.2205555, 5143.5418158)
 
 
-def _get_points(jd: float, flag: int, asc: float, vertex: float, geopos: tuple) -> list:
+def _get_points(jd: float, zodiac: str, asc: float, vertex: float, latitude: float, longitude: float) -> list:
     """Points used by astrologers that are calculated, with no body in the sky at them.
 
     Those with `needs_place` are counted from the horizon, so without a time and place they mean nothing.
@@ -686,20 +630,18 @@ def _get_points(jd: float, flag: int, asc: float, vertex: float, geopos: tuple) 
             "needs_place": speed is None, **more,
         })
 
-    for name, point_id in (("Lilith", swe.MEAN_APOG), ("TrueLilith", swe.OSCU_APOG)):
-        values = swe.calc_ut(jd, point_id, flag)[0]
-        add(name, values[0], values[3])
+    for name in places.APSIDES:
+        add(name, places.ecliptic(name, jd, zodiac)[0], places.speed(name, jd, zodiac))
 
     epoch, motion = SELENA
-    centuries = (jd + swe.deltat_ex(jd, swe.FLG_SWIEPH) - 2451545.0) / 36525.0
-    nutation = swe.calc_ut(jd, swe.ECL_NUT, 0)[0][2]
-    shift = swe.get_ayanamsa_ex_ut(jd, swe.FLG_SWIEPH)[1] if flag & swe.FLG_SIDEREAL else 0.0
-    add("Selena", epoch + motion * centuries + nutation - shift, motion / 36525.0)
+    jd_tt = float(terrestrial(jd))
+    shift = 0.0 if zodiac == "tropical" else ayanamsha(jd_tt, zodiac)
+    add("Selena", epoch + motion * centuries(jd_tt) + nutation(jd_tt)[0] - shift, motion / 36525.0)
 
-    sun, moon = (swe.calc_ut(jd, body, flag)[0][0] for body in (swe.SUN, swe.MOON))
-    place = swe.calc_ut(jd, swe.SUN, swe.FLG_SWIEPH)[0][:3]
+    sun, moon = (places.ecliptic(body, jd, zodiac)[0] for body in ("Sun", "Moon"))
     # The true height of the Sun's centre, without refraction.
-    by_day = swe.azalt(jd, swe.ECL2HOR, geopos, 0.0, 0.0, place)[1] >= 0
+    turned = angles_of_place(jd, latitude, longitude)[3]
+    by_day = horizontal(*places.equatorial("Sun", jd)[:2], latitude, turned)[1] >= 0
     ahead = moon - sun if by_day else sun - moon
     add("Fortune", asc + ahead, by_day=by_day)
     add("Spirit", asc - ahead, by_day=by_day)
@@ -731,19 +673,17 @@ def get_cosmogram_snapshot(
     if zodiac not in SUPPORTED_ZODIACS:
         raise ValueError("Unsupported zodiac. Choose sidereal or tropical.")
     sidereal = zodiac == "sidereal"
-    planet_flag = SIDEREAL_FLAG if sidereal else swe.FLG_SWIEPH | swe.FLG_SPEED
-    house_flag = swe.FLG_SIDEREAL if sidereal else 0
+    frame = _zodiac_name(zodiac)
 
-    _use_ephemeris()
     jd = dt.julian_day
     planets = []
     exact_longitudes = []
-    for name, planet_id in PLANETS.items():
-        values, _ = swe.calc_ut(jd, planet_id, planet_flag)
-        lon, lat, distance, speed = values[:4]
+    for name in PLANETS:
+        lon, lat, distance = places.ecliptic(name, jd, frame)
+        speed = places.speed(name, jd, frame)
         exact_longitudes.append(float(lon) % 360.0)
         # Counted from the equator of the date, whatever the zodiac.
-        declination = swe.calc_ut(jd, planet_id, swe.FLG_SWIEPH | swe.FLG_EQUATORIAL)[0][1]
+        declination = places.equatorial(name, jd)[1]
         planets.append({
             "name": name,
             "longitude": round(lon % 360.0, 6),
@@ -757,7 +697,7 @@ def get_cosmogram_snapshot(
 
     node = next((p for p in planets if p["name"] == "NNode"), None)
     if node:
-        exact_longitudes.append((exact_longitudes[list(PLANETS).index("NNode")] + 180.0) % 360.0)
+        exact_longitudes.append((exact_longitudes[PLANETS.index("NNode")] + 180.0) % 360.0)
         planets.append({
             **node,
             "name": "SNode",
@@ -767,10 +707,7 @@ def get_cosmogram_snapshot(
         })
 
     try:
-        cusps, ascmc = swe.houses_ex(
-            jd, observer_lat, observer_lon, house_system.encode("ascii"),
-            house_flag,
-        )
+        cusps, exact_asc, exact_mc, vertex = house_cusps(jd, observer_lat, observer_lon, house_system, frame)
     except Exception as exc:
         if house_system in ("P", "K") and abs(observer_lat) > 66:
             raise ValueError(
@@ -785,26 +722,26 @@ def get_cosmogram_snapshot(
         for index, cusp in enumerate(cusps)
     ]
 
-    # Assign against the unrounded Swiss Ephemeris cusps. Exact cusp
+    # Assign against the unrounded cusps. Exact cusp
     # positions belong to the house that starts at that cusp.
     raw_cusps = [float(cusp) % 360.0 for cusp in cusps]
     for body, exact_longitude in zip(planets, exact_longitudes):
         body["house"] = _house_number(exact_longitude, raw_cusps)
 
-    asc = round(ascmc[0] % 360.0, 6)
-    mc = round(ascmc[1] % 360.0, 6)
+    asc = round(exact_asc, 6)
+    mc = round(exact_mc, 6)
     angles = {
         "asc": asc, "dsc": round((asc + 180.0) % 360.0, 6),
         "mc": mc, "ic": round((mc + 180.0) % 360.0, 6),
     }
 
-    points = _get_points(jd, planet_flag, ascmc[0], ascmc[3], (observer_lon, observer_lat, 0.0))
+    points = _get_points(jd, frame, exact_asc, vertex, observer_lat, observer_lon)
     for point in points:
         point["house"] = _house_number(point["longitude"], raw_cusps)
 
     # The South Node mirrors the North Node, so it takes part only in conjunctions.
     aspect_bodies = [p for p in planets if p["name"] != "SNode"]
-    stars = _get_cosmogram_stars(jd, planet_flag)
+    star_places = _get_cosmogram_stars(jd, frame)
 
     return {
         "timestamp_utc": dt.isoformat(),
@@ -813,7 +750,7 @@ def get_cosmogram_snapshot(
         "meta": {
             "zodiac": zodiac,
             "ayanamsha": AYANAMSHA_NAME if sidereal else None,
-            "ayanamsha_value": round(swe.get_ayanamsa_ut(jd), 6) if sidereal else None,
+            "ayanamsha_value": round(ayanamsha(terrestrial(jd), mean=True), 6) if sidereal else None,
             "house_system": house_system,
             "coordinate_frame": "geocentric",
             "aspect_set": "major",
@@ -830,8 +767,8 @@ def get_cosmogram_snapshot(
         ),
         "minor_aspects": _get_minor_aspects(aspect_bodies),
         "declination_aspects": _get_declination_aspects(aspect_bodies),
-        "stars": stars,
-        "star_conjunctions": _get_star_conjunctions(stars, planets, angles),
+        "stars": star_places,
+        "star_conjunctions": _get_star_conjunctions(star_places, planets, angles),
         "eclipse": _get_eclipse(jd),
         "season_points": _get_season_points(jd, sidereal),
     }
@@ -844,6 +781,14 @@ def get_star_field_data(jd, lat, lon):
         print(f"[star_field] error: {e}")
         return []
 
+def _horizontal(longitude: float, jd: float, latitude: float, turned: float) -> tuple:
+    """Azimuth and altitude of a degree of the sidereal ecliptic."""
+    jd_tt = float(terrestrial(jd))
+    tropical = longitude + ayanamsha(jd_tt, AYANAMSHA_NAME)
+    right_ascension, declination, _ = directions(about_x(-nutation(jd_tt)[2]) @ direction(tropical, 0.0))
+    return horizontal(float(right_ascension), float(declination), latitude, turned)
+
+
 def get_sky_snapshot(
     dt: Optional[datetime] = None,
     observer_lat: float = 54.35,
@@ -852,29 +797,16 @@ def get_sky_snapshot(
     if dt is None:
         dt = datetime.now(timezone.utc)
 
-    jd = swe.julday(
-        dt.year, dt.month, dt.day,
-        dt.hour + dt.minute / 60.0 + dt.second / 3600.0,
-    )
+    jd = Moment.of(dt).julian_day
+    turned = angles_of_place(jd, observer_lat, observer_lon)[3]
 
-    geopos = [observer_lon, observer_lat, 0.0]
-
-    sun_ecl = swe.calc_ut(jd, swe.SUN, SIDEREAL_FLAG)
-    sun_lon = sun_ecl[0][0]
+    sun_lon = places.ecliptic("Sun", jd, AYANAMSHA_NAME)[0]
 
     planets = []
-    for name, planet_id in PLANETS.items():
-        ecl = swe.calc_ut(jd, planet_id, SIDEREAL_FLAG)
-        lon   = ecl[0][0]
-        lat   = ecl[0][1]
-        dist  = ecl[0][2]
-        speed = ecl[0][3]
-
-        # Horizontal coordinates use the tropical ecliptic of date.
-        # Keep sidereal longitude for the cosmogram, but never feed it to ECL2HOR.
-        tropical, _ = swe.calc_ut(jd, planet_id, swe.FLG_SWIEPH | swe.FLG_SPEED)
-        xaz = swe.azalt(jd, swe.ECL2HOR, geopos, 1013.25, 15.0,
-                        [tropical[0], tropical[1], tropical[2]])
+    for name in PLANETS:
+        lon, lat, dist = places.ecliptic(name, jd, AYANAMSHA_NAME)
+        speed = places.speed(name, jd, AYANAMSHA_NAME)
+        xaz = horizontal(*places.equatorial(name, jd)[:2], observer_lat, turned)
         azimuth  = round(xaz[0], 2)
         altitude = round(xaz[1], 2)
         above_horizon = altitude > 0
@@ -908,17 +840,14 @@ def get_sky_snapshot(
             entry["evening_star"] = eastern
 
         if name == "Moon":
-            pheno = swe.pheno_ut(jd, planet_id, swe.FLG_SWIEPH)
-            entry["illumination_pct"] = round(pheno[1] * 100, 1)
+            entry["illumination_pct"] = round(illuminated(name, jd) * 100, 1)
 
         planets.append(entry)
 
     nnode = next((p for p in planets if p["name"] == "NNode"), None)
     if nnode:
         slon = (nnode["longitude"] + 180.0) % 360.0
-        tropical_slon = (slon + swe.get_ayanamsa_ut(jd)) % 360.0
-        sxaz = swe.azalt(jd, swe.ECL2HOR, geopos, 1013.25, 15.0,
-                         [tropical_slon, 0.0, 1.0])
+        sxaz = _horizontal(slon, jd, observer_lat, turned)
         salt = round(sxaz[1], 2)
         planets.append({
             "name":                "SNode",
@@ -937,11 +866,8 @@ def get_sky_snapshot(
 
     try:
         # Sidereal Placidus angles, consistent with the planet longitudes above.
-        cusps, ascmc = swe.houses_ex(
-            jd, observer_lat, observer_lon, b"P", swe.FLG_SIDEREAL
-        )
-        asc = round(ascmc[0] % 360, 3)
-        mc  = round(ascmc[1] % 360, 3)
+        _, asc, mc, _ = house_cusps(jd, observer_lat, observer_lon, "P", AYANAMSHA_NAME)
+        asc, mc = round(asc, 3), round(mc, 3)
     except Exception as exc:
         raise RuntimeError(f"Unable to calculate sidereal Placidus houses: {exc}")
 
@@ -950,17 +876,9 @@ def get_sky_snapshot(
 
     for key, lon in [("asc", asc), ("dsc", angles["dsc"]),
                      ("mc",  mc),  ("ic",  angles["ic"])]:
-        try:
-            # Convert the sidereal ecliptic longitude back to tropical-of-date
-            # before converting it to the local horizon system.
-            tropical_lon = (lon + swe.get_ayanamsa_ut(jd)) % 360.0
-            xaz = swe.azalt(jd, swe.ECL2HOR, geopos, 1013.25, 15.0,
-                            [tropical_lon, 0.0, 1.0])
-            angles[key + "_az"]  = round(xaz[0], 2)
-            angles[key + "_alt"] = round(xaz[1], 2)
-        except Exception:
-            angles[key + "_az"]  = 0.0
-            angles[key + "_alt"] = -90.0
+        xaz = _horizontal(lon, jd, observer_lat, turned)
+        angles[key + "_az"]  = round(xaz[0], 2)
+        angles[key + "_alt"] = round(xaz[1], 2)
 
     stars_data = _get_fixed_stars(jd, planets)
 

@@ -1,5 +1,7 @@
-import json, swisseph as swe
+import json
 from pathlib import Path
+
+from astronomy.houses import angles_of_place, horizontal
 
 _STARS = None
 
@@ -13,16 +15,14 @@ def _load_stars():
 def get_star_field(jd_ut, lat, lon, mag_limit=5.5):
     stars = _load_stars()
     result = []
-    geopos = (lon, lat, 0)
-    atm = (1013.25, 15.0)
+    turned = angles_of_place(jd_ut, lat, lon)[3]
     for s in stars:
         if s["mag"] > mag_limit: continue
         if s["name"] == "Sol": continue
         ra_deg = s["ra"] * 15.0
         dec_deg = s["dec"]
         try:
-            res = swe.azalt(jd_ut, swe.EQU2HOR, geopos, atm[0], atm[1],
-                            [ra_deg, dec_deg, 1.0])
+            res = horizontal(ra_deg, dec_deg, lat, turned)
             alt = round(res[1], 2)
             az  = round(res[0], 2)
             result.append({

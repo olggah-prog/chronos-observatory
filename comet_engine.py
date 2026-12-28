@@ -5,7 +5,7 @@ at every passage. `data/comets/paths` holds the heliocentric state (position and
 comet at many moments, integrated by JPL with all planets and, where known, the comet's own jets;
 `tools/build_comet_data.py` gets them from JPL Horizons. Between two of these moments the comet
 moves around the Sun on the ellipse, parabola or hyperbola of that state. Everything else, the Earth,
-precession, nutation and the ayanamsha, comes from Swiss Ephemeris, as for the planets.
+precession, nutation and the ayanamsha, comes from `astronomy`, as for the planets.
 
 Nothing is asked of outside servers while the site runs, so it does not depend on them.
 """
@@ -18,11 +18,15 @@ from datetime import datetime
 from functools import lru_cache
 from typing import Optional, Union
 
-import swisseph as swe
+import numpy as np
+
+from astronomy import places
+from astronomy.frames import ayanamsha, ecliptic_j2000, to_ecliptic, to_equator
+from astronomy.times import terrestrial, universal
 
 from moments import Moment
 from sky_engine import (
-    FIRST_MOMENT, LAST_MOMENT, OUT_OF_CALENDAR, _angular_diff, _use_ephemeris, _zodiac_sign,
+    FIRST_MOMENT, LAST_MOMENT, OUT_OF_CALENDAR, _angular_diff, _zodiac_sign,
 )
 
 DATA = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "comets")
@@ -152,11 +156,10 @@ def heliocentric(comet_id: str, jd_tt: float) -> Optional[tuple]:
 
 # As seen from the Earth
 
-_GEOMETRIC = swe.FLG_SWIEPH | swe.FLG_TRUEPOS | swe.FLG_XYZ | swe.FLG_J2000 | swe.FLG_NONUT
-
-
+@lru_cache(maxsize=4096)
 def _sun(jd_tt: float) -> tuple:
-    return swe.calc(jd_tt, swe.SUN, _GEOMETRIC)[0][:3]
+    """The Sun itself from the Earth, in the ecliptic of J2000."""
+    return tuple((ecliptic_j2000() @ places.vectors("Sun", np.array([jd_tt]), geometric=True)[0] / places.AU).tolist())
 
 
 def _unit(vector) -> tuple:
@@ -173,26 +176,13 @@ def _dot(a, b) -> float:
 
 
 @lru_cache(maxsize=4096)
-def _frames(jd_tt: float, equatorial: bool) -> tuple:
-    """The same three directions in the J2000 ecliptic and in the ecliptic (or equator) of date.
-
-    Swiss Ephemeris does not offer its precession and nutation by themselves, so they are read off
-    two stars a quarter of the sky apart, given by it in both frames.
-    """
-    flags = swe.FLG_SWIEPH | swe.FLG_TRUEPOS | swe.FLG_NOABERR | swe.FLG_NOGDEFL | swe.FLG_XYZ
-    of_date = flags | (swe.FLG_EQUATORIAL if equatorial else 0)
-    frames = []
-    for flag in (flags | swe.FLG_J2000 | swe.FLG_NONUT, of_date):
-        first, second = (_unit(swe.fixstar2("," + star, jd_tt, flag)[0][:3]) for star in ("alTau", "alLeo"))
-        third = _unit(_cross(first, second))
-        frames.append((first, _cross(third, first), third))
-    return tuple(frames)
+def _frame(jd_tt: float, equatorial: bool) -> tuple:
+    """The rotation, as three rows, from the ecliptic of J2000 to the ecliptic (or equator) of date."""
+    return tuple(map(tuple, ((to_equator if equatorial else to_ecliptic)(jd_tt) @ ecliptic_j2000().T).tolist()))
 
 
 def _to_date(vector, jd_tt: float, equatorial: bool = False) -> tuple:
-    old, new = _frames(jd_tt, equatorial)
-    parts = [_dot(vector, axis) for axis in old]
-    return tuple(sum(part * axis[i] for part, axis in zip(parts, new)) for i in range(3))
+    return tuple(_dot(row, vector) for row in _frame(float(jd_tt), equatorial))
 
 
 def _angles(vector) -> tuple:
@@ -242,8 +232,7 @@ def _is_bright(comet: dict, magnitude: Optional[float], elongation: float, r: fl
 
 def comet_position(comet_id: str, jd: float, zodiac: str = "sidereal") -> Optional[dict]:
     """The comet as seen from the centre of the Earth at a Julian day in Universal Time."""
-    _use_ephemeris()
-    jd_tt = jd + swe.deltat_ex(jd, swe.FLG_SWIEPH)
+    jd_tt = float(terrestrial(jd))
     found = _geocentric(comet_id, jd_tt)
     if found is None:
         return None
@@ -251,7 +240,7 @@ def comet_position(comet_id: str, jd: float, zodiac: str = "sidereal") -> Option
     distance = math.sqrt(_dot(vector, vector))
     tropical, latitude = _angles(_to_date(vector, jd_tt))
     right_ascension, declination = _angles(_to_date(vector, jd_tt, equatorial=True))
-    shift = swe.get_ayanamsa_ex_ut(jd, swe.FLG_SWIEPH)[1] if zodiac == "sidereal" else 0.0
+    shift = float(ayanamsha(jd_tt)) if zodiac == "sidereal" else 0.0
     longitude = (tropical - shift) % 360.0
 
     speed = None
@@ -355,7 +344,6 @@ def year_of(jd: float) -> int:
 
 def lunar_mansion(right_ascension: float, jd: float) -> dict:
     """The mansion of a right ascension of date. Each begins at its leading star and reaches to the next one."""
-    _use_ephemeris()
     past = [(right_ascension - edge) % 360.0 for edge in _mansion_edges(year_of(jd))]
     index = max(range(28), key=lambda i: (-past[i], i))  # the later one of two that begin together
     mansion = lunar_mansions()[index]
@@ -365,7 +353,7 @@ def lunar_mansion(right_ascension: float, jd: float) -> dict:
 # A passage through the inner solar system
 
 def _utc(jd_tt: float) -> str:
-    return Moment.nearest_minute(jd_tt - swe.deltat_ex(jd_tt, swe.FLG_SWIEPH)).isoformat()
+    return Moment.nearest_minute(float(universal(jd_tt))).isoformat()
 
 
 def calculate_passage(comet_id: str, index: int) -> dict:
@@ -373,7 +361,6 @@ def calculate_passage(comet_id: str, index: int) -> dict:
 
     It takes a while, so tools/build_comet_data.py does it once and keeps the result in the catalogue.
     """
-    _use_ephemeris()
     comet = _comet(comet_id)
     passage, path = comet["passages"][index], _path(comet_id)[index]
     perihelion = passage["perihelion_jd_tt"]
@@ -421,9 +408,8 @@ def comet_track(comet_id: str, start: Union[datetime, Moment], end: Union[dateti
 
     The points are closer together where the comet is faster.
     """
-    _use_ephemeris()
     first, last = (moment.julian_day for moment in (Moment.of(start), Moment.of(end)))
-    first, last = (jd + swe.deltat_ex(jd, swe.FLG_SWIEPH) for jd in (first, last))
+    first, last = (float(terrestrial(jd)) for jd in (first, last))
     index = _passage_at(comet_id, (first + last) / 2.0)
     if index is None or last <= first:
         raise ValueError("There is no reliable orbit of this comet for that time.")
