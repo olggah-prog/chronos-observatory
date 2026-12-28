@@ -77,7 +77,7 @@ function bodyCard({ body, name, natal }, { chart, natalChart, pair, dayOnly, out
   }
 }
 
-function pointCard({ point }, { natalChart, angles, dayOnly, brightness }) {
+function pointCard({ point }, { natalChart, orb, angles, dayOnly, brightness }) {
   const facts = POINT_FACTS[point.name]
   const isLilith = point.name === 'Lilith'
   return {
@@ -93,7 +93,7 @@ function pointCard({ point }, { natalChart, angles, dayOnly, brightness }) {
       ['Calculated', facts.formula && t`${point.by_day ? t`By day: ${facts.formula.day}` : t`By night: ${facts.formula.night}`}. ${point.by_day ? 'By night' : 'By day'} the Sun and Moon change places`],
       [point.osculating ? 'Mean Lilith' : 'True Lilith', isLilith && `${signAt(point.other.longitude)} · ${point.other.longitude.toFixed(2)}°`],
       ['Full circle', facts.circle],
-      ['Aspects', dayOnly && point.osculating ? 'Left out, as the hour is not known' : t`Only conjunctions${natalChart ? '' : t`, up to ${POINT_ORB}°`}`],
+      ['Aspects', dayOnly && point.osculating ? 'Left out, as the hour is not known' : t`Only conjunctions${natalChart ? '' : t`, up to ${orb || POINT_ORB}°`}`],
       ['In astrology', capital(facts.meaning)],
     ],
   }

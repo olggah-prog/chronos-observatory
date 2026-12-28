@@ -40,7 +40,8 @@ import { useAddress } from './hooks/useAddress'
 import { useHall } from './hooks/useHall'
 import { useSkyBeside } from './utils/skyBeside'
 import { HOUSE_SYSTEM_LABELS, failsNearPoles } from './utils/houses'
-import { TRANSIT_ORBS, USUAL_SYNASTRY_ORB, houseOf, natalName, plainName, spokenName, transitAspects } from './utils/transits'
+import { USUAL_ORBS, majorAspects } from './utils/orbs'
+import { houseOf, natalName, plainName, spokenName, transitAspects } from './utils/transits'
 import { language, t } from './i18n'
 
 // The stars and the drawing of the sky are loaded only when they are needed.
@@ -312,8 +313,7 @@ export default function CosmogramPage() {
   const [choosingPair, setChoosingPair] = useState(false) // the form has a row for the second person of a synastry
   const [second, setSecond] = useState(NO_SECOND) // what is in that row
   const [typedTransit, setTypedTransit] = useState(null) // a new date of the transits, until it is calculated
-  const [transitOrb, setTransitOrb] = useState(TRANSIT_ORBS[0])
-  const [synastryOrb, setSynastryOrb] = useState(USUAL_SYNASTRY_ORB)
+  const [orbs, setOrbs] = useState(USUAL_ORBS) // the chosen orb for each kind of chart
   const [caption, setCaption] = useState(null) // { local, offset, place, placeUnknown, timeUnknown } of the chart
   const [motion, setMotion] = useState(null) // how the wheel moves to the chart in `data`; at once when null
   const [pulled, setPulled] = useState(null) // the planet that is being moved by hand
@@ -372,6 +372,7 @@ export default function CosmogramPage() {
   const leftLocal = useRef(false) // the view was changed for want of the hour of birth
   const form = useRef(null)
   const formLine = useRef(null) // the button that opens the form
+  const keepFormFor = useRef(null) // the chart that comes while the form stays open, see `chart` in momentOfForm()
   const birthPerson = useRef(null) // the same as `person`
 
   const lookup = useCityOffsets(manual ? null : city, datetime)
@@ -385,7 +386,7 @@ export default function CosmogramPage() {
   const pairForm = choosingPair || isPair
   const hasTransits = Boolean(natal) && !isPair
   const mode = pairForm ? 'synastry' : natal ? 'transits' : 'one'
-  const orb = isPair ? synastryOrb : transitOrb
+  const orb = orbs[isPair ? 'synastry' : natal ? 'transits' : 'one'] // of the chart on the wheel; null for the usual orbs of one chart
   const [firstName, secondName] = [nameOf(person, 'First'), nameOf(natal?.second, 'Second')]
   const pair = useMemo(() => isPair ? { inner: firstName, outer: secondName } : null, [isPair, firstName, secondName])
 
@@ -410,7 +411,10 @@ export default function CosmogramPage() {
   const aspects = useMemo(
     () => (natal
       ? transitAspects(data.planets, [...natal.data.planets, ...points], natal.data.angles, orb)
-      : [...(data?.aspects || []), ...(data?.minor_aspects || []), ...(data?.declination_aspects || []), ...pointConjunctions(points, data?.planets || [], data?.angles)])
+      : [
+        ...(orb && data ? majorAspects(data.planets, data.angles, orb) : data?.aspects || []), ...(data?.minor_aspects || []).filter(a => !orb || a.orb <= orb),
+        ...(data?.declination_aspects || []), ...pointConjunctions(points, data?.planets || [], data?.angles, orb ?? undefined),
+      ])
       .filter(a => view === 'local' || !(a.planet2.toLowerCase() in data.angles))
       .filter(a => !hidden.includes(a.planet1) && !hidden.includes(a.planet2))
       .filter(a => !uncertainMoons.includes(a.planet1) && !uncertainMoons.includes(a.planet2))
@@ -567,7 +571,13 @@ export default function CosmogramPage() {
   function changeMode(next) {
     if (next === mode) return
     if (next === 'transits') {
-      if (showTransits(Math.floor(Date.now() / 60000) * 60000)) setChoosingPair(false)
+      // Both dates are there to be changed at once.
+      setFormOpen(true)
+      const birth = firstIsComplete() && momentOfForm()
+      if (!birth) return
+      keepFormFor.current = birth.chart
+      showTransits(Math.floor(Date.now() / 60000) * 60000, birth)
+      setChoosingPair(false)
       return
     }
     if (next === 'one') {
@@ -715,7 +725,7 @@ export default function CosmogramPage() {
     keepChart({
       first: kept(person || { city: manual ? null : city, moment: natal ? natal.moment : now }),
       second: natal?.second && kept(natal.second),
-      transits: Boolean(natal), instant: now.instant, zodiac, houseSystem,
+      transits: Boolean(natal), instant: now.instant, zodiac, houseSystem, orbs,
     })
   }
 
@@ -731,6 +741,7 @@ export default function CosmogramPage() {
     wantedHouses.current = kept.houseSystem
     setZodiac(kept.zodiac)
     setHouseSystem(kept.houseSystem)
+    if (kept.orbs) setOrbs(kept.orbs)
     fillForm(first)
     const moment = { ...first.moment, chart: {} }
     if (other) {
@@ -1085,7 +1096,7 @@ export default function CosmogramPage() {
       // A new chart starts without highlights; another zodiac or time is still the same chart.
       if (previous?.chart !== moment.chart) {
         setHighlighted([])
-        if (!choosingSecond.current) setFormOpen(false)
+        if (!choosingSecond.current && keepFormFor.current !== moment.chart) setFormOpen(false)
         setOrigin(instant)
         restingAt.current = instant
         setLine({ instant, clock: moment.clock })
@@ -1297,7 +1308,7 @@ export default function CosmogramPage() {
           </div>
           {formFloats && error && <div className="sm:col-span-2 lg:col-span-6 text-red-300 text-xs">{error}</div>}
         </form>
-        <TransitBar mode={mode} natal={natal} orb={orb} onOrbChange={isPair ? setSynastryOrb : setTransitOrb} disabled={loading || !ready} onChange={changeMode} brightness={brightness}>
+        <TransitBar mode={mode} natal={natal} orb={data ? orbs[mode] : undefined} onOrbChange={next => setOrbs({ ...orbs, [mode]: next })} disabled={loading || !ready} onChange={changeMode} brightness={brightness}>
           {data && !isPair && <EventBar instant={Date.parse(data.timestamp_utc)} place={line.clock} disabled={loading} searching={searching} onEvent={goToEvent} onSeason={besideOr('season', () => setSeasonOpen(true))} seasonShown={beside === 'season'}
             loadEclipses={loadEclipses} onPickEclipse={goToEclipse}
             horizon={!caption.placeUnknown} stars={stars} loadParans={async (...span) => (await loadFromHorizon('parans', ...span)).parans} onPickParan={goToParan}
@@ -1320,7 +1331,7 @@ export default function CosmogramPage() {
         {data && (
           <div className={'grid grid-cols-1 xl:grid-cols-[minmax(0,1.35fr)_minmax(300px,0.65fr)] gap-8 items-start ' + (person || natal?.second?.person || error ? 'mt-4' : '')}>
             <div className="rounded border border-white/10 bg-black/10 p-2 sm:px-4 sm:pt-3 sm:pb-4">
-              <CosmogramWheel natal={natal?.data} pair={pair} dayOnly={dayOnly} outerDayOnly={outerDayOnly} transitOrb={orb}
+              <CosmogramWheel natal={natal?.data} pair={pair} dayOnly={dayOnly} outerDayOnly={outerDayOnly} orb={orb}
                 corner={sky && <Suspense fallback={null}><SkyPorthole sky={sky} disabled={loading} pressed={skyBeside.fits ? skyBeside.shown : undefined}
                   title={skyBeside.shown ? 'Hide the small sky' : 'See the sky as it is above this place'} onClick={() => skyBeside.fits ? skyBeside.setShown(!skyBeside.shown) : setSkyOpen(true)}/></Suspense>}
                 brightness={brightness} data={data} motion={motion} wheel={wheel} pulled={pulled} onPull={isPair ? undefined : pullPlanet} stars={stars} starContacts={starContacts} hiddenStars={hiddenStars} onHiddenStarsChange={setHiddenStars}
@@ -1365,12 +1376,12 @@ export default function CosmogramPage() {
               {eclipse && !isPair && <EclipseOnEarth key={eclipse.greatest_utc} eclipse={eclipse} instant={Date.parse(data.timestamp_utc)} clock={line.clock} brightness={brightness}
                 place={chartPlace} className={beside === 'eclipse' ? 'order-first' : ''}
                 load={loadEclipseOnEarth} open={globeOpen} onOpenChange={setGlobeOpen}/>}
-              {selected && <SelectedCard selected={selected} chart={data} natalChart={natal?.data} pair={pair} dayOnly={dayOnly} outerDayOnly={outerDayOnly} planets={planets} natalPlanets={natalPlanets} points={points} angles={angles} mansionRings={mansionRings} unequalNakshatras={mansionChoice.unequal}
+              {selected && <SelectedCard selected={selected} orb={orb} chart={data} natalChart={natal?.data} pair={pair} dayOnly={dayOnly} outerDayOnly={outerDayOnly} planets={planets} natalPlanets={natalPlanets} points={points} angles={angles} mansionRings={mansionRings} unequalNakshatras={mansionChoice.unequal}
                 stars={stars.filter(star => !hiddenStars.includes(star.name))} starContacts={starContacts} cometContacts={cometContacts} season={season} brightness={brightness}
                 clock={line.clock} loadCycle={loadCycle} onPickMoment={jumpTo}/>}
 
               <section className="border border-white/10 rounded p-4 bg-white/[0.025]">
-                <div className="text-[9px] tracking-[0.25em] text-slate-500 uppercase mb-3">{pair ? t`${pair.outer} — ${pair.inner} · orb ${orb}°` : natal ? t`Transit — birth · orb ${orb}°` : 'Aspects'} · {listedAspects.length}</div>
+                <div className="text-[9px] tracking-[0.25em] text-slate-500 uppercase mb-3">{pair ? t`${pair.outer} — ${pair.inner} · orb ${orb}°` : natal ? t`Transit — birth · orb ${orb}°` : <>Aspects{orb && t` · orb ${orb}°`}</>} · {listedAspects.length}</div>
                 <div className="space-y-2 max-h-[30rem] overflow-auto">
                   {orderedAspects.map((a,i)=><div key={i} className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_2.25rem] items-center gap-2 text-[9px]">
                     <span className={isOwn(a) ? 'text-slate-100' : 'text-slate-400'}>{a.planet1} — {plainName(a.planet2)}</span>
@@ -1378,7 +1389,7 @@ export default function CosmogramPage() {
                       <AstroGlyph name={a.type} size={14} reach={290} color={aspectColor(a.type, brightness)}/>
                       {a.type}
                     </span>
-                    <span className="text-end text-slate-100" style={isClose(a, natal && orb) ? { color: closeColor } : undefined}>{a.orb.toFixed(2)}°</span>
+                    <span className="text-end text-slate-100" style={isClose(a, orb) ? { color: closeColor } : undefined}>{a.orb.toFixed(2)}°</span>
                   </div>)}
                   {!listedAspects.length && <div className="text-[9px] text-slate-600">No major aspects within selected orbs.</div>}
                 </div>

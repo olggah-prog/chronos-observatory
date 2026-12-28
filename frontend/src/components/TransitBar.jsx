@@ -1,7 +1,5 @@
 import { neutralPart } from '../utils/brightness'
-import { TRANSIT_ORBS } from '../utils/transits'
-import Choice from './Choice'
-import { t } from '../i18n'
+import OrbChoice from './OrbChoice'
 
 const MODES = [
   { value: 'one', label: 'One chart', hint: 'The chart of one moment' },
@@ -11,10 +9,8 @@ const MODES = [
 
 const DAY = 86400000
 
-const ORBS = TRANSIT_ORBS.map(orb => ({ value: orb, label: `${orb}°`, hint: t`Show aspects up to ${orb}° from exact` }))
-
 /**
- * Chooses between one chart, transits and a synastry, and sets the orb of the last two. `mode` is what is chosen; a synastry
+ * Chooses between one chart, transits and a synastry, and sets the orb of each. `mode` is what is chosen; a synastry
  * is on the wheel only when `natal` is there too. `children` stand at the other end of the row.
  */
 export default function TransitBar({ mode, natal, orb, onOrbChange, disabled, onChange, brightness, children }) {
@@ -34,12 +30,7 @@ export default function TransitBar({ mode, natal, orb, onOrbChange, disabled, on
           </button>
         ))}
       </div>
-      {on && (
-        <div className="flex items-center gap-2 text-[11px] tracking-[0.12em] uppercase text-slate-100">
-          Orb
-          <Choice name="Orb" options={ORBS} value={orb} onChange={onOrbChange}/>
-        </div>
-      )}
+      {orb !== undefined && <OrbChoice value={orb} hasUsual={mode === 'one'} onChange={onOrbChange}/>}
       {children && <div className="sm:ms-auto">{children}</div>}
       {advice && <span className="text-[11px] text-slate-300">{advice}</span>}
     </div>
