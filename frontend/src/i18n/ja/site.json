@@ -1086,5 +1086,14 @@
  "Next instrument": "次の器具",
  "Open the hall of all seven": "七つすべての展示室を開く",
  "Open the page of people": "人物のページを開く",
- "Open the page of events": "出来事のページを開く"
+ "Open the page of events": "出来事のページを開く",
+ "Download as text": "テキストで保存",
+ "Copy as text": "テキストをコピー",
+ "Copied": "コピーしました",
+ "Could not copy": "コピーできませんでした",
+ "Angles": "アングル",
+ "{0} — {1}: {2}, orb {3}°": "{0} — {1}：{2}、オーブ {3}°",
+ "Star conjunctions": "恒星との合",
+ "declination {0}°": "赤緯 {0}°",
+ "The time is not known, so the planets stand as at midday.": "時刻が不明なため、惑星は正午の位置です。"
 }
