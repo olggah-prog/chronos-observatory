@@ -1,0 +1,192 @@
+# First and last appearances from the Astronomical Diaries of Babylon (A. Sachs, H. Hunger, ADART I-III; text by ADsD on Oracc, CC0).
+# Tablet, body, event, Julian day number of the daylight part of the day that the tablet names, latitude, longitude.
+# Dates by the tables of Parker and Dubberstein. For a last appearance the tablet names the first day without the body.
+AD -463	Mercury	morning_last	1552211	31.32	45.64
+AD -418A	Saturn	heliacal_rising	1568480	32.54	44.42
+AD -418A	Mercury	heliacal_setting	1568497	32.54	44.42
+AD -418A	Sirius	heliacal_setting	1568521	32.54	44.42
+AD -418A	Jupiter	heliacal_setting	1568536	32.54	44.42
+AD -418A	Mercury	evening_first	1568578	32.54	44.42
+AD -418A	Mercury	evening_first	1568823	32.54	44.42
+AD -418A	Saturn	heliacal_setting	1568824	32.54	44.42
+AD -418A	Venus	evening_first	1568844	32.54	44.42
+AD -375B	Mars	heliacal_rising	1584485	32.54	44.42
+AD -375C	Venus	morning_last	1584540	32.54	44.42
+AD -373B	Venus	morning_last	1585142	32.54	44.42
+AD -346	Mercury	heliacal_setting	1595038	32.54	44.42
+AD -346	Venus	evening_first	1595126	32.54	44.42
+AD -332A	Jupiter	heliacal_setting	1600037	32.54	44.42
+AD -328	Mercury	heliacal_rising	1601547	32.54	44.42
+AD -324B	Jupiter	heliacal_rising	1602870	32.54	44.42
+AD -324B	Mercury	evening_first	1602875	32.54	44.42
+AD -324B	Mercury	heliacal_setting	1602916	32.54	44.42
+AD -324B	Sirius	heliacal_rising	1602919	32.54	44.42
+AD -324B	Venus	heliacal_setting	1602959	32.54	44.42
+AD -322D	Venus	morning_last	1603816	32.54	44.42
+AD -322D	Mercury	evening_first	1603821	32.54	44.42
+AD -322D	Mercury	heliacal_setting	1603840	32.54	44.42
+AD -322D	Mercury	heliacal_rising	1603857	32.54	44.42
+AD -309	Jupiter	heliacal_rising	1608447	32.54	44.42
+AD -308	Venus	heliacal_setting	1608800	32.54	44.42
+AD -308	Mercury	evening_first	1608810	32.54	44.42
+AD -308	Venus	heliacal_rising	1608819	32.54	44.42
+AD -294	Mercury	heliacal_setting	1613804	32.54	44.42
+AD -293	Mars	heliacal_rising	1614177	32.54	44.42
+AD -289	Mercury	heliacal_setting	1615671	32.54	44.42
+AD -289	Mercury	heliacal_rising	1615695	32.54	44.42
+AD -289	Sirius	heliacal_rising	1615701	32.54	44.42
+AD -289	Saturn	heliacal_setting	1615712	32.54	44.42
+AD -288	Venus	evening_first	1616146	32.54	44.42
+AD -287	Mars	heliacal_setting	1616365	32.54	44.42
+AD -286A	Saturn	heliacal_rising	1616877	32.54	44.42
+AD -284	Jupiter	heliacal_rising	1617617	32.54	44.42
+AD -284	Saturn	heliacal_rising	1617629	32.54	44.42
+AD -283A	Saturn	heliacal_setting	1617977	32.54	44.42
+AD -283A	Mars	heliacal_rising	1617992	32.54	44.42
+AD -281B	Mercury	heliacal_setting	1618792	32.54	44.42
+AD -278B	Venus	heliacal_setting	1619911	32.54	44.42
+AD -278B	Mercury	evening_first	1619922	32.54	44.42
+AD -276	Mercury	heliacal_setting	1620646	32.54	44.42
+AD -276	Mercury	heliacal_rising	1620662	32.54	44.42
+AD -273B	Venus	heliacal_rising	1621666	32.54	44.42
+AD -273B	Mercury	evening_first	1621672	32.54	44.42
+AD -273B	Saturn	heliacal_rising	1621791	32.54	44.42
+AD -266A	Mars	heliacal_setting	1624109	32.54	44.42
+AD -266B	Mercury	heliacal_setting	1624224	32.54	44.42
+AD -264	Venus	evening_first	1624911	32.54	44.42
+AD -262	Jupiter	heliacal_rising	1625601	32.54	44.42
+AD -261A	Sirius	heliacal_setting	1625862	32.54	44.42
+AD -261C	Venus	morning_last	1626009	32.54	44.42
+AD -257B	Mars	heliacal_rising	1627398	32.54	44.42
+AD -256	Mercury	heliacal_setting	1627944	32.54	44.42
+AD -255B	Mercury	evening_first	1628152	32.54	44.42
+AD -225	Mars	heliacal_rising	1639090	32.54	44.42
+AD -222	Mercury	heliacal_rising	1640356	32.54	44.42
+AD -221	Mercury	evening_first	1640675	32.54	44.42
+AD -218	Mercury	heliacal_rising	1641755	32.54	44.42
+AD -218	Venus	evening_first	1641839	32.54	44.42
+AD -214	Mercury	heliacal_rising	1643253	32.54	44.42
+AD -210	Mercury	heliacal_setting	1644522	32.54	44.42
+AD -209C	Saturn	heliacal_rising	1644857	32.54	44.42
+AD -201B	Mercury	heliacal_rising	1648002	32.54	44.42
+AD -199A	Mercury	heliacal_rising	1648601	32.54	44.42
+AD -198C	Jupiter	heliacal_setting	1649099	32.54	44.42
+AD -194B	Saturn	heliacal_setting	1650486	32.54	44.42
+AD -193A	Jupiter	heliacal_setting	1650707	32.54	44.42
+AD -192A	Mercury	evening_first	1651082	32.54	44.42
+AD -190D	Saturn	heliacal_setting	1652001	32.54	44.42
+AD -189C	Mars	heliacal_rising	1652308	32.54	44.42
+AD -183A	Sirius	heliacal_setting	1654352	32.54	44.42
+AD -183A	Venus	heliacal_rising	1654369	32.54	44.42
+AD -179C	Jupiter	heliacal_setting	1655885	32.54	44.42
+AD -176B	Venus	evening_first	1657028	32.54	44.42
+AD -175B	Mercury	evening_first	1657475	32.54	44.42
+AD -173A	Mercury	evening_first	1658184	32.54	44.42
+AD -173A	Jupiter	heliacal_rising	1658312	32.54	44.42
+AD -171B	Mercury	morning_last	1658820	32.54	44.42
+AD -170A	Jupiter	heliacal_rising	1659118	32.54	44.42
+AD -170C	Mercury	heliacal_rising	1659149	32.54	44.42
+AD -170A	Saturn	heliacal_setting	1659193	32.54	44.42
+AD -170E	Mercury	heliacal_rising	1659253	32.54	44.42
+AD -170H	Venus	morning_last	1659295	32.54	44.42
+AD -168E	Mercury	heliacal_setting	1660045	32.54	44.42
+AD -167A	Venus	heliacal_rising	1660207	32.54	44.42
+-163C1	Saturn	heliacal_setting	1661826	32.54	44.42
+-163B	Mercury	morning_last	1661833	32.54	44.42
+-163B	Mercury	morning_last	1661859	32.54	44.42
+-163C1	Jupiter	heliacal_rising	1661864	32.54	44.42
+-163C1	Mercury	heliacal_rising	1661913	32.54	44.42
+-163C1	Mercury	morning_last	1661947	32.54	44.42
+-161B	Mercury	heliacal_setting	1662479	32.54	44.42
+-155A	Mercury	evening_first	1664644	32.54	44.42
+-154B	Mercury	evening_first	1665229	32.54	44.42
+-153	Mercury	heliacal_rising	1665398	32.54	44.42
+-149B	Mercury	morning_last	1666931	32.54	44.42
+-146	Mercury	morning_last	1668094	32.54	44.42
+-146	Venus	evening_first	1668114	32.54	44.42
+-146	Mercury	evening_first	1668130	32.54	44.42
+-144	Mercury	morning_last	1668785	32.54	44.42
+-143B	Mercury	evening_first	1669053	32.54	44.42
+-143A	Saturn	heliacal_rising	1669060	32.54	44.42
+-143A	Mercury	heliacal_setting	1669068	32.54	44.42
+-143B	Mercury	heliacal_setting	1669068	32.54	44.42
+-143B	Jupiter	heliacal_rising	1669080	32.54	44.42
+- 141F	Jupiter	heliacal_rising	1669868	32.54	44.42
+- 141F	Mercury	heliacal_setting	1669893	32.54	44.42
+- 141F	Mercury	heliacal_setting	1670006	32.54	44.42
+-140A	Venus	heliacal_setting	1670117	32.54	44.42
+-140A	Venus	heliacal_rising	1670132	32.54	44.42
+-140C	Jupiter	heliacal_rising	1670265	32.54	44.42
+-140D	Mercury	evening_first	1670330	32.54	44.42
+-136A	Mercury	heliacal_rising	1671655	32.54	44.42
+-136A	Mars	heliacal_setting	1671659	32.54	44.42
+-136A	Saturn	heliacal_setting	1671662	32.54	44.42
+-136C	Mercury	heliacal_setting	1671744	32.54	44.42
+-134B1	Mercury	evening_first	1672443	32.54	44.42
+-131B	Mercury	heliacal_rising	1673616	32.54	44.42
+-129A1	Mercury	evening_first	1674144	32.54	44.42
+-125A	Mercury	morning_last	1675622	32.54	44.42
+-124B	Mercury	heliacal_rising	1676169	32.54	44.42
+-123A	Mercury	heliacal_rising	1676293	32.54	44.42
+-123A	Mercury	heliacal_rising	1676304	32.54	44.42
+-123C	Mercury	evening_first	1676354	32.54	44.42
+-121	Mercury	evening_first	1677040	32.54	44.42
+-121	Jupiter	heliacal_rising	1677062	32.54	44.42
+-120	Mercury	heliacal_setting	1677426	32.54	44.42
+-119A1	Saturn	heliacal_setting	1677712	32.54	44.42
+-119A1	Venus	heliacal_rising	1677727	32.54	44.42
+-119A1	Mercury	evening_first	1677735	32.54	44.42
+-117A	Venus	evening_first	1678635	32.54	44.42
+-117A	Jupiter	heliacal_rising	1678641	32.54	44.42
+-111A	Mercury	evening_first	1680634	32.54	44.42
+-111A	Venus	heliacal_rising	1680645	32.54	44.42
+-111B	Mercury	heliacal_setting	1680670	32.54	44.42
+-111B	Saturn	heliacal_setting	1680746	32.54	44.42
+-110	Mercury	evening_first	1681103	32.54	44.42
+-110	Saturn	heliacal_setting	1681113	32.54	44.42
+-110	Mercury	heliacal_setting	1681126	32.54	44.42
+-109A	Venus	evening_first	1681553	32.54	44.42
+-108A	Mercury	evening_first	1681789	32.54	44.42
+-108A	Venus	heliacal_setting	1681797	32.54	44.42
+-108A	Mars	heliacal_setting	1681822	32.54	44.42
+-108A	Mercury	heliacal_setting	1681828	32.54	44.42
+-108A	Jupiter	heliacal_rising	1681845	32.54	44.42
+-108A	Saturn	heliacal_rising	1681906	32.54	44.42
+-107C	Saturn	heliacal_rising	1682288	32.54	44.42
+-105A	Mercury	heliacal_setting	1682875	32.54	44.42
+-105A	Mercury	heliacal_setting	1682876	32.54	44.42
+-105A	Mercury	heliacal_rising	1682905	32.54	44.42
+-105A	Jupiter	heliacal_setting	1683002	32.54	44.42
+-105A	Saturn	heliacal_setting	1683003	32.54	44.42
+-103A	Mercury	heliacal_setting	1683567	32.54	44.42
+-99B	Mercury	morning_last	1685243	32.54	44.42
+-99C	Mercury	evening_first	1685629	32.54	44.42
+-99C	Venus	evening_first	1685634	32.54	44.42
+-99C	Mercury	heliacal_setting	1685654	32.54	44.42
+-99C	Mars	heliacal_setting	1685770	32.54	44.42
+-97	Mercury	evening_first	1685856	32.54	44.42
+-96A	Mercury	heliacal_setting	1686120	32.54	44.42
+-93A	Mars	heliacal_setting	1687287	32.54	44.42
+-93A	Mercury	heliacal_rising	1687304	32.54	44.42
+-93A	Venus	morning_last	1687320	32.54	44.42
+-90	Mercury	heliacal_setting	1688547	32.54	44.42
+-90	Jupiter	heliacal_setting	1688594	32.54	44.42
+-87C	Venus	evening_first	1689721	32.54	44.42
+-87C	Venus	evening_first	1689722	32.54	44.42
+-86A	Mercury	morning_last	1689873	32.54	44.42
+-86B	Mercury	heliacal_rising	1689958	32.54	44.42
+-86B	Venus	heliacal_rising	1689985	32.54	44.42
+-85C1	Mercury	evening_first	1690380	32.54	44.42
+-85C1	Mercury	heliacal_rising	1690419	32.54	44.42
+-83	Mercury	heliacal_rising	1690908	32.54	44.42
+-82B	Mercury	heliacal_setting	1691562	32.54	44.42
+-77A	Mercury	heliacal_rising	1693104	32.54	44.42
+-77A	Mercury	morning_last	1693119	32.54	44.42
+-77A	Mercury	evening_first	1693159	32.54	44.42
+-77A	Venus	morning_last	1693160	32.54	44.42
+-77A	Mercury	evening_first	1693160	32.54	44.42
+-77A	Mercury	heliacal_setting	1693176	32.54	44.42
+-77B	Mercury	morning_last	1693236	32.54	44.42
+-73	Mercury	heliacal_setting	1694580	32.54	44.42
+-72	Mars	heliacal_setting	1695101	32.54	44.42
+-60	Mercury	heliacal_setting	1699444	32.54	44.42

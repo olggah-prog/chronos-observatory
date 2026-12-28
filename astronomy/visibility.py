@@ -14,6 +14,9 @@ TURN_PER_DAY = 360.98564736629
 SUNRISE = -0.833  # altitude of the Sun when its edge is on the horizon
 DARK = -20.0  # altitude of the Sun below which the twilight is over
 STEPS = 32  # looks in one twilight
+# By how many magnitudes a practised observer finds fainter points of light than the formulas say: when a body is awaited, and when its
+# place is known from the evening or morning before. Fitted to 189 sightings in the Astronomical Diaries of Babylon (see ARCHITECTURE.md).
+PRACTICE_FIRST, PRACTICE_LAST = 1.0, 2.0
 
 
 def _dim(altitude, latitude: float, month) -> tuple:
@@ -158,9 +161,10 @@ class Twilights:
         if is_star and abs(float(place(self.days[:1])[0, 1])) >= 90.0 - abs(self.latitude):
             return []  # it never rises or never sets
         looks = self.looks[morning]
+        practice = PRACTICE_FIRST if appears else PRACTICE_LAST
         # The light of the Moon comes and goes, so the season is found without it, and then the day with it.
-        season = self.ease(place, magnitude, looks, with_moon=False).max(axis=1) > 0.0
-        seen = self.ease(place, magnitude, looks).max(axis=1) > 0.0
+        season = self.ease(place, magnitude, looks, with_moon=False).max(axis=1) > -practice
+        seen = self.ease(place, magnitude, looks).max(axis=1) > -practice
         found = []
         for number in np.nonzero(season[1:] != season[:-1])[0]:
             # In the light nights of the north a body can also come out of the midnight twilight, far from the Sun.

@@ -1,10 +1,14 @@
+import math
+import statistics
 import unittest
+from pathlib import Path
 
 from astronomy import frames, houses
 from astronomy.times import JULIAN, julian_day, sidereal_angle, terrestrial
+from astronomy.visibility import Twilights
 from moments import Moment
 from risings import (
-    ANGLES, PARAN_ORB, SUN_HORIZON, _angle_at, _crossings, _planet_place, _star_place, heliacal_left_out, list_parans, list_risings,
+    ANGLES, HELIACAL_EVENTS, PARAN_ORB, SUN_HORIZON, _angle_at, _crossings, _planet_place, _star_place, heliacal_left_out, list_parans, list_risings,
 )
 from sky_engine import get_cosmogram_snapshot
 
@@ -93,6 +97,21 @@ class RisingTests(unittest.TestCase):
         # Censorinus gives 20 July 139 for the rising of the Dog Star in Egypt, from which the Sothic cycle is counted.
         rising, = self.find(list_risings(julian(139, 1, 1), julian(140, 1, 1), 29.85, 31.25), "Sirius", "heliacal_rising")
         self.assertLessEqual(abs(rising.julian_day - julian(139, 7, 20).julian_day), 3)
+
+    def test_sightings_of_the_babylonians(self):
+        apart = []
+        for line in (Path(__file__).parent / "data" / "babylonian_diaries.tsv").read_text().splitlines():
+            if line.startswith("#"):
+                continue
+            _, body, kind, day, lat, lon = line.split("\t")
+            day, lat, lon = int(day), float(lat), float(lon)
+            morning, appears = HELIACAL_EVENTS[kind]
+            found = Twilights(day - 60, day + 60, lat, lon).turning_points(body, body == "Sirius", morning, appears)
+            # A last appearance is dated by the first day without the body.
+            apart.append(min((abs(day - (not appears) - math.floor(jd + lon / 360 + 0.5)) for jd in found), default=99))
+        self.assertEqual(len(apart), 189)
+        self.assertLessEqual(statistics.median(apart), 2)
+        self.assertGreater(sum(days <= 7 for days in apart) / len(apart), 0.9)
 
     def test_a_year_in_warsaw(self):
         risings = list_risings(moment("2026-01-01"), moment("2027-01-01"), *WARSAW)

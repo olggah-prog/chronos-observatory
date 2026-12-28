@@ -680,3 +680,9 @@ The page that stood at `/`, with its own wheel and panorama, was removed in Dece
   because Horizons keeps to a precession made for our age and we use Vondrák, Capitaine and Wallace (2011), made for 200,000 years.
 - Against the calculation used before: the same in our time (under 0.001°); the Moon up to 0.2° away in 4000 BC, where the older data had less exact motion, and the Ascendant up to about 1°.
 - Heliacal risings follow the visibility model of B. E. Schaefer (1993), and house cusps come from the geometry of each system.
+- The formulas of that model alone are too cautious: against 189 first and last appearances in the Astronomical Diaries of Babylon
+  (464-61 BC, `tests/data/babylonian_diaries.tsv`) they are 5 days off (median), Swiss Ephemeris 6. `PRACTICE_FIRST` and
+  `PRACTICE_LAST` in `astronomy/visibility.py` let the eye find 1 magnitude fainter bodies when they appear and 2 when they are seen
+  for the last time; then it is 2 days. C. Schoch (MNRAS 84, 1924, 731) found the same from the diaries: smaller arcs, and smaller for
+  the last sightings. Left out: days that the scribe did not watch, which were calculated, and days that the editors restored. Among
+  the stars only Sirius is recorded so; for fainter ones the correction rests on planets as faint.
