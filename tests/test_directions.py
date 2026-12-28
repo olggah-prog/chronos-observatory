@@ -1,19 +1,26 @@
 import unittest
 
-from fastapi.testclient import TestClient
+from fastapi import HTTPException
 
 from astronomy.houses import angles_of_place, ascendant_of
 from directions import YEAR, directed_chart, progressed_moment, solar_arc
-from main import app
+from main import cosmogram
 from moments import Moment
 
-BIRTH = Moment.parse("1879-03-14T10:50:00+00:00")  # Albert Einstein, Ulm
+BORN = "1879-03-14T10:50:00+00:00"
+BIRTH = Moment.parse(BORN)  # Albert Einstein, Ulm
 LATER = Moment.parse("1921-11-09T12:00:00+00:00")
 ULM = (48.4, 9.99)
 
 
 def apart(first, second):
     return abs((first - second + 180.0) % 360.0 - 180.0)
+
+
+def ask(dt="1921-11-09T12:00:00+00:00", **more):
+    """The answer of /api/cosmogram for the place of birth."""
+    usual = {"house_system": "P", "zodiac": "sidereal", "body": None, "turn": 0.0, "keep_horizon": False, "birth": None, "directed": None}
+    return cosmogram(dt=dt, lat=ULM[0], lon=ULM[1], **{**usual, **more})
 
 
 def by_name(items):
@@ -39,11 +46,8 @@ class DirectionsTests(unittest.TestCase):
         self.assertAlmostEqual(later["arc"], 41.979, 2)
 
     def test_at_birth_it_is_the_birth_chart(self):
-        client = TestClient(app)
         for kind in ("progressions", "solar_arc"):
-            chart = client.get("/api/cosmogram", params={
-                "dt": "1879-03-14T10:50:00+00:00", "birth": "1879-03-14T10:50:00+00:00", "lat": ULM[0], "lon": ULM[1], "directed": kind,
-            }).json()
+            chart = ask(BORN, birth=BORN, directed=kind)
             self.assertEqual(by_name(chart["planets"]), by_name(chart["directed"]["planets"]))
             for item, angle in zip(chart["directed"]["angles"], ("asc", "mc")):
                 self.assertLess(apart(item["longitude"], chart["angles"][angle]), 1e-5)
@@ -60,21 +64,18 @@ class DirectionsTests(unittest.TestCase):
                 self.assertLess(apart(ascendant_of(mc, latitude, tilt), asc), 1e-6)
 
     def test_pulling_a_planet(self):
-        client = TestClient(app)
-        ask = {"dt": "1921-11-09T12:00:00+00:00", "birth": "1879-03-14T10:50:00+00:00", "lat": ULM[0], "lon": ULM[1]}
         for kind, body in (("progressions", "Moon"), ("progressions", "Mars"), ("solar_arc", "Saturn")):
-            before = client.get("/api/cosmogram", params={**ask, "directed": kind}).json()
-            after = client.get("/api/cosmogram", params={**ask, "directed": kind, "body": body, "turn": 5}).json()
+            before = ask(birth=BORN, directed=kind)
+            after = ask(birth=BORN, directed=kind, body=body, turn=5.0)
             moved = by_name(after["directed"]["planets"])[body] - by_name(before["directed"]["planets"])[body]
             self.assertLess(apart(moved, 5.0), 0.02, body)
 
     def test_refuses_what_it_cannot_answer(self):
-        client = TestClient(app)
-        ask = {"dt": "1921-11-09T12:00:00+00:00", "lat": ULM[0], "lon": ULM[1]}
-        birth = "1879-03-14T10:50:00+00:00"
-        for more in ({"birth": birth}, {"directed": "progressions"}, {"birth": birth, "directed": "other"},
-                     {"birth": birth, "directed": "progressions", "body": "Neptune", "turn": 90}):
-            self.assertEqual(client.get("/api/cosmogram", params={**ask, **more}).status_code, 422, more)
+        for more in ({"birth": BORN}, {"directed": "progressions"}, {"birth": BORN, "directed": "other"},
+                     {"birth": BORN, "directed": "progressions", "body": "Neptune", "turn": 90.0}):
+            with self.assertRaises(HTTPException, msg=more) as refused:
+                ask(**more)
+            self.assertEqual(refused.exception.status_code, 422)
 
 
 if __name__ == "__main__":
