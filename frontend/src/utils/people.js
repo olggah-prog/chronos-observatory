@@ -1,5 +1,5 @@
 import { dateName, dateOf, monthName, withYear, yearName } from './calendar'
-import { t } from '../i18n'
+import { language, t } from '../i18n'
 
 export const FIELDS = {
   science: 'Science', philosophy: 'Philosophy', religion: 'Religion', politics: 'Rulers and politics', military: 'Military',
@@ -7,23 +7,50 @@ export const FIELDS = {
   sport: 'Sport', business: 'Business', other: 'Other',
 }
 
+const ROMAN = [[10, 'X'], [9, 'IX'], [5, 'V'], [4, 'IV'], [1, 'I']]
+const roman = number => ROMAN.reduce(([text, left], [value, letters]) => [text + letters.repeat(Math.floor(left / value)), left % value], ['', number])[0]
+
+// The number of a century or millennium as the language writes it: "14th", "XIV" or 14.
+function ordinal(number) {
+  if (language === 'en') return number + (number > 10 && number < 14 ? 'th' : ['th', 'st', 'nd', 'rd'][number % 10] || 'th')
+  if (language === 'fr') return roman(number) + (number === 1 ? 'er' : 'e')
+  return ['ru', 'uk', 'es', 'it', 'pt', 'pl'].includes(language) ? roman(number) : number
+}
+
+// "0970s", "-001400c" and "-002000m" are a decade, a century and a millennium.
+function roughDate(year, kind) {
+  const count = Math.abs(year)
+  if (kind === 's') return year < 0 ? t`${count}s BC` : t`${count}s`
+  const number = ordinal(Math.ceil(count / (kind === 'c' ? 100 : 1000)))
+  if (kind === 'c') return year < 0 ? t`${number} century BC` : t`${number} century`
+  return year < 0 ? t`${number} millennium BC` : t`${number} millennium`
+}
+
 /**
- * The date of birth or death as far as it is known: "14 Mar 1879", "Apr 1564" or "69 BC".
+ * The date of birth or death as far as it is known: "14 Mar 1879", "Apr 1564", "69 BC" or "14th century BC".
  * A whole date is ISO text in the Gregorian calendar; one without a day or month is as the source has it.
  */
 export function knownDate(iso) {
+  const [, about, kind] = iso.match(/^(-?\d+)([scm])$/) || []
+  if (kind) return roughDate(+about, kind)
   const [, year, month, day] = iso.match(/^(-?\d+)(?:-(\d\d))?(?:-(\d\d))?$/)
   if (day) return dateName(Date.parse(iso + 'T00:00:00Z'))
   return month ? withYear(t(monthName(+month)), yearName(+year)) : yearName(+year)
 }
 
 const yearOf = iso => {
+  if (/[scm]$/.test(iso)) return knownDate(iso)
   const [, year, , day] = iso.match(/^(-?\d+)(?:-(\d\d))?(?:-(\d\d))?$/)
   return yearName(day ? dateOf(Date.parse(iso + 'T00:00:00Z')).year : +year)
 }
 
-/** "1879 – 1955", or "born 1961". `life` is there where the years are not known. */
-export const lifeYears = ({ birth, death, life }) => life ? life : death ? `${yearOf(birth)} – ${yearOf(death)}` : t`born ${yearOf(birth)}`
+/** "1879 – 1955", "born 1961", or for whom no birth is known "died 270", "lived around 1100" or nothing. `life` is there where the years are not known. */
+export function lifeYears({ birth, death, life, precision }) {
+  if (life) return life
+  if (precision === 'unknown') return death && t`died ${yearOf(death)}`
+  if (precision === 'active') return t`lived around ${yearOf(birth)}`
+  return death ? `${yearOf(birth)} – ${yearOf(death)}` : t`born ${yearOf(birth)}`
+}
 
 // `second` is the id of the other person of a synastry.
 export const chartAddress = (id, transits, second) => '/cosmogram?' + new URLSearchParams({ person: id, ...(transits && { transits: 1 }), ...(second && { with: second }) })

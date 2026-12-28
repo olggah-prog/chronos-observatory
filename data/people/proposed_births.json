@@ -83,5 +83,186 @@
         "source": {"title": "Universal Hijri Calendar", "url": "https://hijricalendar.in/?page_id=1299"}
       }
     ]
+  },
+  {
+    "id": "Q9441",
+    "description": "founder of Buddhism",
+    "life": "about 6th to 5th century BC",
+    "proposed": [
+      {
+        "key": "fagan",
+        "birth": "-000622-04-07",
+        "by": "Cyril Fagan, F. C. Dutt and L. Narayana Rao, astrologers",
+        "why": "the full moon of the month Vaisakha, about midday",
+        "source": {"title": "Astha or Adhyatm, Gautam Buddha", "url": "https://www.asthaoradhyatm.com/gautam-buddha/"}
+      },
+      {
+        "key": "ceylon",
+        "birth": "-000623-04-19",
+        "by": "Tradition of the palm leaves of Sri Lanka",
+        "why": "a full moon of Vaisakha as well; the leaves call it a Tuesday, though it was a Saturday",
+        "source": {"title": "Astha or Adhyatm, Gautam Buddha", "url": "https://www.asthaoradhyatm.com/gautam-buddha/"}
+      },
+      {
+        "key": "japan",
+        "birth": "-000562-04-02",
+        "by": "Tradition of 8 April, as in Japan",
+        "why": "the day of the flower festival, with the year 563 BC that is often found in books; the Moon was not full on it",
+        "source": {"title": "Universal Record", "url": "https://universalrecord.org/2026/04/08/birth-of-siddhartha-gautama-buddha-563-bc/"}
+      },
+      {
+        "key": "early",
+        "birth": "-001886-03-24",
+        "by": "Indian chronology that puts all of ancient history earlier",
+        "why": "a full moon of Vaisakha 13 centuries before the usual time; historians do not accept it",
+        "source": {"title": "BooksFact", "url": "https://www.booksfact.com/history/gautama-buddha-year-birth-1887-bce.html"}
+      }
+    ]
+  },
+  {
+    "id": "Q4604",
+    "description": "Chinese philosopher and teacher",
+    "life": "about 551 – 479 BC",
+    "proposed": [
+      {
+        "key": "teachers",
+        "birth": "-000550-09-28",
+        "by": "The day of teachers in Taiwan",
+        "why": "28 September by the present calendar, which is 4 October in the old one",
+        "source": {"title": "Confucian Research Society of Malaysia", "url": "https://confucianism.org.my/%E4%BB%8B%E7%B4%B9%E6%88%91%E5%80%91/%E8%AA%8D%E8%AD%98%E5%AD%94%E5%AD%90/3209/"}
+      },
+      {
+        "key": "chronicles",
+        "birth": "-000551-10-03",
+        "by": "Bi Baokui, Liaoning University, 2013",
+        "why": "worked out from the old chronicles",
+        "source": {"title": "Bi Baokui, On the year and day of the birth of Confucius", "url": "https://blog.sina.com.cn/s/blog_67c197970102wpun.html"}
+      }
+    ]
+  },
+  {
+    "id": "Q859",
+    "description": "Greek philosopher",
+    "life": "about 428 – 348 BC",
+    "proposed": [
+      {
+        "key": "thargelion",
+        "birth": "-000428-05-16",
+        "by": "Tradition of the 7th day of the month Thargelion",
+        "why": "the birthday of Apollo, in the year in which Pericles died",
+        "source": {"title": "Wikidata", "url": "https://www.wikidata.org/wiki/Q859"}
+      },
+      {
+        "key": "usual",
+        "birth": "-000426-05-16",
+        "by": "Collections of horoscopes",
+        "why": "the same 21 May two years later, though it was not the 7th day of the Moon then",
+        "source": {"title": "Zvezdochet", "url": "https://zvezdochet.guru/en/event/142181/platon"}
+      }
+    ]
+  },
+  {
+    "id": "Q913",
+    "description": "Greek philosopher",
+    "life": "about 470 – 399 BC",
+    "proposed": [
+      {
+        "key": "thargelion",
+        "birth": "-000466-05-15",
+        "by": "Thomas Stanley, historian of philosophy, 17th century",
+        "why": "the 6th day of the month Thargelion, which the ancients gave; most historians put the year a little earlier",
+        "source": {"title": "Esoteric Astrologer, Socrates", "url": "https://esotericastrologer.org/articles/socrates/"}
+      }
+    ]
+  },
+  {
+    "id": "Q9077",
+    "description": "prophet who led the Israelites out of Egypt",
+    "life": "about 14th to 13th century BC",
+    "proposed": [
+      {
+        "key": "adar",
+        "birth": "-001392-02-18",
+        "by": "Jewish tradition",
+        "why": "7 Adar of the year 2368, counted back here by the present Hebrew calendar",
+        "source": {"title": "The Jerusalem Post", "url": "https://www.jpost.com/history/article-844817"}
+      }
+    ]
+  },
+  {
+    "id": "Q35811",
+    "description": "prophet and founder of Zoroastrianism",
+    "life": "between 1800 and 600 BC",
+    "proposed": [
+      {
+        "key": "jafarey",
+        "birth": "-001766-03-26",
+        "by": "Ali Jafarey, Zoroastrian scholar",
+        "why": "the 6th day of spring, on which Zoroastrians keep the birthday: 26 March by the present calendar",
+        "source": {"title": "Zarathushtra’s Birthday", "url": "https://zoroastrian.org/wp-content/uploads/2025/03/Jafarey-Zarathushtras-Birthday.pdf"}
+      }
+    ]
+  },
+  {
+    "id": "Q42891",
+    "description": "hero of the Mahabharata, whom Hindus worship as a god",
+    "field": "religion",
+    "life": "by tradition, 4th millennium BC",
+    "place": "Mathura",
+    "country": "India",
+    "latitude": "27.4924",
+    "longitude": "77.6737",
+    "timezone": "Asia/Kolkata",
+    "proposed": [
+      {
+        "key": "midnight",
+        "birth": "-003227-06-23",
+        "by": "The date most often given in India",
+        "why": "the 8th night after the full moon, with the Moon near Aldebaran",
+        "source": {"title": "Drik Panchang", "url": "https://www.drikpanchang.com/dashavatara/lord-krishna/krishna-date-of-birth.html"}
+      },
+      {
+        "key": "bansal",
+        "birth": "-003227-06-25",
+        "by": "Arun Bansal, astrologer, 2004",
+        "why": "counted back from the death of Krishna on 18 February 3102 BC",
+        "source": {"title": "Outlook India", "url": "https://www.outlookindia.com/society/krishna-b-july-21-3228-bc-news-225095"}
+      },
+      {
+        "key": "hari",
+        "birth": "-003111-07-01",
+        "by": "D. K. Hari and Hema Hari, authors",
+        "why": "the sky that the old epics describe, looked for in a planetarium program",
+        "source": {"title": "Oneindia", "url": "https://oneindia.com/india/lord-krishna-was-born-in-3112-bce-how-is-he-still-mythology-3451682.html"}
+      }
+    ]
+  },
+  {
+    "id": "Q692",
+    "description": "English playwright and poet",
+    "life": "1564 – 1616",
+    "proposed": [
+      {
+        "key": "george",
+        "birth": "1564-05-03",
+        "by": "Tradition since the 18th century",
+        "why": "Saint George’s Day, 23 April of the old calendar, three days before the baptism in the church book",
+        "source": {"title": "Shakespeare Birthplace Trust", "url": "https://www.shakespeare.org.uk/explore-shakespeare/blogs/when-was-shakespeare-born/"}
+      }
+    ]
+  },
+  {
+    "id": "Q7226",
+    "description": "French heroine and saint",
+    "life": "about 1412 – 1431",
+    "proposed": [
+      {
+        "key": "epiphany",
+        "birth": "1412-01-15",
+        "by": "Perceval de Boulainvilliers, in a letter of 1429",
+        "why": "the night of Epiphany, 6 January; the letter tells it like a legend",
+        "source": {"title": "Revue française de Généalogie", "url": "https://www.rfgenealogie.com/infos/jeanne-d-arc-est-elle-bien-nee-le-6-janvier-1412"}
+      }
+    ]
   }
 ]

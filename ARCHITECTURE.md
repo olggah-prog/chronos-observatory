@@ -425,10 +425,14 @@ To add a comet: a line in `COMETS` of `tools/build_comet_data.py`, run it, then 
 
 - `data/people/people.tsv.gz` is made from Wikidata (CC0) by `tools/build_people_data.py`: people with articles in at least 15
   languages, or 8 where the time of birth is known, the best known first. Living people under 18 are left out.
+  Asia writes in few of these languages, so for its people and those of the Arab world 8 are enough outside sport, and 4 for those born
+  before 1900 and for artists. With `--add` the tool asks only about people who are not in the list, and `build_names.py --new-people` about their names.
+- Where only a decade, century or millennium of birth is known the file says so (`0970s`, `-001400c`, `-002000m`), and where nothing is known
+  of the birth, `precision` is `active` (a time at which the person lived) or `unknown` (only the death is known). None of these has a chart.
 - `data/people/birth_times.tsv` has the times of birth from the Open Gauquelin Database. It is a file of its own because of its
   licence (CC BY-SA 4.0). A record is used only when the name and the day of birth agree with Wikidata and nobody else fits.
 - Astro-Databank must not be copied: its terms ask for a paid licence. A licensed import can be another file beside `birth_times.tsv`.
-- `data/people/proposed_births.json` is written by hand: people whose date of birth nobody knows (Jesus, Muhammad), with the dates that
+- `data/people/proposed_births.json` is written by hand: people whose date of birth nobody knows for certain (Jesus, Buddha, Plato), with the dates that
   others have proposed and the source of each. They get one chart for each date (`?person=Q302.molnar`) and none without a choice. These
   dates replace the one in `people.tsv.gz`; whoever is not in that file needs all the columns here and is listed first.
 - `people_search.py` unpacks all three into `data/people.sqlite`, as `city_search.py` does; the row number is the place by fame.
