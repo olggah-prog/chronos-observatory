@@ -860,7 +860,7 @@ export default function CosmogramWheel({ data, natal, pair, dayOnly, outerDayOnl
           <CometControls comets={data.comets || []} shown={comets} choice={cometChoice} onChange={onCometChoiceChange} passages={cometPassages} noneHere={moving.label !== 'Transits'} brightness={brightness}/>
         </div>
       </div>
-      {startCorner && <div className="relative z-10 sm:h-0 mt-2 sm:mt-0" style={neutralPart(brightness)}><div className="sm:absolute start-0 top-1">{startCorner}</div></div>}
+      {startCorner && <div className="relative z-[11] sm:h-0 mt-2 sm:mt-0" style={neutralPart(brightness)}><div className="sm:absolute start-0 top-1">{startCorner}</div></div>}
       {corner && <div className="relative z-10 h-0" style={neutralPart(brightness)}><div className="absolute end-0 -top-4 sm:top-0">{corner}</div></div>}
       <div className="w-full max-w-[650px] mx-auto">
         <div ref={place} className="mx-auto" style={{ width: wheelWidth(top) }}>

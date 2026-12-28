@@ -1,0 +1,21 @@
+{
+ "Saturn return": "Powrót Saturna",
+ "Solar return": "Solariusz",
+ "Lunar return": "Lunariusz",
+ "About every 29 years, often three times in a row": "Mniej więcej co 29 lat, często trzy razy z rzędu",
+ "Once a year, near the birthday": "Raz w roku, w pobliżu urodzin",
+ "Every 27 days": "Co 27 dni",
+ "pass {0} of {1}": "przejście {0} z {1}",
+ "{0} of {1}": "{0} z {1}",
+ "Choose a return of Saturn, the Sun or the Moon": "Wybierz powrót Saturna, Słońca lub Księżyca",
+ "Returns to the birth chart": "Powroty do kosmogramu urodzeniowego",
+ "What returns": "Co powraca",
+ "These are returns to the sky of today. Enter the birth date at the top first": "To powroty do dzisiejszego nieba. Najpierw wpisz u góry datę urodzenia",
+ "The hour of birth is not known, so these moments are approximate": "Godzina urodzenia nie jest znana, więc te momenty są przybliżone",
+ "None in the years of this calendar.": "W latach tego kalendarza brak.",
+ "Could not load the returns. Open the list again.": "Nie udało się wczytać powrotów. Otwórz listę jeszcze raz.",
+ "“One chart” shows a return with houses of its own, at the place of birth. “Transits” puts it around the birth chart.": "„Jeden kosmogram” pokazuje powrót z jego własnymi domami, dla miejsca urodzenia. „Tranzyty” umieszczają go wokół kosmogramu urodzeniowego.",
+ "There is no earlier return: this is the first one after the birth.": "Wcześniejszego powrotu nie ma: to pierwszy po urodzeniu.",
+ "Previous return": "Poprzedni powrót",
+ "Next return": "Następny powrót"
+}

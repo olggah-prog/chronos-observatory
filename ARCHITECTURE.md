@@ -638,6 +638,16 @@ To add a comet: a line in `COMETS` of `tools/build_comet_data.py`, run it, then 
 - Pulling a planet moves the date; in progressions only the Sun to Mars, as slower ones would need thousands of years.
 - Address: `/cosmogram?person=Q937&transits=progressions` or `solar_arc`.
 
+## Returns of Saturn, the Sun and the Moon
+
+- "Saturn return" at the top left of the wheel (`ReturnChoice.jsx`, `ReturnList.jsx`) moves time to the moment when the planet is back at its place in the
+  birth chart. The arrows go from one to the next, and the list has those of a life, or for the Moon of a year.
+- `returns.py` finds them: `/api/return` the nearest one, `/api/returns` all within a time. Around a station Saturn passes its place up to three times;
+  those have one number, and `pass` and `passes`. The number is that of whole circles since the birth, so that of the Sun is the age.
+- The place is that in the zodiac of the chart. Sidereal and tropical returns of the Sun drift apart by about 20 minutes a year.
+- In "One chart" the return stands alone, with houses for the place of birth; in "Transits" it stands around the birth chart. Changing between the two
+  keeps the return, and the form stays with the birth. Without transits the birth is the moment the chart was calculated for (`origin`).
+
 ## The cycle of Jupiter and Saturn
 
 - In the cards of Jupiter and Saturn, below the figure of the planet: the great conjunctions joined in their order, as in Kepler's drawing. A click opens the window

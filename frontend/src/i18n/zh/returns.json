@@ -1,0 +1,21 @@
+{
+ "Saturn return": "土星回归",
+ "Solar return": "太阳回归",
+ "Lunar return": "月亮回归",
+ "About every 29 years, often three times in a row": "约每 29 年一次，常常连续三次",
+ "Once a year, near the birthday": "每年一次，在生日前后",
+ "Every 27 days": "每 27 天一次",
+ "pass {0} of {1}": "第 {0} 次经过，共 {1} 次",
+ "{0} of {1}": "{0}/{1}",
+ "Choose a return of Saturn, the Sun or the Moon": "选择土星、太阳或月亮的回归",
+ "Returns to the birth chart": "对本命盘的回归",
+ "What returns": "回归的星体",
+ "These are returns to the sky of today. Enter the birth date at the top first": "这是对今天天空的回归。请先在上方输入出生日期",
+ "The hour of birth is not known, so these moments are approximate": "出生时刻未知，因此这些时刻是近似的",
+ "None in the years of this calendar.": "在本日历的年份内没有。",
+ "Could not load the returns. Open the list again.": "无法加载回归。请重新打开列表。",
+ "“One chart” shows a return with houses of its own, at the place of birth. “Transits” puts it around the birth chart.": "“单盘”按出生地显示回归盘及其自己的宫位。“行运”把它放在本命盘外圈。",
+ "There is no earlier return: this is the first one after the birth.": "没有更早的回归：这是出生后的第一次。",
+ "Previous return": "上一次回归",
+ "Next return": "下一次回归"
+}

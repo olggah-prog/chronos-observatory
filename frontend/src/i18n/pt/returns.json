@@ -1,0 +1,21 @@
+{
+ "Saturn return": "Retorno de Saturno",
+ "Solar return": "Retorno solar",
+ "Lunar return": "Retorno lunar",
+ "About every 29 years, often three times in a row": "A cada 29 anos mais ou menos, muitas vezes três vezes seguidas",
+ "Once a year, near the birthday": "Uma vez por ano, perto do aniversário",
+ "Every 27 days": "A cada 27 dias",
+ "pass {0} of {1}": "passagem {0} de {1}",
+ "{0} of {1}": "{0} de {1}",
+ "Choose a return of Saturn, the Sun or the Moon": "Escolher um retorno de Saturno, do Sol ou da Lua",
+ "Returns to the birth chart": "Retornos ao mapa natal",
+ "What returns": "O que retorna",
+ "These are returns to the sky of today. Enter the birth date at the top first": "São retornos ao céu de hoje. Insira primeiro, no topo, a data de nascimento",
+ "The hour of birth is not known, so these moments are approximate": "A hora de nascimento não é conhecida, por isso estes momentos são aproximados",
+ "None in the years of this calendar.": "Nenhum nos anos deste calendário.",
+ "Could not load the returns. Open the list again.": "Não foi possível carregar os retornos. Abra a lista de novo.",
+ "“One chart” shows a return with houses of its own, at the place of birth. “Transits” puts it around the birth chart.": "“Um mapa” mostra o retorno com as suas próprias casas, para o local de nascimento. “Trânsitos” coloca-o em volta do mapa natal.",
+ "There is no earlier return: this is the first one after the birth.": "Não há retorno anterior: este é o primeiro depois do nascimento.",
+ "Previous return": "Retorno anterior",
+ "Next return": "Próximo retorno"
+}

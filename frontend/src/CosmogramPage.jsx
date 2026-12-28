@@ -20,6 +20,7 @@ import PageLinks from './components/PageLinks'
 import PeopleBeside from './components/PeopleBeside'
 import PersonBar from './components/PersonBar'
 import PersonSearch from './components/PersonSearch'
+import ReturnChoice from './components/ReturnChoice'
 import SaveChart from './components/SaveChart'
 import SeasonOnEarth from './components/SeasonOnEarth'
 import SelectedCard from './components/SelectedCard'
@@ -39,6 +40,7 @@ import { bodyKey, starKey } from './utils/highlight'
 import { EVENTS, eventPlace } from './utils/history'
 import { chartAddress, isOwn, loadCharts, saveChart } from './utils/people'
 import { POINT_ORB, pointConjunctions, shownPoints } from './utils/points'
+import { returnNote } from './utils/returns'
 import { findSelected } from './utils/selection'
 import { seasonPoints } from './utils/seasons'
 import { clockError, clockOf, dateName, dateOf, isJulian, isoOf, localOf } from './utils/calendar'
@@ -330,6 +332,8 @@ export default function CosmogramPage() {
   const [pulled, setPulled] = useState(null) // the planet that is being moved by hand
   const [line, setLine] = useState(null) // where the timeline stands: { instant, clock }
   const [origin, setOrigin] = useState(null) // the moment the chart was first calculated for
+  const [returnBody, setReturnBody] = useState('Saturn') // whose returns are gone through
+  const [latestReturn, setLatestReturn] = useState(null) // the last one that was gone to: { found, instant, birth, zodiac }
   const [chosenView, setView] = useState('local')
   const [shownAspects, setShownAspects] = useState(MAJOR_ASPECTS)
   const [hidden, setHidden] = useState([]) // planets, nodes and angles switched off
@@ -409,6 +413,10 @@ export default function CosmogramPage() {
   const pair = useMemo(() => isPair ? { inner: firstName, outer: secondName } : null, [isPair, firstName, secondName])
 
   // The wheel shows a birth of which only the day is known. Once time has been moved, it is the sky of a definite moment.
+  const birthInstant = natal ? Date.parse(natal.data.timestamp_utc) : origin // what returns are counted from
+  // Until time, the birth or the zodiac is changed, the wheel stands at that return.
+  const shownReturn = latestReturn && data && latestReturn.birth === birthInstant && latestReturn.zodiac === data.meta.zodiac
+    && Math.abs(Date.parse(data.timestamp_utc) - latestReturn.instant) < 60000 ? latestReturn : null
   const dayOnly = Boolean(natal ? natal.moment.timeUnknown : caption?.timeUnknown && Date.parse(data.timestamp_utc) === origin)
   const view = dayOnly ? 'world' : chosenView
   const outerDayOnly = Boolean(natal?.second?.moment.timeUnknown)
@@ -589,21 +597,31 @@ export default function CosmogramPage() {
     showMoment({ ...birth, chart: {} })
   }
 
+  // The return that stands around the birth chart, as a chart with houses of its own. It still belongs to that birth.
+  function showReturnAlone() {
+    const birth = natal.moment
+    wantedNatal.current = null
+    showMoment({ ...birth, ...clockAt(shownReturn.instant, birth.clock), chart: {}, origin: birthInstant })
+    setSelectedKey(bodyKey(shownReturn.found.body))
+  }
+
   function changeMode(next) {
     if (next === mode) return
     if (next === 'transits') {
-      // Both dates are there to be changed at once.
-      setFormOpen(true)
+      // Both dates are there to be changed at once. After a return they are known.
+      if (!shownReturn) setFormOpen(true)
       const birth = firstIsComplete() && momentOfForm()
       if (!birth) return
       keepFormFor.current = birth.chart
-      showTransits(Math.floor(Date.now() / 60000) * 60000, birth)
+      showTransits(shownReturn ? shownReturn.instant : Math.floor(Date.now() / 60000) * 60000, birth)
+      if (shownReturn) setSelectedKey(bodyKey(shownReturn.found.body))
       setChoosingPair(false)
       return
     }
     if (next === 'one') {
       setChoosingPair(false)
-      if (natal) showBirthAlone()
+      if (natal && shownReturn) showReturnAlone()
+      else if (natal) showBirthAlone()
       return
     }
     touched.current = true
@@ -747,9 +765,9 @@ export default function CosmogramPage() {
     const now = shownMoment.current
     const kept = record => record.event ? { event: record.event.id } : record.person ? { person: record.person.id } : { person: null, city: record.city && { ...record.city, language }, moment: { ...record.moment, chart: undefined, second: undefined } }
     keepChart({
-      first: kept(person || { city: manual ? null : city, moment: natal ? natal.moment : now }),
+      first: kept(person || { city: manual ? null : city, moment: natal ? natal.moment : shownReturn ? momentAt(origin) : now }),
       second: natal?.second && kept(natal.second),
-      transits: Boolean(natal), moving, instant: now.instant, zodiac, houseSystem, orbs,
+      transits: Boolean(natal), moving, instant: now.instant, zodiac, houseSystem, orbs, latestReturn: shownReturn, returnBody,
     })
   }
 
@@ -766,6 +784,8 @@ export default function CosmogramPage() {
     setZodiac(kept.zodiac)
     setHouseSystem(kept.houseSystem)
     if (kept.orbs?.one?.conjunction) setOrbs({ ...USUAL_ORBS, ...kept.orbs })
+    if (kept.returnBody) setReturnBody(kept.returnBody)
+    setLatestReturn(kept.latestReturn || null)
     fillForm(first)
     const moment = { ...first.moment, chart: {} }
     if (other) {
@@ -776,7 +796,7 @@ export default function CosmogramPage() {
       if (kept.moving in MOVING) chooseMoving(kept.moving)
       showTransits(kept.instant, moment)
     }
-    else showMoment({ ...moment, ...clockAt(kept.instant, moment.clock) })
+    else showMoment({ ...moment, ...clockAt(kept.instant, moment.clock), origin: kept.latestReturn?.birth })
   }
 
   async function showMyCity() {
@@ -928,9 +948,12 @@ export default function CosmogramPage() {
   function settleAt(instant) {
     restingAt.current = instant
     if (shownNatal.current || birthPerson.current) return
-    const { datetime, offset } = momentAt(instant)
+    putIntoForm(momentAt(instant), false)
+  }
+
+  function putIntoForm({ datetime, offset }, unknown) {
     setDatetime(datetime)
-    setTimeUnknown(false)
+    setTimeUnknown(unknown)
     if (manual) setUtcOffset(offset)
     else setRepeatedHourOffset(offset)
   }
@@ -963,6 +986,46 @@ export default function CosmogramPage() {
     } finally {
       setSearching(false)
     }
+  }
+
+  // Returns are counted from the birth chart, or without one from the moment that the chart was calculated for.
+  async function askReturns(address, body, more, signal) {
+    const iso = instant => new Date(instant).toISOString().replace('Z', '+00:00')
+    const times = Object.fromEntries(Object.entries(more).map(([name, value]) => [name, typeof value === 'number' ? iso(value) : value]))
+    const response = await fetch(`${API_BASE}/api/${address}?${new URLSearchParams({ birth: iso(birthInstant), body, zodiac, ...times })}`, { signal })
+    const found = await response.json()
+    if (!response.ok) throw new Error(typeof found.detail === 'string' ? found.detail : NOT_FOUND)
+    return found
+  }
+
+  async function goToNextReturn(direction) {
+    const from = restingAt.current
+    setSearching(true)
+    setError('')
+    try {
+      const found = await askReturns('return', returnBody, { dt: from, backwards: direction < 0 }, AbortSignal.timeout(TRAVEL_TIMEOUT))
+      if (restingAt.current === from) goToReturn(found) // or else the person has gone elsewhere meanwhile
+    } catch (err) {
+      setError(err.name === 'TimeoutError' ? 'The server did not answer in time. Try again.' : err.name === 'SyntaxError' ? NOT_FOUND : err.message || NOT_FOUND)
+    } finally {
+      setSearching(false)
+    }
+  }
+
+  // Alone on the wheel, a return has houses of its own. The form stays with the birth.
+  function goToReturn(found) {
+    const instant = Date.parse(found.exact_utc)
+    setError('')
+    chooseMoving('transits')
+    // A date that has been typed but not calculated yet is not lost.
+    const typed = datetime !== momentAt(restingAt.current).datetime && datetime !== momentAt(origin).datetime
+    jumpTo(instant)
+    if (!natal && !birthPerson.current) {
+      if (typed) putIntoForm({ datetime, offset: manual ? utcOffset : cityOffset }, timeUnknown)
+      else putIntoForm(momentAt(origin), Boolean(shownMoment.current.timeUnknown))
+    }
+    setLatestReturn({ found, instant, birth: birthInstant, zodiac })
+    setSelectedKey(bodyKey(found.body))
   }
 
   async function loadEclipseOnEarth(greatest, signal) {
@@ -1147,7 +1210,7 @@ export default function CosmogramPage() {
       if (previous?.chart !== moment.chart) {
         setHighlighted([])
         if (!choosingSecond.current && keepFormFor.current !== moment.chart) setFormOpen(false)
-        setOrigin(instant)
+        setOrigin(moment.origin ?? instant)
         restingAt.current = instant
         setLine({ instant, clock: moment.clock })
       }
@@ -1239,7 +1302,8 @@ export default function CosmogramPage() {
   // What is on the wheel, as text for a file or for copying.
   function textOfChart() {
     const { lat, lon } = shownMoment.current
-    const here = { ...caption, lat, lon, timeUnknown: natal ? outerDayOnly : dayOnly }
+    const note = directedNote || (shownReturn ? returnNote(shownReturn.found) : undefined)
+    const here = { ...caption, lat, lon, timeUnknown: natal ? outerDayOnly : dayOnly, note }
     const own = { title: isPair ? secondName : MOVING[moving].label, name: isPair ? secondName : person?.person.name, moment: here, planets, mansions: chart.mansions, unsure: natal ? outerUnsure : dayOnly }
     const birth = natal && {
       title: isPair ? firstName : person?.event ? 'Event' : 'Birth', name: isPair ? firstName : person?.person.name,
@@ -1247,7 +1311,7 @@ export default function CosmogramPage() {
     }
     const housed = natal?.data || data
     const text = chartText({
-      inner: birth || own, outer: birth && (isPair ? own : { ...own, name: null, moment: { local: caption.local, offset: caption.offset, note: directedNote } }), pair, meta: data.meta, houseSystem: houseSystemShown,
+      inner: birth || own, outer: birth && (isPair ? own : { ...own, name: null, moment: { local: caption.local, offset: caption.offset, note } }), pair, meta: data.meta, houseSystem: houseSystemShown,
       angles: angles && Object.fromEntries(Object.entries(angles).filter(([name]) => !hidden.includes(name.toUpperCase()))), houses: angles && housed.houses,
       points, unsurePoints: dayOnly, mansionRings, aspects: listedAspects, stars: stars.filter(star => !hiddenStars.includes(star.name)), starContacts: listedStarContacts, comets,
       source: `Synchro Observatory · JPL DE441 · ${window.location.origin}/cosmogram`,
@@ -1405,7 +1469,12 @@ export default function CosmogramPage() {
           <div className={'grid grid-cols-1 xl:grid-cols-[minmax(0,1.35fr)_minmax(300px,0.65fr)] gap-8 items-start ' + (person || natal?.second?.person || error ? 'mt-4' : '')}>
             <div className="rounded border border-white/10 bg-black/10 p-2 sm:px-4 sm:pt-3 sm:pb-4">
               <CosmogramWheel natal={natal?.data} pair={pair} dayOnly={dayOnly} outerDayOnly={outerUnsure} orbs={chartOrbs} usualOrbs={USUAL_ORBS[chartKind]} onOrbsChange={next => setOrbs({ ...orbs, [chartKind]: next })}
-                startCorner={hasTransits && <MovingChoice value={moving} disabled={loading} onChange={changeMoving}/>} moving={MOVING[directed?.kind || 'transits']}
+                startCorner={!isPair && <>
+                  {hasTransits && <MovingChoice value={moving} disabled={loading} onChange={changeMoving}/>}
+                  <ReturnChoice key={birthInstant} body={returnBody} onBodyChange={setReturnBody} birth={birthInstant} instant={Date.parse(data.timestamp_utc)} place={line.clock} zodiac={zodiac} dayOnly={Boolean((natal ? natal.moment : caption).timeUnknown)}
+                    disabled={loading} searching={searching} brightness={brightness} onJump={goToNextReturn} onPick={goToReturn}
+                    load={async (body, start, end, signal) => (await askReturns('returns', body, { start, end }, signal)).returns}/>
+                </>} moving={MOVING[directed?.kind || 'transits']}
                 corner={sky && <Suspense fallback={null}><SkyPorthole sky={sky} disabled={loading} pressed={skyBeside.fits ? skyBeside.shown : undefined}
                   title={skyBeside.shown ? 'Hide the small sky' : 'See the sky as it is above this place'} onClick={() => skyBeside.fits ? skyBeside.setShown(!skyBeside.shown) : setSkyOpen(true)}/></Suspense>}
                 brightness={brightness} data={chart} motion={motion} wheel={wheel} pulled={pulled} onPull={isPair ? undefined : pullPlanet} canPull={name => canBePulled(name, directed?.kind)} stars={stars} starContacts={starContacts} hiddenStars={hiddenStars} onHiddenStarsChange={setHiddenStars}
@@ -1418,7 +1487,7 @@ export default function CosmogramPage() {
                 highlighted={highlighted} onHighlightedChange={setHighlighted}
                 view={view} onViewChange={setView} zodiac={zodiac} onZodiacChange={changeZodiac}
                 houseSystem={houseSystem} houseSystemShown={loading ? houseSystem : houseSystemShown} onHouseSystemChange={changeHouseSystem}
-                seasons={seasons} skyNote={isPair ? '' : [eclipseNote, seasonNote].filter(Boolean).join(' · ')}
+                seasons={seasons} skyNote={isPair ? '' : [shownReturn && returnNote(shownReturn.found), eclipseNote, seasonNote].filter(Boolean).join(' · ')}
                 skyAction={!isPair && <>
                   {eclipse && <button type="button" onClick={() => setGlobeOpen(true)} className={ACTION_CLASS}>See it on the globe</button>}
                   {season && beside !== 'season' && <button type="button" onClick={besideOr('season', () => setSeasonOpen(true))} className={ACTION_CLASS}>See it in a picture</button>}

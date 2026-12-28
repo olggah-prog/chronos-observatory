@@ -1,0 +1,21 @@
+{
+ "Saturn return": "土星回帰",
+ "Solar return": "太陽回帰",
+ "Lunar return": "月回帰",
+ "About every 29 years, often three times in a row": "約29年ごと、続けて3回起こることも多い",
+ "Once a year, near the birthday": "年に1回、誕生日のころ",
+ "Every 27 days": "27日ごと",
+ "pass {0} of {1}": "{1}回のうち{0}回目",
+ "{0} of {1}": "{0}/{1}",
+ "Choose a return of Saturn, the Sun or the Moon": "土星・太陽・月の回帰を選ぶ",
+ "Returns to the birth chart": "出生図への回帰",
+ "What returns": "回帰する天体",
+ "These are returns to the sky of today. Enter the birth date at the top first": "これは今日の空への回帰です。まず上で生年月日を入力してください",
+ "The hour of birth is not known, so these moments are approximate": "出生時刻が不明なため、これらの時刻はおおよそです",
+ "None in the years of this calendar.": "このカレンダーの年にはありません。",
+ "Could not load the returns. Open the list again.": "回帰を読み込めませんでした。もう一度リストを開いてください。",
+ "“One chart” shows a return with houses of its own, at the place of birth. “Transits” puts it around the birth chart.": "「1 チャート」は、出生地での回帰図をそれ自身のハウスとともに表示します。「トランジット」は、出生図の外側に配置します。",
+ "There is no earlier return: this is the first one after the birth.": "これより前の回帰はありません。これが出生後の最初の回帰です。",
+ "Previous return": "前の回帰",
+ "Next return": "次の回帰"
+}

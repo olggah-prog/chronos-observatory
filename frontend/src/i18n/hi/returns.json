@@ -1,0 +1,21 @@
+{
+ "Saturn return": "शनि की वापसी",
+ "Solar return": "सौर वापसी",
+ "Lunar return": "चंद्र वापसी",
+ "About every 29 years, often three times in a row": "लगभग हर 29 वर्ष में, अक्सर लगातार तीन बार",
+ "Once a year, near the birthday": "वर्ष में एक बार, जन्मदिन के आसपास",
+ "Every 27 days": "हर 27 दिन में",
+ "pass {0} of {1}": "{1} में से {0} पारगमन",
+ "{0} of {1}": "{0}/{1}",
+ "Choose a return of Saturn, the Sun or the Moon": "शनि, सूर्य या चंद्रमा की वापसी चुनें",
+ "Returns to the birth chart": "जन्म कुंडली पर वापसी",
+ "What returns": "किसकी वापसी",
+ "These are returns to the sky of today. Enter the birth date at the top first": "ये आज के आकाश पर वापसी हैं। पहले ऊपर जन्म तिथि भरें",
+ "The hour of birth is not known, so these moments are approximate": "जन्म का समय ज्ञात नहीं है, इसलिए ये क्षण अनुमानित हैं",
+ "None in the years of this calendar.": "इस कैलेंडर के वर्षों में कोई नहीं।",
+ "Could not load the returns. Open the list again.": "वापसी की सूची लोड नहीं हो सकी। सूची फिर से खोलें।",
+ "“One chart” shows a return with houses of its own, at the place of birth. “Transits” puts it around the birth chart.": "“एक कुंडली” जन्म स्थान के लिए वापसी को उसके अपने भावों के साथ दिखाती है। “गोचर” उसे जन्म कुंडली के चारों ओर रखता है।",
+ "There is no earlier return: this is the first one after the birth.": "इससे पहले कोई वापसी नहीं है: यह जन्म के बाद की पहली है।",
+ "Previous return": "पिछली वापसी",
+ "Next return": "अगली वापसी"
+}
