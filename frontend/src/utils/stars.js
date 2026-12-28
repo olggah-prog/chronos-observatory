@@ -1,3 +1,4 @@
+import { MORE_STAR_NAMES } from '../data/facts'
 import { brightStar } from './brightness'
 
 const BRIGHT_MAGNITUDE = 1.5 // the smaller the magnitude, the brighter the star
@@ -44,6 +45,91 @@ const COLOR_INDEX = {
   Vindemiatrix: 0.934,
   Zubenelgenubi: 0.147,
   Zubeneshamali: -0.071,
+  // Those shown only when they are chosen.
+  Sheratan: 0.165,
+  Bharani: -0.1,
+  Mesarthim: -0.047,
+  Botein: 1.033,
+  Elnath: -0.13,
+  Tianguan: -0.148,
+  Chamukuy: 0.179,
+  Ain: 1.014,
+  'Prima Hyadum': 0.981,
+  'Secunda Hyadum': 0.983,
+  Alhena: 0.001,
+  Tejat: 1.621,
+  Mebsuta: 1.377,
+  Propus: 1.6,
+  Alzirr: 0.443,
+  Wasat: 0.374,
+  Mekbuda: 0.899,
+  Tarf: 1.481,
+  'Asellus Australis': 1.083,
+  Acubens: 0.141,
+  'Asellus Borealis': 0.01,
+  Tegmine: 0.531,
+  Algieba: 1.128,
+  Zosma: 0.128,
+  'Ras Elased Australis': 0.808,
+  Chertan: -0.003,
+  Adhafera: 0.307,
+  Subra: 0.516,
+  Rasalas: 1.222,
+  Alterf: 1.541,
+  Porrima: 0.368,
+  Heze: 0.114,
+  Minelauva: 1.571,
+  Zavijava: 0.518,
+  Zaniah: 0.026,
+  Syrma: 0.511,
+  Kang: 1.323,
+  Khambalia: 0.128,
+  Brachium: 1.674,
+  Zubenelhakrabi: 1.007,
+  Dschubba: -0.117,
+  Larawag: 1.144,
+  Girtab: -0.171,
+  Lesath: -0.179,
+  Paikauhale: -0.206,
+  Alniyat: 0.299,
+  Fang: -0.18,
+  Xamidimura: -0.2,
+  Pipirima: -0.21,
+  Iklil: -0.199,
+  Jabbah: 0.076,
+  Rasalhague: 0.155,
+  Sabik: 0.059,
+  'Yed Prior': 1.584,
+  Cebalrai: 1.168,
+  'Yed Posterior': 0.966,
+  Marfik: 0.022,
+  'Kaus Australis': -0.031,
+  Ascella: 0.062,
+  'Kaus Media': 1.38,
+  'Kaus Borealis': 1.025,
+  Albaldah: 0.377,
+  Alnasl: 0.981,
+  Polis: 0.195,
+  Rukbat: -0.105,
+  'Arkab Prior': -0.085,
+  'Arkab Posterior': 0.35,
+  Terebellum: 0.748,
+  Ainalrami: 1.412,
+  Algedi: 0.883,
+  Nashira: 0.32,
+  Alshat: -0.047,
+  Sadalsuud: 0.828,
+  Sadalmelik: 0.969,
+  Skat: 0.066,
+  Albali: 0,
+  Sadachbia: -0.057,
+  Ancha: 0.979,
+  Situla: 1.14,
+  Alpherg: 0.974,
+  Alrescha: 0.024,
+  Torcular: 0.942,
+  Fumalsamakah: -0.115,
+  Revati: 0.32,
 }
 
 // The colour for a colour index, with the real hues made stronger so that they show in small dots.
@@ -118,18 +204,33 @@ export function outerRadius(star) {
 
 const isLarge = star => isRoyal(star) || isCluster(star)
 
+const OFFSETS = [0, 4.5, -4.5, 6.6, -6.6, 2.2, -2.2] // the first that is good enough is taken
+const unitsApart = (a, b) => Math.abs(((a.longitude - b.longitude + 540) % 360) - 180) * UNITS_PER_DEGREE
+
 function wouldTouch(a, b) {
-  const apart = Math.abs(((a.longitude - b.longitude + 540) % 360) - 180) * UNITS_PER_DEGREE
-  return apart < outerRadius(a) + outerRadius(b) + GAP
+  return unitsApart(a, b) < outerRadius(a) + outerRadius(b) + GAP
 }
 
 /**
  * Stars lie along the middle of the ring. Neighbours that would touch are moved to its opposite
  * sides by `offset`, except royal stars and clusters: their marks fit only in the middle, so the other
  * star moves further. Sirius is large too, but it moves a little, to make room for Canopus.
- * The longitudes are not changed.
+ * The longitudes are not changed. The usual stars stay where they are when others are chosen: those take the
+ * freest place that is left beside them.
  */
 export function placeStars(stars) {
+  const isMore = star => MORE_STAR_NAMES.includes(star.name)
+  const placed = placeUsualStars(stars.filter(star => !isMore(star)))
+  for (const star of stars.filter(isMore).sort((a, b) => a.magnitude - b.magnitude)) {
+    const room = offset => Math.min(GAP, ...placed.map(other =>
+      Math.hypot(unitsApart(star, other), offset - other.offset) - outerRadius(star) - outerRadius(other)))
+    const offset = OFFSETS.reduce((best, next) => room(next) > room(best) ? next : best)
+    placed.push({ ...star, offset })
+  }
+  return placed
+}
+
+function placeUsualStars(stars) {
   const sorted = [...stars].sort((a, b) => a.longitude - b.longitude)
   // Start after a gap, so that 0° does not split a pair.
   const start = Math.max(0, sorted.findIndex((star, i) => !wouldTouch(star, sorted.at(i - 1))))

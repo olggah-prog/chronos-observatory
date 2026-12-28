@@ -1,11 +1,11 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
 import { PLANET_META, ZODIAC_META } from '../utils/planets'
 import { ASPECT_TYPES, DECLINATION_ASPECTS, MAJOR_ASPECTS, MINOR_ASPECTS, aspectColor, isByDeclination } from '../utils/aspects'
 import { brightOpacity, brightPlanet, brightRetrograde, neutral, neutralPart } from '../utils/brightness'
 import { GLOW, aspectKey, bodyKey, cycle, distanceToLine, nearestFirst, seasonKey, signKey, starKey, toggle } from '../utils/highlight'
 import { signedArc } from '../utils/angles'
 import { HOUSE_SYSTEMS } from '../utils/houses'
-import { POINT_FACTS } from '../data/facts'
+import { MORE_STARS, MORE_STAR_NAMES, POINT_FACTS } from '../data/facts'
 import { dayRange } from '../utils/people'
 import { cometColor, cometName, isComet, tailSide, whyUnseen } from '../utils/comets'
 import { mansionTitle, partAt } from '../utils/mansions'
@@ -463,39 +463,63 @@ function MansionRing({ ring, outer, turnOf, isLit, line, brightness }) {
   )
 }
 
-// A drop-down panel with one switch for the whole star ring, and under it a switch for each star.
+const isMore = ({ name }) => MORE_STAR_NAMES.includes(name)
+
+// A drop-down panel with one switch for the whole star ring, and under it a switch for each star: on one page
+// the usual stars, and on the other those that are off until they are chosen, by constellation.
 function StarControls({ stars, brightness, hidden, onChange, onToggleAll }) {
+  const [page, setPage] = useState('usual')
+  const isShown = ({ name }) => !hidden.includes(name)
+  const usual = stars.filter(star => !isMore(star))
+  const more = stars.filter(isMore)
+  const isUsual = usual.every(isShown) && !more.some(isShown)
+  const put = (list, on) => onChange([...hidden.filter(name => !list.some(star => star.name === name)), ...(on ? [] : list.map(({ name }) => name))])
   const group = (title, list) => (
-    <>
+    <div className="mt-2 border-t border-white/10 first:mt-0 first:border-t-0">
       <div className="pt-1 pb-1 text-[9px] tracking-[0.2em] text-slate-500 uppercase">{title}</div>
       <div className="grid grid-cols-2 sm:grid-cols-3 gap-x-3">
         {list.map(star => (
-          <Switch key={star.name} on={!hidden.includes(star.name)}
-            onChange={on => onChange(on ? hidden.filter(name => name !== star.name) : [...hidden, star.name])}>
+          <Switch key={star.name} on={isShown(star)} onChange={on => put([star], on)}>
             <StarSample star={star} brightness={brightness}/>
             <span className="text-start tracking-[0.04em] normal-case">{star.name}</span>
           </Switch>
         ))}
       </div>
-    </>
+    </div>
   )
+  const pages = [
+    { key: 'usual', text: 'Usual', list: usual },
+    { key: 'more', text: 'By constellation', list: more },
+  ].filter(({ list }) => list.length)
   return (
     <Dropdown id="star-panel" text="Stars" buttonLabel="Choose stars" panelLabel="Stars shown on the wheel" panelClass="w-80 max-w-full sm:w-[30rem]">
-      <Switch on={hidden.length < stars.length} onChange={onToggleAll}>Show stars</Switch>
-      <div className="mt-1 pt-1 border-t border-white/10 max-h-[60vh] overflow-y-auto">
-        {group('Royal', stars.filter(isRoyal))}
-        <div className="mt-2 border-t border-white/10"/>
-        {group('Brightest', stars.filter(star => isBright(star) && !isRoyal(star)))}
-        <div className="mt-2 border-t border-white/10"/>
-        {group('Fainter', stars.filter(star => !isBright(star) && !isCluster(star)))}
-        {stars.some(isCluster) && <>
-          <div className="mt-2 border-t border-white/10"/>
-          {group('Star clusters', stars.filter(isCluster))}
+      <Switch on={stars.some(isShown)} onChange={onToggleAll}>Show stars</Switch>
+      <div className="mt-1 mb-2 flex gap-2">
+        {pages.map(({ key, text, list }) => (
+          <button key={key} type="button" aria-pressed={page === key} onClick={() => setPage(key)}
+            className={'px-2.5 py-1 rounded-full border text-[11px] tracking-[0.04em] transition-colors ' + (page === key ? 'border-slate-300/60 bg-slate-300/30 text-slate-100' : 'border-slate-500/60 text-slate-300 hover:text-slate-100')}>
+            {text} <span className="text-[10px] text-slate-400">{list.filter(isShown).length}/{list.length}</span>
+          </button>
+        ))}
+      </div>
+      <div key={page} className="pt-1 border-t border-white/10 max-h-[60vh] overflow-y-auto">
+        {page === 'usual' ? <>
+          {group('Royal', usual.filter(isRoyal))}
+          {group('Brightest', usual.filter(star => isBright(star) && !isRoyal(star)))}
+          {group('Fainter', usual.filter(star => !isBright(star) && !isCluster(star)))}
+          {usual.some(isCluster) && group('Star clusters', usual.filter(isCluster))}
+        </> : <>
+          <div className="pb-1 text-[10px] text-slate-400">Other named stars of the zodiac constellations and Ophiuchus</div>
+          {MORE_STARS.map(({ constellation, names }) => {
+            const list = more.filter(({ name }) => names.includes(name))
+            return <Fragment key={constellation}>{group(
+              <Switch on={list.some(isShown)} onChange={on => put(list, on)}>{constellation}</Switch>, list)}</Fragment>
+          })}
         </>}
       </div>
-      <button type="button" disabled={!hidden.length} onClick={() => onChange([])}
+      <button type="button" disabled={isUsual} onClick={() => onChange(MORE_STAR_NAMES)}
         className="mt-2 pt-2 pb-1 w-full border-t border-white/10 text-start text-[10px] text-slate-300 underline underline-offset-2 hover:text-slate-100 disabled:text-slate-600 disabled:no-underline">
-        Show all
+        Back to the usual stars
       </button>
     </Dropdown>
   )
@@ -524,7 +548,7 @@ function StarControls({ stars, brightness, hidden, onChange, onToggleAll }) {
  */
 export default function CosmogramWheel({ data, natal, pair, dayOnly, outerDayOnly, orbs, usualOrbs, onOrbsChange, corner, motion, wheel, pulled, onPull, timeline, skyNote, skyAction, seasons, stars, starContacts, hiddenStars, onHiddenStarsChange, mansionRings, mansionChoice, onMansionChoiceChange, comets, cometChoice, onCometChoiceChange, cometPassages, points, natalPoints, pointChoice, onPointChoiceChange, aspects, shownAspects, onShownAspectsChange, hidden, onHiddenChange, onSelect, selectedPlanet, highlighted, onHighlightedChange, brightness, view, onViewChange, zodiac, onZodiacChange, houseSystem, houseSystemShown, onHouseSystemChange }) {
   const lastShownAspects = useRef(shownAspects)
-  const lastHiddenStars = useRef([])
+  const lastHiddenStars = useRef(MORE_STAR_NAMES)
   const svg = useRef(null)
   const place = useRef(null) // of the wheel, whose top does not depend on its size
   const top = useTopOf(place)
@@ -548,8 +572,8 @@ export default function CosmogramWheel({ data, natal, pair, dayOnly, outerDayOnl
   }
 
   function changeHiddenStars(next) {
-    // With the last star gone, the common switch should bring all of them back.
-    lastHiddenStars.current = next.length < stars.length ? next : []
+    // With the last star gone, the common switch should bring the usual ones back.
+    lastHiddenStars.current = stars.some(({ name }) => !next.includes(name)) ? next : MORE_STAR_NAMES
     onHiddenStarsChange(next)
   }
 

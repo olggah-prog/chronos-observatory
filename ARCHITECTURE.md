@@ -415,6 +415,12 @@ The code is written in English, and the English text is the key to its translati
 - Share Tech Mono has only the letters of English, so other languages use Iosevka (SIL OFL, `public/licenses`). Names that are Latin in the original,
   such as those on the dials in Prague and Gdansk, and titles of sources are not translated.
 
+## Stars that are off until chosen
+
+- `MORE_STARS` in `sky_engine.py` and `MORE_STAR_FACTS` in `frontend/src/data/facts.js` have the other named stars of the zodiac constellations and Ophiuchus:
+  the same names must be in both. The answer has them among `stars` and `star_conjunctions`, and the page keeps them in `hiddenStars` until they are chosen.
+- Parans and heliacal risings (`risings.py`) are calculated for the usual stars only.
+
 ## Comets and transient events
 
 - `comet_engine.py` adds comets beside `sky_engine.py`, which is not changed. The Sun, the Earth, precession, nutation and
