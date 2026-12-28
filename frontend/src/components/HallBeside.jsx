@@ -1,25 +1,25 @@
 import { Suspense, lazy, useState } from 'react'
 import { useRun } from '../hooks/useRun'
 import { useSkies } from '../hooks/useSkies'
-import { useWidth } from '../hooks/useWidth'
+import { useSize } from '../hooks/useSize'
 import { INSTRUMENTS, lacking, momentOf, stillWanted, writtenFor } from '../utils/ancientSkies'
 import { localTime } from '../utils/time'
-import BesideWindow from './BesideWindow'
+import BesideWindow, { PICTURE } from './BesideWindow'
 import EventJump from './EventJump'
 import { t } from '../i18n'
 
 const HallPicture = lazy(() => import('./HallPicture'))
 
-const LARGEST = 280 // pixels, the height of a picture
+const [LARGEST, LINE] = [280, 20] // pixels: the height of a picture, and of the line under it
 
-function Moving({ item, chart, skies, room, brightness }) {
+function Moving({ item, chart, skies, room, height, brightness }) {
   const [isStill] = useState(stillWanted)
   const missing = lacking(item, chart)
   const { part, isFaded } = useRun(!isStill && !missing)
   const instant = momentOf(item, chart.instant, part)
-  const width = Math.min(room, LARGEST / item.tall)
+  const width = Math.min(room, height / item.tall)
   return <>
-    <span style={{ height: LARGEST }} className="flex items-center justify-center">
+    <span style={{ height }} className="flex items-center justify-center">
       <span style={{ width, height: width * item.tall, opacity: isFaded ? 0 : missing ? 0.35 : 1 }} className="relative block pointer-events-none [&_*]:!pointer-events-none transition-opacity duration-300">
         <Suspense fallback={null}>
           <HallPicture id={item.id} instant={instant} chartInstant={chart.instant} yearOf={skies.yearOf} cycleOf={skies.cycleOf} place={chart.place} clock={chart.clock} mansions={chart.mansions}
@@ -37,7 +37,7 @@ function Moving({ item, chart, skies, room, brightness }) {
  */
 export default function HallBeside({ chart, brightness, loadYear, loadCycle, onOpen, onHide }) {
   const [index, setIndex] = useState(() => Math.max(0, INSTRUMENTS.findIndex(item => !lacking(item, chart))))
-  const [box, room] = useWidth()
+  const [box, room, height] = useSize()
   const skies = useSkies(chart, loadYear, loadCycle)
   const item = INSTRUMENTS[index]
   const missing = lacking(item, chart)
@@ -45,8 +45,8 @@ export default function HallBeside({ chart, brightness, loadYear, loadCycle, onO
     <BesideWindow title="Ancient skies" more="Open the hall of all seven" onOpen={() => onOpen()} onHide={onHide}>
       <EventJump label={item.name} what="instrument" wide onJump={by => setIndex((index + by + INSTRUMENTS.length) % INSTRUMENTS.length)}/>
       <button ref={box} type="button" disabled={Boolean(missing)} onClick={() => onOpen(item.id)} aria-label={t`Open large: ${item.name}`} title={missing ? undefined : t`Open large: ${item.name}`}
-        className="mt-1 block w-full hover:enabled:brightness-110">
-        {room > 0 && <Moving key={item.id} item={item} chart={chart} skies={skies} room={room} brightness={brightness}/>}
+        style={{ height: LARGEST + LINE }} className={'mt-1 block w-full hover:enabled:brightness-110 ' + PICTURE}>
+        <span className="absolute inset-0">{room > 0 && <Moving key={item.id} item={item} chart={chart} skies={skies} room={room} height={height - LINE} brightness={brightness}/>}</span>
       </button>
       <div className="text-center">
         <p className="text-[10px] text-slate-400">{item.from}</p>

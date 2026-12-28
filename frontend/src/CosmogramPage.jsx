@@ -1,6 +1,7 @@
 import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import AstroGlyph from './components/AstroGlyph'
+import BesideColumn from './components/BesideColumn'
 import BrightnessSlider from './components/BrightnessSlider'
 import ChartLine from './components/ChartLine'
 import CitySearch, { cityLabel } from './components/CitySearch'
@@ -337,6 +338,7 @@ export default function CosmogramPage() {
   const [skyOpen, setSkyOpen] = useState(false) // the window with the large sky
   const [skyShow, setSkyShow] = useState({ figures: true, zodiac: true, houses: false, daylight: true })
   const skyBeside = useSkyBeside()
+  const [skyHeight, setSkyHeight] = useState(270) // pixels, of the small sky
   const hall = useHall()
   const jyotish = useAddress('/jyotish')
   const poles = useAddress('/pole-stars')
@@ -1349,9 +1351,9 @@ export default function CosmogramPage() {
               </div>
             </div>
 
-            <aside style={neutralPart(brightness)} className="flex flex-col gap-5">
+            <BesideColumn skyHeight={sky && skyBeside.shown ? skyHeight : 0} style={neutralPart(brightness)}>
               {!isPair && seasons.length > 0 && <SeasonOnEarth points={seasons} today={season} instant={Date.parse(data.timestamp_utc)} clock={line.clock} brightness={brightness} disabled={loading}
-                place={chartPlace} shown={beside === 'season'} onHide={closeBeside} open={seasonOpen} onOpenChange={setSeasonOpen} onPick={jumpTo}/>}
+                place={chartPlace} shown={beside === 'season'} brief={skyBeside.shown} onHide={closeBeside} open={seasonOpen} onOpenChange={setSeasonOpen} onPick={jumpTo}/>}
               {beside === 'people' && <PeopleBeside shown={person?.person?.id} disabled={loading} onPick={id => showFound(() => findPerson(id))} onHide={closeBeside}/>}
               {beside === 'events' && <EventsBeside shown={person?.event?.id} disabled={loading} onPick={id => showFound(() => findEvent(id))} onHide={closeBeside}/>}
               <Suspense fallback={null}>
@@ -1359,7 +1361,7 @@ export default function CosmogramPage() {
                 {beside === 'poles' && <PoleStarsBeside year={dateOf(caption.local).year} onOpen={openPoles} onHide={closeBeside}/>}
                 {beside === 'jyotish' && <JyotishBeside birth={jyotishBirth} day={jyotishDay} nakshatras={data.mansions.indian} brightness={brightness} load={loadJyotish} onOpen={jyotish.enter} onHide={closeBeside}/>}
               </Suspense>
-              {sky && skyBeside.shown && <Suspense fallback={null}><RealSkyBeside {...sky} pointed={pointed} stars={stars} onPoint={pointSky} instantOfWheel={() => wheel.current?.instant} onOpen={() => setSkyOpen(true)} onHide={() => skyBeside.setShown(false)}/></Suspense>}
+              {sky && skyBeside.shown && <Suspense fallback={null}><RealSkyBeside {...sky} pointed={pointed} stars={stars} low={Boolean(beside) && (beside !== 'eclipse' || Boolean(eclipse))} onHeight={setSkyHeight} onPoint={pointSky} instantOfWheel={() => wheel.current?.instant} onOpen={() => setSkyOpen(true)} onHide={() => skyBeside.setShown(false)}/></Suspense>}
               {eclipse && !isPair && <EclipseOnEarth key={eclipse.greatest_utc} eclipse={eclipse} instant={Date.parse(data.timestamp_utc)} clock={line.clock} brightness={brightness}
                 place={chartPlace} className={beside === 'eclipse' ? 'order-first' : ''}
                 load={loadEclipseOnEarth} open={globeOpen} onOpenChange={setGlobeOpen}/>}
@@ -1392,7 +1394,7 @@ export default function CosmogramPage() {
                   {!listedStarContacts.length && <div className="text-[9px] text-slate-600">No stars within {data.meta.star_orb}° of a planet, node or angle.</div>}
                 </div>
               </section>}
-            </aside>
+            </BesideColumn>
           </div>
         )}
         {sky && skyOpen && <Suspense fallback={null}><RealSkyWindow {...sky} pointed={pointed} onShowChange={setSkyShow} onPick={jumpTo} onClose={() => setSkyOpen(false)}/></Suspense>}

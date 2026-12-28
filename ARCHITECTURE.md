@@ -650,6 +650,9 @@ The page that stood at `/`, with its own wheel and panorama, was removed in Dece
   in the row puts its globe first. A click with a key held down still opens the address in a new tab. In a synastry the words are links as before.
 - A paran or a heliacal rising turns the small sky to its star or planet (`skyGoal`, `pointed`), marks it with a golden ring, also by day and below the horizon, and follows it while
   time moves, until the sky is dragged. Stars are placed by their longitude and latitude in the chart, so names need not agree with those of the star catalogue.
+- The window and the small sky under it fit on the screen together. `BesideColumn.jsx` gives the window the height that the sky leaves (`--beside-room`), its picture or list (`PICTURE`)
+  gives way, and the sky is lower while something stands above it. A new window needs one child with `PICTURE` that can be drawn in any size (`hooks/useSize.js`). Below about 720 px of
+  height a window scrolls inside.
 - `SeasonGlobe.jsx` shows the Earth from the side with the Sun on the left. `utils/sunlight.js` works out the Sun by itself and is set by the exact moments of the server.
 
 ## The pole stars of all ages

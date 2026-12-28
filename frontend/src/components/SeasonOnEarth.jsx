@@ -1,11 +1,11 @@
 import { Suspense, lazy, useMemo } from 'react'
 import { usePlay } from '../hooks/usePlay'
-import { useWidth } from '../hooks/useWidth'
+import { useSize } from '../hooks/useSize'
 import { dateName, dateOf, dayName } from '../utils/calendar'
 import { isEquinox } from '../utils/seasons'
 import { dayLength, sunCorrection, sunOver } from '../utils/sunlight'
 import { localTime, yearSpan } from '../utils/time'
-import BesideWindow from './BesideWindow'
+import BesideWindow, { PICTURE } from './BesideWindow'
 import PictureWindow from './PictureWindow'
 import PlayBar from './PlayBar'
 import { t } from '../i18n'
@@ -86,19 +86,19 @@ function SeasonWindow({ points, instant, clock, place, correction, brightness, o
   )
 }
 
-function SmallSeason({ points, today, sun, instant, clock, place, disabled, onOpen, onHide, onPick }) {
-  const [box, width] = useWidth()
+function SmallSeason({ brief, points, today, sun, instant, clock, place, disabled, onOpen, onHide, onPick }) {
+  const [box, width, height] = useSize()
   const next = points.filter(({ exact_utc }) => Date.parse(exact_utc) > instant).sort((a, b) => Date.parse(a.exact_utc) - Date.parse(b.exact_utc))[0]
   return (
     <BesideWindow title={today?.name || TITLE} more="Open the large picture" onOpen={onOpen} onHide={onHide}>
-      <button ref={box} type="button" onClick={onOpen} title="Open the large picture" className="block w-full rounded overflow-hidden bg-[#050b14] hover:brightness-110" style={{ minHeight: Math.round(width * TALL) }}>
-        {width > 0 && <Suspense fallback={null}><SeasonGlobe tall={TALL} sun={sun} place={place} width={width} label={t`The Earth in the light of the Sun, ${dateName(localTime(instant, clock))}`}/></Suspense>}
+      <button ref={box} type="button" onClick={onOpen} title="Open the large picture" className={'block w-full rounded overflow-hidden bg-[#050b14] hover:brightness-110 ' + PICTURE} style={{ aspectRatio: 1 / TALL }}>
+        <span className="absolute inset-0">{width > 0 && <Suspense fallback={null}><SeasonGlobe tall={height / width} sun={sun} place={place} width={width} label={t`The Earth in the light of the Sun, ${dateName(localTime(instant, clock))}`}/></Suspense>}</span>
       </button>
       <div className="mt-3 text-center text-[11px] leading-relaxed text-slate-300">
         <p>{today ? t`${today.date} · exact at ${today.time}` : next && t`Next: ${next.name}, ${next.date}`}</p>
         <p>{overheadText(sun)}</p>
         {place && <p>{dayText(sun, place)}</p>}
-        {today && <p className="mt-1.5 text-slate-400" style={{ textWrap: 'balance' }}>{MEANINGS[today.name]}</p>}
+        {today && !brief && <p className="mt-1.5 text-slate-400" style={{ textWrap: 'balance' }}>{MEANINGS[today.name]}</p>}
       </div>
       <Points points={points} current={today} disabled={disabled} onPick={point => onPick(Date.parse(point.exact_utc))}/>
     </BesideWindow>
@@ -108,13 +108,13 @@ function SmallSeason({ points, today, sun, instant, clock, place, disabled, onOp
 /**
  * How the Sun lights the Earth on the day of the chart, for solstices and equinoxes: a small window beside the wheel, if it is `shown`, and a large one, if it is `open`,
  * where the year can run. `points` are from seasonPoints() and `today` the one on the day of the chart, if any. `place` is { name, latitude, longitude } or null.
- * `onPick(instant)` moves the chart to one of the four points.
+ * A `brief` small one leaves out what the season means. `onPick(instant)` moves the chart to one of the four points.
  */
-export default function SeasonOnEarth({ points, today, instant, clock, place, brightness, disabled, shown, onHide, open, onOpenChange, onPick }) {
+export default function SeasonOnEarth({ points, today, instant, clock, place, brightness, disabled, shown, brief, onHide, open, onOpenChange, onPick }) {
   const correction = useMemo(() => sunCorrection(points), [points])
   const sun = useMemo(() => sunOver(instant, correction), [instant, correction])
   return <>
-    {shown && <SmallSeason points={points} today={today} sun={sun} instant={instant} clock={clock} place={place} disabled={disabled} onOpen={() => onOpenChange(true)} onHide={onHide} onPick={onPick}/>}
+    {shown && <SmallSeason brief={brief} points={points} today={today} sun={sun} instant={instant} clock={clock} place={place} disabled={disabled} onOpen={() => onOpenChange(true)} onHide={onHide} onPick={onPick}/>}
     {open && <SeasonWindow points={points} instant={instant} clock={clock} place={place} correction={correction} brightness={brightness} onClose={() => onOpenChange(false)}/>}
   </>
 }
