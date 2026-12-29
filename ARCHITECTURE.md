@@ -667,7 +667,7 @@ To add a comet: a line in `COMETS` of `tools/build_comet_data.py`, run it, then 
 ## The cycles
 
 - "Cycles" of the upper row (`CycleList.jsx`, beside the wheel in `CyclesBeside.jsx`, over the page at `/cycles` in `CyclesWindow.jsx`) has every two of Jupiter, Saturn, Uranus, Neptune and Pluto,
-  with the place of the chart's moment between two conjunctions, and under "One planet" the figures that are also in the cards of the planets. The cards of Jupiter and Saturn keep their own way to the cycle.
+  with the place of the chart's moment between two conjunctions and an arrow that unfolds the years of the meetings (`MeetingYears.jsx`; a click on one moves the chart), and under "One planet" the figures that are also in the cards of the planets. The cards of Jupiter and Saturn keep their own way to the cycle.
 - `frontend/src/data/planet_meetings.json` has the other nine pairs, in the form of `great_conjunctions.json` and from the same tool. It is loaded only when the cycles are opened (`utils/pairCycles.js`);
   the cards load only Jupiter and Saturn (`utils/greatConjunctions.js`). `components/PairNotes.jsx` tells about each pair; its numbers are checked in the tests.
 - How sure the dates are: DE406 (1997) and DE441 (2020) of JPL, compared at the meetings, differ by up to 7 days before our era for Neptune and Pluto, 6 for Uranus and Pluto, 3 for Uranus and Neptune,
