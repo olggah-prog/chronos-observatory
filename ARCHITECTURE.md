@@ -678,6 +678,19 @@ To add a comet: a line in `COMETS` of `tools/build_comet_data.py`, run it, then 
 - What the planets mean: `data/archetypes.js`, shared with the ages of history, and `data/facts.js`. The words are ours, after ideas of Grof and Tarnas. Keep them to the theme of a time: no events foretold, nothing
   about anybody's mental health, and no text from their books. The ages in `utils/periods.js` are checked in `tests/test_periods.py`.
 
+## Voices of the authors
+
+- "Through the eyes of" in the card of a planet, an aspect, the ASC or the MC (`components/Voices.jsx`): Ptolemy, Vettius Valens, Kepler, Jung, Gauquelin, Grof and Rudhyar, one at a time.
+  The chosen author stays for whatever is selected next. The texts and the places they are from are in `data/voices.js`.
+- Nothing may be put in an author's mouth. Each text needs a work and a place in it, and an author is not in the card where nothing was found. Gauquelin did test the Sun, Mercury,
+  Uranus, Neptune and Pluto and found nothing, so the card says that. The results of Gauquelin and of Jung's marriage experiment have a note that they are disputed or explained by chance.
+- Jung's experiment compared two charts, so it is shown only in a synastry, for the three conjunctions that came first in its three groups.
+- Grof on Saturn with Pluto and Jupiter with Uranus is about times, so it is shown for one sky and for transits, in any aspect, and not in a synastry.
+- The words are ours. No passages from translations or books under copyright, and nothing about drugs, patients or diagnoses.
+- Checked on 29 December 2026 against the text, by a tool that reads the page and answers questions about it: Ptolemy and Valens (full translations by Robbins and Riley), Grof's article, Rudhyar,
+  Gauquelin's "Birthtimes", Jung's "Synchronicity" and, in the excerpts of "Jung on Astrology", the seminar of 1932 and § 501–504. From others' quotations or studies only: Kepler's order of the aspects,
+  Jung's § 223, 284 and 303, and Gauquelin on the Sun and Mercury. Al-Biruni was left out, as his text could not be reached.
+
 ## The cycle of Jupiter and Saturn
 
 - In the cards of Jupiter and Saturn, below the figure of the planet: the great conjunctions joined in their order, as in Kepler's drawing. A click opens the window

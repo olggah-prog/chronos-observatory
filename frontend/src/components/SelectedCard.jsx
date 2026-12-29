@@ -20,6 +20,7 @@ import CometGlyph from './CometGlyph'
 import PlanetCycle from './PlanetCycle'
 import RetrogradeLetter from './RetrogradeLetter'
 import { StarSample } from './StarDot'
+import Voices from './Voices'
 import { t } from '../i18n'
 
 const JupiterSaturn = lazy(() => import('./JupiterSaturn')) // with a table of 7000 years
@@ -282,6 +283,7 @@ export default function SelectedCard({ selected, clock, loadCycle, onPickMoment,
           </div>
         ))}
       </dl>
+      <Voices selected={selected} isCouple={Boolean(chart.pair)}/>
       {hasFigure && <PlanetCycle key={selected.body.name} body={selected.body.name} {...figure} load={loadCycle}/>}
       {hasFigure && ['Jupiter', 'Saturn'].includes(selected.body.name) && <Suspense fallback={null}><JupiterSaturn {...figure}/></Suspense>}
       {link && <a href={link.href} className="inline-block mt-3 text-[11px] text-slate-300 underline underline-offset-2 hover:text-slate-100">{link.text}</a>}
