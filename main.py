@@ -387,7 +387,7 @@ def cities(
 
 @app.get("/api/current-city")
 def current_city(
-    tz: Optional[str] = Query(None, description="IANA time zone; returns its largest city."),
+    tz: Optional[str] = Query(None, description="IANA time zone; returns the city chosen for it, or its largest one."),
     lat: Optional[float] = Query(None, ge=-90, le=90),
     lon: Optional[float] = Query(None, ge=-180, le=180),
     lang: str = LANGUAGE,
