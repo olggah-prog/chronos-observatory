@@ -1,6 +1,7 @@
 import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react'
 import { MORE_STAR_NAMES } from './data/facts'
 import { flushSync } from 'react-dom'
+import AboutChart from './components/AboutChart'
 import AstroGlyph from './components/AstroGlyph'
 import BesideColumn from './components/BesideColumn'
 import BrightnessSlider from './components/BrightnessSlider'
@@ -13,12 +14,10 @@ import DateTimeFields from './components/DateTimeFields'
 import EclipseOnEarth from './components/EclipseOnEarth'
 import EventBar from './components/EventBar'
 import EventsBeside from './components/EventsBeside'
-import HistoryBar from './components/HistoryBar'
 import LanguageChoice from './components/LanguageChoice'
 import MovingChoice from './components/MovingChoice'
 import PageLinks from './components/PageLinks'
 import PeopleBeside from './components/PeopleBeside'
-import PersonBar from './components/PersonBar'
 import PersonSearch from './components/PersonSearch'
 import ReturnChoice from './components/ReturnChoice'
 import SaveChart from './components/SaveChart'
@@ -37,8 +36,8 @@ import { MOVING, canBePulled, chartOnWheel, movingAngle } from './utils/directio
 import { NO_MANSIONS, shownMansions } from './utils/mansions'
 import { eclipseName } from './utils/eclipse'
 import { bodyKey, starKey } from './utils/highlight'
-import { EVENTS, eventPlace } from './utils/history'
-import { chartAddress, isOwn, loadCharts, saveChart } from './utils/people'
+import { EVENTS, eventAddress, eventPlace } from './utils/history'
+import { chartAddress, isOwn as isOwnChart, loadCharts, saveChart } from './utils/people'
 import { POINT_ORB, pointConjunctions, shownPoints } from './utils/points'
 import { returnNote } from './utils/returns'
 import { findSelected } from './utils/selection'
@@ -108,7 +107,7 @@ const ownClock = () => ({ timeZone: Intl.DateTimeFormat().resolvedOptions().time
 
 // Who the person is and the moment of birth, from the server or from the saved charts.
 async function findPerson(id) {
-  if (isOwn(id)) {
+  if (isOwnChart(id)) {
     const chart = loadCharts().find(item => item.id === id)
     if (!chart) throw new Error('This chart is not saved in this browser.')
     const { name, datetime, offset, lat, lon, place, city, timeUnknown } = chart
@@ -197,9 +196,9 @@ function locate() {
 const TYPE_CITY_HINT = 'You can type your city above instead, then choose “Set to now” and “Remember this city”.'
 
 function locationErrorText(err) {
-  if (err.code === 1) return 'Your browser did not share your location. If it did not ask you, location may be turned off in the browser or computer settings. ' + TYPE_CITY_HINT
-  if (err.code === 2 || err.code === 3) return 'Your computer could not find its location. ' + TYPE_CITY_HINT
-  return 'Could not look up your city. ' + TYPE_CITY_HINT
+  if (err.code === 1) return t('Your browser did not share your location. If it did not ask you, location may be turned off in the browser or computer settings.') + ' ' + t(TYPE_CITY_HINT)
+  if (err.code === 2 || err.code === 3) return t('Your computer could not find its location.') + ' ' + t(TYPE_CITY_HINT)
+  return t('Could not look up your city.') + ' ' + t(TYPE_CITY_HINT)
 }
 
 // The person's own city, kept only in this browser. Storage can be turned off.
@@ -361,7 +360,10 @@ export default function CosmogramPage() {
   const [globeOpen, setGlobeOpen] = useState(false) // the large globe with the eclipse
   const [seasonOpen, setSeasonOpen] = useState(false) // the large picture of solstices and equinoxes
   const [weatherOpen, setWeatherOpen] = useState(false) // the large window with the weather
-  const [besideId, setBeside] = useState(null) // what the upper rows have opened beside the wheel: 'weather', 'eclipse', 'season', 'hall', 'poles', 'jyotish', 'people' or 'events'
+  const [besideId, setBeside] = useState(null) // what the upper rows have opened beside the wheel: 'weather', 'eclipse', 'season', 'hall', 'poles', 'jyotish', 'people', 'events', or 'first' or 'second' for whose chart it is
+  const [aboutOpen, setAboutOpen] = useState(null) // 'first' or 'second', the same large where there is no room beside
+  const [peopleText, setPeopleText] = useState('') // what is searched for in the small window with people
+  const [eventGroup, setEventGroup] = useState('') // and the kind of events in the other one
   const [skyGoal, setSkyGoal] = useState(null) // what the sky is turned to after a paran or a rising: { instant, items: [{ name, said }], chosen }
   const [searching, setSearching] = useState(false) // for the nearest eclipse, solstice or equinox
   const [error, setError] = useState('')
@@ -495,8 +497,8 @@ export default function CosmogramPage() {
   // What the closed form says.
   const birthPlace = person ? person.moment.place : manual ? [latitude, longitude].filter(Boolean).join(', ') : city && cityLabel(city)
   const formText = pairForm
-    ? `${firstName} — ${second.record || secondComplete ? nameOf(second.record, 'Second') : t('Choose the second person')}`
-    : [person?.person.name, datetime && dateName(localOf(datetime)), datetime && !timeUnknown && clockOf(localOf(datetime)), birthPlace || t('Choose a city')].filter(Boolean).join(' · ')
+    ? (second.record || secondComplete ? '' : 'Choose the second person')
+    : [datetime && dateName(localOf(datetime)), datetime && !timeUnknown && clockOf(localOf(datetime)), birthPlace || t('Choose a city')].filter(Boolean).join(' · ')
 
   // Over the wheel the form closes like a menu.
   const formFloats = Boolean(data) && formOpen
@@ -712,6 +714,57 @@ export default function CosmogramPage() {
     showMoment({ chart: {}, ...now, lat: place.latitude, lon: place.longitude, place: cityLabel(place), clock: { timeZone: place.timezone } })
   }
 
+  // The person's own city, or else the largest one of the time zone. Null when neither can be found.
+  async function findOwnCity() {
+    let place = await inThisLanguage(myCity)
+    if (place && place !== myCity && saveMyCity(place)) setMyCity(place)
+    if (!place && await locationAlreadyAllowed()) place = await locate().then(fetchCurrentCity).catch(() => null)
+    return place || fetchCurrentCity({ tz: Intl.DateTimeFormat().resolvedOptions().timeZone }).catch(() => null)
+  }
+
+  // Takes the person or event off the wheel, with the transits or returns of that chart, and shows the sky of now.
+  // A saved chart stays saved.
+  async function clearPerson() {
+    haltWheel()
+    setLine({ instant: shownMoment.current.instant, clock: shownMoment.current.clock }) // stops the timeline
+    const id = lastRun.current
+    setError('')
+    setLoading(true)
+    const place = await findOwnCity()
+    if (id !== lastRun.current) return // something else has been chosen meanwhile
+    if (!place) {
+      setLoading(false)
+      setError(locationErrorText({}))
+      return
+    }
+    showOnly(null)
+    showNow(place)
+  }
+
+  // Of the two people of a synastry, the other one stays, as one chart.
+  function clearFirst() {
+    const rest = natal.second
+    showOnly(rest)
+    fillForm(rest)
+    showMoment({ ...rest.moment, chart: {} })
+  }
+
+  function clearSecond() {
+    showOnly(person)
+    showBirthAlone()
+  }
+
+  // One chart from now on. The address follows, or else whoever was cleared would be back when the page is loaded again.
+  function showOnly(rest) {
+    setBeside(id => id === 'first' || id === 'second' ? null : id)
+    wantedNatal.current = null
+    chooseMoving('transits')
+    setLatestReturn(null)
+    setChoosingPair(false)
+    setSecond(NO_SECOND)
+    window.history.replaceState(null, '', rest?.event ? eventAddress(rest.event.id) : rest?.person ? chartAddress(rest.person.id) : '/cosmogram')
+  }
+
   // Open with the sky as it is now, in the person's own city as far as it is known.
   useEffect(() => {
     let closed = false
@@ -736,6 +789,7 @@ export default function CosmogramPage() {
           } else {
             if (asked.transits) chooseMoving(asked.moving)
             showPerson(found, asked.transits)
+            setBeside('first')
           }
           return
         } catch (err) {
@@ -746,10 +800,7 @@ export default function CosmogramPage() {
           return
         }
       }
-      let place = await inThisLanguage(myCity)
-      if (place && place !== myCity && saveMyCity(place)) setMyCity(place)
-      if (!place && await locationAlreadyAllowed()) place = await locate().then(fetchCurrentCity).catch(() => null)
-      if (!place) place = await fetchCurrentCity({ tz: Intl.DateTimeFormat().resolvedOptions().timeZone }).catch(() => null)
+      const place = await findOwnCity()
       if (closed || touched.current) return
       if (!place) return setFormOpen(true)
       showNow(place, asked.instant)
@@ -1321,9 +1372,31 @@ export default function CosmogramPage() {
   }
 
   // The upper row opens things beside the wheel, and again closes them. Where there is no room, they open large.
-  const beside = skyBeside.fits && data && !isPair ? besideId : null
+  const about = { first: person, second: natal?.second?.person ? natal.second : null } // of whom there is something to tell
+  const beside = skyBeside.fits && data && (besideId in about ? about[besideId] : !isPair) ? besideId : null
   const besideOr = (id, openLarge) => skyBeside.fits ? () => setBeside(beside === id ? null : id) : openLarge
   const closeBeside = () => setBeside(null)
+
+  // Those whose names stand in the line at the top.
+  const onLine = (id, record, name, clear) => ({
+    name, shown: beside === id || aboutOpen === id, saved: Boolean(record?.person && !record.event && isOwnChart(record.person.id)),
+    onInfo: data && record ? besideOr(id, () => setAboutOpen(id)) : undefined,
+    onClear: data && record ? clear : undefined,
+  })
+  const linePeople = pairForm
+    ? [onLine('first', person, firstName, isPair ? clearFirst : clearPerson), ...(second.record || secondComplete ? [onLine('second', about.second, nameOf(second.record, 'Second'), clearSecond)] : [])]
+    : person ? [onLine('first', person, person.person.name, clearPerson)] : []
+
+  const aboutChart = (id, large) => {
+    const record = about[id]
+    const rest = id === 'first' ? {
+      dayOnly, instant: Date.parse(data.timestamp_utc), onStage: isPair ? undefined : jumpTo,
+      onPick: isPair ? undefined : id => showFound(() => findEvent(id)),
+      addressOf: other => chartAddress(other, hasTransits && moving, natal?.second?.person?.id),
+    } : { second: true, dayOnly: outerDayOnly, addressOf: other => person && !person.event ? chartAddress(person.person.id, false, other) : chartAddress(other) }
+    return <AboutChart {...rest} record={record} large={large} brightness={brightness} disabled={loading}
+      onOpenList={large || isPair ? undefined : () => setBeside(record.event ? 'events' : 'people')} onHide={large ? () => setAboutOpen(null) : closeBeside}/>
+  }
 
   // A person or an event from the small window takes the place of the chart, and the transits stay.
   async function showFound(find) {
@@ -1331,6 +1404,7 @@ export default function CosmogramPage() {
     touched.current = true
     try {
       showPerson(await find(), Boolean(natal))
+      if (skyBeside.fits) setBeside('first') // tells who it is
     } catch (err) {
       setError(err.message)
     }
@@ -1343,7 +1417,7 @@ export default function CosmogramPage() {
           <div className="text-[9px] tracking-[0.3em] text-slate-300 uppercase">Synchro Observatory</div>
           <h1 className="text-lg leading-6 tracking-[0.18em] text-white">COSMOGRAM</h1>
         </div>
-        <div className="order-last w-full lg:order-none lg:w-auto lg:flex-1 min-w-0 flex items-center gap-4"><ChartLine buttonRef={formLine} text={formText} open={formOpen} onClick={() => setFormOpen(!formOpen)}/>
+        <div className="order-last w-full lg:order-none lg:w-auto lg:flex-1 min-w-0 flex items-center gap-4"><ChartLine buttonRef={formLine} people={linePeople} text={formText} disabled={loading} open={formOpen} onClick={() => setFormOpen(!formOpen)}/>
           {weatherPlace && <WeatherMark weather={weather} pressed={beside === 'weather'} onClick={besideOr('weather', () => setWeatherOpen(true))}/>}</div>
         <div className="order-3 w-full sm:order-none sm:w-auto sm:ms-auto shrink-0"><BrightnessSlider value={brightnessPosition} onChange={changeBrightness}/></div>
         <div className="ms-auto sm:ms-0 shrink-0"><LanguageChoice onLeave={keepForReload}/></div>
@@ -1454,9 +1528,6 @@ export default function CosmogramPage() {
           </EventBar>}
           {(!data || isPair) && <PageLinks open={{ hall: !isPair && hall.enter, poles: false, jyotish: false, ...((data || loading) && { comets: false }) }}/>}
         </TransitBar>
-        {person && data && (person.event ? <HistoryBar event={person.event} dayOnly={dayOnly} instant={Date.parse(data.timestamp_utc)} onStage={isPair ? undefined : jumpTo}/> : <PersonBar person={person.person} dayOnly={dayOnly} addressOf={id => chartAddress(id, hasTransits && moving, natal?.second?.person?.id)}/>)}
-        {isPair && natal.second.person && (natal.second.event ? <HistoryBar event={natal.second.event}/>
-          : <PersonBar second person={natal.second.person} dayOnly={outerDayOnly} addressOf={id => person?.person && !person.event ? chartAddress(person.person.id, false, id) : chartAddress(id)}/>)}
         {error && !formFloats && <div className="mt-4 p-3 border border-red-400/20 bg-red-400/5 text-red-300 text-xs">{error}</div>}
 
         {!data && !error && (
@@ -1466,7 +1537,7 @@ export default function CosmogramPage() {
         )}
 
         {data && (
-          <div className={'grid grid-cols-1 xl:grid-cols-[minmax(0,1.35fr)_minmax(300px,0.65fr)] gap-8 items-start ' + (person || natal?.second?.person || error ? 'mt-4' : '')}>
+          <div className={'grid grid-cols-1 xl:grid-cols-[minmax(0,1.35fr)_minmax(300px,0.65fr)] gap-8 items-start ' + (error ? 'mt-4' : '')}>
             <div className="rounded border border-white/10 bg-black/10 p-2 sm:px-4 sm:pt-3 sm:pb-4">
               <CosmogramWheel natal={natal?.data} pair={pair} dayOnly={dayOnly} outerDayOnly={outerUnsure} orbs={chartOrbs} usualOrbs={USUAL_ORBS[chartKind]} onOrbsChange={next => setOrbs({ ...orbs, [chartKind]: next })}
                 startCorner={!isPair && <>
@@ -1512,8 +1583,9 @@ export default function CosmogramPage() {
                 place={chartPlace} shown={beside === 'season'} brief={skyBeside.shown} onHide={closeBeside} open={seasonOpen} onOpenChange={setSeasonOpen} onPick={jumpTo}/>}
               {weatherPlace && <WeatherOfDay weather={weather} day={weatherDay(caption.local, line.clock)} instant={Date.parse(data.timestamp_utc)} dayOnly={!natal && dayOnly} place={weatherPlace} clock={line.clock} brightness={brightness}
                 shown={beside === 'weather'} onHide={closeBeside} open={weatherOpen} onOpenChange={setWeatherOpen}/>}
-              {beside === 'people' && <PeopleBeside shown={person?.person?.id} disabled={loading} onPick={id => showFound(() => findPerson(id))} onHide={closeBeside}/>}
-              {beside === 'events' && <EventsBeside shown={person?.event?.id} disabled={loading} onPick={id => showFound(() => findEvent(id))} onHide={closeBeside}/>}
+              {beside in about && aboutChart(beside)}
+              {beside === 'people' && <PeopleBeside text={peopleText} onTextChange={setPeopleText} shown={person?.person?.id} disabled={loading} onPick={id => showFound(() => findPerson(id))} onHide={closeBeside}/>}
+              {beside === 'events' && <EventsBeside group={eventGroup} onGroupChange={setEventGroup} shown={person?.event?.id} disabled={loading} onPick={id => showFound(() => findEvent(id))} onHide={closeBeside}/>}
               <Suspense fallback={null}>
                 {beside === 'hall' && <HallBeside chart={hallChart} brightness={brightness} loadYear={loadSkyYear} loadCycle={loadChineseYears} onOpen={id => id ? hall.open(id) : hall.enter()} onHide={closeBeside}/>}
                 {beside === 'poles' && <PoleStarsBeside year={dateOf(caption.local).year} onOpen={openPoles} onHide={closeBeside}/>}
@@ -1555,6 +1627,7 @@ export default function CosmogramPage() {
             </BesideColumn>
           </div>
         )}
+        {data && !skyBeside.fits && about[aboutOpen] && aboutChart(aboutOpen, true)}
         {sky && skyOpen && <Suspense fallback={null}><RealSkyWindow {...sky} pointed={pointed} onShowChange={setSkyShow} onPick={jumpTo} onClose={() => setSkyOpen(false)}/></Suspense>}
         {jyotish.isOpen && jyotishBirth && <Suspense fallback={null}><JyotishWindow birth={jyotishBirth} day={jyotishDay} nakshatras={data.mansions.indian} brightness={brightness}
           load={loadJyotish} loadDays={(from, days) => askJyotish('jyotish/days', { days }, from)}

@@ -14,7 +14,7 @@ function Source({ source }) {
  * and `addressOf(id)` gives the address of the same wheel with another of the proposed dates.
  * `second` is for the second person of a synastry, whose houses are not on the wheel anyway.
  */
-export default function PersonBar({ person, dayOnly, addressOf, second }) {
+export default function PersonInfo({ person, dayOnly, addressOf, second }) {
   const own = isOwn(person.id)
   const born = !own && [
     knownDate(person.birth) + (person.time ? `, ${person.time}` : ''),
@@ -30,13 +30,10 @@ export default function PersonBar({ person, dayOnly, addressOf, second }) {
   const proposal = !own && person.proposed.find(date => date.id === person.id)
   const timeSource = !own && person.sources.find(source => source.for === 'time')
   return (
-    <section aria-label="Whose chart it is" className="mt-5 px-1 flex flex-wrap items-baseline gap-x-6 gap-y-1.5">
-      <div className="flex flex-wrap items-baseline gap-x-3">
-        <h2 className="text-lg text-white">{person.name}</h2>
-        <span className="text-[12px] text-slate-400">{own ? 'My chart, kept only in this browser' : [lifeYears(person), person.description || FIELDS[person.field]].filter(Boolean).join(' · ')}</span>
-      </div>
-      {!second && <a href="/people" className={'sm:ms-auto text-[11px] text-slate-300 ' + LINK}>All people</a>}
-      <p className="w-full text-[12px] leading-relaxed text-slate-400">
+    <>
+      <h2 className="text-lg leading-snug text-white">{person.name}</h2>
+      <p className="mt-1 text-[12px] leading-relaxed text-slate-300">{own ? 'My chart, kept only in this browser' : [lifeYears(person), person.description || FIELDS[person.field]].filter(Boolean).join(' · ')}</p>
+      <p className="mt-2 text-[12px] leading-relaxed text-slate-400">
         {proposal && <>
           <span className="text-slate-300">The date of birth is not known; {born} is a hypothesis.</span> {proposal.by}: {proposal.why}. Source: <Source source={proposal.source}/>.{' '}
           {person.proposed.length > 1 && <>Other proposed dates: {person.proposed.filter(date => date !== proposal).map((date, index) => <span key={date.id}>{index > 0 && ', '}<a href={addressOf(date.id)} title={date.by} className={LINK}>{knownDate(date.birth)}</a></span>)}.{' '}</>}
@@ -45,6 +42,6 @@ export default function PersonBar({ person, dayOnly, addressOf, second }) {
         {doubts.map(doubt => <span key={doubt} className="text-slate-300">{doubt} </span>)}
         {dayOnly && <span className="text-slate-300">The time of birth is not known{second ? '' : ', so there are no Ascendant and houses'}. The planets stand as at midday; the Moon was somewhere on the pale arc, and its aspects are left out.</span>}
       </p>
-    </section>
+    </>
   )
 }
