@@ -24,6 +24,7 @@ from names import cities_named, name_birthplace, name_people, name_places, peopl
 from people_search import find_people, person_details
 from planet_cycle import planet_cycle
 from real_sky import real_sky
+from pleiades import pleiades_years
 from periods import ORB as PERIOD_ORB, list_periods
 from returns import find_return, list_returns
 from risings import heliacal_left_out, list_parans, list_risings
@@ -172,6 +173,15 @@ def sixty_chinese_years(first: int = Query(..., ge=-4016, le=2944, description="
     if first != cycle_start(first):
         raise HTTPException(status_code=422, detail="The sixty years must begin with a year of the Wood Rat, such as 1984.")
     return chinese_years(first)
+
+
+@app.get("/api/pleiades")
+def pleiades(
+    lat: float = Query(..., ge=-90, le=90, description="Latitude in decimal degrees."),
+    lon: float = Query(..., ge=-180, le=180, description="Longitude in decimal degrees."),
+):
+    """When the Pleiades are seen again, stand highest at midnight, set at dawn and are lost, for every 400th year since 4000 BC."""
+    return {"years": pleiades_years(lat, lon)}
 
 
 @app.get("/api/jyotish")

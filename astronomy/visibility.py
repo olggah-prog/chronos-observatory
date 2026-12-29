@@ -4,6 +4,8 @@ How bright the sky is and how faint a point of light the eye finds in it is work
 and the Limits of Vision, Vistas in Astronomy 36 (1993), and To the Visual Limits, Sky & Telescope, May 1998. They are for the middle of the
 visible light, clear air at sea level (15 °C, humidity 40 %) and usual eyesight. The search for the days is our own.
 """
+from copy import copy
+
 import numpy as np
 
 from . import brightness, frames, places, stars
@@ -101,19 +103,29 @@ class Track:
 class Twilights:
     """All dawns and dusks at a place, from one day before `start` to one after `end`."""
 
-    def __init__(self, start: float, end: float, latitude: float, longitude: float):
-        self.latitude, self.longitude = latitude, longitude
+    def __init__(self, start: float, end: float, latitude: float, longitude: float, with_moon: bool = True):
         first = np.floor(start) - 1.0
         self.days = np.arange(first, end + 3.0)
         track = np.arange(first - 1.0, end + 5.0)
         self.track = track
         self.sun = Track(track, places.equatorial("Sun", track))
-        often = np.arange(first - 1.0, end + 5.0, 0.25)
-        self.moon = Track(often, places.equatorial("Moon", often))
-        self.moon_magnitude = brightness.magnitude("Moon", track)
+        if with_moon:  # it takes most of the time, and is not needed where nothing is asked with it
+            often = np.arange(first - 1.0, end + 5.0, 0.25)
+            self.moon = Track(often, places.equatorial("Moon", often))
+            self.moon_magnitude = brightness.magnitude("Moon", track)
         nutation = frames.nutation(terrestrial(track))
         self.turned = np.unwrap(sidereal_angle(track, nutation), period=360.0) + 360.0 * np.arange(len(track))
+        self._stand_at(latitude, longitude)
+
+    def _stand_at(self, latitude: float, longitude: float) -> None:
+        self.latitude, self.longitude = latitude, longitude
         self.looks = {morning: self._times(self.days, morning, STEPS) for morning in (True, False)}
+
+    def elsewhere(self, latitude: float, longitude: float) -> "Twilights":
+        """The same days at another place, without working out the Sun and the Moon again."""
+        other = copy(self)
+        other._stand_at(latitude, longitude)
+        return other
 
     def sky(self, jd):
         """The local sidereal angle."""
@@ -136,14 +148,15 @@ class Twilights:
 
     def ease(self, place, magnitude, jd: np.ndarray, with_moon: bool = True) -> np.ndarray:
         """By how many magnitudes a body is brighter than the faintest that can be seen."""
-        turned, sun, moon = self.sky(jd), self.sun(jd), self.moon(jd)
+        turned, sun = self.sky(jd), self.sun(jd)
+        moon = self.moon(jd) if with_moon else sun  # below the horizon it gives no light, wherever it is
         body = place(jd)
         altitude = _refracted(_altitude(body, self.latitude, turned))
         month = 1.0 + ((jd - 2451544.5) / 30.436875) % 12.0
         limit = faintest(
             altitude, _altitude(sun, self.latitude, turned), _apart(body, sun),
             _altitude(moon, self.latitude, turned) if with_moon else np.full(jd.shape, -1.0), _apart(body, moon),
-            np.interp(jd, self.track, self.moon_magnitude), self.latitude, month,
+            np.interp(jd, self.track, self.moon_magnitude) if with_moon else 0.0, self.latitude, month,
         )
         return np.where(np.isnan(jd), -99.0, limit - magnitude(jd))
 
@@ -155,16 +168,20 @@ class Twilights:
         bright = brightness.magnitude(name, self.track)
         return Track(self.track, places.equatorial(name, self.track)), lambda jd: np.interp(jd, self.track, bright)
 
-    def turning_points(self, name: str, is_star: bool, morning: bool, appears: bool) -> list:
-        """The days when a body is seen at dawn (or dusk) for the first time, or for the last time, as the moments when it is seen best."""
-        place, magnitude = self.body(name, is_star)
+    def turning_points(self, name: str, is_star: bool, morning: bool, appears: bool, magnitude: float = None, with_moon: bool = True) -> list:
+        """The days when a body is seen at dawn (or dusk) for the first time, or for the last time, as the moments when it is seen best.
+
+        `magnitude` is in place of its own, and without the Moon the days are those of an average month.
+        """
+        place, own = self.body(name, is_star)
+        magnitude = own if magnitude is None else lambda jd, given=magnitude: given
         if is_star and abs(float(place(self.days[:1])[0, 1])) >= 90.0 - abs(self.latitude):
             return []  # it never rises or never sets
         looks = self.looks[morning]
         practice = PRACTICE_FIRST if appears else PRACTICE_LAST
         # The light of the Moon comes and goes, so the season is found without it, and then the day with it.
         season = self.ease(place, magnitude, looks, with_moon=False).max(axis=1) > -practice
-        seen = self.ease(place, magnitude, looks).max(axis=1) > -practice
+        seen = self.ease(place, magnitude, looks).max(axis=1) > -practice if with_moon else season
         found = []
         for number in np.nonzero(season[1:] != season[:-1])[0]:
             # In the light nights of the north a body can also come out of the midnight twilight, far from the Sun.
@@ -175,5 +192,5 @@ class Twilights:
             within = near[np.cumprod(season[near]).astype(bool) & seen[near]]
             if len(within):
                 jd = self._times(self.days[within[:1]], morning, 240)
-                found.append(float(jd[0, np.argmax(self.ease(place, magnitude, jd)[0])]))
+                found.append(float(jd[0, np.argmax(self.ease(place, magnitude, jd, with_moon)[0])]))
         return found

@@ -13,6 +13,7 @@ const HallPicture = lazy(() => import('./HallPicture'))
 const WINDOWS = {
   'egyptian-night': lazy(() => import('./EgyptWindow')),
   'babylonian-sky': lazy(() => import('./BabylonianSkyWindow')),
+  'pleiades-year': lazy(() => import('./PleiadesWindow')),
   'year-animals': lazy(() => import('./YearAnimalsWindow')),
   'chinese-sky': lazy(() => import('./ChineseSkyWindow')),
   'maya-calendar': lazy(() => import('./MayaWindow')),
@@ -20,7 +21,7 @@ const WINDOWS = {
   'gdansk-clock': lazy(() => import('./GdanskClockWindow')),
 }
 
-function Exhibit({ item, chart, brightness, yearOf, cycleOf, isActive, onDone, onPoint, onSeen, onOpen }) {
+function Exhibit({ item, chart, brightness, yearOf, cycleOf, pleiades, isActive, onDone, onPoint, onSeen, onOpen }) {
   const frame = useRef(null)
   const [width, setWidth] = useState(0)
   const { part, isFaded } = useRun(isActive, onDone)
@@ -49,7 +50,7 @@ function Exhibit({ item, chart, brightness, yearOf, cycleOf, isActive, onDone, o
           <div ref={frame} aria-hidden="true" style={{ aspectRatio: 1 / item.tall, opacity: isFaded ? 0 : missing ? 0.35 : 1 }}
             className={'relative pointer-events-none [&_*]:!pointer-events-none transition-opacity duration-300 ' + (item.tall === 1 ? 'w-full sm:w-auto sm:h-full' : 'w-full')}>
             {chart && width > 0 && <Suspense fallback={null}>
-              <HallPicture id={item.id} instant={instant} chartInstant={chart.instant} yearOf={yearOf} cycleOf={cycleOf} place={chart.place} clock={chart.clock} mansions={chart.mansions}
+              <HallPicture id={item.id} instant={instant} chartInstant={chart.instant} yearOf={yearOf} cycleOf={cycleOf} pleiades={pleiades} place={chart.place} clock={chart.clock} mansions={chart.mansions}
                 hasTime={chart.time} width={width} brightness={Math.max(0, brightness)}/>
             </Suspense>}
           </div>
@@ -66,17 +67,17 @@ function Exhibit({ item, chart, brightness, yearOf, cycleOf, isActive, onDone, o
 /**
  * The old instruments side by side, each set for the chart, and the window of the one that is open. `chart` is { instant, clock, place, time, mansions },
  * or null while there is none: `place` is null when it is not known, `time` says whether the hour is, and `mansions` are the 28 of China.
- * `note` is said when there is no chart. `hall` is from useHall(). `loadYear` and `loadCycle` ask the server, see chinese_sky.py and chinese_year.py.
+ * `note` is said when there is no chart. `hall` is from useHall(). `loadYear`, `loadCycle` and `loadPleiades` ask the server, see chinese_sky.py, chinese_year.py and pleiades.py.
  * `onPick(instant)` moves the chart.
  */
-export default function AncientSkiesHall({ chart, note, hall, brightness, loadYear, loadCycle, onPick, onLeave }) {
+export default function AncientSkiesHall({ chart, note, hall, brightness, loadYear, loadCycle, loadPleiades, onPick, onLeave }) {
   const dialog = useRef(null)
   const [isOpen, setIsOpen] = useState(false) // the window of an instrument opens only after the hall, or it would be under it
   const [turn, setTurn] = useState(0) // whose turn it is to move; only one does at a time
   const [pointed, setPointed] = useState(null)
   const [seen, setSeen] = useState([])
   const [isStill] = useState(stillWanted)
-  const skies = useSkies(chart, loadYear, loadCycle)
+  const skies = useSkies(chart, loadYear, loadCycle, loadPleiades)
 
   useEffect(() => {
     dialog.current.showModal()
@@ -116,14 +117,14 @@ export default function AncientSkiesHall({ chart, note, hall, brightness, loadYe
         </header>
         <ul className="max-w-7xl mx-auto px-5 pt-8 lg:pt-3 pb-12 lg:pb-6 flex flex-wrap justify-center gap-x-8 gap-y-14 lg:gap-x-[3%] lg:gap-y-7">
           {INSTRUMENTS.map((item, i) => (
-            <Exhibit key={item.id} item={item} chart={chart} brightness={brightness} yearOf={skies.yearOf} cycleOf={skies.cycleOf} isActive={moving === i}
+            <Exhibit key={item.id} item={item} chart={chart} brightness={brightness} yearOf={skies.yearOf} cycleOf={skies.cycleOf} pleiades={skies.pleiades} isActive={moving === i}
               onDone={() => { if (pointed === null) setTurn((i + 1) % count) }} onPoint={isOn => setPointed(isOn ? i : null)} onSeen={isIn => onSeen(i, isIn)} onOpen={() => hall.open(item.id)}/>
           ))}
         </ul>
       </dialog>
       {canOpen && <Suspense fallback={null}>
         <Window instant={chart.instant} place={chart.place} clock={chart.clock} mansions={chart.mansions} dayOnly={!chart.time} brightness={brightness}
-          load={hall.id === 'year-animals' ? skies.loadCycle : skies.loadYear} onPick={instant => { onPick(instant); hall.leave() }} onClose={hall.close}/>
+          load={{ 'year-animals': skies.loadCycle, 'pleiades-year': skies.loadPleiades }[hall.id] || skies.loadYear} onPick={instant => { onPick(instant); hall.leave() }} onClose={hall.close}/>
       </Suspense>}
     </>
   )
