@@ -117,11 +117,26 @@ export const VOICES = [
   {
     id: 'grof', name: 'Grof', who: 'psychiatrist, born in 1931',
     url: 'https://archai.org/article-posts/holotropic-research-and-archetypal-astrology/', work: MATRICES,
+    theory: { // for the cards of the four planets
+      title: 'What are perinatal matrices?',
+      before: 'Perinatal means “around birth”. Grof believes that the memory of being born stays deep in the mind as four sets of feelings and bodily sensations, one for each stage of birth. He named them the basic perinatal matrices.',
+      list: [
+        'First, Neptune: in the womb, before labour.',
+        'Second, Saturn: labour has begun, the way out is closed.',
+        'Third, Pluto: the way out is open, the struggle to be born.',
+        'Fourth, Uranus: the birth itself.',
+      ],
+      after: [
+        'In his view, similar experiences gather around them later in life: helplessness around the second, a fight with a strong opponent around the third, joy and fulfilment around the first and the fourth.',
+        'It was Richard Tarnas who noticed that the matrices resemble these four planets.',
+      ],
+      work: 'Spirituality Studies 1 (1), 2015, pp. 14, 18, 30', url: 'https://www.spirituality-studies.org/dp-volume1-issue1-spring2015/14/',
+    },
     body: {
-      Neptune: ['He sees four stages in birth, and with Richard Tarnas compares each to a planet. Neptune is the first: peace in the womb, oneness without borders.'],
-      Saturn: ['He sees four stages in birth, and with Richard Tarnas compares each to a planet. Saturn is the second: the walls press, and there is no way out yet.'],
-      Pluto: ['He sees four stages in birth, and with Richard Tarnas compares each to a planet. Pluto is the third: the struggle on the way out, a mighty elemental force.'],
-      Uranus: ['He sees four stages in birth, and with Richard Tarnas compares each to a planet. Uranus is the fourth: sudden release, light and a new beginning.'],
+      Neptune: ['For him Neptune matches the first perinatal matrix: the child in the womb before labour begins. Peace, oneness without borders.'],
+      Saturn: ['For him Saturn matches the second perinatal matrix: labour has begun and the womb squeezes, but the way out is still closed. Pressure, a feeling of no escape.'],
+      Pluto: ['For him Pluto matches the third perinatal matrix: the way out has opened, and the child is pushing through. Struggle, a mighty elemental force.'],
+      Uranus: ['For him Uranus matches the fourth perinatal matrix: the child is born. Sudden release, light and a new beginning.'],
     },
     pair: {
       'Pluto-Saturn': ['In his work with people, times under these two planets were often heavy, with a feeling of pressure.', 'Archai 1, 2009, pp. 59–60'],

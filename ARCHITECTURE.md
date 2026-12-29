@@ -690,6 +690,8 @@ To add a comet: a line in `COMETS` of `tools/build_comet_data.py`, run it, then 
   Uranus, Neptune and Pluto and found nothing, so the card says that. The results of Gauquelin and of Jung's marriage experiment have a note that they are disputed or explained by chance.
 - Jung's experiment compared two charts, so it is shown only in a synastry, for the three conjunctions that came first in its three groups.
 - Grof on Saturn with Pluto and Jupiter with Uranus is about times, so it is shown for one sky and for transits, in any aspect, and not in a synastry.
+- Grof's four planets are named by their perinatal matrix, and the theory is explained one click away (`theory` in `data/voices.js`), as Olga asked. Checked against his article in Spirituality Studies 1 (1), 2015:
+  the stages of birth (p. 14), later experience gathering around the matrices (p. 18), the planets and Tarnas (p. 30). Olga asked to leave out a remark that science does not accept it; "Grof believes" and "in his view" say whose view it is.
 - The words are ours. No passages from translations or books under copyright, and nothing about drugs, patients or diagnoses.
 - Checked on 29 December 2026 against the text, by a tool that reads the page and answers questions about it: Ptolemy and Valens (full translations by Robbins and Riley), Grof's article, Rudhyar,
   Gauquelin's "Birthtimes", Jung's "Synchronicity" and, in the excerpts of "Jung on Astrology", the seminar of 1932 and § 501–504. From others' quotations or studies only: Kepler's order of the aspects,

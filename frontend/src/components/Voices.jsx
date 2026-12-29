@@ -27,6 +27,7 @@ export default function Voices({ selected, isCouple }) {
         <div data-voice={voice.id} className="mt-1.5">
           <p className="text-slate-200">{voice.text}</p>
           {voice.note && <p className="mt-1 text-slate-400">{voice.note}</p>}
+          {voice.theory && <Theory theory={voice.theory} />}
           <p className="mt-1.5 text-[10px] text-slate-500">
             <span className="inline-block first-letter:uppercase">{voice.who}</span>. {voice.url
               ? <a href={voice.url} target="_blank" rel="noreferrer" className="underline underline-offset-2 decoration-slate-600 hover:text-white"><bdi>{voice.work}</bdi></a> : <bdi>{voice.work}</bdi>}. <span>{voice.isTested ? 'Told in our own words.' : 'Told in our own words; tradition, not proven fact.'}</span>
@@ -34,5 +35,22 @@ export default function Voices({ selected, isCouple }) {
         </div>
       )}
     </div>
+  )
+}
+
+/** An author's theory in a few words, for those who don't know it. It opens at a click and stays open from one planet to the next. */
+function Theory({ theory: { title, before, list, after, work, url } }) {
+  return (
+    <details data-theory className="mt-1.5 text-slate-400">
+      <summary className="cursor-pointer py-1 text-slate-300 hover:text-white">{title}</summary>
+      <p className="mt-1">{before}</p>
+      <ul className="my-1.5 space-y-0.5 text-slate-300">
+        {list.map(line => <li key={line}>{line}</li>)}
+      </ul>
+      {after.map(text => <p key={text} className="mt-1.5">{text}</p>)}
+      <p className="mt-1.5 mb-2 text-[10px]">
+        <a href={url} target="_blank" rel="noreferrer" className="underline underline-offset-2 decoration-slate-600 hover:text-white"><bdi>{work}</bdi></a>
+      </p>
+    </details>
   )
 }
