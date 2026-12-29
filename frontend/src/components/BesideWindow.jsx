@@ -16,7 +16,7 @@ export default function BesideWindow({ box, whole, title, label, more, also, hre
         </button>
       </div>
       {children}
-      {more && <div className="mt-2 flex flex-wrap justify-center gap-x-5">{also}{href ? <a href={href} className={link}>{more}</a> : <button type="button" onClick={onOpen} className={link}>{more}</button>}</div>}
+      {(more || also) && <div className="mt-2 flex flex-wrap justify-center gap-x-5">{also}{more && (href ? <a href={href} className={link}>{more}</a> : <button type="button" onClick={onOpen} className={link}>{more}</button>)}</div>}
     </section>
   )
 }

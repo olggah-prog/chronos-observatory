@@ -52,6 +52,7 @@ import { useSkyBeside } from './utils/skyBeside'
 import { HOUSE_SYSTEM_LABELS, failsNearPoles } from './utils/houses'
 import { USUAL_ORBS, chartAspects, onlyClosest } from './utils/orbs'
 import { houseOf, natalName, plainName, spokenName, transitAspects } from './utils/transits'
+import { julianDayOf } from './utils/maya'
 import { weatherDay } from './utils/weather'
 import { language, t } from './i18n'
 
@@ -1131,6 +1132,13 @@ export default function CosmogramPage() {
     return response.json()
   }
 
+  async function loadOldWeather({ at, local, lat, lon }) {
+    const dt = new Date(at).toISOString().replace('Z', '+00:00')
+    const response = await fetch(`${API_BASE}/api/old-weather?${new URLSearchParams({ dt, lat, lon, day: julianDayOf(local) })}`, { signal: AbortSignal.timeout(TRAVEL_TIMEOUT) })
+    if (!response.ok) throw new Error('Old weather not found')
+    return response.json()
+  }
+
   // For the hall of ancient skies.
   async function loadSkyYear(from) {
     const dt = new Date(from).toISOString().replace('Z', '+00:00')
@@ -1626,7 +1634,7 @@ export default function CosmogramPage() {
               {!isPair && seasons.length > 0 && <SeasonOnEarth points={seasons} today={season} instant={Date.parse(data.timestamp_utc)} clock={line.clock} brightness={brightness} disabled={loading}
                 place={chartPlace} shown={beside === 'season'} brief={skyBeside.shown} onHide={closeBeside} open={seasonOpen} onOpenChange={setSeasonOpen} onPick={jumpTo}/>}
               {weatherPlace && <WeatherOfDay weather={weather} day={weatherDay(caption.local, line.clock)} instant={Date.parse(data.timestamp_utc)} dayOnly={!natal && dayOnly} place={weatherPlace} clock={line.clock} brightness={brightness}
-                shown={beside === 'weather'} onHide={closeBeside} open={weatherOpen} onOpenChange={setWeatherOpen}/>}
+                shown={beside === 'weather'} onHide={closeBeside} open={weatherOpen} onOpenChange={setWeatherOpen} loadOld={loadOldWeather}/>}
               {beside in about && aboutChart(beside)}
               {beside === 'people' && <PeopleBeside text={peopleText} onTextChange={setPeopleText} shown={person?.person?.id} disabled={loading} onPick={id => showFound(() => findPerson(id))} onHide={closeBeside}/>}
               {beside === 'events' && <EventsBeside group={eventGroup} onGroupChange={setEventGroup} shown={person?.event?.id} disabled={loading} onPick={id => showFound(() => findEvent(id))} onHide={closeBeside}/>}

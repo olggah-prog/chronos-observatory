@@ -155,5 +155,18 @@
  "rain",
  "snow",
  "fog",
- "northern lights"
+ "northern lights",
+ "warmth",
+ "heat",
+ "drought",
+ "cold",
+ "frost",
+ "damp",
+ "thunderstorms",
+ "clouds",
+ "gloom",
+ "wind",
+ "damage",
+ "earthquakes",
+ "heavy rain"
 ]

@@ -802,6 +802,23 @@ The page that stood at `/`, with its own wheel and panorama, was removed in Dece
   - Left out as wrong: Breda 1726 to 1741 (a thermometer with an unknown scale), days whose lowest is above the highest, and the clouds of Potsdam.
   - Before about 1860 many observers wrote down the thermometer two to five times a day and no lowest, highest or mean. Then the window shows these numbers as they are and calls none of them the lowest.
 
+## Weather by the old books
+
+- `old_weather.py` answers `/api/old-weather` with facts, `OldWeather.jsx` puts them into words, which are in `src/data/oldWeather.js`. It opens from the weather window, for any date, also where no real weather is known.
+- Only rules that a source gives and that follow from the sky. The words are ours; no translation is quoted. Checked in December 2026:
+  - Ptolemy, Tetrabiblos [II.8](https://penelope.uchicago.edu/Thayer/E/Roman/Texts/Ptolemy/Tetrabiblos/2B*.html), [II.11 to 13](https://penelope.uchicago.edu/Thayer/E/Roman/Texts/Ptolemy/Tetrabiblos/2C*.html) (Robbins). The month by the new or full moon, whichever came last before the equinox or solstice.
+    **Simpler than the text:** the ruler is the planet with most claims by house, exaltation, triplicity and aspect by sign to the Moon's place and the angle after it; the terms are left out, as is how it stands to the Sun. The colours of the Sun and Moon and the halos of II.13 cannot be calculated.
+  - Brihat Samhita [21](https://www.wisdomlib.org/hinduism/book/brihat-samhita/d/doc228922.html) and [28](https://www.wisdomlib.org/hinduism/book/brihat-samhita/d/doc228988.html) (Iyer 1884). The 195 days must be lunar days (192 of the Sun): only then is the Moon in the same nakshatra again, as the verse says. Nakshatras are the equal ones from the zero point of Lahiri.
+    28.19 (the Moon and Venus or Saturn) is left out: the season for which it holds is unclear in the translation that we read. "Together" means within 1 degree, our choice.
+  - Krishi-Parashara: (3 x Shaka year + 2) / 7 gives the ruler of the year, by [this paper](https://cahc.jainuniversity.ac.in/assets/cached_papers/rni/Rainfall_cycles_in_Ancient_Sanskrit_Text.pdf). The clouds of the year are left out, as we found no safe source for their order.
+  - [MUL.APIN II](https://oracc.museum.upenn.edu/cams/gkab/Q002716/html): seasons by the paths of the Sun, Mercury in winter. AO 6449 from Uruk by [Ossendrijver](https://www.researchgate.net/publication/347573155_Weather_Prediction_in_Babylonia): cold signs, Jupiter with Mercury or Saturn, by sign.
+    The omens from thunder, halos and clouds need somebody who looks.
+  - Geminus: [the Greek text](https://eulogikon.org/works/geminus-rhodes-calendar-nwa-ac.pdf), in `data/old_weather/geminus.json`. The lengths of his signs (29 to 32 days) are kept, so a day of his is a part of the sign. It was read with a machine's help and compared twice; look at the Greek before changing a day.
+  - China: the 72 pentads, of which 18 speak of the weather. The Yi Zhou Shu also says what follows when one fails to come; left out, as ctext.org does not allow programs to read it.
+  - Maya: no rule for a single day was found. Landa (chapters XXXV to XXXVIII) tells what the four kinds of years bring. Dresden 25 to 28 and 31b to 35b by [Vail and Looper 2015](https://www.elsevier.es/en-revista-estudios-cultura-maya-96-articulo-world-renewal-rituals-among-postclassic-S0185257415300046).
+    The codex names the days 10 Ben, 10 Etz'nab, 10 Ak'bal and 10 Lamat, each once in 52 years; that it holds for every year with the same day is our reading. Landa's year begins one day later in the row, so his K'an is the year of Ak'bal.
+- Looked at and left out: al-Kindi (his letters are only in a book under copyright) and Kepler's calendars (no list of his rules was found).
+
 ## The pole stars of all ages
 
 - `/pole-stars`, "Pole stars" in the upper row: small beside the wheel for the year of the chart, and large with time running. "Whole turn" goes from Vega (12,050 BC) to Vega (AD 13,600),
