@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import LanguageChoice from './components/LanguageChoice'
+import PageHeader from './components/PageHeader'
 import { GROUP_ROWS, eventAddress, eventDate, eventPlace, eventTime, eventsOf, isNature } from './utils/history'
 import { t } from './i18n'
 
@@ -8,22 +8,12 @@ const chip = on => 'px-3 py-1 rounded-full border text-[11px] ' + (on ? 'border-
 export default function EventsPage() {
   const [group, setGroup] = useState('')
   return (
-    <main className="min-h-screen text-slate-100" style={{ background: 'radial-gradient(ellipse at 50% 30%, #101b29 0%, #070e18 54%, #03070d 100%)' }}>
-      <header className="max-w-7xl mx-auto px-5 py-5 flex items-center justify-between border-b border-white/10">
-        <div>
-          <div className="text-[10px] tracking-[0.38em] text-slate-300 uppercase">Synchro Observatory</div>
-          <h1 className="text-xl sm:text-2xl tracking-[0.18em] text-white mt-1">EVENTS</h1>
-          <p className="text-[9px] tracking-[0.2em] text-slate-500 uppercase mt-1">The sky over moments of history</p>
-        </div>
-        <div className="flex flex-col-reverse sm:flex-row items-end sm:items-center gap-x-5 gap-y-1">
-          <LanguageChoice/>
-          <a href="/cosmogram" className="text-[9px] tracking-[0.18em] text-slate-500 hover:text-slate-200 uppercase whitespace-nowrap">← Cosmogram</a>
-        </div>
-      </header>
+    <main className="min-h-screen pb-[env(safe-area-inset-bottom)] text-slate-100" style={{ background: 'radial-gradient(ellipse at 50% 30%, #101b29 0%, #070e18 54%, #03070d 100%)' }}>
+      <PageHeader title="EVENTS" note="The sky over moments of history"/>
       <section aria-label="Events" className="max-w-4xl mx-auto px-5 py-6">
         <div role="group" aria-label="Kind of event" className="space-y-2">
           {GROUP_ROWS.map((row, i) => (
-            <div key={i} className="flex flex-wrap gap-1.5">
+            <div key={i} className="chips flex flex-wrap gap-1.5">
               {row.map(([value, label]) => (
                 <button key={value} type="button" aria-pressed={group === value} onClick={() => setGroup(value)} className={chip(group === value)}>{label}</button>
               ))}

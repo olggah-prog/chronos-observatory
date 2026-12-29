@@ -63,7 +63,7 @@ export default function PleiadesWindow({ instant, place: chartPlace, clock, brig
             <h2 className="text-[17px] sm:text-xl tracking-[0.18em] uppercase">Year of the Pleiades</h2>
             <p className="mt-1 text-[12px] tabular-nums text-slate-200">{t(where)} · {text}</p>
           </div>
-          <button type="button" onClick={() => dialog.current.close()} aria-label="Close" className="-m-2 p-3 text-slate-200 hover:text-white">
+          <button type="button" onClick={() => dialog.current.close()} aria-label="Close" className="window-close -m-2 p-3 text-slate-200 hover:text-white">
             <svg viewBox="0 0 12 12" aria-hidden="true" className="w-4 h-4"><path d="M1 1l10 10M11 1L1 11" stroke="currentColor" strokeWidth="1.2"/></svg>
           </button>
         </div>
@@ -110,7 +110,7 @@ export default function PleiadesWindow({ instant, place: chartPlace, clock, brig
             </div>
           </div>
         </div>
-        <div className="sticky bottom-0 bg-[#03070d]/95 px-3 sm:px-6 pt-1 pb-3 sm:pb-4">
+        <div className="sticky bottom-0 bg-[#03070d]/95 max-sm:bg-[#03070d] px-3 sm:px-6 pt-1 pb-3 sm:pb-4">
           <PlayBar play={play} disabled={!years} name="Let the ages go by" label="Year" text={text}/>
           <div className="mt-2 flex justify-center">
             <button type="button" disabled={year === chartYear || !inRange(target)} onClick={() => { onPick(target); dialog.current.close() }}

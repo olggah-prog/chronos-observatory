@@ -240,7 +240,7 @@ export default function RealSkyWindow({ instant: chartInstant, place, clock, zod
             {description.map(line => <p key={line} className="mt-0.5 text-[12px] leading-relaxed text-slate-200">{line}</p>)}
           </div>}
         </div>
-        <button type="button" onClick={() => dialog.current.close()} aria-label="Close" className="pointer-events-auto -m-2 p-3 text-slate-200 hover:text-white">
+        <button type="button" onClick={() => dialog.current.close()} aria-label="Close" className="window-close pointer-events-auto -m-2 p-3 text-slate-200 hover:text-white">
           <svg viewBox="0 0 12 12" aria-hidden="true" className="w-4 h-4"><path d="M1 1l10 10M11 1L1 11" stroke="currentColor" strokeWidth="1.2"/></svg>
         </button>
       </div>

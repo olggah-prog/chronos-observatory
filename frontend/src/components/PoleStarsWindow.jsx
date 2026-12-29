@@ -128,7 +128,7 @@ export default function PoleStarsWindow({ year: chartYear, egypt, brightness, on
             <h2 className="text-[17px] sm:text-xl tracking-[0.18em] uppercase">Pole stars</h2>
             <p className="mt-1 text-[15px] tabular-nums text-[#ffd36b]">{text}</p>
           </div>
-          <button type="button" onClick={() => dialog.current.close()} aria-label="Close" className="-m-2 p-3 text-slate-200 hover:text-white">
+          <button type="button" onClick={() => dialog.current.close()} aria-label="Close" className="window-close -m-2 p-3 text-slate-200 hover:text-white">
             <svg viewBox="0 0 12 12" aria-hidden="true" className="w-4 h-4"><path d="M1 1l10 10M11 1L1 11" stroke="currentColor" strokeWidth="1.2"/></svg>
           </button>
         </div>
@@ -145,7 +145,7 @@ export default function PoleStarsWindow({ year: chartYear, egypt, brightness, on
             </div>
           </div>
         </div>
-        <div className="sticky bottom-0 bg-[#03070d]/95 px-3 sm:px-6 pt-1 pb-3 sm:pb-4">
+        <div className="sticky bottom-0 bg-[#03070d]/95 max-sm:bg-[#03070d] px-3 sm:px-6 pt-1 pb-3 sm:pb-4">
           <PlayBar play={play} name="Let the ages go by" label="Year" text={text}/>
           <div className="mt-2 flex flex-wrap items-center justify-center gap-x-5 gap-y-1">
             <Choice name="What goes by" options={VIEWS} value={view} onChange={change}/>

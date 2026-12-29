@@ -861,6 +861,8 @@ The page that stood at `/`, with its own wheel and panorama, was removed in Dece
 - The menus of the wheel and the events of the sky open in a `Sheet.jsx` under the wheel. A `Dropdown` in a sheet unfolds as a row, and choosing something in it closes the sheet.
 - `public/manifest.webmanifest`, the icons (`tools/build_icons.cjs`) and the `apple-` lines in `index.html` let the site be put on the home screen, where it opens without the bars of the browser.
   A new file in the root of `public` must also be served by `main.py`, which answers every other address with the page.
+- People, Events and Comets share `PageHeader.jsx`, a low bar with the way back. A `.chips` row is moved sideways by hand instead of taking several lines.
+- Every `<dialog>` takes the whole screen by a rule in `index.css`, so a new window needs nothing for it but `window-close` on its closing button. The same rule keeps its lower edge above the line of an iPhone.
 
 ## Our own ephemeris
 

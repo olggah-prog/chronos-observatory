@@ -1,3 +1,4 @@
+import { useLayoutEffect, useRef } from 'react'
 import { dateOf } from '../utils/calendar'
 import { cometColor, utcDate } from '../utils/comets'
 import { t } from '../i18n'
@@ -14,14 +15,21 @@ const yearOf = iso => {
 
 /** Passages of the comet (below) and historical records of it (above) along one line of years. */
 export default function CometTimeline({ comet, chosen, onChoose }) {
+  const line = useRef(null)
+  // Where the line is wider than the screen, it is brought to the chosen passage.
+  useLayoutEffect(() => {
+    const frame = line.current.parentElement
+    frame.scrollLeft = xOf(yearOf(comet.passages[chosen].perihelion_utc)) / WIDTH * line.current.clientWidth - frame.clientWidth / 2
+  }, [comet, chosen])
+
   const centuries = Array.from({ length: 16 }, (_, i) => FIRST + 100 + i * 200)
   return (
-    <svg viewBox={`0 0 ${WIDTH} ${ROW * 4}`} role="group" aria-label="Passages and records through time" className="w-full min-w-[640px]">
+    <svg ref={line} viewBox={`0 0 ${WIDTH} ${ROW * 4}`} role="group" aria-label="Passages and records through time" className="w-full min-w-[1000px] sm:min-w-[640px]">
       <line x1={xOf(FIRST)} x2={xOf(LAST)} y1={ROW * 2} y2={ROW * 2} stroke="rgba(210,220,235,0.3)"/>
       {centuries.map(year => (
         <g key={year}>
           <line x1={xOf(year)} x2={xOf(year)} y1={ROW * 2} y2={ROW * 2 + 4} stroke="rgba(210,220,235,0.4)"/>
-          <text x={xOf(year)} y={ROW * 3.6} textAnchor="middle" fontSize="11" fill="rgb(100,116,139)">{year < 0 ? t`${-year} BC` : year || '1 BC'}</text>
+          <text x={xOf(year)} y={ROW * 3.6} textAnchor="middle" fontSize="11" fill="rgb(100,116,139)" className={year < 0 && year % 400 ? 'max-sm:hidden' : undefined}>{year < 0 ? t`${-year} BC` : year || '1 BC'}</text>
         </g>
       ))}
       {comet.records.map(record => (
