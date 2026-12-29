@@ -15,7 +15,6 @@ import EclipseOnEarth from './components/EclipseOnEarth'
 import EventBar from './components/EventBar'
 import EventsBeside from './components/EventsBeside'
 import LanguageChoice from './components/LanguageChoice'
-import MovingChoice from './components/MovingChoice'
 import PageLinks from './components/PageLinks'
 import PeopleBeside from './components/PeopleBeside'
 import PersonSearch from './components/PersonSearch'
@@ -1519,7 +1518,7 @@ export default function CosmogramPage() {
           </div>
           {formFloats && error && <div className="sm:col-span-2 lg:col-span-6 text-red-300 text-xs">{error}</div>}
         </form>
-        <TransitBar mode={mode} natal={natal} disabled={loading || !ready} onChange={changeMode} brightness={brightness}>
+        <TransitBar mode={mode} natal={natal} moving={moving} disabled={loading || !ready} onChange={changeMode} onMovingChange={changeMoving} brightness={brightness}>
           {data && !isPair && <EventBar instant={Date.parse(data.timestamp_utc)} place={line.clock} disabled={loading} searching={searching} onEvent={goToEvent} onSeason={besideOr('season', () => setSeasonOpen(true))} seasonShown={beside === 'season'}
             loadEclipses={loadEclipses} onPickEclipse={goToEclipse}
             horizon={!caption.placeUnknown} stars={stars} loadParans={async (...span) => (await loadFromHorizon('parans', ...span)).parans} onPickParan={goToParan}
@@ -1540,12 +1539,11 @@ export default function CosmogramPage() {
           <div className={'grid grid-cols-1 xl:grid-cols-[minmax(0,1.35fr)_minmax(300px,0.65fr)] gap-8 items-start ' + (error ? 'mt-4' : '')}>
             <div className="rounded border border-white/10 bg-black/10 p-2 sm:px-4 sm:pt-3 sm:pb-4">
               <CosmogramWheel natal={natal?.data} pair={pair} dayOnly={dayOnly} outerDayOnly={outerUnsure} orbs={chartOrbs} usualOrbs={USUAL_ORBS[chartKind]} onOrbsChange={next => setOrbs({ ...orbs, [chartKind]: next })}
-                startCorner={!isPair && <>
-                  {hasTransits && <MovingChoice value={moving} disabled={loading} onChange={changeMoving}/>}
+                startCorner={!isPair &&
                   <ReturnChoice key={birthInstant} body={returnBody} onBodyChange={setReturnBody} birth={birthInstant} instant={Date.parse(data.timestamp_utc)} place={line.clock} zodiac={zodiac} dayOnly={Boolean((natal ? natal.moment : caption).timeUnknown)}
                     disabled={loading} searching={searching} brightness={brightness} onJump={goToNextReturn} onPick={goToReturn}
                     load={async (body, start, end, signal) => (await askReturns('returns', body, { start, end }, signal)).returns}/>
-                </>} moving={MOVING[directed?.kind || 'transits']}
+                } moving={MOVING[directed?.kind || 'transits']}
                 corner={sky && <Suspense fallback={null}><SkyPorthole sky={sky} disabled={loading} pressed={skyBeside.fits ? skyBeside.shown : undefined}
                   title={skyBeside.shown ? 'Hide the small sky' : 'See the sky as it is above this place'} onClick={() => skyBeside.fits ? skyBeside.setShown(!skyBeside.shown) : setSkyOpen(true)}/></Suspense>}
                 brightness={brightness} data={chart} motion={motion} wheel={wheel} pulled={pulled} onPull={isPair ? undefined : pullPlanet} canPull={name => canBePulled(name, directed?.kind)} stars={stars} starContacts={starContacts} hiddenStars={hiddenStars} onHiddenStarsChange={setHiddenStars}
