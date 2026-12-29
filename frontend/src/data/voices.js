@@ -3,7 +3,7 @@
 // Checked on 29 December 2026, see ARCHITECTURE.md, "Voices of the authors".
 
 const DISPUTED = 'Later tests did not agree with each other, and a French one published in 1996 found no effect.'
-const NO_LINK = 'He looked for a link with professions and character here too, and found none.'
+const NO_LINK = 'He checked this one too, and found no effect.'
 const EXPERIMENT = 'A mathematician showed that chance is enough to explain it. Jung agreed, and saw in it an example of meaningful coincidence, not a proof.'
 
 const SOUL = 'Tetrabiblos I.4, III.13, IV.10'
@@ -14,6 +14,7 @@ const PROCESS = 'Rudhyar, Raël, Astrological Aspects, 1980'
 const HARMONY = 'Harmonice Mundi IV.5, 1619'
 const VISIONS = 'Visions, 1932'
 const TYPES = 'Birthtimes, 1983, ch. 1, 3'
+const DEAN = 'Geoffrey Dean, astrology-and-science.com' // tells of the results; the book of 1983 has none for the Sun
 const MATRICES = 'Archai 1, 2009, pp. 58–59'
 
 const KEPLER_STRONGEST = 'For him an aspect is an angle between two rays that the soul feels as it feels harmony in music. This one is among the two strongest.'
@@ -52,7 +53,7 @@ export const VOICES = [
       Sun: ['The fire and light of the mind: rule, judgement, good name, the father and friends in high places. Its metal is gold.'],
       Moon: ['Its light is borrowed. It stands for life and birth, the mother, the home, the city and its people, and for travel. Its metal is silver.'],
       Mercury: ['Letters, numbers, argument and trade; brothers and youth. Its people are orators, doctors, architects, musicians and diviners.'],
-      Venus: ['Love, friendship and marriage, good cheer, music, painting and fine things. Its people are artists and goldsmiths.'],
+      Venus: ['Love, friendship and marriage, good cheer, music, painting and fine things. Its people are craftsmen and goldsmiths.'],
       Mars: ['Force, war, quarrels and fire; also command, hunting and work with iron. Its colour is red.'],
       Jupiter: ['Children, love and alliances, plenty, justice and high office; release from what binds. Its metal is tin.'],
       Saturn: ['Solitude, delays, secrets and grief, but also work on the land and by the water. He calls it the star of Nemesis; its metal is lead.'],
@@ -60,6 +61,7 @@ export const VOICES = [
   },
   {
     id: 'kepler', name: 'Kepler', who: 'astronomer, 1571–1630', work: HARMONY,
+    url: 'https://www.academia.edu/105228680/Musical_Theory_and_Astrological_Foundations_in_Kepler_The_Making_of_the_New_Aspects', // a study of the book, not the book
     aspect: {
       conjunction: [KEPLER_STRONGEST],
       opposition: [KEPLER_STRONGEST],
@@ -96,16 +98,16 @@ export const VOICES = [
     id: 'gauquelin', name: 'Gauquelin', who: 'psychologist and statistician, 1928–1991',
     isTested: true, // figures, not a tradition
     body: {
-      Sun: [NO_LINK, TYPES],
+      Sun: [NO_LINK, DEAN],
       Moon: ['In his figures, writers were born more often when the Moon had just risen or passed its highest point. Its type: sensitive, dreamy, impressionable.', TYPES, DISPUTED],
-      Mercury: [NO_LINK, TYPES],
+      Mercury: [NO_LINK, DEAN],
       Venus: ['He found no profession for it, and its type remained a mystery to him.', 'Birthtimes, 1983, ch. 3'],
       Mars: ['In his figures, champions and generals were born more often when Mars had just risen or passed its highest point. Its type: brave, strong-willed, full of energy.', TYPES, DISPUTED],
       Jupiter: ['In his figures, actors and politicians were born more often when Jupiter had just risen or passed its highest point. Its type: outgoing, talkative, a little vain.', TYPES, DISPUTED],
       Saturn: ['In his figures, scientists were born more often when Saturn had just risen or passed its highest point. Its type: quiet, methodical, turned inward.', TYPES, DISPUTED],
-      Uranus: [NO_LINK, TYPES],
-      Neptune: [NO_LINK, TYPES],
-      Pluto: [NO_LINK, TYPES],
+      Uranus: [NO_LINK, 'Birthtimes, 1983, ch. 2'],
+      Neptune: [NO_LINK, 'Birthtimes, 1983, ch. 2'],
+      Pluto: [NO_LINK, 'Birthtimes, 1983, ch. 2'],
     },
     angle: {
       ASC: ['The Moon, Mars, Jupiter and Saturn stood just past this place more often than usual at the births of famous people, each with its own professions.', TYPES, DISPUTED],

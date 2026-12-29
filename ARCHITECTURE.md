@@ -674,8 +674,9 @@ To add a comet: a line in `COMETS` of `tools/build_comet_data.py`, run it, then 
 - Jung's experiment compared two charts, so it is shown only in a synastry, for the three conjunctions that came first in its three groups.
 - Grof on Saturn with Pluto and Jupiter with Uranus is about times, so it is shown for one sky and for transits, in any aspect, and not in a synastry.
 - The words are ours. No passages from translations or books under copyright, and nothing about drugs, patients or diagnoses.
-- Al-Biruni was left out: the text of his book could not be read to check it. Jung's planets are from the collection "Jung on Astrology" (Rossi and Le Grice), Kepler's order of the aspects
-  from a study of "Harmonice Mundi", and the rest from the works or their translations, read through summaries made by a tool and not page by page.
+- Checked on 29 December 2026 against the text, by a tool that reads the page and answers questions about it: Ptolemy and Valens (full translations by Robbins and Riley), Grof's article, Rudhyar,
+  Gauquelin's "Birthtimes", Jung's "Synchronicity" and, in the excerpts of "Jung on Astrology", the seminar of 1932 and § 501–504. From others' quotations or studies only: Kepler's order of the aspects,
+  Jung's § 223, 284 and 303, and Gauquelin on the Sun and Mercury. Al-Biruni was left out, as his text could not be reached.
 
 ## The cycle of Jupiter and Saturn
 
