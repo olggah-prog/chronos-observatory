@@ -12,14 +12,15 @@ import RisingList from './RisingList'
  * `onSeason()` shows the picture of solstices and equinoxes, and `seasonShown` says that it is there.
  * `loadEclipses` and `onPickEclipse` are for the list of eclipses, see EclipseList.
  * `loadParans`, `onPickParan`, `loadRisings` and `onPickRising` are for the lists of what happens on the horizon;
- * without a known place, `horizon` is false and they are not there. `children` stand at the end.
+ * without a known place, `horizon` is false and they are not there. `first` stands before everything else, and `children` at the end.
  */
-export default function EventBar({ instant, place, disabled, searching, onEvent, onSeason, seasonShown, loadEclipses, onPickEclipse, horizon, stars, loadParans, onPickParan, loadRisings, onPickRising, brightness, children }) {
+export default function EventBar({ instant, place, disabled, searching, onEvent, onSeason, seasonShown, loadEclipses, onPickEclipse, horizon, stars, loadParans, onPickParan, loadRisings, onPickRising, brightness, first, children }) {
   const busy = disabled || searching
   return (
     <div role="group" aria-label="Events in the sky" className="divided relative sm:static flex flex-wrap items-center gap-x-[5px] -ms-1.5 sm:ms-0 sm:gap-x-5">
-      <EventJump label="Eclipse" what="eclipse" disabled={busy} onJump={direction => onEvent('eclipse', direction)}>
-        <Dropdown center id="eclipse-panel" text="Eclipse" buttonLabel="Choose an eclipse by year" panelLabel="Eclipses of a year" panelClass="w-[19rem]" disabled={disabled}>
+      {first}
+      <EventJump label="Eclipses" what="eclipse" disabled={busy} onJump={direction => onEvent('eclipse', direction)}>
+        <Dropdown center id="eclipse-panel" text="Eclipses" buttonLabel="Choose an eclipse by year" panelLabel="Eclipses of a year" panelClass="w-[19rem]" disabled={disabled}>
           {close => <EclipseList instant={instant} place={place} brightness={brightness} disabled={disabled} load={loadEclipses}
             onPick={eclipse => { close(); onPickEclipse(eclipse) }}/>}
         </Dropdown>
