@@ -15,6 +15,47 @@
   }
 }
 
+/* On a phone every window takes the whole screen. The invisible border keeps what is at its lower edge above the line of an iPhone. */
+@media (max-width: 639px) {
+  dialog:not(.phone-menu) {
+    width: 100vw;
+    height: 100dvh;
+    max-width: none;
+    max-height: none;
+    margin: 0;
+    border: solid transparent;
+    border-width: 0 0 env(safe-area-inset-bottom);
+    border-radius: 0;
+  }
+  .window-close {
+    flex: none;
+    width: 44px;
+    height: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .chips {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 6px;
+    margin-inline: -20px;
+    padding-inline: 20px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .chips > button {
+    flex: none;
+    padding-block: 8px;
+  }
+}
+/* The browser marks the first button of a window as if it were chosen with a keyboard. */
+@media (max-width: 639px) and (pointer: coarse) {
+  .window-close:focus {
+    outline: none;
+  }
+}
+
 @layer base {
   body {
     background: #020812;

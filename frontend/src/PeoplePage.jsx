@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
-import LanguageChoice from './components/LanguageChoice'
+import PageHeader from './components/PageHeader'
 import { usePeople } from './hooks/usePeople'
+import { usePhone } from './hooks/usePhone'
 import { dateName, localOf, clockOf } from './utils/calendar'
 import { FIELDS, addFromFile, chartAddress, chartsAsFile, deleteChart, knownDate, lifeYears, loadCharts } from './utils/people'
 import { t } from './i18n'
@@ -117,31 +118,24 @@ export default function PeoplePage() {
   const [text, setText] = useState('')
   const [field, setField] = useState('')
   const [withTime, setWithTime] = useState(false)
+  const phone = usePhone()
   const query = text.trim()
   const { people, more, status, loadMore } = usePeople(query, field, withTime)
   const chip = on => 'px-3 py-1 rounded-full border text-[11px] ' + (on ? 'border-slate-300/60 bg-slate-300/20 text-slate-100' : 'border-white/10 text-slate-400 hover:text-slate-200')
   return (
-    <main className="min-h-screen text-slate-100" style={{ background: 'radial-gradient(ellipse at 50% 30%, #101b29 0%, #070e18 54%, #03070d 100%)' }}>
-      <header className="max-w-7xl mx-auto px-5 py-5 flex items-center justify-between border-b border-white/10">
-        <div>
-          <div className="text-[10px] tracking-[0.38em] text-slate-300 uppercase">Synchro Observatory</div>
-          <h1 className="text-xl sm:text-2xl tracking-[0.18em] text-white mt-1">PEOPLE</h1>
-          <p className="text-[9px] tracking-[0.2em] text-slate-500 uppercase mt-1">Birth charts from open sources</p>
-        </div>
-        <div className="flex flex-col-reverse sm:flex-row items-end sm:items-center gap-x-5 gap-y-1">
-          <LanguageChoice/>
-          <a href="/cosmogram" className="text-[9px] tracking-[0.18em] text-slate-500 hover:text-slate-200 uppercase whitespace-nowrap">← Cosmogram</a>
-        </div>
-      </header>
+    <main className="min-h-screen pb-[env(safe-area-inset-bottom)] text-slate-100" style={{ background: 'radial-gradient(ellipse at 50% 30%, #101b29 0%, #070e18 54%, #03070d 100%)' }}>
+      <PageHeader title="PEOPLE" note="Birth charts from open sources"/>
       <div className="max-w-7xl mx-auto px-5 py-6 grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_19rem] gap-8 items-start">
         <section aria-label="People">
-          <input type="search" value={text} autoFocus autoComplete="off" spellCheck="false" aria-label="Name" placeholder="Type a name, in English or Russian"
+          <input type="search" value={text} autoFocus={!phone /* the keyboard would hide the list */} autoComplete="off" spellCheck="false" aria-label="Name" placeholder="Type a name, in English or Russian"
             onChange={event => setText(event.target.value)} className="w-full bg-[#091321] border border-white/15 rounded px-3 py-2.5 text-sm text-slate-100 outline-none focus:border-white/40"/>
-          <div role="group" aria-label={t('Field@people')} className="mt-3 flex flex-wrap gap-1.5">
+          <div role="group" aria-label={t('Field@people')} className="mt-3 sm:flex sm:flex-wrap sm:gap-1.5">
+            <div className="chips sm:contents">
             {[['', 'All'], ...Object.entries(FIELDS)].map(([value, label]) => (
               <button key={value} type="button" aria-pressed={field === value} onClick={() => setField(value)} className={chip(field === value)}>{label}</button>
             ))}
-            <button type="button" aria-pressed={withTime} onClick={() => setWithTime(!withTime)} className={chip(withTime) + ' sm:ms-auto'}>Birth time known</button>
+            </div>
+            <button type="button" aria-pressed={withTime} onClick={() => setWithTime(!withTime)} className={chip(withTime) + ' max-sm:mt-2 max-sm:py-2 sm:ms-auto'}>Birth time known</button>
           </div>
           <ul className="mt-3" aria-busy={status === 'loading'}>{people.map(person => person.proposed.length ? <PersonWithProposedDates key={person.id} person={person}/> : <Person key={person.id} person={person}/>)}</ul>
           <p role="status" className="mt-4 text-[12px] text-slate-400">

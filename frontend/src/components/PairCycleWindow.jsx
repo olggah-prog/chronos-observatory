@@ -105,7 +105,7 @@ export default function PairCycleWindow({ cycle, instant, zodiac: chartZodiac, c
             <h2 className="text-[17px] sm:text-xl tracking-[0.18em] uppercase">{title}</h2>
             <p className="mt-1 text-[15px] tabular-nums text-[#ffd36b]">{date}</p>
           </div>
-          <button type="button" onClick={() => dialog.current.close()} aria-label="Close" className="-m-2 p-3 text-slate-200 hover:text-white">
+          <button type="button" onClick={() => dialog.current.close()} aria-label="Close" className="window-close -m-2 p-3 text-slate-200 hover:text-white">
             <svg viewBox="0 0 12 12" aria-hidden="true" className="w-4 h-4"><path d="M1 1l10 10M11 1L1 11" stroke="currentColor" strokeWidth="1.2"/></svg>
           </button>
         </div>

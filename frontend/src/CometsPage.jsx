@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
-import LanguageChoice from './components/LanguageChoice'
 import CometGlyph from './components/CometGlyph'
 import CometOrbit from './components/CometOrbit'
 import CometTimeline from './components/CometTimeline'
+import PageHeader from './components/PageHeader'
+import { usePhone } from './hooks/usePhone'
 import { clockOf } from './utils/calendar'
 import { CATEGORIES, QUALITY, cometColor, cosmogramAt, recordDate, shortDate, utcDate } from './utils/comets'
 import { t } from './i18n'
@@ -76,6 +77,21 @@ function CometList({ comets, chosen, onChoose }) {
       </div>
     )
   })
+}
+
+// On a phone the whole catalogue would push the comet itself off the screen.
+function CometSelect({ comets, chosen, onChoose, records }) {
+  return (
+    <select value={chosen} onChange={event => onChoose(event.target.value)} aria-label="Catalogue of comets" className="w-full bg-[#091321] border border-white/15 rounded px-3 py-2.5 text-slate-100">
+      {!comets.some(comet => comet.id === chosen) && chosen !== RECORDS && <option value={chosen}/>}
+      {Object.entries(CATEGORIES).map(([category, title]) => (
+        <optgroup key={category} label={t(title)}>
+          {comets.filter(comet => comet.category === category).map(comet => <option key={comet.id} value={comet.id}>{comet.name}</option>)}
+        </optgroup>
+      ))}
+      <option value={RECORDS}>All historical records · {records}</option>
+    </select>
+  )
 }
 
 const au = value => value == null ? null : t`${value.toFixed(value < 0.1 ? 4 : 3)} × Earth to Sun`
@@ -215,29 +231,20 @@ export default function CometsPage() {
     window.history.replaceState(null, '', '/comets?' + new URLSearchParams({ comet: id }))
   }
 
+  const phone = usePhone()
   const known = list?.comets.some(comet => comet.id === chosen) || chosen === RECORDS
   return (
-    <main className="min-h-screen text-slate-100" style={{ background: 'radial-gradient(ellipse at 50% 30%, #101b29 0%, #070e18 54%, #03070d 100%)' }}>
-      <header className="max-w-7xl mx-auto px-5 py-5 flex items-center justify-between border-b border-white/10">
-        <div>
-          <div className="text-[10px] tracking-[0.38em] text-slate-300 uppercase">Synchro Observatory</div>
-          <h1 className="text-xl sm:text-2xl tracking-[0.18em] text-white mt-1">COMETS</h1>
-          <p className="text-[9px] tracking-[0.2em] text-slate-500 uppercase mt-1">JPL orbits</p>
-        </div>
-        <div className="flex flex-col-reverse sm:flex-row items-end sm:items-center gap-x-5 gap-y-1">
-          <LanguageChoice/>
-          <a href="/cosmogram" className="text-[9px] tracking-[0.18em] text-slate-500 hover:text-slate-200 uppercase whitespace-nowrap">← Cosmogram</a>
-        </div>
-      </header>
+    <main className="min-h-screen pb-[env(safe-area-inset-bottom)] text-slate-100" style={{ background: 'radial-gradient(ellipse at 50% 30%, #101b29 0%, #070e18 54%, #03070d 100%)' }}>
+      <PageHeader title="COMETS" note="JPL orbits"/>
       <div className="max-w-7xl mx-auto px-5 py-6">
         {error && <p className="text-red-300 text-xs">{error}</p>}
         {list && history && (
           <div className="grid grid-cols-1 lg:grid-cols-[17rem_minmax(0,1fr)] gap-8 items-start">
-            <nav aria-label="Catalogue of comets" className="max-h-64 lg:max-h-none overflow-y-auto">
+            {phone ? <CometSelect comets={list.comets} chosen={chosen} onChoose={choose} records={history.records.length}/> : <nav aria-label="Catalogue of comets" className="max-h-64 lg:max-h-none overflow-y-auto">
               <CometList comets={list.comets} chosen={chosen} onChoose={choose}/>
               <button type="button" aria-current={chosen === RECORDS || undefined} onClick={() => choose(RECORDS)}
                 className={'w-full px-2 py-1.5 rounded text-start text-[12px] hover:bg-white/10 ' + (chosen === RECORDS ? 'bg-white/10 text-white' : 'text-slate-300')}>All historical records · {history.records.length}</button>
-            </nav>
+            </nav>}
             {!known ? <p className="text-[12px] text-slate-400">This comet is not in the catalogue. Choose one from the list.</p>
               : chosen !== RECORDS ? <Comet key={chosen} id={chosen} mansions={history.lunar_mansions}/>
                 : <section className={PANEL}>

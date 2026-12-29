@@ -13,7 +13,7 @@ export default function CyclesWindow({ onPick, onClose, ...list }) {
       <div className="p-4">
         <div className="flex items-start justify-between gap-4 mb-3">
           <h2 className="text-[13px] tracking-[0.12em] uppercase">Cycles</h2>
-          <button type="button" onClick={close} aria-label="Close" className="-m-2 p-2 text-slate-400 hover:text-slate-100">
+          <button type="button" onClick={close} aria-label="Close" className="window-close -m-2 p-2 text-slate-400 hover:text-slate-100">
             <svg viewBox="0 0 12 12" aria-hidden="true" className="w-3.5 h-3.5"><path d="M1 1l10 10M11 1L1 11" stroke="currentColor" strokeWidth="1.3"/></svg>
           </button>
         </div>

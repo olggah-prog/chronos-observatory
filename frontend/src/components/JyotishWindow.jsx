@@ -306,7 +306,7 @@ export default function JyotishWindow({ birth, day, nakshatras, brightness, load
               {birth.name && <span className="block">{birth.name}</span>}{dateName(birthLocal)}{birth.hasTime ? ` · ${clockOf(birthLocal)}` : <> · hour not known</>}
             </p>
           </div>
-          <button type="button" onClick={() => dialog.current.close()} aria-label="Close" className="pointer-events-auto -m-2 p-3 text-slate-200 hover:text-white">
+          <button type="button" onClick={() => dialog.current.close()} aria-label="Close" className="window-close pointer-events-auto -m-2 p-3 text-slate-200 hover:text-white">
             <svg viewBox="0 0 12 12" aria-hidden="true" className="w-4 h-4"><path d="M1 1l10 10M11 1L1 11" stroke="currentColor" strokeWidth="1.2"/></svg>
           </button>
         </div>
@@ -346,7 +346,7 @@ export default function JyotishWindow({ birth, day, nakshatras, brightness, load
           </div>
         </div>
 
-        <div className="sticky bottom-0 bg-[#03070d]/95 px-3 sm:px-6 pt-2 pb-3 sm:pb-4">
+        <div className="sticky bottom-0 bg-[#03070d]/95 max-sm:bg-[#03070d] px-3 sm:px-6 pt-2 pb-3 sm:pb-4">
           <div className="mx-auto max-w-[1000px]">
             {levels && <DashaBands levels={levels} birth={birth.instant} instant={instant} clock={birth.clock} chosen={chosen} brightness={brightness} onMove={goTo}
               onChoose={level => setChosen(`period:${level}`)}/>}
