@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { Suspense, lazy, useState } from 'react'
 import { brightPlanet, neutral } from '../utils/brightness'
 import { dateOf, yearName } from '../utils/calendar'
 import { PAIR_CYCLES } from '../utils/pairCycles'
@@ -13,9 +13,12 @@ import PairCycleWindow from './PairCycleWindow'
 import { PlanetCycleWindow } from './PlanetCycle'
 import { t } from '../i18n'
 
+const SpiritOfTimes = lazy(() => import('./SpiritOfTimes')) // with the table of all aspects
+
 const KINDS = [
   { value: 'pairs', label: 'Two planets', hint: 'From one meeting of two slow planets to the next' },
   { value: 'single', label: 'One planet', hint: 'The figure that a planet draws around the Earth until it begins again' },
+  { value: 'spirit', label: 'Spirit of the times', hint: 'The great aspects of the slow planets in a year, and what happened then' },
 ]
 const ROW = 'w-full min-w-0 px-2 py-1 rounded grid grid-cols-[2.75rem_minmax(0,1fr)] items-center gap-x-3 text-start hover:bg-white/10'
 
@@ -49,7 +52,7 @@ function Progress({ cycle, instant, clock, brightness }) {
 }
 
 /**
- * All cycles: those of two slow planets, with the place of the chart's moment between two meetings, and those of one planet. A click opens the large figure,
+ * All cycles: those of two slow planets, with the place of the chart's moment between two meetings, those of one planet, and the spirit of the times. A click opens the large figure,
  * and the arrow beside a pair the years of its meetings.
  * `loadCycle` gets the figure of one planet, and `onPick(instant)` moves the chart. `className` is for the list, which scrolls where it has not enough room.
  */
@@ -62,7 +65,8 @@ export default function CycleList({ instant, zodiac, clock, brightness, loadCycl
   const glyph = name => <AstroGlyph key={name} name={name} size={20} color={brightPlanet(name, PLANET_META[name].color, brightness)}/>
   return <>
     <div className="flex justify-center"><Choice name="Kind of cycle" options={KINDS} value={kind} onChange={setKind}/></div>
-    <ul className={'mt-2 ' + className}>
+    {kind === 'spirit' && <div className={'mt-2 ' + className}><Suspense fallback={null}><SpiritOfTimes {...{ instant, clock, brightness, onPick }}/></Suspense></div>}
+    {kind !== 'spirit' && <ul className={'mt-2 ' + className}>
       {kind === 'pairs' && PAIR_CYCLES.map(cycle => (
         <li key={cycle.id}>
           <div className="flex items-center">
@@ -95,7 +99,7 @@ export default function CycleList({ instant, zodiac, clock, brightness, loadCycl
           </button>
         </li>
       ))}
-    </ul>
+    </ul>}
     {pair && <PairCycleWindow {...shared} cycle={pair} onClose={() => setPair(null)}/>}
     {planet && <PlanetCycleWindow key={planet} {...shared} body={planet} load={loadCycle} onClose={() => setPlanet(null)}/>}
   </>

@@ -39,6 +39,7 @@ for (const file of execSync('git ls-files src').toString().split('\n').filter(na
 
 const DATA = {
   'src/data/history.json': ['title', 'name', 'country', 'note'],
+  'src/data/times.json': ['title'],
   'src/data/babylonian_sky.json': ['name', 'god', 'sky', 'note', 'unsure'],
   'src/data/chinese_sky.json': ['meaning'],
   'src/data/sky_figures.json': ['name'],
