@@ -25,9 +25,5 @@
  "the day before": "am Tag davor",
  "the day after": "am Tag danach",
  "{0} days before": "{0} Tage davor",
- "{0} days after": "{0} Tage danach",
- "{0} months before": "{0} Monate davor",
- "{0} months after": "{0} Monate danach",
- "{0} years before": "{0} Jahre davor",
- "{0} years after": "{0} Jahre danach"
+ "{0} days after": "{0} Tage danach"
 }

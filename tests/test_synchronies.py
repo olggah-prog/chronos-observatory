@@ -28,7 +28,7 @@ def off(value):
 class SkyTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.days = [ask("1961-04-12", "1961-04-13"), ask("1914-06-28", "1914-06-29"), ask("2026-12-29", "2026-12-30")]
+        cls.days = [ask("1961-04-12", "1961-04-13"), ask("1914-06-28", "1914-06-29"), ask("2026-12-29", "2026-12-30"), ask("1914-07-03", "1914-07-04"), ask("1914-06-22", "1914-06-23")]
         cls.sky = [event for answer in cls.days for event in answer["sky"]]
 
     def of(self, kind):
@@ -44,10 +44,10 @@ class SkyTests(unittest.TestCase):
                 self.assertAlmostEqual(apart, angles[event["type"]], delta=0.002)  # the time is given to the minute
 
     def test_no_aspect_is_missed(self):
-        """Counted again by looking at every hour of the 31 days."""
+        """Counted again by looking at every hour of the 7 days."""
         import numpy as np
-        first = Moment.parse("1961-03-28T00:00:00+00:00").julian_day
-        hours = first + np.arange(0, 31 * 24 + 1) / 24
+        first = Moment.parse("1961-04-09T00:00:00+00:00").julian_day
+        hours = first + np.arange(0, 7 * 24 + 1) / 24
         bodies = ("Sun", "Mercury", "Venus", "Mars", "Jupiter", "Saturn", "Uranus", "Neptune", "Pluto")
         along = {body: places.ecliptic(body, hours, _zodiac_name("sidereal"))[:, 0] for body in bodies}
         count = 0
@@ -101,16 +101,14 @@ class EarthTests(unittest.TestCase):
             return [event["title"] for event in events_around(day, language)[part]]
         self.assertIn("Vostok 1", " ".join(titles("1961-04-12")))
         self.assertTrue(any("Pearl Harbor" in title for title in titles("1941-12-07")))
-        self.assertTrue(any("World War II" in title for title in titles("1943-01-15", "going")))
-        self.assertTrue(any("Вторая мировая" in title for title in titles("1943-01-15", "going", "ru")))
-        self.assertFalse(any("World War II" in title for title in titles("1950-01-15", "going")))
+        self.assertTrue(any("Перл-Харбор" in title for title in titles("1941-12-07", "day", "ru")))
 
     def test_what_is_near_is_near(self):
         for day in ("1961-04-12", "1500-01-01", "-000043-03-13", "-003500-01-01"):
             answer = events_around(day)
             for event in answer["near"]:
                 away = abs(day_number(event["at"]) - day_number(day))
-                self.assertTrue(0 < away <= answer["within"], event)
+                self.assertTrue(0 < away <= 3 == answer["within"], event)
 
     def test_people(self):
         born = people_on_days(day_number("1879-03-14"))["born"]

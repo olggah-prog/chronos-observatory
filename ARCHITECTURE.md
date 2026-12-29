@@ -771,13 +771,13 @@ The page that stood at `/`, with its own wheel and panorama, was removed in Dece
 
 ## Synchronies
 
-- "Synchronies" in the header, beside the weather, lists what fell together on the local day of the chart: on the day, near it, and in those years, each with the sky and the Earth. It follows the timeline
-  (`hooks/useSynchronies.js` asks once the day has rested for 0.3 s). Beside the wheel from 1280 px, large on narrower screens. In a synastry it is not there.
-- `/api/synchronies` (`synchronies.py`): exact aspects without those of the Moon, stations, new signs, phases, solstices, eclipses and perihelia of comets, 15 days around; events from Wikidata (`events_of_history.py`)
-  and people (`people_on_days`). The page adds the events of `history.json`, the wider movements of `times.json` and the slow aspects (`utils/synchronies.js`), so these are not in the answer.
-- How far "near" goes for events depends on how many are known: 7, 30, 100, 400 or 1200 days, the first with at least 6. The weight of an event is the number of Wikipedia articles about it times that of its group. These are our own choices.
-- `data/events/events.tsv.gz` is made by `python -m tools.build_event_data` (asks query.wikidata.org; about 6 thousand events, CC0). `wikidata` in `history.json` and `times.json` names the same event there, so that it is listed
-  once: give it to every new event of these files that Wikidata has.
+- "Synchronies" in the panel with "One chart" and "Synastry" lists what fell together on the local day of the chart and, below, within 3 days of it, in the sky and on the Earth; nothing further away, and no
+  slow aspects or eras: Olga wants it day to day. It follows the timeline (`hooks/useSynchronies.js` asks once the day has rested for 0.3 s). Beside the wheel from 1280 px, large on narrower screens. In a synastry it is switched off.
+- `/api/synchronies` (`synchronies.py`): exact aspects without those of the Moon, stations, new signs, phases, solstices, eclipses and perihelia of comets; events from Wikidata (`events_of_history.py`)
+  and people (`people_on_days`). The page adds the events of `history.json` (`utils/synchronies.js`), so these are not in the answer. `NEAR` in `events_of_history.py` is the number of days for all of it.
+- The weight of an event is the number of Wikipedia articles about it times that of its group, our own choice.
+- `data/events/events.tsv.gz` is made by `python -m tools.build_event_data` (asks query.wikidata.org; about 6 thousand events, CC0). `wikidata` in `history.json` names the same event there, so that it is listed
+  once: give it to every new event of this file that Wikidata has.
 - A click on a name leads to the thing (chart, person, weather, the wheel at the exact moment, or the Wikipedia article), a click on the distance moves the wheel to that day.
 
 ## The weather of the day

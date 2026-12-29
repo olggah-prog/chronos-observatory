@@ -20,7 +20,7 @@ const HEADING = 'text-[9px] tracking-[0.2em] uppercase text-slate-500'
 function Symbols({ event, brightness }) {
   const planet = name => <AstroGlyph name={name} size={15} color={brightPlanet(name, PLANET_META[name].color, brightness)}/>
   const { kind } = event
-  if (kind === 'aspect' || kind === 'slow') return <>{planet(event.planet1)}<AstroGlyph name={event.type} size={12} color={aspectColor(event.type, brightness)}/>{planet(event.planet2)}</>
+  if (kind === 'aspect') return <>{planet(event.planet1)}<AstroGlyph name={event.type} size={12} color={aspectColor(event.type, brightness)}/>{planet(event.planet2)}</>
   if (kind === 'station') return <>{planet(event.body)}<span style={{ color: event.retrograde ? brightRetrograde(brightness) : undefined }} className="text-[10px]">{event.retrograde ? 'R' : 'D'}</span></>
   if (kind === 'sign') return <>{planet(event.body)}<AstroGlyph name={event.sign} size={13} color={neutral('rgba(203,213,225,0.8)', brightness)}/></>
   if (kind === 'phase') return <AstroGlyph name="Moon" size={15} moonElongation={ELONGATION[event.name]} color={brightPlanet('Moon', PLANET_META.Moon.color, brightness)}/>
@@ -31,7 +31,7 @@ function Symbols({ event, brightness }) {
 
 function skyTitle(event) {
   const { kind } = event
-  if (kind === 'aspect' || kind === 'slow') return `${t(event.planet1)} — ${t(event.planet2)}, ${t(event.type)}`
+  if (kind === 'aspect') return `${t(event.planet1)} — ${t(event.planet2)}, ${t(event.type)}`
   if (kind === 'station') return event.retrograde ? t`${event.body} turns back` : t`${event.body} goes forward again`
   if (kind === 'sign') return t`${event.body} enters ${event.sign}`
   if (kind === 'eclipse') return eclipseName(event)
@@ -95,10 +95,9 @@ function Part({ name, large, sky, earth }) {
 }
 
 const nearest = (a, b) => Math.abs(a.away) - Math.abs(b.away) || a.away - b.away
-const oldest = (a, b) => a.year - b.year
 
 /**
- * What fell together at the moment of the chart, in the sky and on the Earth: on the day itself, near it, and in those years. `synchronies` is from useSynchronies(), `weather` from useWeather().
+ * What fell together at the moment of the chart, in the sky and on the Earth: on the day itself and within a few days of it. `synchronies` is from useSynchronies(), `weather` from useWeather().
  * A click on a name leads to the thing: `onSky(event)` moves the wheel to an event in the sky, `onPerson(id)` and `onEvent(id)` open those of our own pages, `onWeather` the weather, and what is from Wikidata
  * has its article. A click on a date moves the wheel there: `onDay(local)` with a local midnight, or `onInstant(instant)`.
  */
@@ -115,20 +114,20 @@ export default function Synchronies({ synchronies, weather, clock, brightness, l
     <button type="button" disabled={disabled} onClick={go} title={t`Move the wheel to ${dateName(local)}`} className={'text-end ' + LINK}>{large && <span className="max-sm:hidden">{dateName(local)} · </span>}{awayName(away)}</button>
   )
   const skyRow = event => (
-    <Row key={event.id} symbols={<Symbols event={event} brightness={brightness}/>} when={event.kind === 'slow' ? event.years : event.away ? date(event, () => onSky(event)) : clockOf(event.local)}>
-      {event.instant === null ? skyTitle(event) : <button type="button" disabled={disabled} onClick={() => onSky(event)} title="Move the wheel to the exact moment" className={'text-start ' + LINK}>{skyTitle(event)}</button>}
+    <Row key={event.id} symbols={<Symbols event={event} brightness={brightness}/>} when={event.away ? date(event, () => onSky(event)) : clockOf(event.local)}>
+      <button type="button" disabled={disabled} onClick={() => onSky(event)} title="Move the wheel to the exact moment" className={'text-start ' + LINK}>{skyTitle(event)}</button>
     </Row>
   )
   const earthRow = event => {
     const title = <>{event.title}{event.stage && <span className="text-slate-400"> · {event.stage}</span>}</>
     return (
-      <Row key={event.id} when={event.away ? date(event, () => event.instant === undefined ? onDay(event.local) : onInstant(event.instant)) : event.years}>
+      <Row key={event.id} when={event.away ? date(event, () => event.instant === undefined ? onDay(event.local) : onInstant(event.instant)) : null}>
         {event.own ? <button type="button" disabled={disabled} onClick={() => onEvent(event)} className={'text-start ' + LINK}>{title}</button>
           : event.article ? <a href={articleAddress(event.article)} target="_blank" rel="noreferrer" className={LINK}>{title}</a> : title}
       </Row>
     )
   }
-  const { day, near, years } = list
+  const { day, near } = list
   const found = weather.state === 'ready' ? kindOfDay(weather.answer) : {}
   const warmth = weather.state === 'ready' && temperatures(weather.answer)
   const hasEarth = Boolean(day.earth.length || day.born.length || day.died.length || found.words)
@@ -145,7 +144,6 @@ export default function Synchronies({ synchronies, weather, clock, brightness, l
         </button>}
       </>}/>
       <Part name="Nearby in time" large={large} sky={part(near.sky, null, skyRow)} earth={part(near.earth, nearest, earthRow)}/>
-      <Part name="In those years" large={large} sky={part(years.sky, null, skyRow)} earth={part(years.earth, oldest, earthRow)}/>
       <p className="mt-3 text-[10px] leading-relaxed text-slate-500">
         Synchronicity is Carl Gustav Jung’s word for things that fall together in time and in meaning. <span>Events and people</span>: <a href="https://www.wikidata.org/" target="_blank" rel="noreferrer" className="underline underline-offset-2 hover:text-slate-200">Wikidata</a>, CC0.
       </p>

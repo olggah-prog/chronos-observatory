@@ -25,9 +25,5 @@
  "the day before": "no dia anterior",
  "the day after": "no dia seguinte",
  "{0} days before": "{0} dias antes",
- "{0} days after": "{0} dias depois",
- "{0} months before": "{0} meses antes",
- "{0} months after": "{0} meses depois",
- "{0} years before": "{0} anos antes",
- "{0} years after": "{0} anos depois"
+ "{0} days after": "{0} dias depois"
 }

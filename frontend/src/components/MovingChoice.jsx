@@ -9,7 +9,7 @@ export default function MovingChoice({ value, disabled, onChange, periodsShown, 
   const text = value ? <span className="text-start"><span className="block leading-[13px]">Forecasts</span><span className="block text-[9px] leading-[11px] tracking-[0.08em]">{MOVING[value].label}</span></span> : 'Forecasts'
   return (
     <Dropdown atLeft id="moving-panel" text={text} panelLabel="What moves around the birth chart" panelClass="w-[17rem]" disabled={disabled}
-      buttonClass={'gap-1.5 h-full px-3 rounded-full transition-colors ' + (value ? 'bg-slate-300/30 text-slate-100' : 'text-slate-400')}>
+      buttonClass={'gap-1.5 h-full px-2 sm:px-2.5 rounded-full transition-colors ' + (value ? 'bg-slate-300/30 text-slate-100' : 'text-slate-400')}>
       {close => [...Object.entries(MOVING).map(([kind, { label, hint }]) => (
         <button key={kind} type="button" disabled={disabled} aria-pressed={value === kind} onClick={() => { close(); onChange(kind) }}
           className={'block w-full px-1.5 py-1.5 rounded text-start hover:bg-white/10 ' + (value === kind ? 'text-slate-100' : 'text-slate-300')}>
