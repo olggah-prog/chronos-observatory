@@ -21,6 +21,7 @@ import tempfile
 import threading
 from typing import Optional
 
+from astronomy.times import calendar_date
 from city_search import local_utc_offsets, normalize_name
 from moments import parse_local
 
@@ -107,6 +108,8 @@ def build_index(path=INDEX_PATH):
             """
             CREATE UNIQUE INDEX person_id ON person (id);
             CREATE INDEX person_field ON person (field);
+            CREATE INDEX person_birth ON person (birth);
+            CREATE INDEX person_death ON person (death);
             CREATE INDEX person_time ON person (number) WHERE time IS NOT NULL;
             """
         )
@@ -121,7 +124,7 @@ def build_index(path=INDEX_PATH):
 
 def _connect():
     with _index_lock:
-        newest = max(map(os.path.getmtime, (PEOPLE_PATH, TIMES_PATH, PROPOSED_PATH)))
+        newest = max(map(os.path.getmtime, (PEOPLE_PATH, TIMES_PATH, PROPOSED_PATH, __file__)))
         if not os.path.exists(INDEX_PATH) or os.path.getmtime(INDEX_PATH) < newest:
             build_index()
     db = sqlite3.connect(f"file:{INDEX_PATH}?mode=ro", uri=True)
@@ -193,6 +196,28 @@ def find_people(query: str = "", field: Optional[str] = None, with_time: bool = 
         "people": [_in_short(row, wanted) for row in rows[:MOST_AT_ONCE]],
         "more": len(rows) > MOST_AT_ONCE,
     }
+
+
+def people_on_days(middle: int, around: int = 15, most: int = 12, near: int = 3) -> dict:
+    """{ "born", "died" }: the best known people of the day with this Julian day number. Where nobody is known for it, a few of the nearest days,
+    up to `around` days away. `at` is the day of the birth or death."""
+    def iso(number):
+        year, month, day, _ = calendar_date(number)
+        return (f"{year:04d}" if year >= 0 else f"{year:07d}") + f"-{month:02d}-{day:02d}"
+
+    days = {iso(number): abs(number - middle) for number in range(middle - around, middle + around + 1)}
+    marks = ",".join("?" * len(days))
+    db = _connect()
+    try:
+        found = {}
+        for key, column in (("born", "birth"), ("died", "death")):
+            rows = db.execute(f"SELECT * FROM person WHERE {column} IN ({marks})", list(days)).fetchall()
+            today = sorted((row for row in rows if days[row[column]] == 0), key=lambda row: row["number"])[:most]
+            chosen = today or sorted(rows, key=lambda row: (days[row[column]], row["number"]))[:near]
+            found[key] = [{**_in_short(row), "at": row[column]} for row in chosen]
+    finally:
+        db.close()
+    return found
 
 
 def person_details(person: str):

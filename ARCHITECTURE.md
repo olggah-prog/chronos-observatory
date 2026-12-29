@@ -768,6 +768,17 @@ The page that stood at `/`, with its own wheel and panorama, was removed in Dece
   height a window scrolls inside.
 - `SeasonGlobe.jsx` shows the Earth from the side with the Sun on the left. `utils/sunlight.js` works out the Sun by itself and is set by the exact moments of the server.
 
+## Synchronies
+
+- "Synchronies" in the header, beside the weather, lists what fell together on the local day of the chart: on the day, near it, and in those years, each with the sky and the Earth. It follows the timeline
+  (`hooks/useSynchronies.js` asks once the day has rested for 0.3 s). Beside the wheel from 1280 px, large on narrower screens. In a synastry it is not there.
+- `/api/synchronies` (`synchronies.py`): exact aspects without those of the Moon, stations, new signs, phases, solstices, eclipses and perihelia of comets, 15 days around; events from Wikidata (`events_of_history.py`)
+  and people (`people_on_days`). The page adds the events of `history.json`, the wider movements of `times.json` and the slow aspects (`utils/synchronies.js`), so these are not in the answer.
+- How far "near" goes for events depends on how many are known: 7, 30, 100, 400 or 1200 days, the first with at least 6. The weight of an event is the number of Wikipedia articles about it times that of its group. These are our own choices.
+- `data/events/events.tsv.gz` is made by `python -m tools.build_event_data` (asks query.wikidata.org; about 6 thousand events, CC0). `wikidata` in `history.json` and `times.json` names the same event there, so that it is listed
+  once: give it to every new event of these files that Wikidata has.
+- A click on a name leads to the thing (chart, person, weather, the wheel at the exact moment, or the Wikipedia article), a click on the distance moves the wheel to that day.
+
 ## The weather of the day
 
 - `weather.py` answers `/api/weather`; `WeatherMark.jsx` beside the date in the header, `WeatherOfDay.jsx` (small and large window) and `WeatherHours.jsx` show it. It is asked for when the chart rests.
