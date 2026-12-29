@@ -5,6 +5,7 @@ import { clockOf, dateName } from '../utils/calendar'
 import { localTime } from '../utils/time'
 import { MM_OF_MERCURY, degrees, hourNear, kindOfDay, signed, span, temperatures, windName } from '../utils/weather'
 import BesideWindow, { PICTURE } from './BesideWindow'
+import OldWeather from './OldWeather'
 import PictureWindow from './PictureWindow'
 import WeatherHours from './WeatherHours'
 import WeatherIcon from './WeatherIcon'
@@ -215,7 +216,7 @@ function Sources({ calculated, measured }) {
   )
 }
 
-function LargeWeather({ weather, at, day, instant, isPast, place, clock, brightness, onClose }) {
+function LargeWeather({ weather, at, day, instant, isPast, place, clock, brightness, onOld, onClose }) {
   const { answer } = weather
   const { calculated, measured } = answer || {}
   const found = calculated || measured?.length > 0
@@ -223,6 +224,7 @@ function LargeWeather({ weather, at, day, instant, isPast, place, clock, brightn
     <PictureWindow title={TITLE} note={`${dateName(localTime(at, clock))} · ${place.name}`} label={TITLE} room={200} brightness={brightness} onClose={onClose}>
       {size => (
         <div className="overflow-y-auto overscroll-contain pe-1" style={{ maxHeight: 'calc(100svh - 120px)' }}>
+          <p className="float-end text-[11px] text-slate-400"><button type="button" onClick={onOld} className={'py-1 ' + LINK}>By the old books</button></p>
           {!found ? <Nothing weather={weather} isPast={isPast}/> : <>
             <Head answer={answer}/>
             {calculated && <>
@@ -251,12 +253,12 @@ function SmallHours(props) {
   )
 }
 
-function SmallWeather({ weather, day, instant, isPast, clock, onOpen, onHide }) {
+function SmallWeather({ weather, day, instant, isPast, clock, onOpen, onOld, onHide }) {
   const { answer } = weather
   const { calculated, measured } = answer || {}
   const found = calculated || measured?.length > 0
   return (
-    <BesideWindow title={TITLE} more={found && 'All about this day'} onOpen={onOpen} onHide={onHide}>
+    <BesideWindow title={TITLE} more={found && 'All about this day'} also={<button type="button" onClick={onOld} className={'inline-block py-1 text-[11px] text-slate-400 ' + LINK}>By the old books</button>} onOpen={onOpen} onHide={onHide}>
       {!found ? <Nothing weather={weather} isPast={isPast}/> : <>
         <Head answer={answer}/>
         {calculated && <>
@@ -271,12 +273,14 @@ function SmallWeather({ weather, day, instant, isPast, clock, onOpen, onHide }) 
 
 /**
  * The weather on the day of the chart: a small window beside the wheel, if it is `shown`, and a large one, if it is `open`. `weather` is from useWeather() and `day` from weatherDay().
- * `instant` is the moment of the chart. With `dayOnly` the hour is not known, and none is marked.
+ * `loadOld` asks for what the old systems say, see OldWeather. `instant` is the moment of the chart. With `dayOnly` the hour is not known, and none is marked.
  */
-export default function WeatherOfDay({ weather, day, instant, dayOnly, place, clock, brightness, shown, onHide, open, onOpenChange }) {
+export default function WeatherOfDay({ weather, day, instant, dayOnly, place, clock, brightness, shown, onHide, open, onOpenChange, loadOld }) {
+  const [oldOpen, setOldOpen] = useState(false)
   const same = { weather, day, clock, instant: dayOnly ? null : instant, isPast: instant < Date.now() }
   return <>
-    {shown && <SmallWeather {...same} onOpen={() => onOpenChange(true)} onHide={onHide}/>}
-    {open && <LargeWeather {...same} at={instant} place={place} brightness={brightness} onClose={() => onOpenChange(false)}/>}
+    {shown && <SmallWeather {...same} onOpen={() => onOpenChange(true)} onOld={() => setOldOpen(true)} onHide={onHide}/>}
+    {open && <LargeWeather {...same} at={instant} place={place} brightness={brightness} onOld={() => { onOpenChange(false); setOldOpen(true) }} onClose={() => onOpenChange(false)}/>}
+    {oldOpen && <OldWeather load={loadOld} at={instant} clock={clock} place={place} real={weather.answer} brightness={brightness} onClose={() => setOldOpen(false)}/>}
   </>
 }

@@ -22,6 +22,7 @@ from mansions import mansions_at
 from moments import Moment, parse_local
 from names import cities_named, name_birthplace, name_people, name_places, people_named
 from people_search import find_people, person_details
+from old_weather import old_weather
 from planet_cycle import planet_cycle
 from real_sky import real_sky
 from periods import ORB as PERIOD_ORB, list_periods
@@ -469,6 +470,24 @@ def weather(
     """The weather of a day: calculated by a model since 1940, and measured at the nearest stations."""
     try:
         return weather_of_day(day, start, end, lat, lon)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
+
+
+
+@app.get("/api/old-weather")
+def weather_by_old_books(
+    dt: str = Query(..., description="The moment, in ISO 8601 with a timezone."),
+    day: int = Query(..., description="The Julian day number of the date at the place, for the calendar of the Maya."),
+    lat: float = Query(..., ge=-90, le=90),
+    lon: float = Query(..., ge=-180, le=180),
+):
+    """What Ptolemy, India, Babylon, the Greek star calendars, China and the Maya would say about the weather."""
+    moment = _parse_moment(dt)
+    if abs(day - moment.julian_day) > 2:
+        raise HTTPException(status_code=422, detail="The day must be that of the moment.")
+    try:
+        return old_weather(moment, lat, lon, day)
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc))
 

@@ -47,6 +47,11 @@ export const DAY_SIGNS = [
 
 export const HAAB_MONTHS = ['Pop', 'Wo', 'Sip', "Sotz'", 'Sek', 'Xul', "Yaxk'in", 'Mol', "Ch'en", 'Yax', 'Sak', 'Keh', 'Mak', "K'ank'in", 'Muwan', 'Pax', "K'ayab", "Kumk'u", 'Wayeb']
 
+/** The local midnight of a Julian day number. */
+export const dateOfJulianDay = day => (day - UNIX_DAY) * DAY
+/** The Julian day number of a local time. */
+export const julianDayOf = local => Math.floor(local / DAY) + UNIX_DAY
+
 /** The number from 1 to 13 and the sign from 0 to 19 of a day. */
 export const sacredDay = day => ({ number: modulo(day + 3, 13) + 1, sign: modulo(day - 1, 20) })
 /** Its place in the 260 days, from 0 for 1 Imix. */
