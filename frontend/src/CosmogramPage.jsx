@@ -44,9 +44,10 @@ import { returnNote } from './utils/returns'
 import { findSelected } from './utils/selection'
 import { seasonPoints } from './utils/seasons'
 import { clockError, clockOf, dateName, dateOf, isJulian, isoOf, localOf } from './utils/calendar'
-import { clockAt, inRange, instantOf, localTime, moveTime } from './utils/time'
+import { clockAt, inRange, instantOf, localTime, midnightBefore, moveTime } from './utils/time'
 import { useAddress } from './hooks/useAddress'
 import { useHall } from './hooks/useHall'
+import { useSynchronies } from './hooks/useSynchronies'
 import { useWeather } from './hooks/useWeather'
 import { useSkyBeside } from './utils/skyBeside'
 import { HOUSE_SYSTEM_LABELS, failsNearPoles } from './utils/houses'
@@ -66,6 +67,8 @@ const PoleStarsBeside = lazy(() => import('./components/PoleStarsBeside'))
 const PoleStarsWindow = lazy(() => import('./components/PoleStarsWindow'))
 const CyclesBeside = lazy(() => import('./components/CyclesBeside')) // with the tables of 7000 years
 const CyclesWindow = lazy(() => import('./components/CyclesWindow'))
+const SynchroniesBeside = lazy(() => import('./components/SynchroniesBeside'))
+const SynchroniesWindow = lazy(() => import('./components/SynchroniesWindow'))
 const JyotishWindow = lazy(() => import('./components/JyotishWindow'))
 const RealSkyWindow = lazy(() => import('./components/RealSkyWindow'))
 
@@ -364,8 +367,9 @@ export default function CosmogramPage() {
   const [polesInEgypt, setPolesInEgypt] = useState(false) // the large picture opens at the age of the first pyramids
   const [globeOpen, setGlobeOpen] = useState(false) // the large globe with the eclipse
   const [seasonOpen, setSeasonOpen] = useState(false) // the large picture of solstices and equinoxes
+  const [synchroniesOpen, setSynchroniesOpen] = useState(false) // the large window with what fell together
   const [weatherOpen, setWeatherOpen] = useState(false) // the large window with the weather
-  const [besideId, setBeside] = useState(null) // what the upper rows have opened beside the wheel: 'weather', 'eclipse', 'season', 'cycles', 'hall', 'poles', 'jyotish', 'people', 'events', 'periods', or 'first' or 'second' for whose chart it is
+  const [besideId, setBeside] = useState(null) // what the upper rows have opened beside the wheel: 'weather', 'synchronies', 'eclipse', 'season', 'cycles', 'hall', 'poles', 'jyotish', 'people', 'events', 'periods', or 'first' or 'second' for whose chart it is
   const [periodsOpen, setPeriodsOpen] = useState(false) // the large window with the life periods
   const [aboutOpen, setAboutOpen] = useState(null) // 'first' or 'second', the same large where there is no room beside
   const [peopleText, setPeopleText] = useState('') // what is searched for in the small window with people
@@ -1132,6 +1136,24 @@ export default function CosmogramPage() {
     return response.json()
   }
 
+  async function loadSynchronies({ day, start, end, zodiac }) {
+    const iso = instant => new Date(instant).toISOString().replace('Z', '+00:00')
+    const response = await fetch(`${API_BASE}/api/synchronies?${new URLSearchParams({ day, start: iso(start), end: iso(end), zodiac, lang: language })}`, { signal: AbortSignal.timeout(2 * TRAVEL_TIMEOUT) })
+    if (!response.ok) throw new Error('Synchronies not found')
+    return response.json()
+  }
+
+  // To an event of the sky, with what it is about lit up on the wheel. In transits its planets are those of that day.
+  function goToSky({ kind, instant, comet, body, planet1, planet2, type }) {
+    if (comet) return goToComet(comet, new Date(instant).toISOString())
+    jumpTo(instant)
+    if ((kind === 'aspect' || kind === 'slow') && !natal) {
+      const key = aspectKey({ type, planet1, planet2 })
+      setSelectedKey(key)
+      setHighlighted([key])
+    } else setSelectedKey(bodyKey(planet1 || body || (kind === 'phase' ? 'Moon' : 'Sun')))
+  }
+
   async function loadOldWeather({ at, local, lat, lon }) {
     const dt = new Date(at).toISOString().replace('Z', '+00:00')
     const response = await fetch(`${API_BASE}/api/old-weather?${new URLSearchParams({ dt, lat, lon, day: julianDayOf(local) })}`, { signal: AbortSignal.timeout(TRAVEL_TIMEOUT) })
@@ -1424,6 +1446,15 @@ export default function CosmogramPage() {
   const beside = skyBeside.fits && data && (besideId in about ? about[besideId] : besideId === 'periods' ? hasTransits : !isPair) ? besideId : null
   const besideOr = (id, openLarge) => skyBeside.fits ? () => setBeside(beside === id ? null : id) : openLarge
   const closeBeside = () => setBeside(null)
+  const synchronies = useSynchronies({ wanted: Boolean(data) && !isPair && (beside === 'synchronies' || synchroniesOpen), local: caption?.local, clock: line?.clock, zodiac: data?.meta.zodiac, load: loadSynchronies })
+  const synchronyProps = data && !isPair && {
+    synchronies, weather, clock: line.clock, brightness, disabled: loading, date: dateName(caption.local),
+    onSky: goToSky, onInstant: jumpTo,
+    onDay: midnight => jumpTo(instantOf(midnight + caption.local - midnightBefore(caption.local), line.clock)), // at the same hour
+    onPerson: id => showFound(() => findPerson(id)),
+    onEvent: ({ own, instant }) => natal ? jumpTo(instant) : showFound(() => findEvent(own.id)), // around a birth chart, the wheel goes to the day of the event
+    onWeather: besideOr('weather', () => setWeatherOpen(true)),
+  }
   const cycleProps = data && { instant: Date.parse(data.timestamp_utc), zodiac: data.meta.zodiac, clock: line.clock, brightness, loadCycle, onPick: jumpTo }
 
   const periodProps = hasTransits && {
@@ -1471,7 +1502,9 @@ export default function CosmogramPage() {
           <h1 className="text-lg leading-6 tracking-[0.18em] text-white">COSMOGRAM</h1>
         </div>
         <div className="order-last w-full lg:order-none lg:w-auto lg:flex-1 min-w-0 flex items-center gap-4"><ChartLine buttonRef={formLine} people={linePeople} text={formText} disabled={loading} open={formOpen} onClick={() => setFormOpen(!formOpen)}/>
-          {weatherPlace && <WeatherMark weather={weather} pressed={beside === 'weather'} onClick={besideOr('weather', () => setWeatherOpen(true))}/>}</div>
+          {weatherPlace && <WeatherMark weather={weather} pressed={beside === 'weather'} onClick={besideOr('weather', () => setWeatherOpen(true))}/>}
+          {synchronyProps && <button type="button" data-synchronies-button onClick={besideOr('synchronies', () => setSynchroniesOpen(true))} aria-pressed={beside === 'synchronies'} title="What fell together at this moment, in the sky and on the Earth"
+            className={'shrink-0 py-1.5 text-xs text-slate-200 underline-offset-[6px] hover:text-white ' + (beside === 'synchronies' ? 'underline' : 'hover:underline')}>Synchronies</button>}</div>
         <div className="order-3 w-full sm:order-none sm:w-auto sm:ms-auto shrink-0"><BrightnessSlider value={brightnessPosition} onChange={changeBrightness}/></div>
         <div className="ms-auto sm:ms-0 shrink-0"><LanguageChoice onLeave={keepForReload}/></div>
       </header>
@@ -1641,6 +1674,7 @@ export default function CosmogramPage() {
               {beside === 'events' && <EventsBeside group={eventGroup} onGroupChange={setEventGroup} shown={person?.event?.id} disabled={loading} onPick={id => showFound(() => findEvent(id))} onHide={closeBeside}/>}
               {beside === 'periods' && <PeriodsBeside key={birthInstant} {...periodProps} onOpen={() => setPeriodsOpen(true)} onHide={closeBeside}/>}
               <Suspense fallback={null}>
+                {beside === 'synchronies' && <SynchroniesBeside {...synchronyProps} onOpen={() => setSynchroniesOpen(true)} onHide={closeBeside}/>}
                 {beside === 'cycles' && <CyclesBeside {...cycleProps} onHide={closeBeside}/>}
                 {beside === 'hall' && <HallBeside chart={hallChart} brightness={brightness} loadYear={loadSkyYear} loadCycle={loadChineseYears} loadPleiades={loadPleiades} onOpen={id => id ? hall.open(id) : hall.enter()} onHide={closeBeside}/>}
                 {beside === 'poles' && <PoleStarsBeside year={dateOf(caption.local).year} onOpen={openPoles} onHide={closeBeside}/>}
@@ -1683,6 +1717,7 @@ export default function CosmogramPage() {
           </div>
         )}
         {data && !skyBeside.fits && about[aboutOpen] && aboutChart(aboutOpen, true)}
+        {synchroniesOpen && synchronyProps && <Suspense fallback={null}><SynchroniesWindow {...synchronyProps} onClose={() => setSynchroniesOpen(false)}/></Suspense>}
         {periodsOpen && hasTransits && <PeriodsWindow {...periodProps} onClose={() => setPeriodsOpen(false)}/>}
         {sky && skyOpen && <Suspense fallback={null}><RealSkyWindow {...sky} pointed={pointed} onShowChange={setSkyShow} onPick={jumpTo} onClose={() => setSkyOpen(false)}/></Suspense>}
         {jyotish.isOpen && jyotishBirth && <Suspense fallback={null}><JyotishWindow birth={jyotishBirth} day={jyotishDay} nakshatras={data.mansions.indian} brightness={brightness}

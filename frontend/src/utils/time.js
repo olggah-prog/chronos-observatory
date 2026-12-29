@@ -55,6 +55,8 @@ export function instantOf(local, place) {
   return local - (localTime(guess, place) - guess)
 }
 
+export const midnightBefore = local => Math.floor(local / DAY) * DAY
+
 /** The instants at which a year begins and ends in the place. */
 export function yearSpan(year, place) {
   return { start: instantOf(midnightOf(year, 1, 1), place), end: instantOf(midnightOf(year + 1, 1, 1), place) }

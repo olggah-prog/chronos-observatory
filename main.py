@@ -30,6 +30,7 @@ from periods import ORB as PERIOD_ORB, list_periods
 from returns import find_return, list_returns
 from risings import heliacal_left_out, list_parans, list_risings
 from sky_engine import OUT_OF_CALENDAR, FIRST_MOMENT, LAST_MOMENT, SUPPORTED_ZODIACS, find_eclipse, find_season, list_eclipses, get_sky_snapshot, get_cosmogram_snapshot, moment_when_moved
+from synchronies import synchronies
 from weather import weather_of_day
 
 app = FastAPI(
@@ -467,6 +468,21 @@ def person(
     if not details:
         raise HTTPException(status_code=404, detail="This person is not in the list.")
     return {**name_people([details], lang)[0], "place": name_birthplace(details["place"], lang)}
+
+
+@app.get("/api/synchronies")
+def synchronies_of_day(
+    day: str = Query(..., pattern=r"^(\d{4}|[+-]\d{6})-\d\d-\d\d$", description="The local day, Gregorian at all times, e.g. 1961-04-12 or -000043-03-13."),
+    start: str = Query(..., description="When it begins at the place, in ISO 8601 with a timezone."),
+    end: str = Query(..., description="When the next one begins."),
+    zodiac: str = Query("sidereal", description="Zodiac: sidereal (Fagan/Bradley) or tropical."),
+    lang: str = LANGUAGE,
+):
+    """What fell together in time: the sky, the events of history and the people of a day and of the days around it."""
+    try:
+        return synchronies(day, _parse_moment(start), _parse_moment(end), zodiac, lang)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
 
 
 @app.get("/api/weather")
