@@ -2,6 +2,19 @@
 @tailwind components;
 @tailwind utilities;
 
+/* The height of the buttons at the bottom of a phone, see PhoneTabs. */
+:root {
+  --tabs: 56px;
+}
+
+/* Safari on an iPhone zooms the page in when a smaller field is chosen, and does not zoom back. */
+@media (max-width: 639px) and (pointer: coarse) {
+  input:not([type='range']),
+  select {
+    font-size: 16px !important;
+  }
+}
+
 @layer base {
   body {
     background: #020812;
@@ -36,6 +49,53 @@
    On a phone the events have none: their arrows part them, and there is no room for more.
    The links have none before the first of a row: there it falls outside of them and is cut off. */
 @layer components {
+  /* The rows of a sheet on a phone. A menu between two arrows gives up its box, so that its panel goes under the whole row. */
+  .sheet-list > * + * {
+    border-top: 1px solid rgb(255 255 255 / 0.07);
+  }
+  .sheet-list > .flex:not(.sheet-menu, .sheet-jump) {
+    padding-block: 10px;
+  }
+  /* In a pane on a phone the picture of a window takes the room that there is. */
+  .pane-picture > * {
+    width: 100% !important;
+    max-width: none !important;
+    height: 100% !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    aspect-ratio: auto !important;
+  }
+  .pane-picture + * .grid {
+    grid-template-columns: 1fr;
+  }
+  .pane-cards > section {
+    border-width: 0 0 1px;
+    border-radius: 0;
+    background: none;
+    padding-inline: 0;
+  }
+  .phone-places > * {
+    width: 100%;
+  }
+  .phone-places button {
+    flex: 1;
+    padding-inline: 4px;
+    letter-spacing: 0.02em;
+  }
+  .phone-menu[open] {
+    animation: menu-in 0.2s ease-out;
+  }
+  @keyframes menu-in {
+    from {
+      opacity: 0;
+    }
+  }
+  .sheet-jump > .sheet-menu {
+    display: contents;
+  }
+  .sheet-jump > .sheet-menu > :last-child:not(:first-child) {
+    order: 2;
+  }
   .divided > * + *::before {
     content: '';
     position: absolute;

@@ -90,7 +90,7 @@ function SmallSeason({ brief, points, today, sun, instant, clock, place, disable
   const [box, width, height] = useSize()
   const next = points.filter(({ exact_utc }) => Date.parse(exact_utc) > instant).sort((a, b) => Date.parse(a.exact_utc) - Date.parse(b.exact_utc))[0]
   return (
-    <BesideWindow title={today?.name || TITLE} more="Open the large picture" onOpen={onOpen} onHide={onHide}>
+    <BesideWindow inRow title={today?.name || TITLE} more="Open the large picture" onOpen={onOpen} onHide={onHide}>
       <button ref={box} type="button" onClick={onOpen} title="Open the large picture" className={'block w-full rounded overflow-hidden bg-[#050b14] hover:brightness-110 ' + PICTURE} style={{ aspectRatio: 1 / TALL }}>
         <span className="absolute inset-0">{width > 0 && <Suspense fallback={null}><SeasonGlobe tall={height / width} sun={sun} place={place} width={width} label={t`The Earth in the light of the Sun, ${dateName(localTime(instant, clock))}`}/></Suspense>}</span>
       </button>

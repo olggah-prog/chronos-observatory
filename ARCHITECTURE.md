@@ -851,6 +851,17 @@ The page that stood at `/`, with its own wheel and panorama, was removed in Dece
 - The form with the date and the city is one line in the header (`ChartLine`). It opens over the wheel, and closes when a new chart has come. It opens by itself when there is no chart,
   when the second person of a synastry is to be chosen, and when a field is not right.
 
+## The phone
+
+- Below 640 px (`hooks/usePhone.js`) the cosmogram is laid out as an app: the page is as high as the screen and does not scroll. From the top: the line with the date and the city, one or two views,
+  the timeline, and four buttons (`PhoneTabs.jsx`). On wider screens nothing of this is there.
+- The views are in `VIEWS_OF_PHONE` in `CosmogramPage.jsx`: the wheel, Real Sky and the small windows from beside the wheel. `hooks/usePanes.js` keeps which one stands on the whole screen or in each
+  half. `Pane.jsx` tells `BesideWindow` that it is in a half, and that draws its frame for it, so a new small window needs only a line in `VIEWS_OF_PHONE` and `inPane()`. The wheel stays in the page
+  when it is not seen, because the timeline and Real Sky ask it for the time.
+- The menus of the wheel and the events of the sky open in a `Sheet.jsx` under the wheel. A `Dropdown` in a sheet unfolds as a row, and choosing something in it closes the sheet.
+- `public/manifest.webmanifest`, the icons (`tools/build_icons.cjs`) and the `apple-` lines in `index.html` let the site be put on the home screen, where it opens without the bars of the browser.
+  A new file in the root of `public` must also be served by `main.py`, which answers every other address with the page.
+
 ## Our own ephemeris
 
 - `astronomy` replaced Swiss Ephemeris in December 2026, at Olga's wish: its licence asks either to open the whole site or to pay. Keep it that way: do not add `pyswisseph`

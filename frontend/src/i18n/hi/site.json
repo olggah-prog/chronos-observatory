@@ -1100,5 +1100,22 @@
  "{0} — {1}: {2}, orb {3}°": "{0} — {1}: {2}, अंतर {3}°",
  "Star conjunctions": "तारों से युति",
  "declination {0}°": "क्रांति {0}°",
- "The time is not known, so the planets stand as at midday.": "समय अज्ञात है, इसलिए ग्रह दोपहर के अनुसार हैं।"
+ "The time is not known, so the planets stand as at midday.": "समय अज्ञात है, इसलिए ग्रह दोपहर के अनुसार हैं।",
+ "Wheel": "चक्र",
+ "Menus": "मेनू",
+ "Menu": "मेनू",
+ "On the screen": "स्क्रीन पर",
+ "Whole screen": "पूरी स्क्रीन",
+ "Top half": "ऊपर",
+ "Bottom half": "नीचे",
+ "Part of the screen": "स्क्रीन का भाग",
+ "Planets and aspects": "ग्रह और दृष्टियाँ",
+ "About what is chosen on the wheel, and the list of aspects": "चक्र पर चुनी गई वस्तु के बारे में, और दृष्टियों की सूची",
+ "Settings": "सेटिंग्स",
+ "Show something else here": "यहाँ कुछ और दिखाएँ",
+ "Swap the two halves": "दोनों भाग बदलें",
+ "Read more": "और पढ़ें",
+ "The sky as it is above this place": "इस स्थान के ऊपर का वास्तविक आकाश",
+ "The transits of a life on a strip of years": "वर्षों की पट्टी पर जीवन के गोचर",
+ "How the Sun lights the Earth on this day": "इस दिन सूर्य पृथ्वी को कैसे प्रकाशित करता है"
 }

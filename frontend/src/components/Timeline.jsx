@@ -85,12 +85,13 @@ function Arrow({ direction, unit, disabled, onPress, onRelease, onStep }) {
  * `label`, if any, stands before the date and says what it is the date of.
  * `slow` is for a chart in which a month moves about as much as an hour does in the sky; each kind keeps its own step.
  * With `dayOnly` the hour of the start is not known, and none is shown until time is moved.
+ * A `brief` one, for a divided phone screen, leaves out the ways back.
  * `isBehind()` says that the wheel has yet to begin the latest step.
  * `onMove(instant, { stepTime })` is called for every step on the way, with the time in ms for the wheel to get there.
  * `wheelAt()` gives the moment the wheel has reached, `haltWheel()` stops it there.
  * `onStop(instant)` is called when the line has come to rest.
  */
-export default function Timeline({ label, slow, start, place, dayOnly, disabled, isBehind, wheelAt, haltWheel, onMove, onStop, onNow, onReturn }) {
+export default function Timeline({ label, slow, start, place, dayOnly, disabled, isBehind, wheelAt, haltWheel, onMove, onStop, onNow, onReturn, brief }) {
   const [units, setUnits] = useState({ usual: 'hour', slow: 'month' })
   const pace = slow ? 'slow' : 'usual'
   const unit = units[pace]
@@ -308,18 +309,18 @@ export default function Timeline({ label, slow, start, place, dayOnly, disabled,
         <Arrow direction={1} {...arrow}/>
       </div>
       <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-1 mt-1 text-[11px]">
-        <div role="group" aria-label="Size of one step" className="flex rounded-full border border-slate-500/60 p-0.5">
+        <div role="group" aria-label="Size of one step" className="max-sm:w-full max-sm:justify-between flex rounded-full border border-slate-500/60 p-0.5">
           {Object.entries(UNITS).map(([value, { label }]) => (
             <button key={value} type="button" aria-pressed={unit === value} onClick={() => changeUnit(value)}
-              className={'px-2.5 py-1 rounded-full text-[11px] tracking-[0.08em] uppercase transition-colors ' + (unit === value ? 'bg-slate-300/30 text-slate-100' : 'text-slate-400 hover:text-slate-200')}>
+              className={'px-2.5 max-sm:px-1.5 py-1 rounded-full text-[11px] tracking-[0.08em] max-sm:tracking-[0.02em] uppercase transition-colors ' + (unit === value ? 'bg-slate-300/30 text-slate-100' : 'text-slate-400 hover:text-slate-200')}>
               {label}
             </button>
           ))}
         </div>
-        <div className="flex flex-wrap justify-center gap-x-4">
+        {!brief && <div className="flex flex-wrap justify-center gap-x-4">
           <button type="button" disabled={disabled} onClick={onNow} className={link}>Now</button>
           <button type="button" disabled={disabled || !onReturn} onClick={onReturn} className={link} title={label ? 'Back to the moment the transits began with' : 'Back to the moment the chart was calculated for'}>Back to start</button>
-        </div>
+        </div>}
       </div>
     </div>
   )

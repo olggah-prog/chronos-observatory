@@ -523,6 +523,12 @@ dist = os.path.join(os.path.dirname(__file__), 'frontend', 'dist')
 if os.path.exists(dist):
     app.mount('/assets', StaticFiles(directory=os.path.join(dist, 'assets')), name='assets')
 
+    app.mount('/icons', StaticFiles(directory=os.path.join(dist, 'icons')), name='icons')
+
+    @app.get('/manifest.webmanifest')
+    def serve_manifest():
+        return FileResponse(os.path.join(dist, 'manifest.webmanifest'), media_type='application/manifest+json')
+
     @app.get('/{full_path:path}')
     def serve_frontend(full_path: str):
         index = os.path.join(dist, 'index.html')

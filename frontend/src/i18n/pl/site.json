@@ -1100,5 +1100,22 @@
  "{0} — {1}: {2}, orb {3}°": "{0} — {1}: {2}, orb {3}°",
  "Star conjunctions": "Koniunkcje z gwiazdami",
  "declination {0}°": "deklinacja {0}°",
- "The time is not known, so the planets stand as at midday.": "Godzina nie jest znana, więc planety stoją jak w południe."
+ "The time is not known, so the planets stand as at midday.": "Godzina nie jest znana, więc planety stoją jak w południe.",
+ "Wheel": "Koło",
+ "Menus": "Menu",
+ "Menu": "Menu",
+ "On the screen": "Na ekranie",
+ "Whole screen": "Cały ekran",
+ "Top half": "Góra",
+ "Bottom half": "Dół",
+ "Part of the screen": "Część ekranu",
+ "Planets and aspects": "Planety i aspekty",
+ "About what is chosen on the wheel, and the list of aspects": "O tym, co wybrano na kole, i lista aspektów",
+ "Settings": "Ustawienia",
+ "Show something else here": "Pokaż tu coś innego",
+ "Swap the two halves": "Zamień połowy miejscami",
+ "Read more": "Więcej",
+ "The sky as it is above this place": "Niebo takie, jakie jest nad tym miejscem",
+ "The transits of a life on a strip of years": "Tranzyty życia na wstędze lat",
+ "How the Sun lights the Earth on this day": "Jak Słońce oświetla Ziemię tego dnia"
 }

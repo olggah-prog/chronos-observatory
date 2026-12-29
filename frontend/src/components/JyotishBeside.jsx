@@ -56,7 +56,7 @@ export default function JyotishBeside({ birth, day, nakshatras, brightness, load
       elongation={born.hasTime ? ((moon.longitude - chart.grahas[0].longitude) % 360 + 360) % 360 : undefined} brightness={brightness} onChoose={nothing} label=""/>
   }
   return (
-    <BesideWindow title={birth.name ? t`Jyotish · ${birth.name}` : 'Jyotish'} label="Jyotish chart" more="Open the large chart" onOpen={onOpen} onHide={onHide}>
+    <BesideWindow inRow title={birth.name ? t`Jyotish · ${birth.name}` : 'Jyotish'} label="Jyotish chart" more="Open the large chart" onOpen={onOpen} onHide={onHide}>
       <button type="button" onClick={onOpen} title="Open the large chart" className={'block w-full max-w-[20rem] mx-auto aspect-square hover:brightness-110 ' + PICTURE}>
         {picture ? <span aria-hidden="true" className="absolute inset-0 pointer-events-none [&_*]:!pointer-events-none">{picture}</span>
           : <span role="status" className="text-[11px] text-slate-300">{failed ? 'Could not calculate this chart.' : 'Calculating…'}</span>}

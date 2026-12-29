@@ -27,6 +27,7 @@ import CometControls from './CometControls'
 import { CometPath } from './CometGlyph'
 import Dropdown from './Dropdown'
 import PointControls from './PointControls'
+import Sheet from './Sheet'
 import Switch from './Switch'
 import StarDot, { StarSample } from './StarDot'
 import { t } from '../i18n'
@@ -548,8 +549,10 @@ function StarControls({ stars, brightness, hidden, onChange, onToggleAll }) {
  * `moving` is what goes around the birth chart, one of MOVING; `canPull(name)` says which of the planets can be pulled.
  * `skyNote` is the line under the wheel when there is an eclipse, solstice or equinox and nothing is highlighted,
  * and `skyAction` a button beside it.
+ * On a `phone` it fills the height that it is given, and `onTell()` shows more about what is highlighted. There the menus are in a sheet, which `menusOpen` opens, with `menusEnd` as its last row; `corner` stands in the free corner of the wheel, and what is highlighted
+ * is told above the timeline.
  */
-export default function CosmogramWheel({ data, natal, pair, dayOnly, outerDayOnly, orbs, usualOrbs, onOrbsChange, corner, startCorner, moving, canPull, motion, wheel, pulled, onPull, timeline, skyNote, skyAction, seasons, stars, starContacts, hiddenStars, onHiddenStarsChange, mansionRings, mansionChoice, onMansionChoiceChange, comets, cometChoice, onCometChoiceChange, cometPassages, points, natalPoints, pointChoice, onPointChoiceChange, aspects, shownAspects, onShownAspectsChange, hidden, onHiddenChange, onSelect, selectedPlanet, highlighted, onHighlightedChange, brightness, view, onViewChange, zodiac, onZodiacChange, houseSystem, houseSystemShown, onHouseSystemChange }) {
+export default function CosmogramWheel({ data, natal, pair, dayOnly, outerDayOnly, orbs, usualOrbs, onOrbsChange, corner, startCorner, moving, canPull, motion, wheel, pulled, onPull, timeline, skyNote, skyAction, seasons, stars, starContacts, hiddenStars, onHiddenStarsChange, mansionRings, mansionChoice, onMansionChoiceChange, comets, cometChoice, onCometChoiceChange, cometPassages, points, natalPoints, pointChoice, onPointChoiceChange, aspects, shownAspects, onShownAspectsChange, hidden, onHiddenChange, onSelect, selectedPlanet, highlighted, onHighlightedChange, brightness, view, onViewChange, zodiac, onZodiacChange, houseSystem, houseSystemShown, onHouseSystemChange, phone, menusOpen, onMenusClose, menusEnd, onTell }) {
   const lastShownAspects = useRef(shownAspects)
   const lastHiddenStars = useRef(MORE_STAR_NAMES)
   const svg = useRef(null)
@@ -842,30 +845,37 @@ export default function CosmogramWheel({ data, natal, pair, dayOnly, outerDayOnl
   }
   const latest = highlighted.map(describe).filter(Boolean).at(-1)
 
+  const menus = <>
+      <div className="flex"><Choice name="View" options={dayOnly ? VIEWS_WITHOUT_TIME : VIEWS} value={view} onChange={onViewChange}/></div>
+      <ZodiacControls shown={showZodiac} onShownChange={setShowZodiac} seasonsShown={showSeasons} onSeasonsShownChange={setShowSeasons} zodiac={zodiac} onZodiacChange={onZodiacChange}/>
+      <MansionControls choice={mansionChoice} onChange={onMansionChoiceChange}/>
+      {angles && <HouseControls shown={housesOn} onShownChange={setHousesOn} system={houseSystem} systemShown={houseSystemShown} onSystemChange={onHouseSystemChange}/>}
+      <PlanetControls natal={natal} pair={pair} moving={moving} planets={data.planets.filter(({ name }) => angles || !movingAngle(name))} eclipse={data.eclipse} brightness={brightness} angles={angles} hidden={hidden} onChange={onHiddenChange}/>
+      <AspectControls aspects={aspects} brightness={brightness} orbs={orbs} usualOrbs={usualOrbs} onOrbsChange={onOrbsChange} shown={shownAspects}
+        onToggleAll={on => onShownAspectsChange(on ? lastShownAspects.current : [])} onToggleType={toggleAspectType}/>
+      {stars.length > 0 && <StarControls stars={stars} brightness={brightness} hidden={hiddenStars} onChange={changeHiddenStars}
+        onToggleAll={on => onHiddenStarsChange(on ? lastHiddenStars.current : stars.map(star => star.name))}/>}
+      {data.points && <PointControls choice={pointChoice} onChange={onPointChoiceChange} onShow={name => onSelect(bodyKey(natal ? natalName(name) : name))} brightness={brightness}
+        noHorizon={angles ? null : dayOnly ? 'These need the time of birth, which is not known:' : 'These need a place, so they are not in the World view:'}/>}
+      <CometControls comets={data.comets || []} shown={comets} choice={cometChoice} onChange={onCometChoiceChange} passages={cometPassages} noneHere={moving.label !== 'Transits'} brightness={brightness}/>
+  </>
+
   return (
-    <section className="w-full">
-      <div className="relative z-20 flex flex-wrap items-start gap-x-2 mb-1" style={neutralPart(brightness)}>
-        <div className="menu-row relative flex items-center flex-wrap gap-x-5 lg:gap-x-2 xl:gap-x-[7px] gap-y-2">
-          <Choice name="View" options={dayOnly ? VIEWS_WITHOUT_TIME : VIEWS} value={view} onChange={onViewChange}/>
-          <ZodiacControls shown={showZodiac} onShownChange={setShowZodiac} seasonsShown={showSeasons} onSeasonsShownChange={setShowSeasons} zodiac={zodiac} onZodiacChange={onZodiacChange}/>
-          <MansionControls choice={mansionChoice} onChange={onMansionChoiceChange}/>
-          {angles && <HouseControls shown={housesOn} onShownChange={setHousesOn} system={houseSystem} systemShown={houseSystemShown} onSystemChange={onHouseSystemChange}/>}
-          <PlanetControls natal={natal} pair={pair} moving={moving} planets={data.planets.filter(({ name }) => angles || !movingAngle(name))} eclipse={data.eclipse} brightness={brightness} angles={angles} hidden={hidden} onChange={onHiddenChange}/>
-          <AspectControls aspects={aspects} brightness={brightness} orbs={orbs} usualOrbs={usualOrbs} onOrbsChange={onOrbsChange} shown={shownAspects}
-            onToggleAll={on => onShownAspectsChange(on ? lastShownAspects.current : [])} onToggleType={toggleAspectType}/>
-          {stars.length > 0 && <StarControls stars={stars} brightness={brightness} hidden={hiddenStars} onChange={changeHiddenStars}
-            onToggleAll={on => onHiddenStarsChange(on ? lastHiddenStars.current : stars.map(star => star.name))}/>}
-          {data.points && <PointControls choice={pointChoice} onChange={onPointChoiceChange} onShow={name => onSelect(bodyKey(natal ? natalName(name) : name))} brightness={brightness}
-            noHorizon={angles ? null : dayOnly ? 'These need the time of birth, which is not known:' : 'These need a place, so they are not in the World view:'}/>}
-          <CometControls comets={data.comets || []} shown={comets} choice={cometChoice} onChange={onCometChoiceChange} passages={cometPassages} noneHere={moving.label !== 'Transits'} brightness={brightness}/>
+    <section className={phone ? 'h-full flex flex-col' : 'w-full'}>
+      {phone ? menusOpen && <Sheet title="Wheel" brightness={brightness} onClose={onMenusClose}><div className="sheet-list">{menus}{menusEnd}</div></Sheet> : <>
+        <div className="relative z-20 flex flex-wrap items-start gap-x-2 mb-1" style={neutralPart(brightness)}>
+          <div className="menu-row relative flex items-center flex-wrap gap-x-5 lg:gap-x-2 xl:gap-x-[7px] gap-y-2">
+            {menus}
+          </div>
+          {/* It has no height: it stands at the end of the line of menus, or without room there hangs below them and the wheel stays where it is. */}
+          {corner && <div className="ms-auto h-0">{corner}</div>}
         </div>
-        {/* It has no height: it stands at the end of the line of menus, or without room there hangs below them and the wheel stays where it is. */}
-        {corner && <div className="ms-auto h-0">{corner}</div>}
-      </div>
-      {startCorner && <div className="relative z-[11] sm:h-0 mt-2 sm:mt-0" style={neutralPart(brightness)}><div className="sm:absolute start-0 top-1">{startCorner}</div></div>}
-      <div className="w-full max-w-[650px] mx-auto">
-        <div ref={place} className="mx-auto" style={{ width: wheelWidth(top) }}>
-          <svg ref={svg} viewBox="6 6 588 588" role="img" aria-label={t`${data.meta.zodiac === 'tropical' ? 'Tropical' : 'Sidereal'} cosmogram${angles ? ', Ascendant on the left' : ', without a place'}`} className="w-full h-auto overflow-visible select-none" style={{ WebkitTouchCallout: 'none' }}
+        {startCorner && <div className="relative z-[11] sm:h-0 mt-2 sm:mt-0" style={neutralPart(brightness)}><div className="sm:absolute start-0 top-1">{startCorner}</div></div>}
+      </>}
+      <div className={phone ? 'contents' : 'w-full max-w-[650px] mx-auto'}>
+        <div ref={place} className={phone ? 'relative flex-1 min-h-0' : 'mx-auto'} style={phone ? undefined : { width: wheelWidth(top) }}>
+          {phone && corner && <div className="absolute z-10 end-0 top-2" style={neutralPart(brightness)}>{corner}</div>}
+          <svg ref={svg} viewBox="6 6 588 588" role="img" aria-label={t`${data.meta.zodiac === 'tropical' ? 'Tropical' : 'Sidereal'} cosmogram${angles ? ', Ascendant on the left' : ', without a place'}`} className={(phone ? 'h-full' : 'h-auto') + ' w-full overflow-visible select-none'} style={{ WebkitTouchCallout: 'none' }}
             onClick={highlightAt} onPointerDown={press} onPointerMove={movePointer} onPointerUp={letGo} onPointerCancel={letGo} onLostPointerCapture={letGo}>
             <circle cx={CX} cy={CY} r={RING_OUTER_R} fill="none" stroke={line} strokeWidth="1"/>
             {showZodiac && <circle cx={CX} cy={CY} r={RING_INNER_R} fill="none" stroke={line} strokeWidth="1"/>}
@@ -996,19 +1006,29 @@ export default function CosmogramWheel({ data, natal, pair, dayOnly, outerDayOnl
             })}
           </svg>
         </div>
+        {phone && <div className="shrink-0 flex flex-wrap items-center justify-center gap-x-4 min-h-6 text-[11px] text-slate-200" style={neutralPart(brightness)}>
+          {latest ? <>
+            <button type="button" role="status" title="Read more" onClick={onTell} className="min-w-0 flex-1 truncate py-1 text-center underline underline-offset-4 decoration-slate-600">{latest}</button>
+            <button type="button" aria-label="Clear highlights" onClick={() => onHighlightedChange([])} className="shrink-0 w-10 h-7 flex items-center justify-center text-slate-400">
+              <svg viewBox="0 0 12 12" aria-hidden="true" className="w-2.5 h-2.5"><path d="M1 1l10 10M11 1L1 11" stroke="currentColor" strokeWidth="1.3"/></svg>
+            </button>
+          </> : <><span role="status" className="text-center">{skyNote}</span>{skyAction}</>}
+        </div>}
         <div className="relative z-10" style={neutralPart(brightness)}>{timeline}</div>
       </div>
-      <div className="flex flex-wrap items-center justify-center gap-x-4 mt-2 min-h-7 text-[11px] text-slate-300" style={neutralPart(brightness)}>
-        <span role="status" className="text-center">
-          {latest || skyNote || <span className="text-slate-500">{onPull && 'Drag a planet to move through time. '}Click a planet, aspect, star or sign to highlight it.</span>}
-        </span>
-        {latest && <button type="button" onClick={() => onHighlightedChange([])}
-          className="py-1.5 underline underline-offset-2 hover:text-slate-100">Clear highlights</button>}
-        {!latest && skyAction}
-      </div>
-      <div className="flex flex-wrap justify-center gap-x-4 gap-y-1 mt-1 min-h-3 text-[8px] tracking-wider text-slate-500 uppercase" style={neutralPart(brightness)}>
-        {shownAspects.map(type => <span key={type} className="flex items-center gap-1"><AspectSample type={type} brightness={brightness}/>{type}</span>)}
-      </div>
+      {!phone && <>
+        <div className="flex flex-wrap items-center justify-center gap-x-4 mt-2 min-h-7 text-[11px] text-slate-300" style={neutralPart(brightness)}>
+          <span role="status" className="text-center">
+            {latest || skyNote || <span className="text-slate-500">{onPull && 'Drag a planet to move through time. '}Click a planet, aspect, star or sign to highlight it.</span>}
+          </span>
+          {latest && <button type="button" onClick={() => onHighlightedChange([])}
+            className="py-1.5 underline underline-offset-2 hover:text-slate-100">Clear highlights</button>}
+          {!latest && skyAction}
+        </div>
+        <div className="flex flex-wrap justify-center gap-x-4 gap-y-1 mt-1 min-h-3 text-[8px] tracking-wider text-slate-500 uppercase" style={neutralPart(brightness)}>
+          {shownAspects.map(type => <span key={type} className="flex items-center gap-1"><AspectSample type={type} brightness={brightness}/>{type}</span>)}
+        </div>
+      </>}
     </section>
   )
 }
