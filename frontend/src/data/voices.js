@@ -14,7 +14,7 @@ const PROCESS = 'Rudhyar, Raël, Astrological Aspects, 1980'
 const HARMONY = 'Harmonice Mundi IV.5, 1619'
 const VISIONS = 'Visions, 1932'
 const TYPES = 'Birthtimes, 1983, ch. 1, 3'
-const DEAN = 'Geoffrey Dean, astrology-and-science.com' // tells of the results; the book of 1983 has none for the Sun
+const DEAN = 'Geoffrey Dean, astrology-and-science.com' // tells of these results; in the part of Birthtimes that we could read they are missing
 const MATRICES = 'Archai 1, 2009, pp. 58–59'
 
 const KEPLER_STRONGEST = 'For him an aspect is an angle between two rays that the soul feels as it feels harmony in music. This one is among the two strongest.'
