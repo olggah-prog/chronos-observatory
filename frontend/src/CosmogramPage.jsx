@@ -17,6 +17,8 @@ import EventsBeside from './components/EventsBeside'
 import LanguageChoice from './components/LanguageChoice'
 import PageLinks from './components/PageLinks'
 import PeopleBeside from './components/PeopleBeside'
+import PeriodsBeside from './components/PeriodsBeside'
+import PeriodsWindow from './components/PeriodsWindow'
 import PersonSearch from './components/PersonSearch'
 import ReturnChoice from './components/ReturnChoice'
 import SaveChart from './components/SaveChart'
@@ -34,7 +36,7 @@ import { cometName, shownComets } from './utils/comets'
 import { MOVING, canBePulled, chartOnWheel, movingAngle } from './utils/directions'
 import { NO_MANSIONS, shownMansions } from './utils/mansions'
 import { eclipseName } from './utils/eclipse'
-import { bodyKey, starKey } from './utils/highlight'
+import { aspectKey, bodyKey, starKey } from './utils/highlight'
 import { EVENTS, eventAddress, eventPlace } from './utils/history'
 import { chartAddress, isOwn as isOwnChart, loadCharts, saveChart } from './utils/people'
 import { POINT_ORB, pointConjunctions, shownPoints } from './utils/points'
@@ -362,7 +364,8 @@ export default function CosmogramPage() {
   const [globeOpen, setGlobeOpen] = useState(false) // the large globe with the eclipse
   const [seasonOpen, setSeasonOpen] = useState(false) // the large picture of solstices and equinoxes
   const [weatherOpen, setWeatherOpen] = useState(false) // the large window with the weather
-  const [besideId, setBeside] = useState(null) // what the upper rows have opened beside the wheel: 'weather', 'eclipse', 'season', 'cycles', 'hall', 'poles', 'jyotish', 'people', 'events', or 'first' or 'second' for whose chart it is
+  const [besideId, setBeside] = useState(null) // what the upper rows have opened beside the wheel: 'weather', 'eclipse', 'season', 'cycles', 'hall', 'poles', 'jyotish', 'people', 'events', 'periods', or 'first' or 'second' for whose chart it is
+  const [periodsOpen, setPeriodsOpen] = useState(false) // the large window with the life periods
   const [aboutOpen, setAboutOpen] = useState(null) // 'first' or 'second', the same large where there is no room beside
   const [peopleText, setPeopleText] = useState('') // what is searched for in the small window with people
   const [eventGroup, setEventGroup] = useState('') // and the kind of events in the other one
@@ -610,11 +613,11 @@ export default function CosmogramPage() {
   }
 
   // `kind` is what is to move around the birth chart, one of MOVING.
-  function changeMode(next, kind = 'transits') {
+  function changeMode(next, kind = 'transits', keepForm = false) {
     if (next === mode) return
     if (next === 'transits') {
       // Both dates are there to be changed at once. After a return they are known.
-      if (!shownReturn) setFormOpen(true)
+      if (!shownReturn && !keepForm) setFormOpen(true)
       const birth = firstIsComplete() && momentOfForm()
       if (!birth) return
       chooseMoving(kind)
@@ -635,6 +638,32 @@ export default function CosmogramPage() {
     if (secondComplete && firstIsComplete()) return showPair(momentOfForm(), secondRecord())
     setFormOpen(true)
     if (natal) showBirthAlone()
+  }
+
+  // The life periods are transits, so they need a birth chart. When it is the sky of today, the form opens for the birth date.
+  function showPeriods() {
+    if (hasTransits && beside === 'periods') return closeBeside()
+    if (!hasTransits) changeMode('transits', 'transits', birthInstant != null && Math.abs(birthInstant - Date.now()) > 86400000)
+    if (skyBeside.fits) setBeside('periods')
+    else setPeriodsOpen(true)
+  }
+
+  // To a day of a period, with its aspect lit up on the wheel.
+  function goToPeriod(instant, { body, aspect, point }) {
+    if (moving !== 'transits') chooseMoving('transits')
+    jumpTo(instant)
+    const key = aspectKey({ type: aspect, planet1: body, planet2: ANGLE_NAMES.includes(point) ? point : natalName(point) })
+    setSelectedKey(key)
+    setHighlighted([key])
+  }
+
+  async function loadPeriods(start, end, signal) {
+    const iso = instant => new Date(instant).toISOString().replace('Z', '+00:00')
+    const { lat, lon, placeUnknown, timeUnknown } = natal.moment
+    const params = { birth: iso(birthInstant), start: iso(start), end: iso(end), zodiac: natal.data.meta.zodiac, has_time: !timeUnknown, ...(!placeUnknown && { lat, lon }) }
+    const response = await fetch(`${API_BASE}/api/periods?${new URLSearchParams(params)}`, { signal })
+    if (!response.ok) throw new Error('Periods not found')
+    return (await response.json()).periods
   }
 
   // A person chosen in one of the two rows of a synastry.
@@ -1377,10 +1406,14 @@ export default function CosmogramPage() {
 
   // The upper row opens things beside the wheel, and again closes them. Where there is no room, they open large.
   const about = { first: person, second: natal?.second?.person ? natal.second : null } // of whom there is something to tell
-  const beside = skyBeside.fits && data && (besideId in about ? about[besideId] : !isPair) ? besideId : null
+  const beside = skyBeside.fits && data && (besideId in about ? about[besideId] : besideId === 'periods' ? hasTransits : !isPair) ? besideId : null
   const besideOr = (id, openLarge) => skyBeside.fits ? () => setBeside(beside === id ? null : id) : openLarge
   const closeBeside = () => setBeside(null)
   const cycleProps = data && { instant: Date.parse(data.timestamp_utc), zodiac: data.meta.zodiac, clock: line.clock, brightness, loadCycle, onPick: jumpTo }
+
+  const periodProps = hasTransits && {
+    name: person?.person.name, birth: birthInstant, instant: Date.parse(data.timestamp_utc), zodiac: natal.data.meta.zodiac, clock: line.clock, dayOnly, brightness, disabled: loading, load: loadPeriods, onPick: goToPeriod,
+  }
 
   // Those whose names stand in the line at the top.
   const onLine = (id, record, name, clear) => ({
@@ -1524,7 +1557,7 @@ export default function CosmogramPage() {
           </div>
           {formFloats && error && <div className="sm:col-span-2 lg:col-span-6 text-red-300 text-xs">{error}</div>}
         </form>
-        <TransitBar mode={mode} natal={natal} moving={moving} disabled={loading || !ready} onChange={changeMode} onMovingChange={changeMoving} brightness={brightness}>
+        <TransitBar mode={mode} natal={natal} moving={moving} disabled={loading || !ready} onChange={changeMode} onMovingChange={changeMoving} periodsShown={beside === 'periods'} onPeriods={showPeriods} brightness={brightness}>
           {data && !isPair && <EventBar instant={Date.parse(data.timestamp_utc)} place={line.clock} disabled={loading} searching={searching} onEvent={goToEvent} onSeason={besideOr('season', () => setSeasonOpen(true))} seasonShown={beside === 'season'}
             loadEclipses={loadEclipses} onPickEclipse={goToEclipse}
             horizon={!caption.placeUnknown} stars={stars} loadParans={async (...span) => (await loadFromHorizon('parans', ...span)).parans} onPickParan={goToParan}
@@ -1590,6 +1623,7 @@ export default function CosmogramPage() {
               {beside in about && aboutChart(beside)}
               {beside === 'people' && <PeopleBeside text={peopleText} onTextChange={setPeopleText} shown={person?.person?.id} disabled={loading} onPick={id => showFound(() => findPerson(id))} onHide={closeBeside}/>}
               {beside === 'events' && <EventsBeside group={eventGroup} onGroupChange={setEventGroup} shown={person?.event?.id} disabled={loading} onPick={id => showFound(() => findEvent(id))} onHide={closeBeside}/>}
+              {beside === 'periods' && <PeriodsBeside key={birthInstant} {...periodProps} onOpen={() => setPeriodsOpen(true)} onHide={closeBeside}/>}
               <Suspense fallback={null}>
                 {beside === 'cycles' && <CyclesBeside {...cycleProps} onHide={closeBeside}/>}
                 {beside === 'hall' && <HallBeside chart={hallChart} brightness={brightness} loadYear={loadSkyYear} loadCycle={loadChineseYears} onOpen={id => id ? hall.open(id) : hall.enter()} onHide={closeBeside}/>}
@@ -1633,6 +1667,7 @@ export default function CosmogramPage() {
           </div>
         )}
         {data && !skyBeside.fits && about[aboutOpen] && aboutChart(aboutOpen, true)}
+        {periodsOpen && hasTransits && <PeriodsWindow {...periodProps} onClose={() => setPeriodsOpen(false)}/>}
         {sky && skyOpen && <Suspense fallback={null}><RealSkyWindow {...sky} pointed={pointed} onShowChange={setSkyShow} onPick={jumpTo} onClose={() => setSkyOpen(false)}/></Suspense>}
         {jyotish.isOpen && jyotishBirth && <Suspense fallback={null}><JyotishWindow birth={jyotishBirth} day={jyotishDay} nakshatras={data.mansions.indian} brightness={brightness}
           load={loadJyotish} loadDays={(from, days) => askJyotish('jyotish/days', { days }, from)}

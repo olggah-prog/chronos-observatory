@@ -654,6 +654,17 @@ To add a comet: a line in `COMETS` of `tools/build_comet_data.py`, run it, then 
 - In "One chart" the return stands alone, with houses for the place of birth; in "Transits" it stands around the birth chart. Changing between the two
   keeps the return, and the form stays with the birth. Without transits the birth is the moment the chart was calculated for (`origin`).
 
+## Life periods
+
+- "Life periods" at the end of the "Forecasts" list: the transits of Saturn, Uranus, Neptune and Pluto to a birth chart on a strip of years (`LifePeriods.jsx`; beside the wheel in
+  `PeriodsBeside.jsx` with 4 years, large in `PeriodsWindow.jsx` with 12). It needs a birth chart, so it switches transits on. A click on a date moves the chart there and lights the aspect up.
+- `periods.py` (`/api/periods`): a period goes from the first day within 1° of the exact aspect to the last one, with all the passes that the retrograde motion makes, so three passes are one period.
+  `visits` are the times within the orb, `passes` the exact moments, and `nearest` stands for them when the planet turns back before the exact place.
+- As on the wheel, the angles take part only in conjunctions. Without the hour of birth the Moon and the angles are left out. The zodiac is that of the chart, so the Saturn return is at the same moments as in `returns.py`.
+- An answer for 30 years takes the server 1 to 2 seconds, most of it for the nutation. So the page asks for one at a time, and not for years that are only passed by.
+- What the planets mean: `data/archetypes.js`, shared with the ages of history, and `data/facts.js`. The words are ours, after ideas of Grof and Tarnas. Keep them to the theme of a time: no events foretold, nothing
+  about anybody's mental health, and no text from their books. The ages in `utils/periods.js` are checked in `tests/test_periods.py`.
+
 ## The cycle of Jupiter and Saturn
 
 - In the cards of Jupiter and Saturn, below the figure of the planet: the great conjunctions joined in their order, as in Kepler's drawing. A click opens the window

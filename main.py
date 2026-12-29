@@ -24,6 +24,7 @@ from names import cities_named, name_birthplace, name_people, name_places, peopl
 from people_search import find_people, person_details
 from planet_cycle import planet_cycle
 from real_sky import real_sky
+from periods import ORB as PERIOD_ORB, list_periods
 from returns import find_return, list_returns
 from risings import heliacal_left_out, list_parans, list_risings
 from sky_engine import OUT_OF_CALENDAR, FIRST_MOMENT, LAST_MOMENT, SUPPORTED_ZODIACS, find_eclipse, find_season, list_eclipses, get_sky_snapshot, get_cosmogram_snapshot, moment_when_moved
@@ -290,6 +291,23 @@ def planet_returns(
     """All moments of that time, after the birth, when the body is back at the place that it had then."""
     try:
         return {"returns": list_returns(_parse_moment(birth), body, _parse_moment(start), _parse_moment(end), zodiac)}
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
+
+
+@app.get("/api/periods")
+def life_periods(
+    birth: str = Query(..., description="Moment of birth, in ISO 8601 with a timezone."),
+    start: str = Query(..., description="Beginning of the time to look at, in ISO 8601 with a timezone."),
+    end: str = Query(..., description="End of it, about 120 years later at most."),
+    lat: Optional[float] = Query(None, ge=-90, le=90, description="Latitude of the birthplace; without a place there are no angles."),
+    lon: Optional[float] = Query(None, ge=-180, le=180),
+    zodiac: str = Query("sidereal", description="Zodiac: sidereal (Fagan/Bradley) or tropical."),
+    has_time: bool = Query(True, description="False when the hour of birth is not known: then the Moon and the angles are left out."),
+):
+    """When Saturn, Uranus, Neptune and Pluto stand in aspect to the planets and angles of a birth chart."""
+    try:
+        return {"orb": PERIOD_ORB, "periods": list_periods(_parse_moment(birth), _parse_moment(start), _parse_moment(end), lat, lon, zodiac, has_time)}
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc))
 
