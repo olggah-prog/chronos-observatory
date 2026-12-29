@@ -685,6 +685,17 @@ To add a comet: a line in `COMETS` of `tools/build_comet_data.py`, run it, then 
   less than 2 for the other pairs, and by hours since 1600. The page says so for the first three.
 - Neptune and Pluto always meet in the same place, so their figure puts each earlier meeting nearer to the middle (`inward`).
 
+## The spirit of the times
+
+- The third part of "Cycles" (`SpiritOfTimes.jsx`, `utils/spirit.js`): the five great aspects that Jupiter to Pluto have with each other in a chosen year, on a ribbon of 60 years and in a list. An unfolded
+  aspect tells what tradition sees in the two planets, when it was exact, and what happened in those years. The year does not move the chart; a click on an exact date or on an event with a known moment does.
+  The aspects of Jupiter are short and many, so they are hidden until asked for.
+- `frontend/src/data/slow_aspects.json` is made by `python -m tools.build_slow_aspects` (some minutes). An aspect lasts from the first day within its orb to the last one, also when the planets leave the orb for some months in between.
+  The orbs are our own choice: 15° for conjunction and opposition, 10° for square and trine, 6° for sextile. They are in the tool and in `utils/spirit.js`, and do not follow the Aspects menu.
+  With 15° the conjunction of Uranus and Pluto lasts from 1960 to 1972, the years that Stanislav Grof gives.
+- `frontend/src/data/times.json` has wider movements, by years only; the events of people come from `history.json`. It is one list for all aspects, so an event stands under each aspect that lasted then. Do not add events to fit an aspect.
+- The page says that the meanings are tradition and not proven fact; keep it so. The texts are our own, not those of Grof or Tarnas.
+
 ## Eclipses on the globe
 
 - While there is an eclipse in the chart, a small globe beside the wheel shows where on the Earth it is seen; a click opens a large one
