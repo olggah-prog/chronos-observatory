@@ -1,14 +1,14 @@
 import { useSize } from '../hooks/useSize'
 import { yearName } from '../utils/calendar'
-import { ELEMENTS, ELEMENT_COLOR, FIRST_TIME, LAST_TIME, meetings, signOf } from '../utils/greatConjunctions'
+import { ELEMENTS, ELEMENT_COLOR, FIRST_TIME, LAST_TIME, signOf } from '../utils/pairCycle'
 
 const ROW = 11
 const EDGE = 8 // half of the thumb of the slider, which cannot go beyond the ends
 const MARKS = [-2999, -1999, -999, 1, 1000, 2000]
 const FEW_MARKS = [-2999, -999, 1000] // where there is little room
 
-/** All meetings of 7000 years, each in the row of its element, and a slider over them. `play` is from usePlay(), from FIRST_TIME to LAST_TIME. */
-export default function ElementAges({ play, zodiac, text }) {
+/** All `meetings` of a cycle in 7000 years, each in the row of its element, and a slider over them. `play` is from usePlay(), from FIRST_TIME to LAST_TIME. */
+export default function MeetingsStrip({ meetings, play, zodiac, text }) {
   const [box, width] = useSize()
   const x = part => EDGE + part * (width - 2 * EDGE)
   const partOf = time => (time - FIRST_TIME) / (LAST_TIME - FIRST_TIME)

@@ -61,6 +61,8 @@ const HallBeside = lazy(() => import('./components/HallBeside'))
 const JyotishBeside = lazy(() => import('./components/JyotishBeside'))
 const PoleStarsBeside = lazy(() => import('./components/PoleStarsBeside'))
 const PoleStarsWindow = lazy(() => import('./components/PoleStarsWindow'))
+const CyclesBeside = lazy(() => import('./components/CyclesBeside')) // with the tables of 7000 years
+const CyclesWindow = lazy(() => import('./components/CyclesWindow'))
 const JyotishWindow = lazy(() => import('./components/JyotishWindow'))
 const RealSkyWindow = lazy(() => import('./components/RealSkyWindow'))
 
@@ -355,11 +357,12 @@ export default function CosmogramPage() {
   const hall = useHall()
   const jyotish = useAddress('/jyotish')
   const poles = useAddress('/pole-stars')
+  const cycles = useAddress('/cycles')
   const [polesInEgypt, setPolesInEgypt] = useState(false) // the large picture opens at the age of the first pyramids
   const [globeOpen, setGlobeOpen] = useState(false) // the large globe with the eclipse
   const [seasonOpen, setSeasonOpen] = useState(false) // the large picture of solstices and equinoxes
   const [weatherOpen, setWeatherOpen] = useState(false) // the large window with the weather
-  const [besideId, setBeside] = useState(null) // what the upper rows have opened beside the wheel: 'weather', 'eclipse', 'season', 'hall', 'poles', 'jyotish', 'people', 'events', or 'first' or 'second' for whose chart it is
+  const [besideId, setBeside] = useState(null) // what the upper rows have opened beside the wheel: 'weather', 'eclipse', 'season', 'cycles', 'hall', 'poles', 'jyotish', 'people', 'events', or 'first' or 'second' for whose chart it is
   const [aboutOpen, setAboutOpen] = useState(null) // 'first' or 'second', the same large where there is no room beside
   const [peopleText, setPeopleText] = useState('') // what is searched for in the small window with people
   const [eventGroup, setEventGroup] = useState('') // and the kind of events in the other one
@@ -1375,6 +1378,7 @@ export default function CosmogramPage() {
   const beside = skyBeside.fits && data && (besideId in about ? about[besideId] : !isPair) ? besideId : null
   const besideOr = (id, openLarge) => skyBeside.fits ? () => setBeside(beside === id ? null : id) : openLarge
   const closeBeside = () => setBeside(null)
+  const cycleProps = data && { instant: Date.parse(data.timestamp_utc), zodiac: data.meta.zodiac, clock: line.clock, brightness, loadCycle, onPick: jumpTo }
 
   // Those whose names stand in the line at the top.
   const onLine = (id, record, name, clear) => ({
@@ -1523,9 +1527,9 @@ export default function CosmogramPage() {
             loadEclipses={loadEclipses} onPickEclipse={goToEclipse}
             horizon={!caption.placeUnknown} stars={stars} loadParans={async (...span) => (await loadFromHorizon('parans', ...span)).parans} onPickParan={goToParan}
             loadRisings={(...span) => loadFromHorizon('risings', ...span)} onPickRising={({ body, utc, said }) => goToRising(utc, [{ name: body, said }])} brightness={brightness}>
-            <PageLinks beside={beside} open={{ hall: besideOr('hall', hall.enter), poles: besideOr('poles', () => openPoles(false)), jyotish: besideOr('jyotish', jyotish.enter), people: besideOr('people'), events: besideOr('events'), comets: false }}/>
+            <PageLinks beside={beside} open={{ cycles: besideOr('cycles', cycles.enter), hall: besideOr('hall', hall.enter), poles: besideOr('poles', () => openPoles(false)), jyotish: besideOr('jyotish', jyotish.enter), people: besideOr('people'), events: besideOr('events'), comets: false }}/>
           </EventBar>}
-          {(!data || isPair) && <PageLinks open={{ hall: !isPair && hall.enter, poles: false, jyotish: false, ...((data || loading) && { comets: false }) }}/>}
+          {(!data || isPair) && <PageLinks open={{ cycles: false, hall: !isPair && hall.enter, poles: false, jyotish: false, ...((data || loading) && { comets: false }) }}/>}
         </TransitBar>
         {error && !formFloats && <div className="mt-4 p-3 border border-red-400/20 bg-red-400/5 text-red-300 text-xs">{error}</div>}
 
@@ -1585,6 +1589,7 @@ export default function CosmogramPage() {
               {beside === 'people' && <PeopleBeside text={peopleText} onTextChange={setPeopleText} shown={person?.person?.id} disabled={loading} onPick={id => showFound(() => findPerson(id))} onHide={closeBeside}/>}
               {beside === 'events' && <EventsBeside group={eventGroup} onGroupChange={setEventGroup} shown={person?.event?.id} disabled={loading} onPick={id => showFound(() => findEvent(id))} onHide={closeBeside}/>}
               <Suspense fallback={null}>
+                {beside === 'cycles' && <CyclesBeside {...cycleProps} onHide={closeBeside}/>}
                 {beside === 'hall' && <HallBeside chart={hallChart} brightness={brightness} loadYear={loadSkyYear} loadCycle={loadChineseYears} onOpen={id => id ? hall.open(id) : hall.enter()} onHide={closeBeside}/>}
                 {beside === 'poles' && <PoleStarsBeside year={dateOf(caption.local).year} onOpen={openPoles} onHide={closeBeside}/>}
                 {beside === 'jyotish' && <JyotishBeside birth={jyotishBirth} day={jyotishDay} nakshatras={data.mansions.indian} brightness={brightness} load={loadJyotish} onOpen={jyotish.enter} onHide={closeBeside}/>}
@@ -1630,6 +1635,7 @@ export default function CosmogramPage() {
         {jyotish.isOpen && jyotishBirth && <Suspense fallback={null}><JyotishWindow birth={jyotishBirth} day={jyotishDay} nakshatras={data.mansions.indian} brightness={brightness}
           load={loadJyotish} loadDays={(from, days) => askJyotish('jyotish/days', { days }, from)}
           onPick={instant => natal ? jumpTo(instant) : showTransits(instant)} onClose={jyotish.leave}/></Suspense>}
+        {cycles.isOpen && data && !isPair && <Suspense fallback={null}><CyclesWindow {...cycleProps} onClose={cycles.leave}/></Suspense>}
         {poles.isOpen && data && !isPair && <Suspense fallback={null}><PoleStarsWindow year={dateOf(caption.local).year} egypt={polesInEgypt} brightness={brightness}
           onPick={year => jumpTo(moveTime(Date.parse(data.timestamp_utc), 'year', year - dateOf(caption.local).year, line.clock))} onClose={poles.leave}/></Suspense>}
         {hall.isOpen && <Suspense fallback={null}><AncientSkiesHall hall={hall} onLeave={keepForReload} chart={hallChart} note={loading ? 'Calculating…' : error || (isPair ? 'Choose one chart on the cosmogram first' : 'Choose a city on the cosmogram first')}

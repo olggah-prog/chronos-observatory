@@ -32,6 +32,10 @@
       "destination": "/index.html"
     },
     {
+      "source": "/cycles",
+      "destination": "/index.html"
+    },
+    {
       "source": "/pole-stars",
       "destination": "/index.html"
     }

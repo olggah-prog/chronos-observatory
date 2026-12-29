@@ -657,12 +657,22 @@ To add a comet: a line in `COMETS` of `tools/build_comet_data.py`, run it, then 
 ## The cycle of Jupiter and Saturn
 
 - In the cards of Jupiter and Saturn, below the figure of the planet: the great conjunctions joined in their order, as in Kepler's drawing. A click opens the window
-  (`components/JupiterSaturnWindow.jsx`) with the phases of the cycle, the ages of the elements and all 353 meetings from 4000 BC to 2999 on a strip.
-- `frontend/src/data/great_conjunctions.json` is made by `tools/build_great_conjunctions.py` (about a minute) from our own ephemeris, so the page needs nothing from the server.
-  Build it again when the ephemeris, delta T or the ayanamsha changes; `tests/test_great_conjunctions.py` compares them.
+  (`components/PairCycleWindow.jsx`) with the phases of the cycle, the ages of the elements and all 353 meetings from 4000 BC to 2999 on a strip.
+- `frontend/src/data/great_conjunctions.json` is made by `tools/build_planet_meetings.py` (a few minutes, with the other pairs) from our own ephemeris, so the page needs nothing from the server.
+  Build it again when the ephemeris, delta T or the ayanamsha changes; `tests/test_planet_meetings.py` compares them.
 - A meeting is the same ecliptic longitude. With three in one cycle the middle one stands for them in the drawing and on the strip, and squares and oppositions can come up to five times.
 - An age begins with the first two meetings in a row in a new element. That is our rule; in the tropical zodiac it gives the usual 1603, 1842 and 2020. The sidereal zodiac has other
   ages (earth since 1961, air from 2199), so the window has a choice, which begins with the zodiac of the chart.
+
+## The cycles
+
+- "Cycles" of the upper row (`CycleList.jsx`, beside the wheel in `CyclesBeside.jsx`, over the page at `/cycles` in `CyclesWindow.jsx`) has every two of Jupiter, Saturn, Uranus, Neptune and Pluto,
+  with the place of the chart's moment between two conjunctions, and under "One planet" the figures that are also in the cards of the planets. The cards of Jupiter and Saturn keep their own way to the cycle.
+- `frontend/src/data/planet_meetings.json` has the other nine pairs, in the form of `great_conjunctions.json` and from the same tool. It is loaded only when the cycles are opened (`utils/pairCycles.js`);
+  the cards load only Jupiter and Saturn (`utils/greatConjunctions.js`). `components/PairNotes.jsx` tells about each pair; its numbers are checked in the tests.
+- How sure the dates are: DE406 (1997) and DE441 (2020) of JPL, compared at the meetings, differ by up to 7 days before our era for Neptune and Pluto, 6 for Uranus and Pluto, 3 for Uranus and Neptune,
+  less than 2 for the other pairs, and by hours since 1600. The page says so for the first three.
+- Neptune and Pluto always meet in the same place, so their figure puts each earlier meeting nearer to the middle (`inward`).
 
 ## Eclipses on the globe
 

@@ -1,6 +1,7 @@
 import { openHere } from '../hooks/useHall'
 
 const PAGES = [
+  { id: 'cycles', href: '/cycles', name: 'Cycles', about: 'The cycles of Jupiter, Saturn, Uranus, Neptune and Pluto, and the figure of each planet' },
   { id: 'hall', href: '/ancient-skies', name: 'Ancient skies', about: 'Old instruments of the world, set for the chart' },
   { id: 'poles', href: '/pole-stars', name: 'Pole stars', about: 'The pole stars of all ages, Sirius and Egypt' },
   { id: 'jyotish', href: '/jyotish', name: 'Jyotish', about: 'The chart in the manner of India, with the periods of the planets' },

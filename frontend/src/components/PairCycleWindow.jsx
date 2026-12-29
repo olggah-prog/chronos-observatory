@@ -2,23 +2,18 @@ import { useEffect, useRef, useState } from 'react'
 import { usePlay } from '../hooks/usePlay'
 import { neutralPart } from '../utils/brightness'
 import { dateName, dateOf, yearName } from '../utils/calendar'
-import { AGES, ELEMENT_COLOR, FIRST_TIME, LAST_TIME, PHASES, meetingAt, meetings, phaseAt, signOf } from '../utils/greatConjunctions'
+import { ELEMENT_COLOR, FIRST_TIME, LAST_TIME, PHASES, meetingAt, phaseAt, signOf } from '../utils/pairCycle'
 import { localTime } from '../utils/time'
 import Choice from './Choice'
-import ElementAges from './ElementAges'
-import TrigonFigure from './TrigonFigure'
+import MeetingsFigure from './MeetingsFigure'
+import MeetingsStrip from './MeetingsStrip'
+import PairNotes from './PairNotes'
 import { t } from '../i18n'
 
 const PLAY_TIME = 70000 // ms for the 7000 years
-const PHASE_NAME = { at: 'Conjunction', square: 'Jupiter 90° ahead', opposition: 'Opposition', last: 'Jupiter 90° behind' }
+const MANY = 5 // so many dates of one phase are named, and of more only the first and the last
 const ZODIACS = [{ value: 'sidereal', label: 'Sidereal' }, { value: 'tropical', label: 'Tropical' }]
-const TURN = { tropical: 800, sidereal: 880 } // years until the meetings are back in the same element
-const LINK = 'underline underline-offset-2 hover:text-white'
 const DATE = 'underline underline-offset-2 decoration-slate-600 hover:text-white'
-const SOURCES = [
-  ['Kepler’s drawing', 'https://www.lindahall.org/about/news/scientist-of-the-day/johannes-kepler-3/'],
-  ['Abu Ma’shar', 'https://iranicaonline.org/articles/abu-masar-jafar-b'],
-]
 
 const partOf = instant => Math.max(0, Math.min(1, (instant - FIRST_TIME) / (LAST_TIME - FIRST_TIME)))
 
@@ -27,29 +22,33 @@ function degreeText(longitude) {
   return `${Math.floor(minutes / 60)}°${String(minutes % 60).padStart(2, '0')}′`
 }
 
-function Meeting({ meeting, next, instant, zodiac, clock, onGo }) {
+function Meeting({ fast, slow, meeting, next, instant, zodiac, clock, onGo }) {
   const sign = signOf(meeting.place[zodiac])
   const date = time => dateName(localTime(time, clock))
   const current = phaseAt(meeting, instant)
-  const rows = [...PHASES.map((phase, i) => ({ name: PHASE_NAME[phase], times: meeting[phase], isNow: i === current })), next && { name: 'Next conjunction', times: next.at }]
+  const nameOf = { at: 'Conjunction', square: t`${fast} 90° ahead`, opposition: 'Opposition', last: t`${fast} 90° behind` }
+  const rows = [...PHASES.map((phase, i) => ({ name: nameOf[phase], times: meeting[phase], isNow: i === current })), next && { name: 'Next conjunction', times: next.at }]
   return <>
     <p className="text-[17px] tracking-[0.06em] text-white tabular-nums">{date(meeting.time)}</p>
     <p className="mt-1 text-[13px] text-slate-200 tabular-nums">{sign.name} <bdi dir="ltr">{degreeText(meeting.place[zodiac])}</bdi> · <span style={{ color: ELEMENT_COLOR[sign.element] }}>{sign.element}</span></p>
     <p className="mt-1 text-[12px] leading-relaxed text-slate-400 lg:min-h-[2.5rem]">{meeting.at.length > 1 ? 'Three conjunctions in one cycle: the Earth overtook both planets just then, and they seemed to go backwards.'
-      : t`Jupiter passed ${meeting.apart[0].toFixed(2)}° from Saturn.`}</p>
+      : t`${fast} passed ${meeting.apart[0].toFixed(2)}° from ${slow}.`}</p>
     <dl className="mt-3 text-[12px]">
       {rows.filter(row => row?.times.length).map(({ name, times, isNow }) => (
         <div key={name} className={'grid grid-cols-[8.5rem_minmax(0,1fr)] gap-3 px-2 py-1 rounded ' + (isNow ? 'bg-white/10 text-white' : 'text-slate-300')}>
           <dt className="first-letter:uppercase">{name}</dt>
-          <dd className="flex flex-wrap gap-x-3 tabular-nums">{times.map(time => <button key={time} type="button" onClick={() => onGo(time)} className={DATE}>{date(time)}</button>)}</dd>
+          <dd className="flex flex-wrap gap-x-3 tabular-nums">{(times.length > MANY ? [times[0], times.at(-1)] : times).map((time, i) => (
+            <span key={time}>{i > 0 && times.length > MANY && '… '}<button type="button" onClick={() => onGo(time)} className={DATE}>{date(time)}</button></span>
+          ))}</dd>
         </div>
       ))}
     </dl>
   </>
 }
 
-function Ages({ index, zodiac, onGo }) {
-  const ages = AGES[zodiac]
+function Ages({ cycle, index, zodiac, onGo }) {
+  const { meetings } = cycle
+  const ages = cycle.ages[zodiac]
   const now = ages.findIndex(({ last }) => index <= last)
   const from = Math.max(0, Math.min(ages.length - 4, now - 1))
   const yearAt = i => yearName(dateOf(meetings[i].time).year)
@@ -69,20 +68,21 @@ function Ages({ index, zodiac, onGo }) {
 }
 
 /**
- * The great conjunctions through 7000 years: the triangle that they draw on the zodiac, the phases of the cycle at the chosen time and the ages of
- * the elements. It opens at `instant`. `onPick(instant)`, if there is one, moves the chart.
+ * The meetings of two slow planets through 7000 years: the figure that they draw on the zodiac, the phases of the cycle at the chosen time and, for
+ * Jupiter and Saturn, the ages of the elements. `cycle` is from makeCycle(). It opens at `instant`. `onPick(instant)`, if there is one, moves the chart.
  */
-export default function JupiterSaturnWindow({ instant, zodiac: chartZodiac, clock, brightness, onPick, onClose }) {
+export default function PairCycleWindow({ cycle, instant, zodiac: chartZodiac, clock, brightness, onPick, onClose }) {
   const dialog = useRef(null)
   const frame = useRef(null)
   const [size, setSize] = useState(0)
   const [zodiac, setZodiac] = useState(chartZodiac)
   const play = usePlay(partOf(instant), PLAY_TIME)
   const shown = play.moved ? FIRST_TIME + play.part * (LAST_TIME - FIRST_TIME) : instant
-  const index = meetingAt(shown)
+  const { fast, slow, meetings, ages } = cycle
+  const index = meetingAt(cycle, shown)
   const date = dateName(localTime(shown, clock))
   const goTo = time => play.move(partOf(time))
-  const title = t('Jupiter and Saturn')
+  const title = ages ? t('Jupiter and Saturn') : t`${fast} and ${slow}`
 
   useEffect(() => {
     dialog.current.showModal()
@@ -111,20 +111,18 @@ export default function JupiterSaturnWindow({ instant, zodiac: chartZodiac, cloc
         </div>
         <div className="flex-1 min-h-0 grid grid-cols-1 gap-5 lg:gap-8 px-4 sm:px-6 lg:grid-cols-[minmax(0,1fr)_25rem]">
           <div ref={frame} className="min-h-0 min-w-0 flex items-center justify-center lg:overflow-hidden">
-            {size > 0 && <TrigonFigure index={index} zodiac={zodiac} size={size} label={t`Meetings of Jupiter and Saturn on the zodiac up to ${date}`}/>}
+            {size > 0 && <MeetingsFigure cycle={cycle} index={index} zodiac={zodiac} size={size} label={t`${title}: their meetings on the zodiac up to ${date}`}/>}
           </div>
           <div className="min-h-0 lg:overflow-y-auto lg:pe-2">
             <div className="lg:min-h-full lg:flex lg:flex-col lg:justify-center">
-              <Meeting meeting={meetings[index]} next={meetings[index + 1]} instant={shown} zodiac={zodiac} clock={clock} onGo={goTo}/>
-              <Ages index={index} zodiac={zodiac} onGo={goTo}/>
-              <p className="mt-3 text-[11px] leading-relaxed text-slate-400">Jupiter overtakes Saturn once in about 20 years, each time about 117° back along the zodiac. Three meetings make almost a triangle, in signs of one element. The triangle turns slowly, and after two centuries or so it comes to the next element. {t`In this zodiac it is back in the same one after about ${TURN[zodiac]} years.`}</p>
-              <p className="mt-2 text-[11px] leading-relaxed text-slate-400">Astrologers of Sasanian Iran and Baghdad read the rise and fall of dynasties from these meetings. Kepler drew the triangle in his book on the new star of 1604. An age is counted here from the first two meetings in a row in a new element.{' '}
-                {SOURCES.map(([name, url], i) => <span key={url}>{i > 0 && ' · '}<a href={url} target="_blank" rel="noreferrer" className={LINK}>{name}</a></span>)}</p>
+              <Meeting fast={fast} slow={slow} meeting={meetings[index]} next={meetings[index + 1]} instant={shown} zodiac={zodiac} clock={clock} onGo={goTo}/>
+              {ages && <Ages cycle={cycle} index={index} zodiac={zodiac} onGo={goTo}/>}
+              <PairNotes id={cycle.id} zodiac={zodiac}/>
             </div>
           </div>
         </div>
         <div className="sticky bottom-0 bg-[#050b14] px-4 sm:px-6 pt-3 pb-3 sm:pb-4">
-          <ElementAges play={play} zodiac={zodiac} text={date}/>
+          <MeetingsStrip meetings={meetings} play={play} zodiac={zodiac} text={date}/>
           <div className="mt-2 flex flex-wrap items-center justify-center gap-x-5 gap-y-1">
             <Choice name="Zodiac" options={ZODIACS} value={zodiac} onChange={setZodiac}/>
             {onPick && <button type="button" disabled={!play.moved} onClick={() => { onPick(Math.round(shown / 60000) * 60000); dialog.current.close() }}
