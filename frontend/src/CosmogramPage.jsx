@@ -1576,8 +1576,9 @@ export default function CosmogramPage() {
           {data && !isPair && <EventBar instant={Date.parse(data.timestamp_utc)} place={line.clock} disabled={loading} searching={searching} onEvent={goToEvent} onSeason={besideOr('season', () => setSeasonOpen(true))} seasonShown={beside === 'season'}
             loadEclipses={loadEclipses} onPickEclipse={goToEclipse}
             horizon={!caption.placeUnknown} stars={stars} loadParans={async (...span) => (await loadFromHorizon('parans', ...span)).parans} onPickParan={goToParan}
-            loadRisings={(...span) => loadFromHorizon('risings', ...span)} onPickRising={({ body, utc, said }) => goToRising(utc, [{ name: body, said }])} brightness={brightness}>
-            <PageLinks beside={beside} open={{ cycles: besideOr('cycles', cycles.enter), hall: besideOr('hall', hall.enter), poles: besideOr('poles', () => openPoles(false)), jyotish: besideOr('jyotish', jyotish.enter), people: besideOr('people'), events: besideOr('events'), comets: false }}/>
+            loadRisings={(...span) => loadFromHorizon('risings', ...span)} onPickRising={({ body, utc, said }) => goToRising(utc, [{ name: body, said }])} brightness={brightness}
+            first={<PageLinks label="People and events" only={['people', 'events']} beside={beside} open={{ people: besideOr('people'), events: besideOr('events') }}/>}>
+            <PageLinks beside={beside} open={{ cycles: besideOr('cycles', cycles.enter), hall: besideOr('hall', hall.enter), poles: besideOr('poles', () => openPoles(false)), jyotish: besideOr('jyotish', jyotish.enter), people: false, events: false, comets: false }}/>
           </EventBar>}
           {(!data || isPair) && <PageLinks open={{ cycles: false, hall: !isPair && hall.enter, poles: false, jyotish: false, ...((data || loading) && { comets: false }) }}/>}
         </TransitBar>
