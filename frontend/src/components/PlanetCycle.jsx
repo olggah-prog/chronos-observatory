@@ -47,14 +47,10 @@ function CycleWindow({ body, cycle, instant, clock, color, brightness, onPick, o
   )
 }
 
-/**
- * The figure that a planet draws around the Earth in one whole cycle around the moment `instant`; a click opens a large one.
- * `load(body, instant, zodiac, signal)` gets it. `onPick(instant)`, if there is one, moves the chart. Give a `key` for each planet.
- */
-export default function PlanetCycle({ body, instant, zodiac, clock, brightness, load, onPick }) {
+/** The cycle of a planet around the moment `instant`, or null until it has come, and whether it could not be loaded. `load(body, instant, zodiac, signal)` gets it. */
+function useCycle(body, instant, zodiac, load) {
   const [cycle, setCycle] = useState(null)
   const [failed, setFailed] = useState(false)
-  const [open, setOpen] = useState(false)
   const settled = useRef(false)
   const part = cycle && partOf(cycle, instant)
   // Near the ends of the calendar there is no later or earlier one, and the same comes again.
@@ -78,9 +74,27 @@ export default function PlanetCycle({ body, instant, zodiac, clock, brightness, 
       request.abort()
     }
   }, [fits, fits || instant, zodiac])
+  return { cycle, part, failed }
+}
 
+const colorOf = (body, brightness) => brightPlanet(body, PLANET_META[body].color, Math.max(LEAST_BRIGHTNESS, brightness))
+
+/** The large figure by itself. The rest is as for PlanetCycle. */
+export function PlanetCycleWindow({ body, instant, zodiac, clock, brightness, load, onPick, onClose }) {
+  const { cycle, failed } = useCycle(body, instant, zodiac, load)
+  if (!cycle) return <p role="status" className="mt-2 text-center text-[11px] text-slate-300">{failed ? 'Could not load the figure' : 'Calculating…'}</p>
+  return <CycleWindow body={body} cycle={cycle} instant={instant} clock={clock} color={colorOf(body, brightness)} brightness={brightness} onPick={onPick} onClose={onClose}/>
+}
+
+/**
+ * The figure that a planet draws around the Earth in one whole cycle around the moment `instant`; a click opens a large one.
+ * `load(body, instant, zodiac, signal)` gets it. `onPick(instant)`, if there is one, moves the chart. Give a `key` for each planet.
+ */
+export default function PlanetCycle({ body, instant, zodiac, clock, brightness, load, onPick }) {
+  const { cycle, part, failed } = useCycle(body, instant, zodiac, load)
+  const [open, setOpen] = useState(false)
   const { years, loops } = cycleOf(body)
-  const color = brightPlanet(body, PLANET_META[body].color, Math.max(LEAST_BRIGHTNESS, brightness))
+  const color = colorOf(body, brightness)
   return (
     <div data-cycle={body} className="mt-4 pt-4 border-t border-white/10 text-center">
       <div className="text-[9px] tracking-[0.2em] text-slate-500 uppercase mb-3">Seen from the Earth · {t`${years} years, ${loops} loops`}</div>

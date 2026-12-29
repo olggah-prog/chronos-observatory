@@ -12,6 +12,7 @@ const CYCLES = {
 }
 
 export const hasCycle = body => body in CYCLES
+export const PLANETS_WITH_CYCLE = Object.keys(CYCLES)
 export const cycleOf = body => CYCLES[body]
 
 // 0° Aries is at the left and the signs go on counterclockwise, as on the wheel in World.
