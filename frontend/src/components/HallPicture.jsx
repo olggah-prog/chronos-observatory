@@ -7,6 +7,7 @@ import { bodiesAt as chineseBodies, drawGround, drawMoving, mapView, skyOfYear a
 import { DAYS, SLOTS, discNewMoons, discStart, elongationAt, positionAt, sunLongitude, yearNumbers } from '../utils/gdanskClock'
 import { RADIUS, discContents, discView, drawDisc, drawPlate } from '../utils/gdanskPainter'
 import { eased, mayaDay } from '../utils/maya'
+import { dayOfYear, daysOfYear } from '../utils/pleiadesYear'
 import { covers, norm, siderealAt, turnedAt } from '../utils/skyYear'
 import { instantOf, localTime } from '../utils/time'
 import { cycleStart, jupiterAt, yearAt } from '../utils/yearAnimals'
@@ -14,6 +15,7 @@ import AstrolabeDial from './AstrolabeDial'
 import BabylonianMap from './BabylonianMap'
 import { MayaWheels } from './MayaPictures'
 import NutSky from './NutSky'
+import PleiadesDial from './PleiadesDial'
 import YearAnimalsDial from './YearAnimalsDial'
 
 const DAY = 86400000
@@ -130,14 +132,20 @@ function Gdansk({ year, instant, clock, width, brightness }) {
   return <canvas ref={canvas} className="absolute inset-0 w-full h-full"/>
 }
 
+function Pleiades({ pleiades, instant, chartInstant, clock }) {
+  const days = useMemo(() => pleiades && daysOfYear(pleiades, dateOf(localTime(chartInstant, clock)).year), [pleiades, chartInstant, clock])
+  return days && <PleiadesDial bare irish days={days} hand={dayOfYear(localTime(instant, clock))}/>
+}
+
 const PICTURES = {
+  'pleiades-year': Pleiades,
   'egyptian-night': Egypt, 'babylonian-sky': Babylon, 'year-animals': Animals, 'chinese-sky': China, 'maya-calendar': Maya, 'prague-astrolabe': Prague, 'gdansk-clock': Gdansk,
 }
-const WITHOUT_YEAR = ['year-animals', 'maya-calendar']
+const WITHOUT_YEAR = ['year-animals', 'maya-calendar', 'pleiades-year']
 
 /**
  * The small picture of an instrument at `instant`, drawn by the same code as in its window but without words. `yearOf(number)` and
- * `cycleOf(first)` give what the server has sent, or null; while the next year is on its way, the last picture stays.
+ * `cycleOf(first)` give what the server has sent, or null, and `pleiades` are the years of them at the place; while the next year is on its way, the last picture stays.
  */
 export default function HallPicture({ id, instant, yearOf, ...rest }) {
   const Picture = PICTURES[id]

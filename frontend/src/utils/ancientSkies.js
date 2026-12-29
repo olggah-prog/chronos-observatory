@@ -20,6 +20,10 @@ export const INSTRUMENTS = [
     text: 'The sky before there were twelve signs: three roads of the gods, and the constellations that the Moon visits.',
   },
   {
+    id: 'pleiades-year', name: 'Year of the Pleiades', from: 'Many peoples · Hesiod, about 700 BC', needs: ['place'], lasts: 365 * DAY, shows: 'date', isEven: true, tall: 1,
+    text: 'Seven small stars that told when to reap, to plough and to begin the year, from Greece to New Zealand.',
+  },
+  {
     id: 'year-animals', name: 'Year Animals', from: 'China · counted since the 1st century', needs: [], lasts: 12 * 365.25 * DAY, shows: 'year', tall: 1,
     text: 'Twelve animals and five elements give every year its name. The same name comes back after sixty years.',
   },
