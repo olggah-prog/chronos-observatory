@@ -5,8 +5,9 @@ import { useEffect, useRef, useState } from 'react'
 // With `below`, a small panel opens right under its own button instead. With `center`, it opens in the
 // middle under the button, or on a phone under the whole group.
 // With `atRight`, its right end is under that of the button, and with `atLeft` its left end.
+// `buttonClass` gives the button another look.
 // `children` can be a function; it gets the one that closes the panel.
-export default function Dropdown({ id, text, buttonLabel, panelLabel, panelClass, below, center, atRight, atLeft, disabled, children }) {
+export default function Dropdown({ id, text, buttonLabel, panelLabel, panelClass, buttonClass, below, center, atRight, atLeft, disabled, children }) {
   const [open, setOpen] = useState(false)
   const root = useRef(null)
   const opener = useRef(null)
@@ -30,7 +31,7 @@ export default function Dropdown({ id, text, buttonLabel, panelLabel, panelClass
   }, [open])
 
   const place = atRight ? 'end-0' : atLeft ? 'start-0' : center ? 'left-1/2 -translate-x-1/2' : below ? 'end-0 sm:end-auto sm:start-0' : 'start-0 lg:start-auto lg:end-0'
-  const look = 'text-[11px] tracking-[0.12em] uppercase ' + (center || atRight || atLeft ? 'gap-1.5 py-1.5 text-slate-100' : text ? 'gap-2 xl:gap-1.5 py-1.5 lg:ps-3 xl:ps-1 text-slate-100' : 'gap-2 p-2 xl:px-1 text-slate-400')
+  const look = 'text-[11px] tracking-[0.12em] uppercase ' + (buttonClass ? buttonClass : center || atRight || atLeft ? 'gap-1.5 py-1.5 text-slate-100' : text ? 'gap-2 xl:gap-1.5 py-1.5 lg:ps-3 xl:ps-1 text-slate-100' : 'gap-2 p-2 xl:px-1 text-slate-400')
 
   function close() {
     setOpen(false)

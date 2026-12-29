@@ -633,7 +633,7 @@ To add a comet: a line in `COMETS` of `tools/build_comet_data.py`, run it, then 
 
 ## Progressions and solar arcs
 
-- With transits, `MovingChoice` at the top left of the wheel says what moves around the birth chart: the transits, its secondary progressions
+- With transits, that part of the switch above the wheel becomes a list (`MovingChoice.jsx`) of what moves around the birth chart: the transits, its secondary progressions
   (a day after the birth for a year of 365.2422 days) or its solar arc directions (everything moves on by the arc of the progressed Sun).
 - `directions.py` works them out: `/api/cosmogram` with `birth` and `directed` adds `directed` to the chart of the day. On the page
   `chartOnWheel` puts its planets on the wheel; `data` stays the sky of the day, for the weather, Real Sky, eclipses and the rest.
