@@ -2,13 +2,14 @@ import { MOVING } from '../utils/directions'
 import Dropdown from './Dropdown'
 
 /**
- * The part of the switch above the wheel for a birth chart with something moving around it. It says what that is, and its list
- * has the others: the transits, the progressions and the solar arc.
+ * The part of the switch above the wheel for a birth chart with something moving around it. Its list has the transits, the
+ * progressions and the solar arc. `value` is the one on the wheel, which the button names too, or nothing for another kind of chart.
  */
 export default function MovingChoice({ value, disabled, onChange }) {
+  const text = value ? <span className="text-start"><span className="block leading-[13px]">Forecasts</span><span className="block text-[9px] leading-[11px] tracking-[0.08em]">{MOVING[value].label}</span></span> : 'Forecasts'
   return (
-    <Dropdown atLeft id="moving-panel" text={MOVING[value].label} panelLabel="What moves around the birth chart" panelClass="w-[17rem]" disabled={disabled}
-      buttonClass="gap-1.5 px-3 py-1 rounded-full bg-slate-300/30 text-slate-100">
+    <Dropdown atLeft id="moving-panel" text={text} panelLabel="What moves around the birth chart" panelClass="w-[17rem]" disabled={disabled}
+      buttonClass={'gap-1.5 h-full px-3 rounded-full transition-colors ' + (value ? 'bg-slate-300/30 text-slate-100' : 'text-slate-400')}>
       {close => Object.entries(MOVING).map(([kind, { label, hint }]) => (
         <button key={kind} type="button" disabled={disabled} aria-pressed={value === kind} onClick={() => { close(); onChange(kind) }}
           className={'block w-full px-1.5 py-1.5 rounded text-start hover:bg-white/10 ' + (value === kind ? 'text-slate-100' : 'text-slate-300')}>

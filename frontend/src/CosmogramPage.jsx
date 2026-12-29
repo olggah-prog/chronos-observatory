@@ -609,13 +609,15 @@ export default function CosmogramPage() {
     setSelectedKey(bodyKey(shownReturn.found.body))
   }
 
-  function changeMode(next) {
+  // `kind` is what is to move around the birth chart, one of MOVING.
+  function changeMode(next, kind = 'transits') {
     if (next === mode) return
     if (next === 'transits') {
       // Both dates are there to be changed at once. After a return they are known.
       if (!shownReturn) setFormOpen(true)
       const birth = firstIsComplete() && momentOfForm()
       if (!birth) return
+      chooseMoving(kind)
       keepFormFor.current = birth.chart
       showTransits(shownReturn ? shownReturn.instant : Math.floor(Date.now() / 60000) * 60000, birth)
       if (shownReturn) setSelectedKey(bodyKey(shownReturn.found.body))
