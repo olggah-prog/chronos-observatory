@@ -544,7 +544,7 @@ function StarControls({ stars, brightness, hidden, onChange, onToggleAll }) {
  * with transits; `pointChoice` says which ones, see shownPoints(). They cannot be pulled either.
  * `mansionRings` are the rings of lunar mansions to be drawn, see shownMansions(), and `mansionChoice` says which ones.
  * `onSelect(key)` is called with the item to tell about beside the wheel.
- * `corner` stands in the free corner at the top right of the wheel, and `startCorner` in the one at the top left.
+ * `corner` stands at the top right of the wheel, at the end of the row of menus if there is room, and `startCorner` in the free corner at the top left.
  * `moving` is what goes around the birth chart, one of MOVING; `canPull(name)` says which of the planets can be pulled.
  * `skyNote` is the line under the wheel when there is an eclipse, solstice or equinox and nothing is highlighted,
  * and `skyAction` a button beside it.
@@ -844,7 +844,7 @@ export default function CosmogramWheel({ data, natal, pair, dayOnly, outerDayOnl
 
   return (
     <section className="w-full">
-      <div className="relative z-20 flex mb-1" style={neutralPart(brightness)}>
+      <div className="relative z-20 flex flex-wrap items-start gap-x-2 mb-1" style={neutralPart(brightness)}>
         <div className="menu-row relative flex items-center flex-wrap gap-x-5 lg:gap-x-2 xl:gap-x-[7px] gap-y-2">
           <Choice name="View" options={dayOnly ? VIEWS_WITHOUT_TIME : VIEWS} value={view} onChange={onViewChange}/>
           <ZodiacControls shown={showZodiac} onShownChange={setShowZodiac} seasonsShown={showSeasons} onSeasonsShownChange={setShowSeasons} zodiac={zodiac} onZodiacChange={onZodiacChange}/>
@@ -859,9 +859,10 @@ export default function CosmogramWheel({ data, natal, pair, dayOnly, outerDayOnl
             noHorizon={angles ? null : dayOnly ? 'These need the time of birth, which is not known:' : 'These need a place, so they are not in the World view:'}/>}
           <CometControls comets={data.comets || []} shown={comets} choice={cometChoice} onChange={onCometChoiceChange} passages={cometPassages} noneHere={moving.label !== 'Transits'} brightness={brightness}/>
         </div>
+        {/* It has no height: it stands at the end of the line of menus, or without room there hangs below them and the wheel stays where it is. */}
+        {corner && <div className="ms-auto h-0">{corner}</div>}
       </div>
       {startCorner && <div className="relative z-[11] sm:h-0 mt-2 sm:mt-0" style={neutralPart(brightness)}><div className="sm:absolute start-0 top-1">{startCorner}</div></div>}
-      {corner && <div className="relative z-10 h-0" style={neutralPart(brightness)}><div className="absolute end-0 -top-4 sm:top-0">{corner}</div></div>}
       <div className="w-full max-w-[650px] mx-auto">
         <div ref={place} className="mx-auto" style={{ width: wheelWidth(top) }}>
           <svg ref={svg} viewBox="6 6 588 588" role="img" aria-label={t`${data.meta.zodiac === 'tropical' ? 'Tropical' : 'Sidereal'} cosmogram${angles ? ', Ascendant on the left' : ', without a place'}`} className="w-full h-auto overflow-visible select-none" style={{ WebkitTouchCallout: 'none' }}
