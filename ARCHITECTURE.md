@@ -758,6 +758,7 @@ The page that stood at `/`, with its own wheel and panorama, was removed in Dece
 
 ## The small window beside the wheel
 
+- The upper row begins with People and Events, then come Eclipses, Season, Parans and Heliacal, and then the other pages (`PageLinks.jsx` stands there twice).
 - From 1280 px, Season, Ancient skies, Jyotish, People and Events of the upper row open in the column beside the wheel (`besideId` in `CosmogramPage.jsx`, frame in
   `BesideWindow.jsx`), and from there large. On narrower screens they open large at once, or as their own page. One of them is open at a time, above the small sky; an eclipse chosen
   in the row puts its globe first. A click with a key held down still opens the address in a new tab. In a synastry the words are links as before.
