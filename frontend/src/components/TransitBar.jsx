@@ -12,9 +12,10 @@ const DAY = 86400000
 /**
  * Chooses between one chart, forecasts (transits, progressions or the solar arc) and a synastry. `mode` is what is chosen; a synastry
  * is on the wheel only when `natal` is there too. `moving` is what moves around the birth chart, one of MOVING.
+ * `synchronies` is { shown, onClick } of the button for the list of what fell together, or null where there is none; it changes nothing on the wheel.
  * `children` stand at the other end of the row.
  */
-export default function TransitBar({ mode, natal, moving, disabled, onChange, onMovingChange, periodsShown, onPeriods, brightness, children }) {
+export default function TransitBar({ mode, natal, moving, disabled, onChange, onMovingChange, periodsShown, onPeriods, synchronies, brightness, children }) {
   const on = Boolean(natal)
   // Someone who switches transits on before entering a birth date sees the same sky twice.
   const isToday = on && Math.abs(Date.parse(natal.data.timestamp_utc) - Date.now()) < DAY
@@ -26,10 +27,12 @@ export default function TransitBar({ mode, natal, moving, disabled, onChange, on
       <div role="group" aria-label="Kind of chart" className="flex h-[34px] -my-0.5 rounded-full border border-slate-500/60 p-0.5">
         {MODES.map(({ value, label, hint }) => value === 'transits' ? <MovingChoice key={value} value={mode === value ? moving : undefined} disabled={disabled} onChange={kind => mode === value ? onMovingChange(kind) : onChange(value, kind)} periodsShown={periodsShown} onPeriods={onPeriods}/> : (
           <button key={label} type="button" title={hint} aria-pressed={mode === value} disabled={disabled} onClick={() => onChange(value)}
-            className={'px-3 py-1 rounded-full text-[11px] tracking-[0.12em] uppercase transition-colors ' + (mode === value ? 'bg-slate-300/30 text-slate-100' : 'text-slate-400 hover:text-slate-200')}>
+            className={'px-2 sm:px-2.5 py-1 rounded-full text-[11px] tracking-[0.06em] uppercase transition-colors ' + (mode === value ? 'bg-slate-300/30 text-slate-100' : 'text-slate-400 hover:text-slate-200')}>
             {label}
           </button>
         ))}
+        <button type="button" data-synchronies-button title="What fell together at this moment, in the sky and on the Earth" aria-pressed={Boolean(synchronies?.shown)} disabled={!synchronies} onClick={synchronies?.onClick}
+          className={'px-2 sm:px-2.5 py-1 rounded-full text-[11px] tracking-[0.06em] uppercase transition-colors disabled:opacity-40 ' + (synchronies?.shown ? 'bg-slate-300/30 text-white' : 'text-slate-100 enabled:hover:text-white')}>Synchronies</button>
       </div>
       {children && <div className="sm:ms-auto">{children}</div>}
       {advice && <span className="text-[11px] text-slate-300">{advice}</span>}

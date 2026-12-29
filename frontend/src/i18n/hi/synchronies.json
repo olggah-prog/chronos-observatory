@@ -25,9 +25,5 @@
  "the day before": "एक दिन पहले",
  "the day after": "एक दिन बाद",
  "{0} days before": "{0} दिन पहले",
- "{0} days after": "{0} दिन बाद",
- "{0} months before": "{0} महीने पहले",
- "{0} months after": "{0} महीने बाद",
- "{0} years before": "{0} वर्ष पहले",
- "{0} years after": "{0} वर्ष बाद"
+ "{0} days after": "{0} दिन बाद"
 }

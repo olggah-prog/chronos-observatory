@@ -25,9 +25,5 @@
  "the day before": "前一天",
  "the day after": "后一天",
  "{0} days before": "{0}天前",
- "{0} days after": "{0}天后",
- "{0} months before": "{0}个月前",
- "{0} months after": "{0}个月后",
- "{0} years before": "{0}年前",
- "{0} years after": "{0}年后"
+ "{0} days after": "{0}天后"
 }

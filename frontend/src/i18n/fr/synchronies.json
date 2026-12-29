@@ -25,9 +25,5 @@
  "the day before": "la veille",
  "the day after": "le lendemain",
  "{0} days before": "{0} jours avant",
- "{0} days after": "{0} jours après",
- "{0} months before": "{0} mois avant",
- "{0} months after": "{0} mois après",
- "{0} years before": "{0} ans avant",
- "{0} years after": "{0} ans après"
+ "{0} days after": "{0} jours après"
 }

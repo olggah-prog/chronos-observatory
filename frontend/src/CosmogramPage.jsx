@@ -1502,9 +1502,7 @@ export default function CosmogramPage() {
           <h1 className="text-lg leading-6 tracking-[0.18em] text-white">COSMOGRAM</h1>
         </div>
         <div className="order-last w-full lg:order-none lg:w-auto lg:flex-1 min-w-0 flex items-center gap-4"><ChartLine buttonRef={formLine} people={linePeople} text={formText} disabled={loading} open={formOpen} onClick={() => setFormOpen(!formOpen)}/>
-          {weatherPlace && <WeatherMark weather={weather} pressed={beside === 'weather'} onClick={besideOr('weather', () => setWeatherOpen(true))}/>}
-          {synchronyProps && <button type="button" data-synchronies-button onClick={besideOr('synchronies', () => setSynchroniesOpen(true))} aria-pressed={beside === 'synchronies'} title="What fell together at this moment, in the sky and on the Earth"
-            className={'shrink-0 py-1.5 text-xs text-slate-200 underline-offset-[6px] hover:text-white ' + (beside === 'synchronies' ? 'underline' : 'hover:underline')}>Synchronies</button>}</div>
+          {weatherPlace && <WeatherMark weather={weather} pressed={beside === 'weather'} onClick={besideOr('weather', () => setWeatherOpen(true))}/>}</div>
         <div className="order-3 w-full sm:order-none sm:w-auto sm:ms-auto shrink-0"><BrightnessSlider value={brightnessPosition} onChange={changeBrightness}/></div>
         <div className="ms-auto sm:ms-0 shrink-0"><LanguageChoice onLeave={keepForReload}/></div>
       </header>
@@ -1605,7 +1603,7 @@ export default function CosmogramPage() {
           </div>
           {formFloats && error && <div className="sm:col-span-2 lg:col-span-6 text-red-300 text-xs">{error}</div>}
         </form>
-        <TransitBar mode={mode} natal={natal} moving={moving} disabled={loading || !ready} onChange={changeMode} onMovingChange={changeMoving} periodsShown={beside === 'periods'} onPeriods={showPeriods} brightness={brightness}>
+        <TransitBar synchronies={synchronyProps ? { shown: beside === 'synchronies', onClick: besideOr('synchronies', () => setSynchroniesOpen(true)) } : null} mode={mode} natal={natal} moving={moving} disabled={loading || !ready} onChange={changeMode} onMovingChange={changeMoving} periodsShown={beside === 'periods'} onPeriods={showPeriods} brightness={brightness}>
           {data && !isPair && <EventBar instant={Date.parse(data.timestamp_utc)} place={line.clock} disabled={loading} searching={searching} onEvent={goToEvent} onSeason={besideOr('season', () => setSeasonOpen(true))} seasonShown={beside === 'season'}
             loadEclipses={loadEclipses} onPickEclipse={goToEclipse}
             horizon={!caption.placeUnknown} stars={stars} loadParans={async (...span) => (await loadFromHorizon('parans', ...span)).parans} onPickParan={goToParan}

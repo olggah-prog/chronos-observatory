@@ -9,7 +9,7 @@ import numpy as np
 
 from astronomy import places
 from celestial_events import list_events
-from events_of_history import day_number, events_around
+from events_of_history import NEAR, day_number, events_around
 from moments import Moment
 from names import name_people
 from people_search import people_on_days
@@ -18,7 +18,7 @@ from sky_engine import FIRST_MOMENT, LAST_MOMENT, OUT_OF_CALENDAR, SEASON_POINTS
 BODIES = ("Sun", "Mercury", "Venus", "Mars", "Jupiter", "Saturn", "Uranus", "Neptune", "Pluto")  # the slower one of two is later here
 ASPECTS = {0: "conjunction", 60: "sextile", 90: "square", 120: "trine", 180: "opposition"}
 PHASES = ("New Moon", "First Quarter", "Full Moon", "Last Quarter")
-AROUND = 15  # days on either side in which the sky is looked at
+AROUND = NEAR  # days on either side in which the sky is looked at
 STEP = 0.25  # days. A curve of the third degree through four of these places is good to a second of time, for the Moon as well
 MARGIN = 4  # steps more on both sides
 
@@ -112,7 +112,7 @@ def synchronies(day: str, start: Moment, end: Moment, zodiac: str = "sidereal", 
     # An eclipse is a New or Full Moon, and is said once.
     eclipses = [Moment.parse(event["utc"]) for event in sky if event["kind"] == "eclipse"]
     sky = [event for event in sky if event["kind"] != "phase" or all(abs(Moment.parse(event["utc"]) - eclipse) > timedelta(days=1) for eclipse in eclipses)]
-    people = people_on_days(here)
+    people = people_on_days(here, NEAR)
     return {
         "sky": sorted(sky, key=lambda event: Moment.parse(event["utc"])),
         "earth": events_around(day, language),
