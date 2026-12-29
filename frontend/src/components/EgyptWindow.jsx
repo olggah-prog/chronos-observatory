@@ -2,11 +2,12 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useYears } from '../hooks/useYears'
 import { neutralPart } from '../utils/brightness'
 import { clockOf, dateName, dateOf } from '../utils/calendar'
-import { EGYPT, decansOfYear, instantAt, readNight } from '../utils/decans'
+import { EGYPT, decansOfYear, instantAt, isBeltUp, readNight } from '../utils/decans'
 import { covers, siderealAt, turnedAt } from '../utils/skyYear'
 import { inRange, instantOf, localTime, moveTime, yearSpan } from '../utils/time'
 import Choice from './Choice'
 import NutSky from './NutSky'
+import SahSky from './SahSky'
 import { language, t } from '../i18n'
 
 const [MINUTE, DAY] = [60000, 86400000]
@@ -47,7 +48,7 @@ function aboutDecan({ name, star, part, unread, note, half }) {
 }
 
 // What the picture tells: { part, name, value, hint, text }; `hint` says what it is, and `text` how to read it.
-function readings(night, timeOf) {
+function readings(night, timeOf, sahIsUp) {
   const { hour, isNight, hourLength, last, highest, dawn, twelve, hidden } = night
   const ofTables = decan => decan.hour ? t` In the old star tables its rising marks the ${ordinal(decan.hour)} hour of this night.` : ''
   return [
@@ -78,6 +79,14 @@ function readings(night, timeOf) {
     {
       part: 'hidden', name: 'Resting in the Duat', value: hidden.length === 1 ? '1 decan' : t`${hidden.length} decans`, hint: 'Too near the Sun to be seen',
       text: 'These decans are too near to the Sun and are up only by day. How many there are changes with the season and the place. The Egyptians said that a decan spends 70 days in the Duat, the world below, and is then born again. Making a mummy took 70 days too.',
+    },
+    {
+      part: 'sah', name: 'Sah, our Orion', value: !sahIsUp ? 'Below the horizon' : isNight ? 'In the sky' : 'Up by day', hint: 'The constellation of Osiris',
+      text: 'Sah is the Egyptian name for the stars of our Orion and some below it. The Pyramid Texts, about 2350 BC, already join him with Osiris. Sirius, who follows him over the sky, was joined with Isis, his wife.',
+      more: [
+        'The three stars of the Belt are his crown, and the two rows of stars before him are sceptres. So Kurt Locher read the pictures on coffin lids of about 2100 BC (1993). It is a proposal: no Egyptian text that we know says which star is which.',
+        'The outline is our own drawing. The dashed lines are the Orion of today.',
+      ],
     },
   ]
 }
@@ -164,16 +173,16 @@ export default function EgyptWindow({ instant: chartInstant, place: chartPlace, 
   }
 
   const places = useMemo(() => year && decansOfYear(year), [year])
-  const night = useMemo(() => {
-    if (!year) return null
+  const [night, sahIsUp] = useMemo(() => {
+    if (!year) return [null, false]
     const sidereal = hourOf === null ? turnedAt(year, instant, place.longitude) : siderealAt(year, instant, hourOf, place.longitude)
-    return readNight(year, places, instant, sidereal, place.latitude)
+    return [readNight(year, places, instant, sidereal, place.latitude), isBeltUp(year, sidereal, place.latitude)]
   }, [year, places, instant, hourOf, place])
 
   const local = localTime(instant, clock)
   const time = clockOf(localTime(hourOf ?? instant, clock))
   const timeOf = turn => clockOf(localTime(instantAt(night, hourOf === null ? instant : settled, turn), clock))
-  const rows = night && readings(night, timeOf)
+  const rows = night && readings(night, timeOf, sahIsUp)
   const told = rows?.find(row => row.part === chosen)
   const decan = typeof chosen === 'number' ? night?.decans[chosen] : { last: night?.last, highest: night?.highest, dawn: night?.dawn }[chosen]
   const choose = part => setChosen(part === chosen ? null : part)
@@ -207,7 +216,7 @@ export default function EgyptWindow({ instant: chartInstant, place: chartPlace, 
         <div className="flex-1 min-h-0 flex flex-col lg:grid lg:grid-cols-[13rem_minmax(0,1fr)_13rem] xl:grid-cols-[16rem_minmax(0,1fr)_16rem] lg:gap-4 px-3 sm:px-6 pt-2 lg:pt-5">
           <ul className="order-2 lg:order-1 lg:self-center lg:mt-12 w-full max-w-xl mx-auto grid grid-cols-2 lg:grid-cols-1 gap-x-3">
             {rows?.map(({ part, name: title, value, hint }) => (
-              <li key={part} className="last:col-span-2 lg:last:col-span-1">
+              <li key={part}>
                 <button type="button" aria-pressed={chosen === part} onClick={() => choose(part)}
                   className="w-full px-2 py-0.5 lg:py-1 rounded text-start hover:bg-white/5 aria-pressed:bg-white/10">
                   <span className="block text-[10px] text-slate-400">{title}</span>
@@ -218,7 +227,8 @@ export default function EgyptWindow({ instant: chartInstant, place: chartPlace, 
             ))}
           </ul>
           <div ref={frame} className="order-1 lg:order-2 relative w-full max-w-[44rem] lg:max-w-none mx-auto aspect-[380/246] lg:aspect-auto lg:h-full min-h-0">
-            {night && <NutSky night={night} chosen={chosen} onChoose={choose} pixels={pixels} label={t`The sky goddess Nut over ${name}, ${dateName(local)}, ${time}`}/>}
+            {night && chosen === 'sah' && <SahSky pixels={pixels} label={t`Osiris as the constellation Sah, with Orion’s Belt as his crown`}/>}
+            {night && chosen !== 'sah' && <NutSky night={night} chosen={chosen} onChoose={choose} pixels={pixels} label={t`The sky goddess Nut over ${name}, ${dateName(local)}, ${time}`}/>}
             {(years.failed || !night) && <div role="status" className="absolute inset-0 flex flex-col items-center justify-center gap-3 px-6 text-center text-[12px] text-slate-200">
               {years.failed ? <>Could not load this year.<button type="button" onClick={() => years.want(number)} className="underline underline-offset-2 hover:text-white">Try again</button></> : 'Calculating…'}
             </div>}
@@ -228,11 +238,14 @@ export default function EgyptWindow({ instant: chartInstant, place: chartPlace, 
               {told && <>
                 <p className="text-[14px] tracking-[0.08em] text-white">{told.name}</p>
                 <p className="mt-1">{told.text}</p>
+                {told.more?.map(text => <p key={text} className="mt-2">{text}</p>)}
+                {told.part === 'sah' && <button type="button" onClick={() => setChosen(null)} className="mt-2 underline underline-offset-2 hover:text-white">Back to Nut</button>}
               </>}
               {decan && <div className={told ? 'mt-3' : ''}>
                 <p className="text-[14px] tracking-[0.08em] text-white">{decan.name}</p>
                 {decan.meaning && <p className="text-slate-300">{decan.meaning}</p>}
                 <p className="mt-1">{aboutDecan(decan)}</p>
+                {decan.part && <button type="button" onClick={() => setChosen('sah')} className="mt-1 underline underline-offset-2 hover:text-white">See Orion as Osiris</button>}
                 {!told && decan.hour && <p className="mt-1">It rises at about {timeOf(decan.rises)} and marks the {ordinal(decan.hour)} hour of this night in the old star tables.</p>}
                 {!told && !decan.seen && night.twelve.length > 0 && <p className="mt-1">It is not seen on this night.</p>}
               </div>}

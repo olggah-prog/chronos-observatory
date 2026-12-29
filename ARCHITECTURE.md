@@ -632,6 +632,10 @@ To add a comet: a line in `COMETS` of `tools/build_comet_data.py`, run it, then 
   A check on the order: at Thebes in 2100 BC these stars rise within 13° of where steps of 10° from Sirius would put them.
 - The twelve golden decans are the last one to rise before dawn (Sun at -12°, our choice) and the eleven before it. The hours in the body are twelfths of the time from sunset to sunrise, a later custom.
 - The places of the Sun come from `/api/chinese-sky`. The east is on the left, as in the chart.
+- The line "Sah, our Orion", and the four decans of Orion, open another picture in place of Nut: Osiris over the real stars of Orion and Lepus, with the
+  Belt as his crown (`utils/sah.js`, `components/SahSky.jsx`). The stars follow K. Locher (Turin congress, 1993, 279–284), checked against a published redrawing of
+  his figure and a list of its stars, not against the paper itself. It is one scholar's proposal, and the window says so. The outline is our own.
+  North is up, whatever the hour; only the line on the left tells whether he is over the horizon.
 
 ## Synastry
 
