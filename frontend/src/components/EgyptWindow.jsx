@@ -84,7 +84,7 @@ function readings(night, timeOf, sahIsUp) {
       part: 'sah', name: 'Sah, our Orion', value: !sahIsUp ? 'Below the horizon' : isNight ? 'In the sky' : 'Up by day', hint: 'The constellation of Osiris',
       text: 'Sah is the Egyptian name for the stars of our Orion and some below it. The Pyramid Texts, about 2350 BC, already join him with Osiris. Sirius, who follows him over the sky, was joined with Isis, his wife.',
       more: [
-        'The three stars of the Belt are his crown, and the two rows of stars before him are sceptres. So Kurt Locher read the pictures on coffin lids of about 2100 BC (1993). It is a proposal: no Egyptian text that we know says which star is which.',
+        'The three stars of the Belt are the prongs of his crown, which has the shape of the sign for his name. The two rows of stars beside him are sceptres. So Kurt Locher read the pictures on coffin lids of about 2100 BC (1993). It is a proposal: no Egyptian text that we know says which star is which.',
         'The outline is our own drawing. The dashed lines are the Orion of today.',
       ],
     },
