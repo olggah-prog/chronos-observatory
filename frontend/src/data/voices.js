@@ -128,7 +128,7 @@ export const VOICES = [
       ],
       after: [
         'In his view, similar experiences gather around them later in life: helplessness around the second, a fight with a strong opponent around the third, joy and fulfilment around the first and the fourth.',
-        'It was Richard Tarnas who noticed that the matrices resemble these four planets. Mainstream science does not accept the theory: there is no good evidence that people remember their birth.',
+        'It was Richard Tarnas who noticed that the matrices resemble these four planets.',
       ],
       work: 'Spirituality Studies 1 (1), 2015, pp. 14, 18, 30', url: 'https://www.spirituality-studies.org/dp-volume1-issue1-spring2015/14/',
     },
