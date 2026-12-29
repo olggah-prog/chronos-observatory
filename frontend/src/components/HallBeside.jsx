@@ -42,7 +42,7 @@ export default function HallBeside({ chart, brightness, loadYear, loadCycle, loa
   const item = INSTRUMENTS[index]
   const missing = lacking(item, chart)
   return (
-    <BesideWindow title="Ancient skies" more="Open the hall of all eight" onOpen={() => onOpen()} onHide={onHide}>
+    <BesideWindow inRow title="Ancient skies" more="Open the hall of all eight" onOpen={() => onOpen()} onHide={onHide}>
       <EventJump label={item.name} what="instrument" wide onJump={by => setIndex((index + by + INSTRUMENTS.length) % INSTRUMENTS.length)}/>
       <button ref={box} type="button" disabled={Boolean(missing)} onClick={() => onOpen(item.id)} aria-label={t`Open large: ${item.name}`} title={missing ? undefined : t`Open large: ${item.name}`}
         style={{ height: LARGEST + LINE }} className={'mt-1 block w-full hover:enabled:brightness-110 ' + PICTURE}>

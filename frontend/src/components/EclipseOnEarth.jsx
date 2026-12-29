@@ -59,8 +59,9 @@ function GlobeWindow({ title, when, seen, map, instant, clock, brightness, onClo
  * A small globe with the part of the Earth from which the eclipse of the chart is seen; a click opens a large one.
  * `eclipse` is the one in the chart, `instant` the moment of the chart, and `place` where it is, or null.
  * `load(greatest_utc, signal)` gets the places of the Sun and Moon during the eclipse. Give a `key` for each eclipse.
+ * With `bare` there is only the large one.
  */
-export default function EclipseOnEarth({ eclipse, instant, clock, place, brightness, load, open, onOpenChange, className = '' }) {
+export default function EclipseOnEarth({ eclipse, instant, clock, place, brightness, load, open, onOpenChange, bare, className = '' }) {
   const [drawn, setDrawn] = useState(null)
   const [failed, setFailed] = useState(false)
 
@@ -97,6 +98,10 @@ export default function EclipseOnEarth({ eclipse, instant, clock, place, brightn
       : waiting
   }
 
+  const large = open && <GlobeWindow title={title} when={t`${dateName(local)} · greatest at ${clockOf(local)}`} seen={seen} map={map} instant={instant} clock={clock} brightness={brightness} onClose={() => onOpenChange(false)}>
+    {(size, moment) => globe(size, true, moment)}
+  </GlobeWindow>
+  if (bare) return large || null
   return (
     <section className={'border border-white/10 rounded p-4 bg-white/[0.025] ' + className}>
       <div className="text-[9px] tracking-[0.25em] text-slate-500 uppercase mb-3">{title} · where it is seen</div>
@@ -105,9 +110,7 @@ export default function EclipseOnEarth({ eclipse, instant, clock, place, brightn
       </button>
       {seen && <p className="mt-3 text-center text-[11px] leading-relaxed text-slate-300">{seen}</p>}
       <div className="text-center"><button type="button" onClick={() => onOpenChange(true)} className="mt-1 py-1 text-[11px] text-slate-400 underline underline-offset-2 hover:text-slate-100">Open the large globe</button></div>
-      {open && <GlobeWindow title={title} when={t`${dateName(local)} · greatest at ${clockOf(local)}`} seen={seen} map={map} instant={instant} clock={clock} brightness={brightness} onClose={() => onOpenChange(false)}>
-        {(size, moment) => globe(size, true, moment)}
-      </GlobeWindow>}
+      {large}
     </section>
   )
 }

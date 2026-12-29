@@ -5,6 +5,7 @@ import { housesInSky } from '../utils/skyHouses'
 import { dragSky } from '../utils/skyLines'
 import { useSkyPicture } from '../utils/skyPicture'
 import BesideWindow from './BesideWindow'
+import { usePane } from './Pane'
 import SkyMark from './SkyMark'
 import { t } from '../i18n'
 
@@ -18,6 +19,7 @@ const FOLLOWED = 3 * 3600000 // of the chart in a second; when it runs faster, t
  * `instantOfWheel()` is where the wheel is on its way to `instant`, the moment of the chart. The others are as in RealSkyWindow.
  */
 export default function RealSkyBeside({ instant, instantOfWheel, place, clock, zodiac, houseSystem, show, brightness, load, pointed, stars, low, onHeight, onPoint, onOpen, onHide }) {
+  const inPane = Boolean(usePane())
   const box = useRef(null)
   const frame = useRef(null)
   const camera = useRef(null)
@@ -75,7 +77,7 @@ export default function RealSkyBeside({ instant, instantOfWheel, place, clock, z
         }}
         onLostPointerCapture={() => { finger.current = null }}
         onClick={event => { if (!event.detail || moved.current <= 6) onOpen() }}
-        style={{ touchAction: 'pan-y', aspectRatio: low ? '2 / 1' : '3 / 2' }} className="relative block w-full overflow-hidden rounded bg-[#03070d] select-none cursor-pointer">
+        style={inPane ? { touchAction: 'none' } : { touchAction: 'pan-y', aspectRatio: low ? '2 / 1' : '3 / 2' }} className={(inPane ? 'flex-1 min-h-0 ' : '') + 'relative block w-full overflow-hidden rounded bg-[#03070d] select-none cursor-pointer'}>
         <span ref={frame} className="absolute inset-0"/>
         {(broken || failed || !ready) && <span className="absolute inset-0 flex items-center justify-center px-4 text-[11px] text-slate-300">
           {broken === 'browser' ? 'This browser cannot draw the sky' : broken || failed ? 'Could not load the sky' : 'Calculating…'}

@@ -1100,5 +1100,22 @@
  "{0} — {1}: {2}, orb {3}°": "{0} — {1}: {2}، سماح {3}°",
  "Star conjunctions": "اقتران بالنجوم",
  "declination {0}°": "الميل {0}°",
- "The time is not known, so the planets stand as at midday.": "الوقت غير معروف، لذلك تقف الكواكب كما عند منتصف النهار."
+ "The time is not known, so the planets stand as at midday.": "الوقت غير معروف، لذلك تقف الكواكب كما عند منتصف النهار.",
+ "Wheel": "العجلة",
+ "Menus": "القوائم",
+ "Menu": "القائمة",
+ "On the screen": "على الشاشة",
+ "Whole screen": "الشاشة كاملة",
+ "Top half": "الأعلى",
+ "Bottom half": "الأسفل",
+ "Part of the screen": "جزء الشاشة",
+ "Planets and aspects": "الكواكب والاتصالات",
+ "About what is chosen on the wheel, and the list of aspects": "عمّا اختير على العجلة، وقائمة الاتصالات",
+ "Settings": "الإعدادات",
+ "Show something else here": "اعرض شيئًا آخر هنا",
+ "Swap the two halves": "بدّل النصفين",
+ "Read more": "اقرأ المزيد",
+ "The sky as it is above this place": "السماء كما هي فوق هذا المكان",
+ "The transits of a life on a strip of years": "عبور الكواكب في الحياة على شريط من السنين",
+ "How the Sun lights the Earth on this day": "كيف تضيء الشمس الأرض في هذا اليوم"
 }

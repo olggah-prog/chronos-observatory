@@ -1,4 +1,4 @@
-import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react'
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { MORE_STAR_NAMES, STAR_FACTS } from './data/facts'
 import { flushSync } from 'react-dom'
 import AboutChart from './components/AboutChart'
@@ -15,17 +15,22 @@ import EclipseOnEarth from './components/EclipseOnEarth'
 import EventBar from './components/EventBar'
 import EventsBeside from './components/EventsBeside'
 import LanguageChoice from './components/LanguageChoice'
-import PageLinks from './components/PageLinks'
+import PageLinks, { PAGES } from './components/PageLinks'
 import PeopleBeside from './components/PeopleBeside'
 import PeriodsBeside from './components/PeriodsBeside'
 import PeriodsWindow from './components/PeriodsWindow'
+import BesideWindow from './components/BesideWindow'
+import Pane from './components/Pane'
+import PhoneMenu from './components/PhoneMenu'
+import PhoneTabs from './components/PhoneTabs'
 import PersonSearch from './components/PersonSearch'
 import ReturnChoice from './components/ReturnChoice'
 import SaveChart from './components/SaveChart'
 import SeasonOnEarth from './components/SeasonOnEarth'
 import SelectedCard from './components/SelectedCard'
+import Sheet from './components/Sheet'
 import Timeline from './components/Timeline'
-import TransitBar from './components/TransitBar'
+import TransitBar, { MODES, adviceFor } from './components/TransitBar'
 import WeatherMark from './components/WeatherMark'
 import WeatherOfDay from './components/WeatherOfDay'
 import { ASPECT_TYPES, MAJOR_ASPECTS, aspectColor, isClose } from './utils/aspects'
@@ -47,6 +52,8 @@ import { clockError, clockOf, dateName, dateOf, isJulian, isoOf, localOf } from 
 import { clockAt, inRange, instantOf, localTime, midnightBefore, moveTime } from './utils/time'
 import { useAddress } from './hooks/useAddress'
 import { useHall } from './hooks/useHall'
+import { usePanes } from './hooks/usePanes'
+import { usePhone } from './hooks/usePhone'
 import { useSynchronies } from './hooks/useSynchronies'
 import { useWeather } from './hooks/useWeather'
 import { useSkyBeside } from './utils/skyBeside'
@@ -71,6 +78,24 @@ const SynchroniesBeside = lazy(() => import('./components/SynchroniesBeside'))
 const SynchroniesWindow = lazy(() => import('./components/SynchroniesWindow'))
 const JyotishWindow = lazy(() => import('./components/JyotishWindow'))
 const RealSkyWindow = lazy(() => import('./components/RealSkyWindow'))
+
+// What can stand on a phone's screen, in the order of its menu, and what each needs. Those without a name here are named in PageLinks.
+const always = () => true
+const VIEWS_OF_PHONE = {
+  wheel: { name: 'Wheel', when: always },
+  sky: { name: 'Real Sky', about: 'The sky as it is above this place', when: ({ sky }) => sky },
+  details: { name: 'Planets and aspects', about: 'About what is chosen on the wheel, and the list of aspects', when: always },
+  jyotish: { when: ({ single }) => single },
+  synchronies: { name: 'Synchronies', about: 'What fell together at this moment, in the sky and on the Earth', when: ({ single }) => single },
+  periods: { name: 'Life periods', about: 'The transits of a life on a strip of years', when: ({ birth }) => birth },
+  weather: { name: 'Weather', when: ({ weather }) => weather },
+  season: { name: 'Season', about: 'How the Sun lights the Earth on this day', when: ({ single }) => single },
+  cycles: { when: ({ single }) => single },
+  hall: { when: ({ single }) => single },
+  poles: { when: ({ single }) => single },
+  people: { when: ({ single }) => single },
+  events: { when: ({ single }) => single },
+}
 
 const API_BASE = import.meta.env.VITE_API_URL || ''
 
@@ -359,6 +384,12 @@ export default function CosmogramPage() {
   const [skyOpen, setSkyOpen] = useState(false) // the window with the large sky
   const [skyShow, setSkyShow] = useState({ figures: true, zodiac: true, houses: false, daylight: true })
   const skyBeside = useSkyBeside()
+  const phone = usePhone()
+  const canShow = useRef({}) // which of the views of a phone exist for the chart
+  const [sheet, setSheet] = useState(null) // what is open at the bottom of a phone: 'wheel' or 'sky'
+  const [menuFor, setMenuFor] = useState(null) // the part of the screen that the menu of a phone is open for
+  const closeSheet = useCallback(() => setSheet(null), [])
+  const panes = usePanes(id => VIEWS_OF_PHONE[id] ? VIEWS_OF_PHONE[id].when(canShow.current) : false)
   const [skyHeight, setSkyHeight] = useState(270) // pixels, of the small sky
   const hall = useHall()
   const jyotish = useAddress('/jyotish')
@@ -508,7 +539,7 @@ export default function CosmogramPage() {
   const birthPlace = person ? person.moment.place : manual ? [latitude, longitude].filter(Boolean).join(', ') : city && cityLabel(city)
   const formText = pairForm
     ? (second.record || secondComplete ? '' : 'Choose the second person')
-    : [datetime && dateName(localOf(datetime)), datetime && !timeUnknown && clockOf(localOf(datetime)), birthPlace || t('Choose a city')].filter(Boolean).join(' · ')
+    : [datetime && dateName(localOf(datetime)), datetime && !timeUnknown && clockOf(localOf(datetime)), (phone && !manual ? birthPlace?.split(',')[0] : birthPlace) || t('Choose a city')].filter(Boolean).join(' · ')
 
   // Over the wheel the form closes like a menu.
   const formFloats = Boolean(data) && formOpen
@@ -649,7 +680,8 @@ export default function CosmogramPage() {
   function showPeriods() {
     if (hasTransits && beside === 'periods') return closeBeside()
     if (!hasTransits) changeMode('transits', 'transits', birthInstant != null && Math.abs(birthInstant - Date.now()) > 86400000)
-    if (skyBeside.fits) setBeside('periods')
+    if (phone) panes.put('periods', 'bottom')
+    else if (skyBeside.fits) setBeside('periods')
     else setPeriodsOpen(true)
   }
 
@@ -1222,7 +1254,8 @@ export default function CosmogramPage() {
     setSkyGoal({ instant: Date.parse(utc), items, chosen: items[0].name })
     selectFromSky(items[0].name)
     setBeside(null)
-    if (skyBeside.fits) skyBeside.setShown(true)
+    if (phone) panes.put('sky', 'bottom')
+    else if (skyBeside.fits) skyBeside.setShown(true)
   }
 
   const selectFromSky = name => setSelectedKey(stars.some(star => star.name === name) ? starKey(name) : bodyKey(name))
@@ -1441,12 +1474,15 @@ export default function CosmogramPage() {
     return { name: fileName(isPair ? `${t(firstName)} — ${t(secondName)}` : t(person?.person.name || 'Synchro Observatory'), moment.local, moment.timeUnknown), text }
   }
 
+  canShow.current = { sky: Boolean(sky), single: Boolean(data) && !isPair, birth: Boolean(hasTransits), weather: Boolean(weatherPlace) }
+
   // The upper row opens things beside the wheel, and again closes them. Where there is no room, they open large.
   const about = { first: person, second: natal?.second?.person ? natal.second : null } // of whom there is something to tell
   const beside = skyBeside.fits && data && (besideId in about ? about[besideId] : besideId === 'periods' ? hasTransits : !isPair) ? besideId : null
-  const besideOr = (id, openLarge) => skyBeside.fits ? () => setBeside(beside === id ? null : id) : openLarge
+  const shows = id => phone ? Boolean(data) && Boolean(panes.whereIs(id)) : beside === id
+  const besideOr = (id, openLarge) => phone && VIEWS_OF_PHONE[id] ? () => shows(id) ? panes.close(id) : panes.put(id, 'bottom') : skyBeside.fits ? () => setBeside(beside === id ? null : id) : openLarge
   const closeBeside = () => setBeside(null)
-  const synchronies = useSynchronies({ wanted: Boolean(data) && !isPair && (beside === 'synchronies' || synchroniesOpen), local: caption?.local, clock: line?.clock, zodiac: data?.meta.zodiac, load: loadSynchronies })
+  const synchronies = useSynchronies({ wanted: Boolean(data) && !isPair && (shows('synchronies') || synchroniesOpen), local: caption?.local, clock: line?.clock, zodiac: data?.meta.zodiac, load: loadSynchronies })
   const synchronyProps = data && !isPair && {
     synchronies, weather, clock: line.clock, brightness, disabled: loading, date: dateName(caption.local),
     onSky: goToSky, onInstant: jumpTo,
@@ -1460,6 +1496,20 @@ export default function CosmogramPage() {
   const periodProps = hasTransits && {
     name: person?.person.name, birth: birthInstant, instant: Date.parse(data.timestamp_utc), zodiac: natal.data.meta.zodiac, clock: line.clock, dayOnly, brightness, disabled: loading, load: loadPeriods, onPick: goToPeriod,
   }
+
+  // Under the wheel, and on a phone at the end of the details.
+  const chartNotes = data && <>
+    <div style={neutralPart(brightness)}><OldDateNote local={natal ? Math.min(caption.local, localOf(natal.moment.datetime)) : caption.local}/></div>
+    <div style={neutralPart(brightness)} className="text-center mt-4 text-[8px] tracking-[0.18em] text-slate-600 uppercase">
+      {natal ? <>{pair ? pair.inner : person?.event ? 'Event' : 'Birth'} {dateName(localOf(natal.moment.datetime))}{dayOnly ? ', time not known' : t` ${clockOf(localOf(natal.moment.datetime))} UTC${natal.moment.offset}`}</>
+        : <>{dateName(caption.local)}{dayOnly ? ', time not known' : t` ${clockOf(caption.local)} UTC${caption.offset}`}</>} · {view === 'local'
+        ? `${natal ? natal.moment.place : caption.place} · ${HOUSE_SYSTEM_LABELS[houseSystemShown] || houseSystemShown}`
+        : 'World'}{natal && <> · {pair ? pair.outer : MOVING[directed?.kind || 'transits'].label} {dateName(caption.local)}{outerDayOnly ? ', time not known' : t` ${clockOf(caption.local)} UTC${caption.offset}`}</>}
+      {directed && <> · {directedNote}</>} · {data.meta.zodiac}
+      {data.meta.ayanamsha && ` · ${t(data.meta.ayanamsha.replace('_', ' '))} ${data.meta.ayanamsha_value.toFixed(4)}°`} · JPL DE441
+    </div>
+    <div style={neutralPart(brightness)}><ChartTextLinks make={textOfChart}/></div>
+  </>
 
   // Those whose names stand in the line at the top.
   const onLine = (id, record, name, clear) => ({
@@ -1482,6 +1532,39 @@ export default function CosmogramPage() {
       onOpenList={large || isPair ? undefined : () => setBeside(record.event ? 'events' : 'people')} onHide={large ? () => setAboutOpen(null) : closeBeside}/>
   }
 
+  const eventProps = data && !isPair && {
+    instant: Date.parse(data.timestamp_utc),
+    place: line.clock,
+    disabled: loading,
+    searching,
+    onEvent: goToEvent,
+    onSeason: besideOr('season', () => setSeasonOpen(true)),
+    seasonShown: beside === 'season',
+    loadEclipses,
+    onPickEclipse: goToEclipse,
+    horizon: !caption.placeUnknown,
+    stars,
+    loadParans: async (...span) => (await loadFromHorizon('parans', ...span)).parans,
+    onPickParan: goToParan,
+    loadRisings: (...span) => loadFromHorizon('risings', ...span),
+    onPickRising: ({ body, utc, said }) => goToRising(utc, [{ name: body, said }]),
+    brightness,
+  }
+  const returnChoice = data && !isPair &&
+    <ReturnChoice key={birthInstant} body={returnBody} onBodyChange={setReturnBody} birth={birthInstant} instant={Date.parse(data.timestamp_utc)} place={line.clock} zodiac={zodiac} dayOnly={Boolean((natal ? natal.moment : caption).timeUnknown)}
+      disabled={loading} searching={searching} brightness={brightness} onJump={goToNextReturn} onPick={goToReturn}
+      load={async (body, start, end, signal) => (await askReturns('returns', body, { start, end }, signal)).returns}/>
+  const advice = adviceFor(mode, natal)
+  const pages = { cycles: besideOr('cycles', cycles.enter), hall: besideOr('hall', hall.enter), poles: besideOr('poles', () => openPoles(false)), jyotish: besideOr('jyotish', jyotish.enter) }
+  const timeline = data && !isPair && <Timeline brief={phone && Boolean(panes.bottom)} label={natal && MOVING[moving].label} slow={Boolean(directed)} dayOnly={!natal && dayOnly} start={line} place={line.clock} disabled={loading} isBehind={() => Boolean(nextMoment.current)} onMove={travelTo} onStop={settleAt} wheelAt={() => wheel.current.instant} haltWheel={haltWheel}
+    onNow={() => jumpTo(Math.floor(Date.now() / 60000) * 60000)} onReturn={() => jumpTo(origin)}/>
+  const pagesWithoutChart = { cycles: false, hall: !isPair && hall.enter, poles: false, jyotish: false, ...((data || loading) && { comets: false }) }
+  const brightnessSlider = <BrightnessSlider value={brightnessPosition} onChange={changeBrightness}/>
+  const tab = id => ({ id, pressed: sheet === id, onClick: () => { setFormOpen(!data); setSheet(sheet === id ? null : id) } })
+  // On a phone each view stands in its part of the screen, and beside the wheel in the column.
+  const hide = id => phone ? () => panes.close(id) : closeBeside
+  const inPane = (id, view) => phone ? <Pane key={id} where={shows(id) ? panes.whereIs(id) : null} wheel={id === 'wheel'} brightness={brightness} onChoose={setMenuFor} onSwap={panes.swap}>{view}</Pane> : view
+
   // A person or an event from the small window takes the place of the chart, and the transits stay.
   async function showFound(find) {
     setError('')
@@ -1494,23 +1577,57 @@ export default function CosmogramPage() {
     }
   }
 
+  const chartDetails = data && <>
+      {selected && <SelectedCard selected={selected} pointOrb={pointOrb} chart={chart} moving={MOVING[directed?.kind || 'transits']} natalChart={natal?.data} pair={pair} dayOnly={dayOnly} outerDayOnly={outerUnsure} planets={planets} natalPlanets={natalPlanets} points={points} angles={angles} mansionRings={mansionRings} unequalNakshatras={mansionChoice.unequal}
+        stars={stars.filter(star => !hiddenStars.includes(star.name))} starContacts={cardStarContacts} cometContacts={cometContacts} season={directed ? undefined : season} brightness={brightness}
+        clock={line.clock} loadCycle={loadCycle} onPickMoment={jumpTo}/>}
+
+      <section className="border border-white/10 rounded p-4 bg-white/[0.025]">
+        <div className="text-[9px] tracking-[0.25em] text-slate-500 uppercase mb-3">{pair ? `${pair.outer} — ${pair.inner}` : natal ? MOVING[directed?.kind || 'transits'].list : 'Aspects'} · {listedAspects.length}</div>
+        <div className="space-y-2 max-h-[30rem] overflow-auto">
+          {orderedAspects.map((a,i)=><div key={i} className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_2.25rem] items-center gap-2 text-[9px]">
+            <span className={isOwn(a) ? 'text-slate-100' : 'text-slate-400'}>{a.planet1} — {plainName(a.planet2)}</span>
+            <span className="flex items-center gap-1.5 text-slate-300 uppercase tracking-wider">
+              <AstroGlyph name={a.type} size={14} reach={290} color={aspectColor(a.type, brightness)}/>
+              {a.type}
+            </span>
+            <span className="text-end text-slate-100" style={isClose(a, chartOrbs[a.type]) ? { color: closeColor } : undefined}>{a.orb.toFixed(2)}°</span>
+          </div>)}
+          {!listedAspects.length && <div className="text-[9px] text-slate-600">No major aspects within selected orbs.</div>}
+        </div>
+      </section>
+
+      {stars.some(star => !hiddenStars.includes(star.name)) && <section className="border border-white/10 rounded p-4 bg-white/[0.025]">
+        <div className="text-[9px] tracking-[0.25em] text-slate-500 uppercase mb-3">Star conjunctions · orb {data.meta.star_orb}° · {listedStarContacts.length}</div>
+        <div className="space-y-2">
+          {listedStarContacts.map(c=><div key={c.star + c.body} className="flex items-center justify-between gap-2 text-[9px]">
+            <span className="text-slate-400">{c.star} — {c.body}</span>
+            <span className="text-slate-100" style={isClose(c, data.meta.star_orb) ? { color: closeColor } : undefined}>{c.orb.toFixed(2)}°</span>
+          </div>)}
+          {!listedStarContacts.length && <div className="text-[9px] text-slate-600">No stars within {data.meta.star_orb}° of a planet, node or angle.</div>}
+        </div>
+      </section>}
+  </>
+
   return (
-    <main className="min-h-screen text-slate-100" style={{background:`radial-gradient(ellipse at 50% 30%, ${neutral('#101b29', brightness)} 0%, ${neutral('#070e18', brightness)} 54%, ${neutral('#03070d', brightness)} 100%)`}}>
-      <header style={neutralPart(brightness)} className="relative z-40 max-w-7xl mx-auto px-5 pt-3 flex flex-wrap lg:flex-nowrap items-center gap-x-6 gap-y-2">
-        <div className="shrink-0">
+    <main className="min-h-screen max-sm:min-h-0 max-sm:h-[100dvh] max-sm:flex max-sm:flex-col text-slate-100" style={{background:`radial-gradient(ellipse at 50% 30%, ${neutral('#101b29', brightness)} 0%, ${neutral('#070e18', brightness)} 54%, ${neutral('#03070d', brightness)} 100%)`}}>
+      <header style={neutralPart(brightness)} className="shrink-0 max-sm:w-full relative z-40 max-w-7xl mx-auto px-5 max-sm:px-3 pt-3 max-sm:pt-2 flex flex-wrap lg:flex-nowrap items-center gap-x-6 gap-y-2">
+        <div className="shrink-0 max-sm:sr-only">
           <div className="text-[9px] tracking-[0.3em] text-slate-300 uppercase">Synchro Observatory</div>
           <h1 className="text-lg leading-6 tracking-[0.18em] text-white">COSMOGRAM</h1>
         </div>
         <div className="order-last w-full lg:order-none lg:w-auto lg:flex-1 min-w-0 flex items-center gap-4"><ChartLine buttonRef={formLine} people={linePeople} text={formText} disabled={loading} open={formOpen} onClick={() => setFormOpen(!formOpen)}/>
-          {weatherPlace && <WeatherMark weather={weather} pressed={beside === 'weather'} onClick={besideOr('weather', () => setWeatherOpen(true))}/>}</div>
-        <div className="order-3 w-full sm:order-none sm:w-auto sm:ms-auto shrink-0"><BrightnessSlider value={brightnessPosition} onChange={changeBrightness}/></div>
-        <div className="ms-auto sm:ms-0 shrink-0"><LanguageChoice onLeave={keepForReload}/></div>
+          {weatherPlace && <WeatherMark weather={weather} pressed={shows('weather')} onClick={besideOr('weather', () => setWeatherOpen(true))}/>}</div>
+        {!phone && <>
+          <div className="ms-auto shrink-0">{brightnessSlider}</div>
+          <div className="shrink-0"><LanguageChoice onLeave={keepForReload}/></div>
+        </>}
       </header>
 
-      <div className="relative max-w-7xl mx-auto px-5 pt-3 pb-5">
+      <div className="relative max-w-7xl mx-auto px-5 max-sm:px-3 pt-3 max-sm:pt-1 pb-5 max-sm:pb-[calc(var(--tabs)+env(safe-area-inset-bottom)+6px)] max-sm:w-full max-sm:flex-1 max-sm:min-h-0 max-sm:flex max-sm:flex-col">
         <form ref={form} id="chart-form" hidden={!formOpen} onSubmit={calculate} onInput={()=>{touched.current = true}}
           onInvalidCapture={() => { if (!formOpen) flushSync(() => setFormOpen(true)) }} // a field can only be pointed at when it is seen
-          style={neutralPart(brightness)} className={(formOpen ? 'grid px-4 ' : 'px-4 ') + (data ? 'absolute z-[38] inset-x-5 top-2 shadow-2xl bg-[#0b1726] border-white/20' : 'relative z-[38] mb-4 bg-white/[0.025] border-white/10') + '  grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 items-end py-4 rounded border'}>
+          style={neutralPart(brightness)} className={(formOpen ? 'grid px-4 ' : 'px-4 ') + (data ? 'absolute z-[38] inset-x-5 max-sm:inset-x-3 top-2 shadow-2xl bg-[#0b1726] border-white/20' : 'relative z-[38] mb-4 bg-white/[0.025] border-white/10') + '  grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 items-end py-4 rounded border'}>
           <div className={pairForm ? '' : 'lg:col-span-2'}>
             {pairForm ? <RowLabel name="First">inside the ring</RowLabel> : natal ? <RowLabel name={person?.event ? 'Event' : 'Birth'}>date, local time</RowLabel> : <span className={LABEL_CLASS}>Day, month, year, local time</span>}
             <DateTimeFields label={pairForm ? 'Date and local time, first person' : natal ? 'Birth date and local time' : undefined} value={datetime} timeUnknown={timeUnknown} onChange={edited(setDatetime)} className={INPUT_CLASS}/>
@@ -1603,16 +1720,13 @@ export default function CosmogramPage() {
           </div>
           {formFloats && error && <div className="sm:col-span-2 lg:col-span-6 text-red-300 text-xs">{error}</div>}
         </form>
-        <TransitBar synchronies={synchronyProps ? { shown: beside === 'synchronies', onClick: besideOr('synchronies', () => setSynchroniesOpen(true)) } : null} mode={mode} natal={natal} moving={moving} disabled={loading || !ready} onChange={changeMode} onMovingChange={changeMoving} periodsShown={beside === 'periods'} onPeriods={showPeriods} brightness={brightness}>
-          {data && !isPair && <EventBar instant={Date.parse(data.timestamp_utc)} place={line.clock} disabled={loading} searching={searching} onEvent={goToEvent} onSeason={besideOr('season', () => setSeasonOpen(true))} seasonShown={beside === 'season'}
-            loadEclipses={loadEclipses} onPickEclipse={goToEclipse}
-            horizon={!caption.placeUnknown} stars={stars} loadParans={async (...span) => (await loadFromHorizon('parans', ...span)).parans} onPickParan={goToParan}
-            loadRisings={(...span) => loadFromHorizon('risings', ...span)} onPickRising={({ body, utc, said }) => goToRising(utc, [{ name: body, said }])} brightness={brightness}
+        {phone ? advice && <p className="py-1 text-center text-[11px] text-slate-300">{advice}</p> : <TransitBar synchronies={synchronyProps ? { shown: beside === 'synchronies', onClick: besideOr('synchronies', () => setSynchroniesOpen(true)) } : null} mode={mode} natal={natal} moving={moving} disabled={loading || !ready} onChange={changeMode} onMovingChange={changeMoving} periodsShown={beside === 'periods'} onPeriods={showPeriods} brightness={brightness}>
+          {data && !isPair && <EventBar {...eventProps}
             first={<PageLinks label="People and events" only={['people', 'events']} beside={beside} open={{ people: besideOr('people'), events: besideOr('events') }}/>}>
-            <PageLinks beside={beside} open={{ cycles: besideOr('cycles', cycles.enter), hall: besideOr('hall', hall.enter), poles: besideOr('poles', () => openPoles(false)), jyotish: besideOr('jyotish', jyotish.enter), people: false, events: false, comets: false }}/>
+            <PageLinks beside={beside} open={{ ...pages, people: false, events: false, comets: false }}/>
           </EventBar>}
-          {(!data || isPair) && <PageLinks open={{ cycles: false, hall: !isPair && hall.enter, poles: false, jyotish: false, ...((data || loading) && { comets: false }) }}/>}
-        </TransitBar>
+          {(!data || isPair) && <PageLinks open={pagesWithoutChart}/>}
+        </TransitBar>}
         {error && !formFloats && <div className="mt-4 p-3 border border-red-400/20 bg-red-400/5 text-red-300 text-xs">{error}</div>}
 
         {!data && !error && (
@@ -1622,16 +1736,14 @@ export default function CosmogramPage() {
         )}
 
         {data && (
-          <div className={'grid grid-cols-1 xl:grid-cols-[minmax(0,1.35fr)_minmax(300px,0.65fr)] gap-8 items-start ' + (error ? 'mt-4' : '')}>
-            <div className="rounded border border-white/10 bg-black/10 p-2 sm:px-4 sm:pt-3 sm:pb-4">
-              <CosmogramWheel natal={natal?.data} pair={pair} dayOnly={dayOnly} outerDayOnly={outerUnsure} orbs={chartOrbs} usualOrbs={USUAL_ORBS[chartKind]} onOrbsChange={next => setOrbs({ ...orbs, [chartKind]: next })}
-                startCorner={!isPair &&
-                  <ReturnChoice key={birthInstant} body={returnBody} onBodyChange={setReturnBody} birth={birthInstant} instant={Date.parse(data.timestamp_utc)} place={line.clock} zodiac={zodiac} dayOnly={Boolean((natal ? natal.moment : caption).timeUnknown)}
-                    disabled={loading} searching={searching} brightness={brightness} onJump={goToNextReturn} onPick={goToReturn}
-                    load={async (body, start, end, signal) => (await askReturns('returns', body, { start, end }, signal)).returns}/>
-                } moving={MOVING[directed?.kind || 'transits']}
-                corner={sky && <Suspense fallback={null}><SkyPorthole sky={sky} disabled={loading} pressed={skyBeside.fits ? skyBeside.shown : undefined}
-                  title={skyBeside.shown ? 'Hide the small sky' : 'See the sky as it is above this place'} onClick={() => skyBeside.fits ? skyBeside.setShown(!skyBeside.shown) : setSkyOpen(true)}/></Suspense>}
+          <div className={phone ? 'flex-1 min-h-0 flex flex-col' : 'grid grid-cols-1 xl:grid-cols-[minmax(0,1.35fr)_minmax(300px,0.65fr)] gap-8 items-start ' + (error ? 'mt-4' : '')}>
+            {inPane('wheel', <div className={phone ? 'h-full' : 'rounded border border-white/10 bg-black/10 p-2 sm:px-4 sm:pt-3 sm:pb-4'}>
+              <CosmogramWheel phone={phone} menusOpen={sheet === 'wheel'} onMenusClose={closeSheet} menusEnd={brightnessSlider} natal={natal?.data} pair={pair} dayOnly={dayOnly} outerDayOnly={outerUnsure} orbs={chartOrbs} usualOrbs={USUAL_ORBS[chartKind]} onOrbsChange={next => setOrbs({ ...orbs, [chartKind]: next })}
+                startCorner={returnChoice}
+                moving={MOVING[directed?.kind || 'transits']}
+                onTell={() => panes.put('details', 'bottom')}
+                corner={sky && !(phone && panes.bottom) && <Suspense fallback={null}><SkyPorthole sky={sky} disabled={loading} pressed={skyBeside.fits ? skyBeside.shown : undefined}
+                  title={skyBeside.shown ? 'Hide the small sky' : 'See the sky as it is above this place'} onClick={() => phone ? panes.put('sky', 'bottom') : skyBeside.fits ? skyBeside.setShown(!skyBeside.shown) : setSkyOpen(true)}/></Suspense>}
                 brightness={brightness} data={chart} motion={motion} wheel={wheel} pulled={pulled} onPull={isPair ? undefined : pullPlanet} canPull={name => canBePulled(name, directed?.kind)} stars={stars} starContacts={starContacts} hiddenStars={hiddenStars} onHiddenStarsChange={setHiddenStars}
                 comets={comets} cometChoice={cometChoice} onCometChoiceChange={setCometChoice}
                 cometPassages={isPair || directed ? undefined : { instant: Date.parse(data.timestamp_utc), disabled: loading, searching, load: loadComets, onPick: goToComet, onJump: direction => goToEvent('comet', direction) }}
@@ -1645,75 +1757,57 @@ export default function CosmogramPage() {
                 seasons={seasons} skyNote={isPair ? '' : [shownReturn && returnNote(shownReturn.found), eclipseNote, seasonNote].filter(Boolean).join(' · ')}
                 skyAction={!isPair && <>
                   {eclipse && <button type="button" onClick={() => setGlobeOpen(true)} className={ACTION_CLASS}>See it on the globe</button>}
-                  {season && beside !== 'season' && <button type="button" onClick={besideOr('season', () => setSeasonOpen(true))} className={ACTION_CLASS}>See it in a picture</button>}
-                  {sky && pointed && !skyBeside.shown && <button type="button" onClick={() => setSkyOpen(true)} className={ACTION_CLASS}>{t`See in the sky: ${pointed.map(({ name }) => t(name)).join(', ')}`}</button>}
+                  {season && !shows('season') && <button type="button" onClick={besideOr('season', () => setSeasonOpen(true))} className={ACTION_CLASS}>See it in a picture</button>}
+                  {sky && pointed && !skyBeside.shown && !shows('sky') && <button type="button" onClick={() => setSkyOpen(true)} className={ACTION_CLASS}>{t`See in the sky: ${pointed.map(({ name }) => t(name)).join(', ')}`}</button>}
                 </>}
-                timeline={!isPair && <Timeline label={natal && MOVING[moving].label} slow={Boolean(directed)} dayOnly={!natal && dayOnly} start={line} place={line.clock} disabled={loading} isBehind={() => Boolean(nextMoment.current)} onMove={travelTo} onStop={settleAt} wheelAt={() => wheel.current.instant} haltWheel={haltWheel}
-                  onNow={() => jumpTo(Math.floor(Date.now() / 60000) * 60000)} onReturn={() => jumpTo(origin)}/>}/>
-              <div style={neutralPart(brightness)}><OldDateNote local={natal ? Math.min(caption.local, localOf(natal.moment.datetime)) : caption.local}/></div>
-              <div style={neutralPart(brightness)} className="text-center mt-4 text-[8px] tracking-[0.18em] text-slate-600 uppercase">
-                {natal ? <>{pair ? pair.inner : person?.event ? 'Event' : 'Birth'} {dateName(localOf(natal.moment.datetime))}{dayOnly ? ', time not known' : t` ${clockOf(localOf(natal.moment.datetime))} UTC${natal.moment.offset}`}</>
-                  : <>{dateName(caption.local)}{dayOnly ? ', time not known' : t` ${clockOf(caption.local)} UTC${caption.offset}`}</>} · {view === 'local'
-                  ? `${natal ? natal.moment.place : caption.place} · ${HOUSE_SYSTEM_LABELS[houseSystemShown] || houseSystemShown}`
-                  : 'World'}{natal && <> · {pair ? pair.outer : MOVING[directed?.kind || 'transits'].label} {dateName(caption.local)}{outerDayOnly ? ', time not known' : t` ${clockOf(caption.local)} UTC${caption.offset}`}</>}
-                {directed && <> · {directedNote}</>} · {data.meta.zodiac}
-                {data.meta.ayanamsha && ` · ${t(data.meta.ayanamsha.replace('_', ' '))} ${data.meta.ayanamsha_value.toFixed(4)}°`} · JPL DE441
-              </div>
-              <div style={neutralPart(brightness)}><ChartTextLinks make={textOfChart}/></div>
-            </div>
+                timeline={!phone && timeline}/>
+              {!phone && chartNotes}
+            </div>)}
 
-            <BesideColumn skyHeight={sky && skyBeside.shown ? skyHeight : 0} style={neutralPart(brightness)}>
-              {!isPair && seasons.length > 0 && <SeasonOnEarth points={seasons} today={season} instant={Date.parse(data.timestamp_utc)} clock={line.clock} brightness={brightness} disabled={loading}
-                place={chartPlace} shown={beside === 'season'} brief={skyBeside.shown} onHide={closeBeside} open={seasonOpen} onOpenChange={setSeasonOpen} onPick={jumpTo}/>}
-              {weatherPlace && <WeatherOfDay weather={weather} day={weatherDay(caption.local, line.clock)} instant={Date.parse(data.timestamp_utc)} dayOnly={!natal && dayOnly} place={weatherPlace} clock={line.clock} brightness={brightness}
-                shown={beside === 'weather'} onHide={closeBeside} open={weatherOpen} onOpenChange={setWeatherOpen} loadOld={loadOldWeather}/>}
+            <BesideColumn plain={phone} skyHeight={sky && skyBeside.shown ? skyHeight : 0} style={neutralPart(brightness)}>
+              {!isPair && seasons.length > 0 && inPane('season', <SeasonOnEarth points={seasons} today={season} instant={Date.parse(data.timestamp_utc)} clock={line.clock} brightness={brightness} disabled={loading}
+                place={chartPlace} shown={shows('season')} brief={skyBeside.shown || phone} onHide={hide('season')} open={seasonOpen} onOpenChange={setSeasonOpen} onPick={jumpTo}/>)}
+              {weatherPlace && inPane('weather', <WeatherOfDay weather={weather} day={weatherDay(caption.local, line.clock)} instant={Date.parse(data.timestamp_utc)} dayOnly={!natal && dayOnly} place={weatherPlace} clock={line.clock} brightness={brightness}
+                shown={shows('weather')} onHide={hide('weather')} open={weatherOpen} onOpenChange={setWeatherOpen} loadOld={loadOldWeather}/>)}
               {beside in about && aboutChart(beside)}
-              {beside === 'people' && <PeopleBeside text={peopleText} onTextChange={setPeopleText} shown={person?.person?.id} disabled={loading} onPick={id => showFound(() => findPerson(id))} onHide={closeBeside}/>}
-              {beside === 'events' && <EventsBeside group={eventGroup} onGroupChange={setEventGroup} shown={person?.event?.id} disabled={loading} onPick={id => showFound(() => findEvent(id))} onHide={closeBeside}/>}
-              {beside === 'periods' && <PeriodsBeside key={birthInstant} {...periodProps} onOpen={() => setPeriodsOpen(true)} onHide={closeBeside}/>}
+              {shows('people') && inPane('people', <PeopleBeside text={peopleText} onTextChange={setPeopleText} shown={person?.person?.id} disabled={loading} onPick={id => showFound(() => findPerson(id))} onHide={hide('people')}/>)}
+              {shows('events') && inPane('events', <EventsBeside group={eventGroup} onGroupChange={setEventGroup} shown={person?.event?.id} disabled={loading} onPick={id => showFound(() => findEvent(id))} onHide={hide('events')}/>)}
+              {shows('periods') && inPane('periods', <PeriodsBeside key={birthInstant} {...periodProps} onOpen={() => setPeriodsOpen(true)} onHide={hide('periods')}/>)}
               <Suspense fallback={null}>
-                {beside === 'synchronies' && <SynchroniesBeside {...synchronyProps} onOpen={() => setSynchroniesOpen(true)} onHide={closeBeside}/>}
-                {beside === 'cycles' && <CyclesBeside {...cycleProps} onHide={closeBeside}/>}
-                {beside === 'hall' && <HallBeside chart={hallChart} brightness={brightness} loadYear={loadSkyYear} loadCycle={loadChineseYears} loadPleiades={loadPleiades} onOpen={id => id ? hall.open(id) : hall.enter()} onHide={closeBeside}/>}
-                {beside === 'poles' && <PoleStarsBeside year={dateOf(caption.local).year} onOpen={openPoles} onHide={closeBeside}/>}
-                {beside === 'jyotish' && <JyotishBeside birth={jyotishBirth} day={jyotishDay} nakshatras={data.mansions.indian} brightness={brightness} load={loadJyotish} onOpen={jyotish.enter} onHide={closeBeside}/>}
+                {shows('synchronies') && inPane('synchronies', <SynchroniesBeside {...synchronyProps} onOpen={() => setSynchroniesOpen(true)} onHide={hide('synchronies')}/>)}
+                {shows('cycles') && inPane('cycles', <CyclesBeside {...cycleProps} onHide={hide('cycles')}/>)}
+                {shows('hall') && inPane('hall', <HallBeside chart={hallChart} brightness={brightness} loadYear={loadSkyYear} loadCycle={loadChineseYears} loadPleiades={loadPleiades} onOpen={id => id ? hall.open(id) : hall.enter()} onHide={hide('hall')}/>)}
+                {shows('poles') && inPane('poles', <PoleStarsBeside year={dateOf(caption.local).year} onOpen={openPoles} onHide={hide('poles')}/>)}
+                {shows('jyotish') && inPane('jyotish', <JyotishBeside birth={jyotishBirth} day={jyotishDay} nakshatras={data.mansions.indian} brightness={brightness} load={loadJyotish} onOpen={jyotish.enter} onHide={hide('jyotish')}/>)}
               </Suspense>
-              {sky && skyBeside.shown && <Suspense fallback={null}><RealSkyBeside {...sky} pointed={pointed} stars={stars} low={Boolean(beside) && (beside !== 'eclipse' || Boolean(eclipse))} onHeight={setSkyHeight} onPoint={pointSky} instantOfWheel={() => wheel.current?.instant} onOpen={() => setSkyOpen(true)} onHide={() => skyBeside.setShown(false)}/></Suspense>}
-              {eclipse && !isPair && <EclipseOnEarth key={eclipse.greatest_utc} eclipse={eclipse} instant={Date.parse(data.timestamp_utc)} clock={line.clock} brightness={brightness}
+              {sky && (phone ? shows('sky') : skyBeside.shown) && inPane('sky', <Suspense fallback={null}><RealSkyBeside {...sky} pointed={pointed} stars={stars} low={Boolean(beside) && (beside !== 'eclipse' || Boolean(eclipse))} onHeight={setSkyHeight} onPoint={pointSky} instantOfWheel={() => wheel.current?.instant} onOpen={() => setSkyOpen(true)} onHide={phone ? hide('sky') : () => skyBeside.setShown(false)}/></Suspense>)}
+              {eclipse && !isPair && <EclipseOnEarth bare={phone} key={eclipse.greatest_utc} eclipse={eclipse} instant={Date.parse(data.timestamp_utc)} clock={line.clock} brightness={brightness}
                 place={chartPlace} className={beside === 'eclipse' ? 'order-first' : ''}
                 load={loadEclipseOnEarth} open={globeOpen} onOpenChange={setGlobeOpen}/>}
-              {selected && <SelectedCard selected={selected} pointOrb={pointOrb} chart={chart} moving={MOVING[directed?.kind || 'transits']} natalChart={natal?.data} pair={pair} dayOnly={dayOnly} outerDayOnly={outerUnsure} planets={planets} natalPlanets={natalPlanets} points={points} angles={angles} mansionRings={mansionRings} unequalNakshatras={mansionChoice.unequal}
-                stars={stars.filter(star => !hiddenStars.includes(star.name))} starContacts={cardStarContacts} cometContacts={cometContacts} season={directed ? undefined : season} brightness={brightness}
-                clock={line.clock} loadCycle={loadCycle} onPickMoment={jumpTo}/>}
-
-              <section className="border border-white/10 rounded p-4 bg-white/[0.025]">
-                <div className="text-[9px] tracking-[0.25em] text-slate-500 uppercase mb-3">{pair ? `${pair.outer} — ${pair.inner}` : natal ? MOVING[directed?.kind || 'transits'].list : 'Aspects'} · {listedAspects.length}</div>
-                <div className="space-y-2 max-h-[30rem] overflow-auto">
-                  {orderedAspects.map((a,i)=><div key={i} className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_2.25rem] items-center gap-2 text-[9px]">
-                    <span className={isOwn(a) ? 'text-slate-100' : 'text-slate-400'}>{a.planet1} — {plainName(a.planet2)}</span>
-                    <span className="flex items-center gap-1.5 text-slate-300 uppercase tracking-wider">
-                      <AstroGlyph name={a.type} size={14} reach={290} color={aspectColor(a.type, brightness)}/>
-                      {a.type}
-                    </span>
-                    <span className="text-end text-slate-100" style={isClose(a, chartOrbs[a.type]) ? { color: closeColor } : undefined}>{a.orb.toFixed(2)}°</span>
-                  </div>)}
-                  {!listedAspects.length && <div className="text-[9px] text-slate-600">No major aspects within selected orbs.</div>}
-                </div>
-              </section>
-
-              {stars.some(star => !hiddenStars.includes(star.name)) && <section className="border border-white/10 rounded p-4 bg-white/[0.025]">
-                <div className="text-[9px] tracking-[0.25em] text-slate-500 uppercase mb-3">Star conjunctions · orb {data.meta.star_orb}° · {listedStarContacts.length}</div>
-                <div className="space-y-2">
-                  {listedStarContacts.map(c=><div key={c.star + c.body} className="flex items-center justify-between gap-2 text-[9px]">
-                    <span className="text-slate-400">{c.star} — {c.body}</span>
-                    <span className="text-slate-100" style={isClose(c, data.meta.star_orb) ? { color: closeColor } : undefined}>{c.orb.toFixed(2)}°</span>
-                  </div>)}
-                  {!listedStarContacts.length && <div className="text-[9px] text-slate-600">No stars within {data.meta.star_orb}° of a planet, node or angle.</div>}
-                </div>
-              </section>}
+              {phone ? inPane('details', shows('details') && <BesideWindow title="Planets and aspects" onHide={hide('details')}><div className="pane-cards">{chartDetails}{chartNotes}</div></BesideWindow>) : chartDetails}
             </BesideColumn>
           </div>
         )}
+        {phone && timeline && <div style={neutralPart(brightness)} className="shrink-0 relative z-10">{timeline}</div>}
+        {phone && <>
+          {sheet === 'sky' && eventProps && <Sheet title="Sky" brightness={brightness} onClose={closeSheet}>
+            <EventBar {...eventProps} onSeason={() => { closeSheet(); if (!shows('season')) panes.put('season', 'bottom') }}>{returnChoice}</EventBar>
+          </Sheet>}
+          {menuFor && <PhoneMenu place={menuFor} brightness={brightness} onClose={() => setMenuFor(null)}
+            views={data && Object.entries(VIEWS_OF_PHONE).map(([id, { when, ...view }]) => ({ ...PAGES.find(page => page.id === id), ...view, id, disabled: !when(canShow.current), where: shows(id) ? panes.whereIs(id) : null }))}
+            onView={(id, place) => { closeSheet(); setFormOpen(false); panes.put(id, place) }}
+            charts={[MODES[0], ...Object.entries(MOVING).map(([value, moving]) => ({ ...moving, value })), MODES[2]].map(({ value, label, hint }) => ({ id: value, name: label, about: hint, disabled: loading || !ready, pressed: MOVING[value] ? mode === 'transits' && moving === value : mode === value }))}
+            onChart={kind => { closeSheet(); if (!MOVING[kind]) changeMode(kind); else if (mode === 'transits') changeMoving(kind); else changeMode('transits', kind) }}>
+            <LanguageChoice onLeave={keepForReload} inWords/>
+            {!data && <PageLinks open={pagesWithoutChart}/>}
+          </PhoneMenu>}
+          {!(formOpen && data) && <PhoneTabs brightness={brightness} tabs={[
+            { ...tab('wheel'), label: 'Wheel', disabled: !data },
+            { ...tab('sky'), label: 'Sky', disabled: !eventProps },
+            { id: 'synchronies', label: 'Synchronies', golden: true, disabled: !synchronyProps, pressed: shows('synchronies'), onClick: () => { closeSheet(); besideOr('synchronies')() } },
+            { id: 'menu', label: 'Menu', onClick: () => { closeSheet(); setMenuFor('bottom') } },
+          ]}/>}
+        </>}
         {data && !skyBeside.fits && about[aboutOpen] && aboutChart(aboutOpen, true)}
         {synchroniesOpen && synchronyProps && <Suspense fallback={null}><SynchroniesWindow {...synchronyProps} onClose={() => setSynchroniesOpen(false)}/></Suspense>}
         {periodsOpen && hasTransits && <PeriodsWindow {...periodProps} onClose={() => setPeriodsOpen(false)}/>}

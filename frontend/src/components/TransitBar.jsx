@@ -1,7 +1,7 @@
 import { neutralPart } from '../utils/brightness'
 import MovingChoice from './MovingChoice'
 
-const MODES = [
+export const MODES = [
   { value: 'one', label: 'One chart', hint: 'The chart of one moment' },
   { value: 'transits' }, // a list, see MovingChoice
   { value: 'synastry', label: 'Synastry', hint: 'The charts of two people on one wheel, and the aspects between them' },
@@ -9,19 +9,25 @@ const MODES = [
 
 const DAY = 86400000
 
+/** What to do next, if the chart is not yet the one that was meant. */
+export function adviceFor(mode, natal) {
+  const on = Boolean(natal)
+  // Someone who switches transits on before entering a birth date sees the same sky twice.
+  const isToday = on && Math.abs(Date.parse(natal.data.timestamp_utc) - Date.now()) < DAY
+  return mode === 'synastry'
+    ? !on ? 'Choose the second person at the top, or enter the birth and press Calculate' : isToday && 'The first chart is the sky of today. Choose the first person at the top too'
+    : isToday && 'Enter the birth date and place at the top, then press Calculate'
+}
+
 /**
  * Chooses between one chart, forecasts (transits, progressions or the solar arc) and a synastry. `mode` is what is chosen; a synastry
  * is on the wheel only when `natal` is there too. `moving` is what moves around the birth chart, one of MOVING.
  * `synchronies` is { shown, onClick } of the button for the list of what fell together, or null where there is none; it changes nothing on the wheel.
+ * A phone has all of this in PhoneMenu.
  * `children` stand at the other end of the row.
  */
 export default function TransitBar({ mode, natal, moving, disabled, onChange, onMovingChange, periodsShown, onPeriods, synchronies, brightness, children }) {
-  const on = Boolean(natal)
-  // Someone who switches transits on before entering a birth date sees the same sky twice.
-  const isToday = on && Math.abs(Date.parse(natal.data.timestamp_utc) - Date.now()) < DAY
-  const advice = mode === 'synastry'
-    ? !on ? 'Choose the second person at the top, or enter the birth and press Calculate' : isToday && 'The first chart is the sky of today. Choose the first person at the top too'
-    : isToday && 'Enter the birth date and place at the top, then press Calculate'
+  const advice = adviceFor(mode, natal)
   return (
     <div style={neutralPart(brightness)} className="relative z-[35] flex flex-wrap items-center gap-x-4 gap-y-2 mb-3">
       <div role="group" aria-label="Kind of chart" className="flex h-[34px] -my-0.5 rounded-full border border-slate-500/60 p-0.5">

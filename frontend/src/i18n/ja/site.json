@@ -1100,5 +1100,22 @@
  "{0} — {1}: {2}, orb {3}°": "{0} — {1}：{2}、オーブ {3}°",
  "Star conjunctions": "恒星との合",
  "declination {0}°": "赤緯 {0}°",
- "The time is not known, so the planets stand as at midday.": "時刻が不明なため、惑星は正午の位置です。"
+ "The time is not known, so the planets stand as at midday.": "時刻が不明なため、惑星は正午の位置です。",
+ "Wheel": "ホイール",
+ "Menus": "メニュー",
+ "Menu": "メニュー",
+ "On the screen": "画面の表示",
+ "Whole screen": "全画面",
+ "Top half": "上半分",
+ "Bottom half": "下半分",
+ "Part of the screen": "画面の位置",
+ "Planets and aspects": "惑星とアスペクト",
+ "About what is chosen on the wheel, and the list of aspects": "ホイールで選んだものの説明とアスペクトの一覧",
+ "Settings": "設定",
+ "Show something else here": "ここに別のものを表示",
+ "Swap the two halves": "上下を入れ替える",
+ "Read more": "詳しく見る",
+ "The sky as it is above this place": "この場所の上のありのままの空",
+ "The transits of a life on a strip of years": "一生のトランジットを年の帯で",
+ "How the Sun lights the Earth on this day": "この日、太陽が地球をどう照らすか"
 }

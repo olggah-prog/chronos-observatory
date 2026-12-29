@@ -1100,5 +1100,22 @@
  "{0} — {1}: {2}, orb {3}°": "{0} — {1}: {2}, орбіс {3}°",
  "Star conjunctions": "З’єднання із зорями",
  "declination {0}°": "схилення {0}°",
- "The time is not known, so the planets stand as at midday.": "Час невідомий, тому планети стоять як опівдні."
+ "The time is not known, so the planets stand as at midday.": "Час невідомий, тому планети стоять як опівдні.",
+ "Wheel": "Колесо",
+ "Menus": "Меню",
+ "Menu": "Меню",
+ "On the screen": "На екрані",
+ "Whole screen": "Весь екран",
+ "Top half": "Верх",
+ "Bottom half": "Низ",
+ "Part of the screen": "Частина екрана",
+ "Planets and aspects": "Планети й аспекти",
+ "About what is chosen on the wheel, and the list of aspects": "Про те, що вибрано на колесі, і список аспектів",
+ "Settings": "Налаштування",
+ "Show something else here": "Показати тут інше",
+ "Swap the two halves": "Поміняти половини місцями",
+ "Read more": "Докладніше",
+ "The sky as it is above this place": "Небо таким, яким воно є над цим місцем",
+ "The transits of a life on a strip of years": "Транзити життя на стрічці років",
+ "How the Sun lights the Earth on this day": "Як Сонце освітлює Землю цього дня"
 }

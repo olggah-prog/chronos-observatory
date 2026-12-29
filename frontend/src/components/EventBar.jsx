@@ -3,6 +3,7 @@ import EclipseList from './EclipseList'
 import EventJump from './EventJump'
 import ParanList from './ParanList'
 import RisingList from './RisingList'
+import { useSheet } from './Sheet'
 
 /**
  * Goes to eclipses, solstices and equinoxes, which are short enough to be stepped over on the timeline.
@@ -15,9 +16,10 @@ import RisingList from './RisingList'
  * without a known place, `horizon` is false and they are not there. `first` stands before everything else, and `children` at the end.
  */
 export default function EventBar({ instant, place, disabled, searching, onEvent, onSeason, seasonShown, loadEclipses, onPickEclipse, horizon, stars, loadParans, onPickParan, loadRisings, onPickRising, brightness, first, children }) {
+  const sheet = useSheet()
   const busy = disabled || searching
   return (
-    <div role="group" aria-label="Events in the sky" className="divided relative sm:static flex flex-wrap items-center gap-x-[5px] -ms-1.5 sm:ms-0 sm:gap-x-5">
+    <div role="group" aria-label="Events in the sky" className={sheet ? 'sheet-list' : 'divided relative sm:static flex flex-wrap items-center gap-x-[5px] -ms-1.5 sm:ms-0 sm:gap-x-5'}>
       {first}
       <EventJump label="Eclipses" what="eclipse" disabled={busy} onJump={direction => onEvent('eclipse', direction)}>
         <Dropdown center id="eclipse-panel" text="Eclipses" buttonLabel="Choose an eclipse by year" panelLabel="Eclipses of a year" panelClass="w-[19rem]" disabled={disabled}>
@@ -27,7 +29,7 @@ export default function EventBar({ instant, place, disabled, searching, onEvent,
       </EventJump>
       <EventJump label="Season" what="solstice or equinox" disabled={busy} onJump={direction => onEvent('season', direction)}>
         <button type="button" disabled={disabled} aria-pressed={seasonShown} onClick={onSeason} title="How the Sun lights the Earth on this day, at a solstice and at an equinox"
-          className="py-1.5 text-[11px] tracking-[0.12em] uppercase text-slate-100 hover:text-white hover:underline aria-pressed:text-white aria-pressed:underline underline-offset-4 disabled:opacity-40">Season</button>
+          className={'tracking-[0.12em] uppercase text-slate-100 hover:text-white hover:underline aria-pressed:text-white aria-pressed:underline underline-offset-4 disabled:opacity-40 ' + (sheet ? 'flex-1 min-h-11 text-start text-[12px]' : 'py-1.5 text-[11px]')}>Season</button>
       </EventJump>
       {horizon && <>
         <Dropdown center id="paran-panel" text="Parans" buttonLabel="Parans of a day" panelLabel="Parans of a day" panelClass="w-[22.5rem] max-w-[calc(100vw-3.5rem)]" disabled={disabled}>
