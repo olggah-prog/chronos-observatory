@@ -451,6 +451,11 @@ To add a comet: a line in `COMETS` of `tools/build_comet_data.py`, run it, then 
   gets only the date and place, as for any chart.
 - Addresses: `/people`, `/cosmogram?person=Q937`, and with `&transits=1` the transits of today around that chart.
 
+- Whoever is on the wheel stands by name in the line at the top (`ChartLine.jsx`). The cross beside the name (`clearPerson`) takes the person off, with the transits, returns or progressions of that chart, and shows the sky of
+  now in the person's own city; of a synastry the other one stays. It never deletes a saved chart, and it cleans the address, or else whoever was cleared would be back after a reload.
+- A click on the name tells about the person or event (`AboutChart.jsx`) in the small window beside the wheel, and over the page on narrow screens. It opens by itself when a chart is chosen. Nothing of this stands above the wheel, at Olga's
+  wish, as that made the wheel smaller. The window has the sources and licences, and says when a date is only a hypothesis; keep them there.
+
 ## Events of history
 
 - `frontend/src/data/history.json` is written by hand and is a part of the page, so `/events` needs nothing from the server. To add an event,

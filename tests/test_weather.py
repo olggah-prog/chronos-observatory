@@ -123,7 +123,9 @@ class OldDays(unittest.TestCase):
         return (head.ljust(9000, b"\0") + tree).ljust(at, b"\0") + maps
 
     def ask(self, url, part=None):
-        self.asked.append(url)
+        # Work that an earlier test has left behind, when a source did not answer, can ask here too.
+        if "/x." in url:
+            self.asked.append(url)
         if "1899" not in url:
             return None
         first, last = map(int, part.split("-"))
