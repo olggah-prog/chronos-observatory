@@ -30,7 +30,7 @@ const HAND = [[165.5, 0], [152, 0], [143, -0.3], [144, -2.4], [154, -4.6]]
 const FOOT = [[-158, -9], [-149, -4], [-142, -2.8], [-141, 0], [-155, 0], [-168, 0]]
 
 /** A smooth closed line through points; those whose number is in `corners` stay sharp. */
-function smooth(points, corners = []) {
+export function smooth(points, corners = []) {
   const at = i => points[(i + points.length) % points.length]
   const write = values => values.map(value => value.toFixed(2)).join(',')
   // The direction of the line in a point.

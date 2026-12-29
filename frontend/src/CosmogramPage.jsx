@@ -1153,6 +1153,13 @@ export default function CosmogramPage() {
     return response.json()
   }
 
+  async function loadPleiades(place) {
+    const [lat, lon] = place.split(',')
+    const response = await fetch(`${API_BASE}/api/pleiades?${new URLSearchParams({ lat, lon })}`, { signal: AbortSignal.timeout(2 * TRAVEL_TIMEOUT) })
+    if (!response.ok) throw new Error('Days not found')
+    return (await response.json()).years
+  }
+
   // For the Jyotish chart.
   async function askJyotish(address, params, instant) {
     const dt = new Date(instant).toISOString().replace('Z', '+00:00')
@@ -1634,7 +1641,7 @@ export default function CosmogramPage() {
               {beside === 'periods' && <PeriodsBeside key={birthInstant} {...periodProps} onOpen={() => setPeriodsOpen(true)} onHide={closeBeside}/>}
               <Suspense fallback={null}>
                 {beside === 'cycles' && <CyclesBeside {...cycleProps} onHide={closeBeside}/>}
-                {beside === 'hall' && <HallBeside chart={hallChart} brightness={brightness} loadYear={loadSkyYear} loadCycle={loadChineseYears} onOpen={id => id ? hall.open(id) : hall.enter()} onHide={closeBeside}/>}
+                {beside === 'hall' && <HallBeside chart={hallChart} brightness={brightness} loadYear={loadSkyYear} loadCycle={loadChineseYears} loadPleiades={loadPleiades} onOpen={id => id ? hall.open(id) : hall.enter()} onHide={closeBeside}/>}
                 {beside === 'poles' && <PoleStarsBeside year={dateOf(caption.local).year} onOpen={openPoles} onHide={closeBeside}/>}
                 {beside === 'jyotish' && <JyotishBeside birth={jyotishBirth} day={jyotishDay} nakshatras={data.mansions.indian} brightness={brightness} load={loadJyotish} onOpen={jyotish.enter} onHide={closeBeside}/>}
               </Suspense>
@@ -1684,7 +1691,7 @@ export default function CosmogramPage() {
         {poles.isOpen && data && !isPair && <Suspense fallback={null}><PoleStarsWindow year={dateOf(caption.local).year} egypt={polesInEgypt} brightness={brightness}
           onPick={year => jumpTo(moveTime(Date.parse(data.timestamp_utc), 'year', year - dateOf(caption.local).year, line.clock))} onClose={poles.leave}/></Suspense>}
         {hall.isOpen && <Suspense fallback={null}><AncientSkiesHall hall={hall} onLeave={keepForReload} chart={hallChart} note={loading ? 'Calculating…' : error || (isPair ? 'Choose one chart on the cosmogram first' : 'Choose a city on the cosmogram first')}
-          brightness={brightness} loadYear={loadSkyYear} loadCycle={loadChineseYears} onPick={jumpTo}/></Suspense>}
+          brightness={brightness} loadYear={loadSkyYear} loadCycle={loadChineseYears} loadPleiades={loadPleiades} onPick={jumpTo}/></Suspense>}
       </div>
     </main>
   )

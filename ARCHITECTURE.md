@@ -512,7 +512,7 @@ To add a comet: a line in `COMETS` of `tools/build_comet_data.py`, run it, then 
 
 ## The hall of ancient skies
 
-- `/ancient-skies`, "Ancient skies" in the upper row of the cosmogram: the seven old instruments side by side, from the oldest to the youngest, each set for the chart. It is the only
+- `/ancient-skies`, "Ancient skies" in the upper row of the cosmogram: the eight old instruments side by side, from the oldest to the youngest, each set for the chart. It is the only
   way to them; before, they were in the Zodiac and Lunar mansions menus. `utils/ancientSkies.js` is the list, `components/AncientSkiesHall.jsx` the page.
 - It is a dialog over the cosmogram, which stays mounted under it, and so are the windows (`/ancient-skies/maya-calendar`). `hooks/useHall.js` keeps the address, so Back leads from an instrument to
   the hall and from there to the same chart. Opened directly, the address shows the hall for the chart with which the cosmogram would open. New addresses need a rewrite in `vercel.json`.
@@ -558,6 +558,19 @@ To add a comet: a line in `COMETS` of `tools/build_comet_data.py`, run it, then 
 - The text gives no borders of the paths in degrees. Ours are where the Sun stands when the text makes it change paths, 45° from the equinoxes, so about 16° from the equator. In 1000 BC
   all but three of the drawn constellations stood in the path that the text gives (`tests/test_babylonian_sky.py`); since then precession has moved many of them.
 - The ring is the ideal year of the text: 12 months of 30 days, with the spring equinox on 15 Nisannu. Real months were lunar.
+
+## The year of the Pleiades
+
+- Opened from the hall of ancient skies. The year is a circle, January at the top; the golden arc is the time when the Pleiades are seen, and the slider goes through the ages, 4000 BC to 2999. A button for each
+  people sets the place and the year of its source (`utils/pleiadesYear.js`) and lights up the days that it kept. `components/PleiadesDial.jsx` draws, `components/PleiadesWindow.jsx` is the window.
+- `pleiades.py` (`/api/pleiades`) gives four days for every 400th year: seen again at dawn, highest at midnight, seen setting at dawn (3° above the western horizon), last seen at dusk. The page reads the years
+  between from them. The visibility is that of the Heliacal list, but without the Moon, and with the light of the whole cluster (magnitude 1.6) in place of Alcyone alone (2.85). With it they are hidden for 43
+  nights in Boeotia in 700 BC, where Hesiod has 40, and seen in Babylon in 1000 BC on 5 May, where MUL.APIN has the 45th day after the equinox; with Alcyone alone it would be 55 nights and 13 May. So the
+  Heliacal list, which takes Alcyone, has their return about a week later.
+- The days are Gregorian at all times, unlike everywhere else on the site: the calendar has to keep to the seasons, or its own drift would be mixed with that of the stars.
+- Samhain and the Pleiades: they were highest at midnight on 31 October about 500 AD. No old Irish source is known to link them; R. H. Allen (Star Names, 1899) does. The text of the page says so, and it must stay.
+  The Aztec new fire is after Sahagún as cited by S. Milbrath, the Huarochirí Manuscript as quoted in later studies.
+- Beyond 65° of latitude, and where they do not vanish in the Sun, only midnight is given.
 
 ## The Year Animals window
 
@@ -619,6 +632,10 @@ To add a comet: a line in `COMETS` of `tools/build_comet_data.py`, run it, then 
   A check on the order: at Thebes in 2100 BC these stars rise within 13° of where steps of 10° from Sirius would put them.
 - The twelve golden decans are the last one to rise before dawn (Sun at -12°, our choice) and the eleven before it. The hours in the body are twelfths of the time from sunset to sunrise, a later custom.
 - The places of the Sun come from `/api/chinese-sky`. The east is on the left, as in the chart.
+- The line "Sah, our Orion", and the four decans of Orion, open another picture in place of Nut: Osiris over the real stars of Orion and Lepus, with the
+  Belt as his crown (`utils/sah.js`, `components/SahSky.jsx`). The stars follow K. Locher (Turin congress, 1993, 279–284), checked against a published redrawing of
+  his figure and a list of its stars, not against the paper itself. It is one scholar's proposal, and the window says so. The outline is our own.
+  North is up, whatever the hour; only the line on the left tells whether he is over the horizon.
 
 ## Synastry
 
