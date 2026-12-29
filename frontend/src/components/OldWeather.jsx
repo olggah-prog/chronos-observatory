@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { t } from '../i18n'
+import { language, t } from '../i18n'
 import { MAYA_YEARS, PENTADS, PTOLEMY_PLANETS, PTOLEMY_SIGNS, RAIN_OF_YEAR, WEATHER_WORDS } from '../data/oldWeather'
 import { dateName } from '../utils/calendar'
 import { DAY_SIGNS, dateOfJulianDay } from '../utils/maya'
@@ -13,9 +13,12 @@ const LINK = 'underline underline-offset-2 hover:text-slate-100'
 const SIGNS = ['Aries', 'Taurus', 'Gemini', 'Cancer', 'Leo', 'Virgo', 'Libra', 'Scorpio', 'Sagittarius', 'Capricorn', 'Aquarius', 'Pisces']
 const NAKSHATRAS = ['Ashvini', 'Bharani', 'Krittika', 'Rohini', 'Mrigashira', 'Ardra', 'Punarvasu', 'Pushya', 'Ashlesha', 'Magha', 'Purva Phalguni', 'Uttara Phalguni', 'Hasta', 'Chitra', 'Svati', 'Vishakha', 'Anuradha', 'Jyeshtha', 'Mula', 'Purva Ashadha', 'Uttara Ashadha', 'Shravana', 'Dhanishtha', 'Shatabhisha', 'Purva Bhadrapada', 'Uttara Bhadrapada', 'Revati']
 
-const wordsOf = kinds => [...new Set(kinds)].map(kind => t(WEATHER_WORDS[kind])).join(', ')
+// Marks between the words that are put together here: comma, semicolon, full stop.
+const [COMMA, SEMICOLON, STOP] = { zh: ['、', '；', '。'], ja: ['、', '；', '。'], ar: ['، ', '؛ ', '.'], hi: [', ', '; ', '।'], fr: [', ', ' ; ', '.'] }[language] || [', ', '; ', '.']
+
+const wordsOf = kinds => [...new Set(kinds)].map(kind => t(WEATHER_WORDS[kind])).join(COMMA)
 const upper = text => text.charAt(0).toUpperCase() + text.slice(1)
-const names = planets => planets.map(name => t(name)).join(', ')
+const names = planets => planets.map(name => t(name)).join(COMMA)
 
 function System({ name, from, verdict, sources, children }) {
   return (
@@ -85,7 +88,7 @@ const BABYLONIAN_SHORT = { cold: 'cold', heavy_rain: 'heavy rain', rain: 'rain',
 function Babylon({ found, on }) {
   const extra = [...new Set(found.signs.map(({ kind }) => t(BABYLONIAN_SHORT[kind])))]
   return (
-    <System name="Babylon" from="1st millennium BC" verdict={[t(BABYLONIAN_SEASONS[found.season]), ...extra].join(', ')}
+    <System name="Babylon" from="1st millennium BC" verdict={[t(BABYLONIAN_SEASONS[found.season]), ...extra].join(COMMA)}
       sources={[['MUL.APIN II', 'https://oracc.museum.upenn.edu/cams/gkab/Q002716/html'], ['AO 6449: Ossendrijver, Weather Prediction in Babylonia', 'https://www.researchgate.net/publication/347573155_Weather_Prediction_in_Babylonia']]}>
       <p>{BABYLONIAN_PATHS[found.season]}</p>
       {found.signs.map(sign => <p key={sign.kind}>{babylonianSign(sign, on)}</p>)}
@@ -94,14 +97,14 @@ function Babylon({ found, on }) {
   )
 }
 
-const saidBy = said => said.map(([who, kinds]) => who ? t`${who}: ${wordsOf(kinds)}` : wordsOf(kinds)).join('; ')
+const saidBy = said => said.map(([who, kinds]) => who ? t`${who}: ${wordsOf(kinds)}` : wordsOf(kinds)).join(SEMICOLON)
 
 function Greece({ found, on }) {
   const { today, before, after } = found
   return (
     <System name="Greek star calendars" from="5th to 1st century BC" verdict={today ? upper(wordsOf(today.flatMap(([, kinds]) => kinds))) : t('Nothing is noted for this day')}
       sources={[['Geminus, Introduction to the Phenomena', 'https://eulogikon.org/works/geminus-rhodes-calendar-nwa-ac.pdf']]}>
-      <p>{t`Astronomers noted the weather for the days of the Sun in each sign. This is day ${found.day} in ${SIGNS[found.sign]}.`}{today && ` ${saidBy(today)}.`}</p>
+      <p>{t`Astronomers noted the weather for the days of the Sun in each sign. This is day ${found.day} in ${SIGNS[found.sign]}.`}{today && ` ${saidBy(today)}${STOP}`}</p>
       <p>{t`Before, ${on(before.utc)}. ${saidBy(before.said)}.`}</p>
       <p>{t`Next, ${on(after.utc)}. ${saidBy(after.said)}.`}</p>
       <p>They watched it in Greece and on the coast of Asia Minor.</p>
