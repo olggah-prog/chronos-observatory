@@ -31,8 +31,11 @@ export default function TransitBar({ mode, natal, moving, disabled, onChange, on
             {label}
           </button>
         ))}
+      </div>
+      {/* Apart from the kinds of chart and golden, so that it is seen at once: Olga's wish. */}
+      <div className={'flex h-[34px] -my-0.5 sm:-ms-2 rounded-full border border-[#e3c069]/60 p-0.5 ' + (synchronies ? '' : 'opacity-40')}>
         <button type="button" data-synchronies-button title="What fell together at this moment, in the sky and on the Earth" aria-pressed={Boolean(synchronies?.shown)} disabled={!synchronies} onClick={synchronies?.onClick}
-          className={'px-2 sm:px-2.5 py-1 rounded-full text-[11px] tracking-[0.06em] uppercase transition-colors disabled:opacity-40 ' + (synchronies?.shown ? 'bg-slate-300/30 text-white' : 'text-slate-100 enabled:hover:text-white')}>Synchronies</button>
+          className={'px-2 sm:px-2.5 py-1 rounded-full text-[11px] tracking-[0.06em] uppercase text-[#e3c069] transition-colors ' + (synchronies?.shown ? 'bg-[#e3c069]/20' : 'enabled:hover:bg-[#e3c069]/10')}>Synchronies</button>
       </div>
       {children && <div className="sm:ms-auto">{children}</div>}
       {advice && <span className="text-[11px] text-slate-300">{advice}</span>}

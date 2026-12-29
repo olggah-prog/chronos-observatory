@@ -771,7 +771,7 @@ The page that stood at `/`, with its own wheel and panorama, was removed in Dece
 
 ## Synchronies
 
-- "Synchronies" in the panel with "One chart" and "Synastry" lists what fell together on the local day of the chart and, below, within 3 days of it, in the sky and on the Earth; nothing further away, and no
+- "Synchronies", the golden button beside the panel with "One chart" and "Synastry" (`TransitBar.jsx`), lists what fell together on the local day of the chart and, below, within 3 days of it, in the sky and on the Earth; nothing further away, and no
   slow aspects or eras: Olga wants it day to day. It follows the timeline (`hooks/useSynchronies.js` asks once the day has rested for 0.3 s). Beside the wheel from 1280 px, large on narrower screens. In a synastry it is switched off.
 - `/api/synchronies` (`synchronies.py`): exact aspects without those of the Moon, stations, new signs, phases, solstices, eclipses and perihelia of comets; events from Wikidata (`events_of_history.py`)
   and people (`people_on_days`). The page adds the events of `history.json` (`utils/synchronies.js`), so these are not in the answer. `NEAR` in `events_of_history.py` is the number of days for all of it.
