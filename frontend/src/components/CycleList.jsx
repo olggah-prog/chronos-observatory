@@ -8,6 +8,7 @@ import { PLANET_META } from '../utils/planets'
 import { localTime } from '../utils/time'
 import AstroGlyph from './AstroGlyph'
 import Choice from './Choice'
+import MeetingYears from './MeetingYears'
 import PairCycleWindow from './PairCycleWindow'
 import { PlanetCycleWindow } from './PlanetCycle'
 import { t } from '../i18n'
@@ -16,7 +17,7 @@ const KINDS = [
   { value: 'pairs', label: 'Two planets', hint: 'From one meeting of two slow planets to the next' },
   { value: 'single', label: 'One planet', hint: 'The figure that a planet draws around the Earth until it begins again' },
 ]
-const ROW = 'w-full px-2 py-1 rounded grid grid-cols-[2.75rem_minmax(0,1fr)] items-center gap-x-3 text-start hover:bg-white/10'
+const ROW = 'w-full min-w-0 px-2 py-1 rounded grid grid-cols-[2.75rem_minmax(0,1fr)] items-center gap-x-3 text-start hover:bg-white/10'
 
 /** How far the cycle has gone: from the year of the last conjunction to that of the next, with marks at the squares and the opposition. */
 function Progress({ cycle, instant, clock, brightness }) {
@@ -48,12 +49,14 @@ function Progress({ cycle, instant, clock, brightness }) {
 }
 
 /**
- * All cycles: those of two slow planets, with the place of the chart's moment between two meetings, and those of one planet. A click opens the large figure.
+ * All cycles: those of two slow planets, with the place of the chart's moment between two meetings, and those of one planet. A click opens the large figure,
+ * and the arrow beside a pair the years of its meetings.
  * `loadCycle` gets the figure of one planet, and `onPick(instant)` moves the chart. `className` is for the list, which scrolls where it has not enough room.
  */
 export default function CycleList({ instant, zodiac, clock, brightness, loadCycle, onPick, className = '' }) {
   const [kind, setKind] = useState('pairs')
   const [pair, setPair] = useState(null)
+  const [unfolded, setUnfolded] = useState(null) // the id of the pair whose years are shown
   const [planet, setPlanet] = useState(null)
   const shared = { instant, zodiac, clock, brightness, onPick }
   const glyph = name => <AstroGlyph key={name} name={name} size={20} color={brightPlanet(name, PLANET_META[name].color, brightness)}/>
@@ -62,16 +65,23 @@ export default function CycleList({ instant, zodiac, clock, brightness, loadCycl
     <ul className={'mt-2 ' + className}>
       {kind === 'pairs' && PAIR_CYCLES.map(cycle => (
         <li key={cycle.id}>
-          <button type="button" data-cycle={cycle.id} title="Open their cycle" onClick={() => setPair(cycle)} className={ROW}>
-            <span className="flex gap-1">{glyph(cycle.fast)}{glyph(cycle.slow)}</span>
-            <span>
-              <span className="flex justify-between gap-2 text-[11px]">
-                <span className="text-slate-100">{cycle.fast} — {cycle.slow}</span>
-                <span className="text-slate-400">{t`about ${cycle.years} years`}</span>
+          <div className="flex items-center">
+            <button type="button" data-cycle={cycle.id} title="Open their cycle" onClick={() => setPair(cycle)} className={ROW}>
+              <span className="flex gap-1">{glyph(cycle.fast)}{glyph(cycle.slow)}</span>
+              <span>
+                <span className="flex justify-between gap-2 text-[11px]">
+                  <span className="text-slate-100">{cycle.fast} — {cycle.slow}</span>
+                  <span className="text-slate-400">{t`about ${cycle.years} years`}</span>
+                </span>
+                <Progress cycle={cycle} instant={instant} clock={clock} brightness={brightness}/>
               </span>
-              <Progress cycle={cycle} instant={instant} clock={clock} brightness={brightness}/>
-            </span>
-          </button>
+            </button>
+            <button type="button" aria-expanded={unfolded === cycle.id} aria-label={`${t(cycle.fast)} — ${t(cycle.slow)}: ${t('Years of their meetings')}`} title="Years of their meetings" onClick={() => setUnfolded(unfolded === cycle.id ? null : cycle.id)}
+              className="group shrink-0 self-stretch px-2 rounded text-slate-400 hover:text-white hover:bg-white/10">
+              <svg viewBox="0 0 12 12" aria-hidden="true" className="w-3 h-3 group-aria-expanded:rotate-180"><path d="M2 4l4 4 4-4" fill="none" stroke="currentColor" strokeWidth="1.4"/></svg>
+            </button>
+          </div>
+          {unfolded === cycle.id && <MeetingYears cycle={cycle} instant={instant} zodiac={zodiac} clock={clock} onPick={onPick}/>}
         </li>
       ))}
       {kind === 'single' && PLANETS_WITH_CYCLE.map(name => (
