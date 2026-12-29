@@ -12,14 +12,14 @@ const find = (voice, { kind, body, name, type, planet1, planet2 }, isCouple) => 
   return (isCouple ? type === 'conjunction' && voice.couple?.[two] : voice.pair?.[two]) || voice.aspect?.[type]
 }
 
-/** The authors who wrote about what is selected (see findSelected): { id, name, who, text, work, note, url, isTested }. `isCouple` is true in a synastry. */
+/** The authors who wrote about what is selected (see findSelected): { id, name, who, text, work, note, url, isTested, theory }. `isCouple` is true in a synastry. */
 export function voicesOf(selected, isCouple) {
   return VOICES.flatMap(voice => {
     const found = find(voice, selected, isCouple)
     if (!found) return []
     const [text, work, note] = found
     const ownWork = selected.kind === 'aspect' && voice.aspectWork
-    return { id: voice.id, name: voice.name, who: voice.who, text, note, isTested: Boolean(voice.isTested || note), work: work || ownWork || voice.work, url: ownWork ? undefined : voice.url }
+    return { id: voice.id, name: voice.name, who: voice.who, text, note, theory: selected.kind === 'body' ? voice.theory : undefined, isTested: Boolean(voice.isTested || note), work: work || ownWork || voice.work, url: ownWork ? undefined : voice.url }
   })
 }
 
