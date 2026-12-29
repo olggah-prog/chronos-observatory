@@ -77,6 +77,12 @@ export function decansOfYear(year) {
   })
 }
 
+/** Whether the middle star of Orion's Belt is over the horizon. */
+export function isBeltUp(year, sidereal, latitude) {
+  const [ra, dec] = equatorial(year.from_j2000.map(row => direction([84.053, -1.202]).reduce((sum, value, i) => sum + row[i] * value, 0)))
+  return Math.abs(norm(sidereal - ra + 180) - 180) < halfWay(dec, latitude)
+}
+
 /** How far along the circle of the picture: 0 rising, 90 highest, 180 setting, from there to 360 below the Earth. */
 function along(sinceRise, half) {
   return sinceRise < 2 * half ? sinceRise / (2 * half) * 180 : 180 + (sinceRise - 2 * half) / (360 - 2 * half) * 180
