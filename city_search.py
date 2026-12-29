@@ -37,6 +37,8 @@ _RENAMED_TIMEZONES = {
     "Atlantic/Faeroe": "Atlantic/Faroe",
     "Europe/Kiev": "Europe/Kyiv",
 }
+# Where the page opens in these time zones, instead of their largest city.
+_CHOSEN_CITIES = {"Europe/Warsaw": "Gdańsk"}
 # Within this distance the largest city is a better answer than its nearest suburb.
 _SAME_CITY_KM = 15
 
@@ -110,12 +112,13 @@ def _describe(row):
 
 
 def main_city_of_timezone(timezone_name):
-    """The largest city in a time zone, or None when it has no cities."""
+    """The city chosen for a time zone, or else its largest one. None when it has no cities."""
+    timezone_name = _RENAMED_TIMEZONES.get(timezone_name, timezone_name)
     db = _connect()
     try:
         row = db.execute(
-            "SELECT * FROM city WHERE timezone = ? ORDER BY population DESC, id LIMIT 1",
-            (_RENAMED_TIMEZONES.get(timezone_name, timezone_name),),
+            "SELECT * FROM city WHERE timezone = ? ORDER BY name = ? DESC, population DESC, id LIMIT 1",
+            (timezone_name, _CHOSEN_CITIES.get(timezone_name, "")),
         ).fetchone()
     finally:
         db.close()

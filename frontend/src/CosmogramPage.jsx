@@ -1,5 +1,5 @@
 import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react'
-import { MORE_STAR_NAMES } from './data/facts'
+import { MORE_STAR_NAMES, STAR_FACTS } from './data/facts'
 import { flushSync } from 'react-dom'
 import AboutChart from './components/AboutChart'
 import AstroGlyph from './components/AstroGlyph'
@@ -335,7 +335,7 @@ export default function CosmogramPage() {
   const [chosenView, setView] = useState('local')
   const [shownAspects, setShownAspects] = useState(MAJOR_ASPECTS)
   const [hidden, setHidden] = useState([]) // planets, nodes and angles switched off
-  const [hiddenStars, setHiddenStars] = useState(MORE_STAR_NAMES)
+  const [hiddenStars, setHiddenStars] = useState(() => Object.keys(STAR_FACTS)) // all of them, until they are switched on
   const [cometChoice, setCometChoice] = useState(() => {
     const { instant, comet } = askedInAddress()
     return { bright: true, chosen: [], off: [], visited: comet && { id: comet, instant: instant ?? Date.now() } }
@@ -713,7 +713,7 @@ export default function CosmogramPage() {
     showMoment({ chart: {}, ...now, lat: place.latitude, lon: place.longitude, place: cityLabel(place), clock: { timeZone: place.timezone } })
   }
 
-  // The person's own city, or else the largest one of the time zone. Null when neither can be found.
+  // The person's own city, or else the main one of the time zone. Null when neither can be found.
   async function findOwnCity() {
     let place = await inThisLanguage(myCity)
     if (place && place !== myCity && saveMyCity(place)) setMyCity(place)

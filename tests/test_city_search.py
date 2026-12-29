@@ -46,8 +46,9 @@ class CitySearchTests(unittest.TestCase):
 
 
 class CurrentCityTests(unittest.TestCase):
-    def test_largest_city_of_timezone(self):
-        self.assertEqual(main_city_of_timezone("Europe/Warsaw")["name"], "Warsaw")
+    def test_main_city_of_timezone(self):
+        self.assertEqual(main_city_of_timezone("Europe/Warsaw")["name"], "Gdańsk")
+        self.assertEqual(main_city_of_timezone("Europe/Berlin")["name"], "Berlin")
         self.assertEqual(main_city_of_timezone("Europe/Kiev")["name"], "Kyiv")
         self.assertIsNone(main_city_of_timezone("UTC"))
 
