@@ -17,6 +17,12 @@ const ANGLE_OF = {
   semisextile: 30, semisquare: 45, quintile: 72, sesquiquadrate: 135, biquintile: 144, quincunx: 150,
 }
 
+/** How far two planets of a chart are from an exact aspect of this type, in degrees. */
+export function orbNow(planets, { planet1, planet2, type }) {
+  const [one, other] = [planet1, planet2].map(name => planets.find(planet => planet.name === name).longitude)
+  return Math.abs(Math.abs(signedArc(other - one)) - ANGLE_OF[type])
+}
+
 /** All aspects by longitude that two places can be in with the orbs in `orbs`: { type, angle, separation, orb }. */
 export function longitudeAspects(from, to, orbs, onlyConjunction) {
   const separation = Math.abs(signedArc(to - from))

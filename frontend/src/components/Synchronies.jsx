@@ -3,6 +3,7 @@ import { aspectColor } from '../utils/aspects'
 import { brightComet, brightEclipse, brightPlanet, brightRetrograde, neutral } from '../utils/brightness'
 import { clockOf, dateName } from '../utils/calendar'
 import { eclipseName } from '../utils/eclipse'
+import { orbNow } from '../utils/orbs'
 import { PLANET_META } from '../utils/planets'
 import { articleAddress, awayName, gather } from '../utils/synchronies'
 import { kindOfDay, span, temperatures } from '../utils/weather'
@@ -115,14 +116,15 @@ function Part({ name, large, sky, earth }) {
   )
 }
 
+const degrees = orb => `${orb.toFixed(1)}°`
 const nearest = (a, b) => Math.abs(a.away) - Math.abs(b.away) || a.away - b.away
 
 /**
- * What fell together at the moment of the chart, in the sky and on the Earth: on the day itself and within a few days of it. `synchronies` is from useSynchronies(), `weather` from useWeather().
+ * What fell together at the moment of the chart, in the sky and on the Earth: on the day itself and within a few days of it. `synchronies` is from useSynchronies(), `weather` from useWeather(), `planets` are those of the chart.
  * A click on a name leads to the thing: `onSky(event)` moves the wheel to an event in the sky, `onPerson(id)` and `onEvent(id)` open those of our own pages, `onWeather` the weather, and what is from Wikidata
  * has its article. A click on a date moves the wheel there: `onDay(local)` with a local midnight, or `onInstant(instant)`.
  */
-export default function Synchronies({ synchronies, weather, clock, brightness, large, disabled, onSky, onDay, onInstant, onPerson, onEvent, onWeather, className = '' }) {
+export default function Synchronies({ synchronies, weather, planets, clock, brightness, large, disabled, onSky, onDay, onInstant, onPerson, onEvent, onWeather, className = '' }) {
   const { state, answer, retry } = synchronies
   const list = useMemo(() => answer && gather(answer, clock), [answer, clock])
   if (!list) {
@@ -134,9 +136,16 @@ export default function Synchronies({ synchronies, weather, clock, brightness, l
   const date = ({ away, local }, go) => (
     <button type="button" disabled={disabled} onClick={go} title={t`Move the wheel to ${dateName(local)}`} className={'text-end ' + LINK}>{large && <span className="max-sm:hidden">{dateName(local)} · </span>}{awayName(away)}</button>
   )
+  const measure = event => {
+    if (event.away) return date(event, () => onSky(event))
+    if (event.kind === 'aspect') return degrees(orbNow(planets, event)) // at the moment of the chart
+    if (event.orb !== undefined && event.all_day) return degrees(event.orb)
+    if (event.all_day) return typeof event.magnitude === 'number' && t`mag ${event.magnitude.toFixed(0)}`
+    return clockOf(event.local)
+  }
   const skyRow = event => (
-    <Row key={event.id} symbols={<Symbols event={event} brightness={brightness}/>} when={event.all_day ? (event.orb !== undefined ? `${event.orb.toFixed(1)}°` : typeof event.magnitude === 'number' && t`mag ${event.magnitude.toFixed(0)}`) : event.away ? date(event, () => onSky(event)) : clockOf(event.local)}>
-      {event.all_day ? skyTitle(event) : <button type="button" disabled={disabled} onClick={() => onSky(event)} title="Move the wheel to the exact moment" className={'text-start ' + LINK}>{skyTitle(event)}</button>}
+    <Row key={event.id} symbols={<Symbols event={event} brightness={brightness}/>} when={measure(event)}>
+      {event.all_day ? skyTitle(event) : <button type="button" disabled={disabled} onClick={() => onSky(event)} title={`${t('Move the wheel to the exact moment')} · ${clockOf(event.local)}`} className={'text-start ' + LINK}>{skyTitle(event)}</button>}
     </Row>
   )
   const earthRow = event => {
