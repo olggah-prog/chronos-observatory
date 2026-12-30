@@ -25,7 +25,7 @@ export default function SeasonGlobe({ sun, place, width, tall: part, label }) {
     Object.assign(canvas.current, { width: Math.round(width * ratio), height: Math.round(tall * ratio) })
     const pen = canvas.current.getContext('2d')
     pen.setTransform(ratio, 0, 0, ratio, 0, 0)
-    const radius = tall * 0.395
+    const radius = Math.min(tall * 0.395, width * 0.29) // with room at the right for the names
     const [x, y] = [width * 0.53, tall / 2]
     const at = point => [x + point.x * radius, y + point.y * radius]
     const thick = Math.max(1, width / 420)

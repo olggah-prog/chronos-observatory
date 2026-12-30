@@ -336,7 +336,7 @@ function OrbSelect({ label, types, orbs, onChange }) {
   const same = types.every(type => orbs[type] === orbs[types[0]])
   return (
     <select aria-label={label} title={label} value={same ? orbs[types[0]] : ''} onChange={event => onChange({ ...orbs, ...each(types, Number(event.target.value)) })}
-      className="w-[3.4rem] shrink-0 rounded border border-white/20 bg-[#0b1726] px-1.5 py-0.5 text-[11px] text-slate-100 hover:border-white/50">
+      className="w-[3.4rem] max-sm:w-[4.6rem] shrink-0 rounded border border-white/20 bg-[#0b1726] px-1.5 py-0.5 text-[11px] text-slate-100 hover:border-white/50">
       {!same && <option value="" disabled>—</option>}
       {ORBS.map(orb => <option key={orb} value={orb}>{orb}°</option>)}
     </select>
@@ -440,7 +440,7 @@ function SeasonMark({ season, turn, lit, brightness }) {
 }
 
 // One division of the sky into lunar mansions or decans, as a ring. A highlighted one is white, with a dot at its star, if it has one.
-function MansionRing({ ring, outer, turnOf, isLit, line, brightness }) {
+function MansionRing({ ring, outer, turnOf, isLit, line, brightness, phone }) {
   const inner = outer - MANSION_RING_WIDTH
   const middle = (outer + inner) / 2
   const isChinese = ring.culture === 'chinese'
@@ -457,7 +457,7 @@ function MansionRing({ ring, outer, turnOf, isLit, line, brightness }) {
           <g key={part.key} data-mansion={part.number}>
             <title>{mansionTitle(part)}</title>
             {lit && ends.map((end, i) => <RadialLine key={i} turn={turnOf(end)} from={outer} to={inner} stroke="#fff" strokeWidth="1.4"/>)}
-            {(!isChinese || part.span >= CHAR_SPACE) && <text lang={isChinese ? 'zh-Hant' : undefined} x={at.x} y={at.y} textAnchor="middle" dominantBaseline="central" fontSize={isChinese ? 10 : 7.5} fontWeight={lit ? 700 : undefined}
+            {(!isChinese || part.span >= CHAR_SPACE) && <text lang={isChinese ? 'zh-Hant' : undefined} x={at.x} y={at.y} textAnchor="middle" dominantBaseline="central" fontSize={isChinese ? (phone ? 12 : 10) : phone ? 11 : 7.5} fontWeight={lit ? 700 : undefined}
               fill={lit ? '#fff' : neutral(MANSION_COLOR, brightness)}>{isChinese ? part.chinese : part.short}</text>}
             {star && lit && <circle data-mansion-star cx={star.x} cy={star.y} r="2.2" fill="#fff"/>}
           </g>
@@ -895,7 +895,7 @@ export default function CosmogramWheel({ data, natal, pair, dayOnly, outerDayOnl
 
             <g transform={`rotate(${leftLongitude} ${CX} ${CY})`} stroke={neutral(DEGREE_LINE, brightness)}>{showZodiac ? DEGREE_MARKS_BETWEEN_SIGNS : DEGREE_MARKS}</g>
 
-            {mansionRings.map((ring, i) => <MansionRing key={ring.culture} ring={ring} outer={mansionOuter - i * MANSION_RING_WIDTH} turnOf={turnOf} isLit={isLit} line={line} brightness={brightness}/>)}
+            {mansionRings.map((ring, i) => <MansionRing key={ring.culture} ring={ring} outer={mansionOuter - i * MANSION_RING_WIDTH} turnOf={turnOf} isLit={isLit} line={line} brightness={brightness} phone={phone}/>)}
             {!showZodiac && mansionRings.length > 0 && <circle cx={CX} cy={CY} r={mansionOuter} fill="none" stroke={line} strokeWidth="1"/>}
 
             {shownStars.length > 0 && <circle cx={CX} cy={CY} r={contentRadius} fill="none" stroke={line} strokeWidth="1"/>}

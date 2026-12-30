@@ -542,7 +542,8 @@ export default function CosmogramPage() {
   const birthPlace = person ? person.moment.place : manual ? [latitude, longitude].filter(Boolean).join(', ') : city && cityLabel(city)
   const formText = pairForm
     ? (second.record || secondComplete ? '' : 'Choose the second person')
-    : [datetime && dateName(localOf(datetime)), datetime && !timeUnknown && clockOf(localOf(datetime)), (phone && !manual ? birthPlace?.split(',')[0] : birthPlace) || t('Choose a city')].filter(Boolean).join(' · ')
+    : phone && person && datetime ? dateName(localOf(datetime)) // the name leaves no room for more
+      : [datetime && dateName(localOf(datetime)), datetime && !timeUnknown && clockOf(localOf(datetime)), (phone && !manual ? birthPlace?.split(',')[0] : birthPlace) || t('Choose a city')].filter(Boolean).join(' · ')
 
   // Over the wheel the form closes like a menu.
   const formFloats = Boolean(data) && formOpen
@@ -1625,7 +1626,7 @@ export default function CosmogramPage() {
           <div className="text-[9px] tracking-[0.3em] text-slate-300 uppercase">Synchro Observatory</div>
           <h1 className="text-lg leading-6 tracking-[0.18em] text-white">COSMOGRAM</h1>
         </div>
-        <div className="order-last w-full lg:order-none lg:w-auto lg:flex-1 min-w-0 flex items-center gap-4"><ChartLine buttonRef={formLine} people={linePeople} text={formText} disabled={loading} open={formOpen} onClick={() => setFormOpen(!formOpen)}/>
+        <div className="order-last w-full lg:order-none lg:w-auto lg:flex-1 min-w-0 flex items-center gap-4 max-sm:gap-1.5"><ChartLine buttonRef={formLine} people={linePeople} text={formText} disabled={loading} open={formOpen} onClick={() => setFormOpen(!formOpen)}/>
           {weatherPlace && <WeatherMark weather={weather} pressed={shows('weather')} onClick={besideOr('weather', () => setWeatherOpen(true))}/>}</div>
         {!phone && <>
           <div className="ms-auto shrink-0">{brightnessSlider}</div>

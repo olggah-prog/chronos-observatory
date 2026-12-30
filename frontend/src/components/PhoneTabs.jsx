@@ -3,7 +3,7 @@ import { neutralPart } from '../utils/brightness'
 
 const ICONS = {
   wheel: <><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5.5"/><path d="M12 3v3.5M12 17.5V21M3 12h3.5M17.5 12H21"/></>,
-  sky: <><circle cx="9.5" cy="12" r="6.5"/><path d="M13.5 6.9a6.5 6.5 0 1 1 0 10.2"/></>,
+  sky: <><circle cx="8.5" cy="12" r="5.5"/><path d="M12 7.76a5.5 5.5 0 1 1 0 8.48"/></>,
   synchronies: <><path d="M3 12h18M12 6.5v11"/><circle cx="12" cy="5" r="1.8"/><circle cx="12" cy="19" r="1.8"/></>, // one moment above the horizon and below it
   menu: <path d="M4 6h16M4 12h16M4 18h16"/>,
 }
