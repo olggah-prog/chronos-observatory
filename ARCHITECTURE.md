@@ -518,6 +518,8 @@ To add a comet: a line in `COMETS` of `tools/build_comet_data.py`, run it, then 
   the hall and from there to the same chart. Opened directly, the address shows the hall for the chart with which the cosmogram would open. New addresses need a rewrite in `vercel.json`.
 - The small pictures (`components/HallPicture.jsx`) are drawn by the components of the windows, with `bare` for no words. Only one of them moves at a time, the one under the mouse or else the next
   in turn that is on the screen (`hooks/useRun.js`), at most 30 times a second; none does when the system asks for less motion. What goes by is written under it, and then it is back at the chart.
+- The small window beside the wheel (`components/HallBeside.jsx`) begins with all eight in small and at rest, at Olga's wish, so that nobody misses the others. A click shows one of them there, moving, with a way back to all; another opens it large.
+- The Gdansk clock is called a Christian astronomical calendar, also at Olga's wish; `short` is its name where there is little room.
 - An instrument for which the chart lacks the hour or the place is dim and cannot be opened. In a synastry there is no way to the hall.
 - All answers of the server are kept while the hall is open (`useKept`), so a window opens with the year that its picture has.
 
