@@ -802,6 +802,7 @@ The page that stood at `/`, with its own wheel and panorama, was removed in Dece
 - The order of the sky is Olga's wish (`ORDER`): what is seen in the sky first (eclipses, comets that the naked eye could see, solstices, phases, conjunctions with stars), then many retrograde planets, conjunctions,
   figures of three and four planets, other aspects, the three closest parans of the place, midpoints, new signs, and stations last. What the planets form together (`standing`) counts only within 1°, the closest it comes on that day (of the four aspects that join four planets in a ring, one may reach 2°); four or more of the
   eight planets have to be retrograde (the nodes nearly always go backwards and do not count). Figures and midpoints of Saturn to Pluto alone stand for months and are left out, and so are those with the Moon.
+- An aspect has its orb at the moment of the chart beside it, as Olga asked, and the hour at which it is exact in the hint over its name. What planets form together has the smallest orb of the day.
 - The weight of an event is the number of Wikipedia articles about it times that of its group, our own choice.
 - `data/events/events.tsv.gz` is made by `python -m tools.build_event_data` (asks query.wikidata.org; about 6 thousand events, CC0). `wikidata` in `history.json` names the same event there, so that it is listed
   once: give it to every new event of this file that Wikidata has.

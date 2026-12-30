@@ -1490,7 +1490,7 @@ export default function CosmogramPage() {
   const closeBeside = () => setBeside(null)
   const synchronies = useSynchronies({ wanted: Boolean(data) && !isPair && (shows('synchronies') || synchroniesOpen), local: caption?.local, clock: line?.clock, place: weatherPlace, zodiac: data?.meta.zodiac, load: loadSynchronies })
   const synchronyProps = data && !isPair && {
-    synchronies, weather, clock: line.clock, brightness, disabled: loading, date: dateName(caption.local),
+    synchronies, weather, planets: data.planets, clock: line.clock, brightness, disabled: loading, date: dateName(caption.local),
     onSky: goToSky, onInstant: jumpTo,
     onDay: midnight => jumpTo(instantOf(midnight + caption.local - midnightBefore(caption.local), line.clock)), // at the same hour
     onPerson: id => showFound(() => findPerson(id)),
