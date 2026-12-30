@@ -6,12 +6,13 @@ import { INSTRUMENTS, lacking, momentOf, stillWanted, writtenFor } from '../util
 import { localTime } from '../utils/time'
 import BesideWindow, { PICTURE } from './BesideWindow'
 import EventJump from './EventJump'
+import { usePane } from './Pane'
 import { t } from '../i18n'
 
 const HallPicture = lazy(() => import('./HallPicture'))
 
 const [LARGEST, LINE] = [280, 20] // pixels: the height of a picture, and of the line under it
-const [ACROSS, DOWN, GAP, NAME, TOGETHER] = [4, 2, 8, 34, 250] // all together: how many in a row, the rows, and in pixels the space between them, the height of a name and of the whole
+const [GAP, NAME, TOGETHER] = [8, 34, 250] // all together, in pixels: the space between them, the height of a name and of the whole
 const CLEARER = 'brightness(1.3) drop-shadow(0 0 0.4px #cbd5e1)' // for thin lines, which are lost in so small a picture
 
 function Picture({ item, chart, skies, instant, width, isFaded, brightness }) {
@@ -41,10 +42,15 @@ function Moving({ item, room, height, ...rest }) {
 /** All of them with their names, at rest. */
 function Everything({ chart, skies, brightness, onChoose }) {
   const [box, room, height] = useSize()
-  const side = Math.min((room - (ACROSS - 1) * GAP) / ACROSS, (height - (DOWN - 1) * GAP) / DOWN - NAME)
+  const pane = usePane()
+  // As many in a row as makes them largest: four in a low window, fewer on the whole screen of a phone.
+  const [across, side] = [4, 3, 2].map(count => {
+    const down = Math.ceil(INSTRUMENTS.length / count)
+    return [count, Math.min((room - (count - 1) * GAP) / count, (height - (down - 1) * GAP) / down - NAME)]
+  }).reduce((best, next) => next[1] > best[1] ? next : best)
   return (
-    <div ref={box} style={{ height: TOGETHER }} className={PICTURE}>
-      <div style={{ gap: GAP, gridTemplateColumns: `repeat(${ACROSS}, minmax(0, 1fr))` }} className="absolute inset-0 grid content-center">
+    <div ref={box} style={{ height: pane ? '100%' : TOGETHER }} className={PICTURE}>
+      <div style={{ gap: GAP, gridTemplateColumns: `repeat(${across}, minmax(0, 1fr))` }} className="absolute inset-0 grid content-center">
         {side > 0 && INSTRUMENTS.map(item => (
           <button key={item.id} type="button" onClick={() => onChoose(item.id)} title={item.name} className="group flex flex-col items-center hover:brightness-125">
             <span style={{ height: side, filter: item.isThin ? CLEARER : undefined }} className="flex items-center justify-center">

@@ -9,6 +9,7 @@ import { PLANET_META } from '../utils/planets'
 import { LATEST, localTime, yearSpan } from '../utils/time'
 import { t } from '../i18n'
 import AstroGlyph from './AstroGlyph'
+import { usePane } from './Pane'
 import Switch from './Switch'
 
 const DAY = 86400000
@@ -72,6 +73,7 @@ export default function LifePeriods({ birth, instant, zodiac, clock, dayOnly, sp
   const running = useRef(null) // the latest request
   const isFirst = useRef(true)
   const list = useRef(null)
+  const pane = usePane() // too low for a list that moves inside of it: there all moves together
 
   const [from, to] = [yearSpan(first, clock).start, yearSpan(first + span - 1, clock).end]
   const of = [birth, zodiac, dayOnly].join()
@@ -112,9 +114,11 @@ export default function LifePeriods({ birth, instant, zodiac, clock, dayOnly, sp
   useEffect(() => {
     const opened = list.current.querySelector('[aria-expanded=true]')?.parentElement
     if (!opened) return
-    const { offsetTop, offsetHeight } = opened
-    const { scrollTop, clientHeight } = list.current
-    if (offsetTop < scrollTop || offsetTop + offsetHeight > scrollTop + clientHeight) list.current.scrollTop = Math.min(offsetTop, Math.max(0, offsetTop + offsetHeight - clientHeight))
+    const frame = pane ? list.current.parentElement : list.current
+    const { scrollTop, clientHeight } = frame
+    const { offsetHeight } = opened
+    const offsetTop = opened.getBoundingClientRect().top - frame.getBoundingClientRect().top + scrollTop
+    if (offsetTop < scrollTop || offsetTop + offsetHeight > scrollTop + clientHeight) frame.scrollTop = Math.min(offsetTop, Math.max(0, offsetTop + offsetHeight - clientHeight))
   }, [found, chosen, smooth])
 
   const shown = all.filter(period => startOf(period) < to && endOf(period) > from && (smooth || !SMOOTH.includes(period.aspect)))
@@ -141,7 +145,7 @@ export default function LifePeriods({ birth, instant, zodiac, clock, dayOnly, sp
       <span/>
       <span className="flex">{years.map(year => <span key={year} className="flex-1 min-w-0 border-l border-white/15 ps-1">{span > 6 || year < 1000 ? yearName(year) : year}</span>)}</span>
     </div>
-    <div ref={list} aria-busy={!isLoaded} className={className + ' relative ' + (isLoaded || !shown.length ? '' : 'opacity-60')}>
+    <div ref={list} aria-busy={!isLoaded} className={(pane ? 'shrink-0' : className) + ' relative ' + (isLoaded || !shown.length ? '' : 'opacity-60')}>
       {shown.map(period => {
         const { body, aspect, point, visits } = period
         const key = periodKey(period)

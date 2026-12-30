@@ -34,7 +34,7 @@ function dayText(sun, place) {
 }
 
 const overheadText = sun => Math.abs(sun.latitude) < 0.1 ? t('The Sun is overhead at the equator')
-  : t`The Sun is overhead at ${Math.abs(sun.latitude).toFixed(1)}° ${t(sun.latitude > 0 ? 'N@wind' : 'S@wind')}`
+  : t`The Sun is overhead at ${Math.abs(sun.latitude).toFixed(1)}° ${t(sun.latitude > 0 ? 'N@wind' : 'S@wind')}`.replace('° ', '°\u00a0')
 
 /** The four points of the year, each to be chosen. `current` is the one that is there now. */
 function Points({ points, current, disabled, onPick }) {

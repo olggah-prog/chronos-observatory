@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react'
+import { Fragment, useEffect, useRef, useState } from 'react'
+import { usePhone } from '../hooks/usePhone'
 import { neutral, neutralPart } from '../utils/brightness'
 import { dateOf, yearName } from '../utils/calendar'
 import { DAISAKKAI, GREAT_AGE, ROUND, ageIn, loadSex, phaseIn, saveSex, starOf, yakudoshiAt } from '../utils/japaneseYears'
@@ -56,6 +57,7 @@ function JapaneseYears({ birth, day, brightness, disabled, onPick, className = '
   const [sex, setSex] = useState(loadSex)
   const [picked, setPicked] = useState(null)
   const telling = useRef(null)
+  const phone = usePhone()
   const local = localTime(birth.instant, birth.clock)
   const birthYear = dateOf(local).year
   const lastYear = birthYear + ROWS * ROUND - 1
@@ -64,6 +66,8 @@ function JapaneseYears({ birth, day, brightness, disabled, onPick, className = '
   useEffect(() => setPicked(null), [yearNow, birthYear])
   useEffect(() => { if (picked !== null) telling.current.scrollIntoView({ block: 'nearest' }) }, [picked]) // on a phone it is below the edge
   const chosen = picked ?? (isIn ? yearNow : birthYear)
+
+  const isUnfolded = phone && picked !== null // under its row, as there is not room for the table and the words together
 
   const star = starOf(local, birthYear)
   const about = year => {
@@ -76,6 +80,13 @@ function JapaneseYears({ birth, day, brightness, disabled, onPick, className = '
   const target = moveTime(birth.instant, 'year', chosen - birthYear, birth.clock)
   const animalOf = year => ANIMALS[nameOfYear(year).animal]
   const isToday = day === null && Math.abs(birth.instant - Date.now()) < DAY
+  const words = (
+    <div ref={telling} dir={isUnfolded ? document.documentElement.dir || 'ltr' : undefined} aria-live="polite" className={(isUnfolded ? 'my-1.5' : 'mt-3') + ' px-3 py-2 rounded bg-white/[0.05] text-[11px] leading-snug text-slate-300'}>
+      <p className="text-[12px] text-slate-100">{yearName(chosen)} · {t(animalOf(chosen).name)} · {t`age ${told.age}`}</p>
+      {told.lines.map(line => <p key={line} className="mt-1">{line}</p>)}
+      {inRange(target) && <button type="button" disabled={disabled} onClick={() => onPick(target)} className={'mt-1 py-1 text-slate-200 disabled:opacity-40 ' + LINK}>Chart for the birthday of this year</button>}
+    </div>
+  )
   const sample = 'inline-block w-4 h-3 me-1.5 align-[-1px] rounded-[2px]'
 
   return (
@@ -91,18 +102,21 @@ function JapaneseYears({ birth, day, brightness, disabled, onPick, className = '
           {Array.from({ length: ROUND }, (_, i) => <span key={i} title={t(animalOf(birthYear + i).name)}>{animalOf(birthYear + i).chinese}</span>)}
         </div>
         {Array.from({ length: ROWS }, (_, row) => birthYear + row * ROUND).map(first => (
-          <div key={first} className={GRID + ' items-center'}>
+          <Fragment key={first}>
+          <div className={GRID + ' items-center'}>
             <span className="text-[10px] tabular-nums text-slate-400 whitespace-nowrap">{yearName(first)}</span>
             {Array.from({ length: ROUND }, (_, i) => first + i).map(year => {
               const { age, yaku, phase, lines } = about(year)
               return (
-                <button key={year} type="button" aria-pressed={year === chosen} onClick={() => setPicked(year)} title={yearName(year)}
+                <button key={year} type="button" aria-pressed={year === chosen} onClick={() => setPicked(phone && picked === year ? null : year)} title={yearName(year)}
                   aria-label={[yearName(year), t`age ${age}`, ...lines].join('. ')} aria-current={year === yearNow ? 'date' : undefined}
-                  className="h-7 text-[11px] tabular-nums text-slate-300 hover:text-white hover:brightness-125 aria-pressed:text-white aria-pressed:underline underline-offset-4 aria-[current]:font-bold aria-[current]:text-white"
+                  className="h-7 max-sm:h-8 text-[11px] tabular-nums text-slate-300 hover:text-white hover:brightness-125 aria-pressed:text-white aria-pressed:underline underline-offset-4 aria-[current]:font-bold aria-[current]:text-white"
                   style={{ background: ground(phase, brightness), boxShadow: frame(yaku, sex, brightness) }}>{age}</button>
               )
             })}
           </div>
+          {isUnfolded && chosen >= first && chosen < first + ROUND && words}
+          </Fragment>
         ))}
       </div>
       <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[10px] text-slate-300">
@@ -110,11 +124,7 @@ function JapaneseYears({ birth, day, brightness, disabled, onPick, className = '
         <li><span aria-hidden="true" className={sample} style={{ boxShadow: frame({ part: 'main' }, sex, brightness) }}/>Yakudoshi, a dangerous age</li>
         <li><span aria-hidden="true" className={sample} style={{ boxShadow: frame({ part: 'before' }, sex, brightness) }}/>The year before and after it</li>
       </ul>
-      <div ref={telling} aria-live="polite" className="mt-3 px-3 py-2 rounded bg-white/[0.05] text-[11px] leading-snug text-slate-300">
-        <p className="text-[12px] text-slate-100">{yearName(chosen)} · {t(animalOf(chosen).name)} · {t`age ${told.age}`}</p>
-        {told.lines.map(line => <p key={line} className="mt-1">{line}</p>)}
-        {inRange(target) && <button type="button" disabled={disabled} onClick={() => onPick(target)} className={'mt-1 py-1 text-slate-200 disabled:opacity-40 ' + LINK}>Chart for the birthday of this year</button>}
-      </div>
+      {!isUnfolded && words}
       <div className="mt-3 space-y-1.5 text-[10px] leading-snug text-slate-400">
         <p>The numbers are ages by the old count of Japan: one at birth, and one more with every New Year.</p>
         <p>Yakudoshi are the ages that have long been feared in Japan. In such years people go to a shrine to be purified.</p>

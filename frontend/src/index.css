@@ -115,6 +115,9 @@
     background: none;
     padding-inline: 0;
   }
+  .sheet-rows [role='switch'] {
+    min-height: 36px;
+  }
   .phone-places > * {
     width: 100%;
   }

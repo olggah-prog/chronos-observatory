@@ -9,6 +9,7 @@ const BIG = starPath(5.6)
 const SMALL = starPath(4.3)
 const HOUR_AWAY = 10.5 // from a star to the number of its hour
 const HOUR_AWAY_LIT = 14 // outside the circle around it
+const [REACH, REACH_OF_FINGER] = [8, 17] // how near to a star a click has to be
 const FADE = 0.03 // part of the day or night in which the Sun goes down, or is born
 
 const Figure = memo(function Figure({ lit }) {
@@ -49,8 +50,19 @@ export default function NutSky({ night, chosen, onChoose, pixels, bare, label })
   const sunFade = part === null ? 1 : Math.min(1, part / FADE, (1 - part) / FADE)
   const [sunX, sunY] = part === null ? [0, 0] : isNight ? insideNut(part) : onRing(part * 180, SUN_WAY)
 
+  // The stars stand so close that their fields overlap, and a finger is wider than they are: the nearest one is meant.
+  function pickNearest(event) {
+    if (bare || event.target.closest('text')) return
+    const { x, y } = new DOMPoint(event.clientX, event.clientY).matrixTransform(event.currentTarget.getScreenCTM().inverse())
+    const away = ([left, top]) => Math.hypot(left - x, top - y)
+    const [near, distance] = decans.map(decan => [decan, away(onRing(decan.at))]).reduce((best, next) => next[1] < best[1] ? next : best)
+    if (distance > (window.matchMedia('(pointer: coarse)').matches ? REACH_OF_FINGER : REACH) || (part !== null && away([sunX, sunY]) < distance)) return
+    event.stopPropagation()
+    onChoose(near.id)
+  }
+
   return (
-    <svg viewBox="-190 -186 380 246" role="img" aria-label={label} className="w-full h-full select-none" style={{ fontFamily: 'inherit' }}>
+    <svg onClickCapture={pickNearest} viewBox="-190 -186 380 246" role="img" aria-label={label} className="w-full h-full select-none" style={{ fontFamily: 'inherit' }}>
       <defs>
         <radialGradient id="nut-sun"><stop offset="0" stopColor={GOLD} stopOpacity="0.55"/><stop offset="1" stopColor={GOLD} stopOpacity="0"/></radialGradient>
         <radialGradient id="nut-air" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="160"><stop offset="0" stopColor="#4f86b8" stopOpacity="0.32"/><stop offset="1" stopColor="#4f86b8" stopOpacity="0.1"/></radialGradient>

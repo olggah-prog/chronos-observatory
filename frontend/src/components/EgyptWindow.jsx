@@ -23,7 +23,7 @@ const ROUND = 'h-9 shrink-0 flex items-center justify-center rounded-full text-s
 
 function Arrow({ back, label, disabled, onClick }) {
   return (
-    <button type="button" onClick={onClick} disabled={disabled} aria-label={label} title={label} className={ROUND + 'w-7'}>
+    <button type="button" onClick={onClick} disabled={disabled} aria-label={label} title={label} className={ROUND + 'w-7 max-sm:w-9'}>
       <svg viewBox="0 0 12 20" aria-hidden="true" className="w-1.5 h-2.5"><path d={back ? 'M10 2L2 10l8 8' : 'M2 2l8 8-8 8'} fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/></svg>
     </button>
   )
@@ -242,7 +242,13 @@ export default function EgyptWindow({ instant: chartInstant, place: chartPlace, 
                 {told.part === 'sah' && <button type="button" onClick={() => setChosen(null)} className="mt-2 underline underline-offset-2 hover:text-white">Back to Nut</button>}
               </>}
               {decan && <div className={told ? 'mt-3' : ''}>
-                <p className="text-[14px] tracking-[0.08em] text-white">{decan.name}</p>
+                <div className="flex items-center justify-between">
+                  <p className="text-[14px] tracking-[0.08em] text-white">{decan.name}</p>
+                  {typeof chosen === 'number' && <span className="time-row sm:hidden flex -my-1.5">
+                    <Arrow back label="The decan before" onClick={() => setChosen((chosen + 35) % 36)}/>
+                    <Arrow label="The next decan" onClick={() => setChosen((chosen + 1) % 36)}/>
+                  </span>}
+                </div>
                 {decan.meaning && <p className="text-slate-300">{decan.meaning}</p>}
                 {(!told || told.part === 'highest') && night.twelve.length > 0 && (decan.hour
                   ? <p className="mt-1 text-[#e0b765]">{t`It marks the ${ordinal(decan.hour)} hour of this night. It rises at about ${timeOf(decan.rises)}.`}</p>
