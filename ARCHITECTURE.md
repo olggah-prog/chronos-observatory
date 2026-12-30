@@ -682,6 +682,18 @@ To add a comet: a line in `COMETS` of `tools/build_comet_data.py`, run it, then 
 - What the planets mean: `data/archetypes.js`, shared with the ages of history, and `data/facts.js`. The words are ours, after ideas of Grof and Tarnas. Keep them to the theme of a time: no events foretold, nothing
   about anybody's mental health, and no text from their books. The ages in `utils/periods.js` are checked in `tests/test_periods.py`.
 
+## Japanese years
+
+- "Japanese years" at the end of the "Forecasts" list: the heavy years of a life in Japan (`JapaneseYears.jsx`, beside the wheel and large; `utils/japaneseYears.js` counts, the server is not asked). It is set for the birth chart, or for the one
+  chart on the wheel, and is not there in a synastry. Twelve years stand in a row, so that daisakkai is always in the same three columns.
+- Yakudoshi are the dangerous ages: 19, 33, 37 and 61 for women, 25, 42 and 61 for men, with the year before and after; 33 and 42 are the greatest. Lists differ: Wikipedia leaves out 61 for women, and the window says so. Ages are by the old count,
+  one at birth and one more every New Year. We take 1 January, as the shrines' tables do, not the old lunar New Year or setsubun. The data do not say who is a woman or a man, so that is chosen, and the choice is remembered.
+- Daisakkai is from the Six-Star Astrology of Kazuko Hosoki. The day of birth in the count of sixty gives the star (1–10 Saturn, 11–20 Venus, 21–30 Mars, 31–40 Uranus, 41–50 Jupiter, 51–60 Mercury), the animal of the year plus or minus.
+  The two animals that are missing from the ten days of the star are its years of halt, for plus and minus; the year before is shadow and the one after is decline. Whoever is born in the own year of halt is called reigo. The year begins on 1 January, as in
+  the tables of today; the older way was the start of spring.
+- Checked by hand: the day numbers against the table of https://www.plus-a.net/uranai/unmeisu/ for seven years from 1924 to 2004, the years of daisakkai of all twelve kinds against https://www.senjutsu.jp/labo_6sei/hayamihyou, and yakudoshi
+  against the list for 2026 of https://www.alsok.co.jp/person/recommend/2300/.
+
 ## Voices of the authors
 
 - "Through the eyes of" in the card of a planet, an aspect, the ASC or the MC (`components/Voices.jsx`): Ptolemy, Vettius Valens, Kepler, Jung, Gauquelin, Grof and Rudhyar, one at a time.

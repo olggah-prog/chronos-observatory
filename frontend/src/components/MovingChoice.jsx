@@ -3,9 +3,9 @@ import Dropdown from './Dropdown'
 
 /**
  * The part of the switch above the wheel for a birth chart with something moving around it. Its list has the transits, the
- * progressions and the solar arc, and below them the life periods, which `onPeriods` opens beside the wheel. `value` is the one on the wheel, which the button names too, or nothing for another kind of chart.
+ * progressions and the solar arc, and below them the life periods, which `onPeriods` opens beside the wheel, and the heavy years of Japan, which `onJapan` opens there (without it there is no chart for them). `value` is the one on the wheel, which the button names too, or nothing for another kind of chart.
  */
-export default function MovingChoice({ value, disabled, onChange, periodsShown, onPeriods }) {
+export default function MovingChoice({ value, disabled, onChange, periodsShown, onPeriods, japanShown, onJapan }) {
   const text = value ? <span className="text-start"><span className="block leading-[13px]">Forecasts</span><span className="block text-[9px] leading-[11px] tracking-[0.08em]">{MOVING[value].label}</span></span> : 'Forecasts'
   return (
     <Dropdown atLeft id="moving-panel" text={text} panelLabel="What moves around the birth chart" panelClass="w-[17rem]" disabled={disabled}
@@ -20,6 +20,10 @@ export default function MovingChoice({ value, disabled, onChange, periodsShown, 
           className={'block w-full mt-1 px-1.5 pt-2 pb-1.5 border-t border-white/10 rounded-b text-start hover:bg-white/10 ' + (periodsShown ? 'text-slate-100' : 'text-slate-300')}>
           <span className={'block text-[11px] tracking-[0.12em] uppercase underline-offset-4 ' + (periodsShown ? 'underline' : '')}>Life periods</span>
           <span className="block pt-1 text-[10px] leading-snug text-slate-400">The transits of a life on a strip of years: when Saturn, Uranus, Neptune and Pluto touch the birth planets</span>
+        </button>, onJapan && <button key="japan" type="button" disabled={disabled} aria-pressed={japanShown} onClick={() => { close(); onJapan() }}
+          className={'block w-full mt-1 px-1.5 pt-2 pb-1.5 border-t border-white/10 rounded-b text-start hover:bg-white/10 ' + (japanShown ? 'text-slate-100' : 'text-slate-300')}>
+          <span className={'block text-[11px] tracking-[0.12em] uppercase underline-offset-4 ' + (japanShown ? 'underline' : '')}>Japanese years</span>
+          <span className="block pt-1 text-[10px] leading-snug text-slate-400">The heavy years of a life in Japan: dangerous ages and three years of every twelve</span>
         </button>]}
     </Dropdown>
   )

@@ -26,12 +26,12 @@ export function adviceFor(mode, natal) {
  * A phone has all of this in PhoneMenu.
  * `children` stand at the other end of the row.
  */
-export default function TransitBar({ mode, natal, moving, disabled, onChange, onMovingChange, periodsShown, onPeriods, synchronies, brightness, children }) {
+export default function TransitBar({ mode, natal, moving, disabled, onChange, onMovingChange, periodsShown, onPeriods, japanShown, onJapan, synchronies, brightness, children }) {
   const advice = adviceFor(mode, natal)
   return (
     <div style={neutralPart(brightness)} className="relative z-[35] flex flex-wrap items-center gap-x-4 gap-y-2 mb-3">
       <div role="group" aria-label="Kind of chart" className="flex h-[34px] -my-0.5 rounded-full border border-slate-500/60 p-0.5">
-        {MODES.map(({ value, label, hint }) => value === 'transits' ? <MovingChoice key={value} value={mode === value ? moving : undefined} disabled={disabled} onChange={kind => mode === value ? onMovingChange(kind) : onChange(value, kind)} periodsShown={periodsShown} onPeriods={onPeriods}/> : (
+        {MODES.map(({ value, label, hint }) => value === 'transits' ? <MovingChoice key={value} value={mode === value ? moving : undefined} disabled={disabled} onChange={kind => mode === value ? onMovingChange(kind) : onChange(value, kind)} periodsShown={periodsShown} onPeriods={onPeriods} japanShown={japanShown} onJapan={onJapan}/> : (
           <button key={label} type="button" title={hint} aria-pressed={mode === value} disabled={disabled} onClick={() => onChange(value)}
             className={'px-2 sm:px-2.5 py-1 rounded-full text-[11px] tracking-[0.06em] uppercase transition-colors ' + (mode === value ? 'bg-slate-300/30 text-slate-100' : 'text-slate-400 hover:text-slate-200')}>
             {label}
