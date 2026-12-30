@@ -25,5 +25,12 @@
  "the day before": "il giorno prima",
  "the day after": "il giorno dopo",
  "{0} days before": "{0} giorni prima",
- "{0} days after": "{0} giorni dopo"
+ "{0} days after": "{0} giorni dopo",
+ "{0} planets retrograde": "{0} pianeti retrogradi",
+ "{0} in the middle": "{0} al centro",
+ "Triangle": "triangolo",
+ "T-square": "quadrato a T",
+ "Small trine": "piccolo trigono",
+ "Grand trine": "grande trigono",
+ "Yod": "yod"
 }

@@ -26,7 +26,7 @@ export const articleAddress = id => `https://www.wikidata.org/wiki/Special:GoToL
 
 const sky = clock => event => {
   const instant = Date.parse(event.utc)
-  return { ...event, id: [event.kind, event.utc, event.body || event.planet1 || event.name, event.planet2, event.type].join(' '), instant, local: localTime(instant, clock) }
+  return { ...event, id: [event.kind, event.utc, event.body || event.planet1 || event.name, event.planet2, event.corners, event.type].join(' '), instant, local: localTime(instant, clock) }
 }
 
 // Events of our own page, in the form of those from the server. `wikidata` in history.json has the ids of the same events there.
@@ -68,7 +68,7 @@ export function gather(answer, clock) {
       born: people(answer.born), died: people(answer.died),
     },
     near: {
-      sky: heaven.filter(({ away, weight }) => away && weight >= LEAST_NEAR).sort(nearest),
+      sky: heaven.filter(({ away, weight, kind }) => away && (weight >= LEAST_NEAR || kind === 'station')).sort((a, b) => heaviest(a, b) || nearest(a, b)),
       earth: [...own.filter(({ away }) => away && Math.abs(away) <= earth.within), ...near].sort(heaviest),
     },
   }

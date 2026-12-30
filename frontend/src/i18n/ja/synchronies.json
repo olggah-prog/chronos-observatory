@@ -25,5 +25,12 @@
  "the day before": "前日",
  "the day after": "翌日",
  "{0} days before": "{0}日前",
- "{0} days after": "{0}日後"
+ "{0} days after": "{0}日後",
+ "{0} planets retrograde": "逆行中の惑星 {0}個",
+ "{0} in the middle": "{0}が中央",
+ "Triangle": "三角形",
+ "T-square": "Tスクエア",
+ "Small trine": "小三角",
+ "Grand trine": "グランドトライン",
+ "Yod": "ヨッド"
 }

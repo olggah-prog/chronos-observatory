@@ -8,7 +8,7 @@ from events_of_history import LANGUAGES, all_events, day_number, events_around
 from moments import Moment
 from people_search import people_on_days
 from sky_engine import _zodiac_name
-from synchronies import ASPECTS, synchronies
+from synchronies import ASPECTS, TRIANGLE_ORBS, TRIANGLES, standing, synchronies
 
 DATA = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "frontend", "src", "data")
 
@@ -77,6 +77,34 @@ class SkyTests(unittest.TestCase):
         sky = ask("1999-08-11", "1999-08-12")["sky"]
         self.assertTrue(any(event["kind"] == "eclipse" and event["body"] == "Sun" and event["utc"].startswith("1999-08-11") for event in sky))
         self.assertFalse(any(event["kind"] == "phase" and event["name"] == "New Moon" for event in sky))
+
+    def test_what_the_planets_form_on_a_day(self):
+        seen = set()
+        for month in range(1, 13):
+            for year in (1936, 1962, 1984, 2000, 2026):
+                noon = Moment.parse(f"{year}-{month:02d}-10T12:00:00+00:00")
+                found = standing(noon, _zodiac_name("sidereal"))
+                triangles = [event for event in found if event["kind"] == "triangle"]
+                self.assertEqual(len({(event["type"], frozenset(sum(event["corners"], []))) for event in triangles}), len(triangles))
+                for event in found:
+                    seen.add(event.get("type") if event["kind"] == "triangle" else event["kind"])
+                    with self.subTest(event=event):
+                        where = {event[name]: longitude(event[name], event["utc"]) for name in ("planet1", "planet2") if name in event}
+                        if event["kind"] == "triangle":
+                            one, middle, other = (longitude(corner[0], event["utc"]) for corner in event["corners"])
+                            for (a, b), angle in zip(((one, other), (one, middle), (middle, other)), TRIANGLES[event["type"]]):
+                                self.assertLessEqual(abs(off(a - b) - angle), TRIANGLE_ORBS[angle])
+                        elif event["kind"] == "close":
+                            self.assertAlmostEqual(off(where[event["planet1"]] - where[event["planet2"]]), event["orb"], delta=0.01)
+                        else:
+                            self.assertGreaterEqual(len(event["bodies"]), 4)
+        self.assertLessEqual({"retrogrades", "Triangle", "T-square", "Small trine"}, seen)
+
+    def test_stations_come_last_and_conjunctions_before_other_aspects(self):
+        weights = {kind: [event["weight"] for event in self.sky if event["kind"] == kind] for kind in ("station", "sign", "phase")}
+        self.assertLess(max(weights["station"]), min(weights["sign"] + weights["phase"]))
+        aspects = [event for event in self.sky if event["kind"] == "aspect"]
+        self.assertGreater(min(event["weight"] for event in aspects if event["type"] == "conjunction"), 6)
 
     def test_refuses_what_is_no_day(self):
         start = Moment.parse("1961-04-12T00:00:00+00:00")
