@@ -41,10 +41,10 @@ SLOW = {"Saturn", "Uranus", "Neptune", "Pluto"}  # what these form alone stands 
 NARROW = 10.0  # degrees: a midpoint between planets that are nearer to each other is no more than a conjunction
 MOST_PARANS, MOST_STARS, MOST_FIGURES, MOST_MIDPOINTS = 3, 3, 4, 3  # the closest ones
 
-# The order of the list, as Olga wants it: what is seen in the sky, then many retrograde planets, conjunctions, figures, other aspects, midpoints, new signs, and stations last.
+# The order of the list, as Olga wants it: what is seen in the sky, then many retrograde planets, conjunctions, figures, other aspects, parans, midpoints, new signs, and stations last.
 ORDER = {
-    "eclipse": 100, "comet": 95, "season": 92, "phase": 90, "quarter": 84, "paran": 80, "star": 75, "retrogrades": 65, "conjunction": 60, "figure": 55,
-    "aspect": 30, "midpoint": 28, "sign": 10, "station": 1,
+    "eclipse": 100, "comet": 95, "season": 92, "phase": 90, "quarter": 84, "star": 75, "retrogrades": 65, "conjunction": 60, "figure": 55,
+    "aspect": 30, "paran": 28, "midpoint": 22, "sign": 10, "station": 1,
 }
 
 # What is rare weighs more. Of two bodies the faster one says how rare the aspect is.
