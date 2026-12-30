@@ -86,6 +86,12 @@ class SkyTests(unittest.TestCase):
         [figure] = [event for event in ask("2001-02-24", "2001-02-25")["sky"] if event["kind"] == "figure" and event["type"] == "Small trine"]
         self.assertEqual((figure["middle"], set(figure["bodies"])), ("Mercury", {"Pluto", "Mercury", "Venus"}))
 
+    def test_four_planets_in_a_ring_of_aspects(self):
+        """One of the four aspects is wider than 1 degree."""
+        [figure] = [event for event in ask("1964-12-31", "1965-01-01")["sky"] if event["kind"] == "figure" and len(event["bodies"]) == 4]
+        self.assertEqual((figure["type"], figure["bodies"]), ("Figure of four", ["Jupiter", "Uranus", "Pluto", "Venus"]))
+        self.assertTrue(1.0 < figure["orb"] <= 2.0)
+
     def test_solstices_and_equinoxes_come_first(self):
         for day, after, name in (("2026-12-21", "2026-12-22", "December solstice"), ("2027-03-20", "2027-03-21", "March equinox")):
             here = [event for event in ask(day, after)["sky"] if event["utc"].startswith(day)]
@@ -101,16 +107,17 @@ class SkyTests(unittest.TestCase):
                 for event in standing(start, start + timedelta(days=1), _zodiac_name("sidereal")):
                     seen.add(event["kind"])
                     if event["kind"] in ("figure", "midpoint"):
-                        self.assertLessEqual(event["orb"], 1.0)
+                        widest = 2.0 if len(event["bodies"]) == 4 else 1.0
+                        self.assertLessEqual(event["orb"], widest)
                         self.assertFalse(set(event["bodies"]) <= {"Saturn", "Uranus", "Neptune", "Pluto"})
                         where = [places.ecliptic(body, days, _zodiac_name("sidereal"))[:, 0] for body in event["bodies"]]
                         if event["kind"] == "midpoint":
                             one, middle, other = where
                             wide = (other - one + 180) % 360 - 180
                             self.assertAlmostEqual(min(off(x) for x in middle - one - wide / 2), event["orb"], delta=0.01)
-                        elif event["type"] != "Triangle":
+                        elif event["type"] not in ("Triangle", "Figure of four"):
                             for one, other, angle in zip(where, where[1:], steps[event["type"]]):
-                                self.assertLessEqual(min(abs(off(x) - min(angle, 360 - angle)) for x in one - other), 1.0)
+                                self.assertLessEqual(min(abs(off(x) - min(angle, 360 - angle)) for x in one - other), widest)
         self.assertLessEqual({"retrogrades", "close", "star", "figure", "midpoint"}, seen)
 
     def test_only_comets_that_could_be_seen(self):

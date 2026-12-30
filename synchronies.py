@@ -28,7 +28,9 @@ MARGIN = 4  # steps more on both sides
 
 MANY_RETROGRADE = 4  # of the eight planets: one day in six has so many, one in 23 five, one in 140 six
 EXACT = 1.0  # degrees: what planets form together counts only as near as this; Olga's rule
-# Figures of three and four planets, by the distances from each to the next one around the zodiac. All their aspects have to be exact.
+ONE_WIDER = 2.0  # one of the aspects in a figure of four may be so wide
+# Figures of three and four planets, by the distances from each to the next one around the zodiac. All aspects have to be exact, in those of four all but one.
+# Four planets joined in a ring by aspects are told without a name as well.
 # In those of three, the planet between the first two distances is the one in the middle.
 FIGURES = (
     ("Grand cross", (90, 90, 90, 90)), ("Mystic rectangle", (60, 120, 60, 120)), ("Kite", (60, 60, 120, 120)),
@@ -117,6 +119,12 @@ def _off(angle):
 def _figure(place: dict, names: tuple):
     """(name, planets in their order around the zodiac, the largest orb) of the figure that these planets form, or None."""
     around = sorted(names, key=lambda name: place[name] % 360.0)
+    widest = EXACT
+    if len(names) == 4:
+        ring = _ring(place, names)
+        if ring is None:
+            return None
+        widest = ONE_WIDER
     for figure, steps in FIGURES:
         if len(steps) != len(names):
             continue
@@ -124,9 +132,28 @@ def _figure(place: dict, names: tuple):
             order = around[turn:] + around[:turn]
             where = np.concatenate([[0], np.cumsum(steps[:-1])])
             orb = max(float(_off(place[order[b]] - place[order[a]] - (where[b] - where[a]))) for a, b in combinations(range(len(names)), 2))
-            if orb <= EXACT:
+            if orb <= widest:
                 return figure, order, orb
+    if len(names) == 4:
+        # Begin after the widest gap, so that neighbours stand together.
+        turn = max(range(4), key=lambda index: (place[around[index]] - place[around[index - 1]]) % 360.0)
+        return "Figure of four", around[turn:] + around[:turn], ring
     return None
+
+
+def _ring(place: dict, names: tuple):
+    """The largest orb of four planets joined in a ring by aspects, all of them exact but one that may be a little wider; or None."""
+    def orb(one, other):
+        apart = float(_off(place[one] - place[other]))
+        return min(abs(apart - angle) for angle in ASPECTS if angle)
+
+    a, b, c, d = names
+    found = []
+    for ring in ((a, b, c, d), (a, b, d, c), (a, c, b, d)):
+        orbs = sorted(orb(ring[index - 1], ring[index]) for index in range(4))
+        if orbs[2] <= EXACT and orbs[3] <= ONE_WIDER:
+            found.append(orbs[3])
+    return min(found, default=None)
 
 
 def standing(start: Moment, end: Moment, zodiac: str) -> list:
@@ -180,7 +207,7 @@ def standing(start: Moment, end: Moment, zodiac: str) -> list:
         found.append({**common, "kind": "close", "bodies": list(names), "type": "conjunction", "orb": round(orb, 2), "weight": round(ORDER["conjunction"] + 2 * len(names) - 5 - orb / 10, 2)})
     whole = [(names, figure) for names, figure in figures.items() if not any(set(names) < set(more) for more in figures)]
     for names, (figure, order, orb) in sorted(whole, key=lambda item: (-len(item[0]), item[1][2]))[:MOST_FIGURES]:
-        found.append({**common, "kind": "figure", "type": figure, "bodies": order, "orb": round(orb, 2), "weight": round(ORDER["figure"] + len(names) - orb, 2),
+        found.append({**common, "kind": "figure", "type": figure, "bodies": order, "orb": round(orb, 2), "weight": round(ORDER["figure"] + 2 * (len(names) - 3) - orb / 2, 2),
                       **({"middle": order[1]} if len(names) == 3 and figure != "Grand trine" else {})})
     rest = [middle for key, middle in middles.items() if not any(set(key) <= set(names) for names in figures)]
     for order, orb in sorted(rest, key=lambda item: item[1])[:MOST_MIDPOINTS]:

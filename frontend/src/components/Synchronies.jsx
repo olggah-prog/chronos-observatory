@@ -21,10 +21,10 @@ const STAR = <svg viewBox="0 0 16 16" aria-hidden="true" className="w-[15px] h-[
 
 /** The symbols of something in the sky. */
 function Symbols({ event, brightness }) {
-  const planet = name => <AstroGlyph name={name} size={15} color={brightPlanet(name, PLANET_META[name].color, brightness)}/>
+  const planet = (name, size = 15) => <AstroGlyph name={name} size={size} color={brightPlanet(name, PLANET_META[name].color, brightness)}/>
   const { kind } = event
   if (kind === 'retrogrades') return <span style={{ color: brightRetrograde(brightness) }} className="text-[11px]">R</span>
-  if (event.bodies) return event.bodies.slice(0, 3).map(name => <span key={name}>{planet(name)}</span>)
+  if (event.bodies) return event.bodies.slice(0, 4).map(name => <span key={name}>{planet(name, event.bodies.length > 3 ? 10 : 15)}</span>)
   if (kind === 'paran') return <>{planet(event.body1)}{event.star ? STAR : planet(event.body2)}</>
   if (kind === 'star') return <>{planet(event.planet1)}<AstroGlyph name={event.type} size={12} color={aspectColor(event.type, brightness)}/>{STAR}</>
   if (kind === 'aspect') return <>{planet(event.planet1)}<AstroGlyph name={event.type} size={12} color={aspectColor(event.type, brightness)}/>{planet(event.planet2)}</>
