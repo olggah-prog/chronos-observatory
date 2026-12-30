@@ -13,7 +13,7 @@ const DAY = 86400000
 export const INSTRUMENTS = [
   {
     id: 'egyptian-night', name: 'Egyptian Night', from: 'Egypt · star tables of 2100 BC', needs: ['place', 'time'], lasts: DAY, shows: 'time', isThin: true, tall: 246 / 380,
-    text: 'The goddess Nut is the sky. She swallows the Sun in the evening, and rising stars tell the hours.',
+    text: 'The goddess Nut is the sky. She swallows the Sun in the evening, and 36 rising stars, the decans, tell the hours.',
   },
   {
     id: 'babylonian-sky', name: 'Babylonian Sky', from: 'Babylonia · clay tablets of 1000 BC', needs: [], lasts: 27.3 * DAY, shows: 'date', tall: 1,

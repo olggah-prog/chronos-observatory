@@ -510,6 +510,15 @@ To add a comet: a line in `COMETS` of `tools/build_comet_data.py`, run it, then 
   Taking the same beginning for Garga is our choice: the table in Sewell and Dikshit counts his parts from 0° Aries, a later custom.
 - With the equal parts 22 of the 27 chief stars stand in their own nakshatra, with those of Garga 18. The card says where the others stand. Which star is the chief one is disputed for some.
 
+## Egyptian decans on the wheel
+
+- A ring in the Zodiac menu, off by default: three decans of 10° in each sign, of whichever zodiac is chosen. `utils/faces.js` has them, and they go through the
+  code as one more ring of `shownMansions()`, so clicks, cards and the chart as text work as for the lunar mansions. The server knows nothing about them.
+- They are the later tradition: the stars of the hours were joined to the signs in the time of the Ptolemies. The names are those of Hephaistio of Thebes (I.1, 5th century),
+  checked in the ZODIAC Glossary, save for Aquarius and Pisces, which follow R. Schmidt's translation (1994). Chontare and Sesme occur more than once in his list.
+- Only Sothis, the first of Cancer, is said to be a decan of the Egyptian night window (Sopdet); the two lists differ, and the others are not matched.
+- The planet of a decan, its face, goes in the Chaldean order from Mars in the first of Aries.
+
 ## The hall of ancient skies
 
 - `/ancient-skies`, "Ancient skies" in the upper row of the cosmogram: the eight old instruments side by side, from the oldest to the youngest, each set for the chart. It is the only
@@ -633,6 +642,7 @@ To add a comet: a line in `COMETS` of `tools/build_comet_data.py`, run it, then 
   their stars are, with precession and proper motion. All others are put at even steps between them, so that they rise in that order over Luxor. The window says for every decan how sure it is.
   A check on the order: at Thebes in 2100 BC these stars rise within 13° of where steps of 10° from Sirius would put them.
 - The twelve golden decans are the last one to rise before dawn (Sun at -12°, our choice) and the eleven before it. The hours in the body are twelfths of the time from sunset to sunrise, a later custom.
+- A click on a star tells which decan it is, which hour of the night it marks and when it rises. The number of the hour stands beside each golden star.
 - The places of the Sun come from `/api/chinese-sky`. The east is on the left, as in the chart.
 - The line "Sah, our Orion", and the four decans of Orion, open another picture in place of Nut: Osiris over the real stars of Orion and Lepus, with the
   Belt as his crown (`utils/sah.js`, `components/SahSky.jsx`). The stars follow K. Locher (Turin congress, 1993, 279–284), checked against a published redrawing of

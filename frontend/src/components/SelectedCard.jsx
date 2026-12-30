@@ -99,7 +99,8 @@ function pointCard({ point }, { natalChart, pointOrb, angles, dayOnly, brightnes
   }
 }
 
-function angleCard({ name, longitude }, { starContacts }) {
+function angleCard({ name, longitude }, { starContacts, mansionRings }) {
+  const decans = mansionRings.find(({ culture }) => culture === 'egyptian')
   const { title, what, meaning } = ANGLE_FACTS[movingAngle(name) || name]
   return {
     kind: 'Angle of the chart',
@@ -108,6 +109,7 @@ function angleCard({ name, longitude }, { starContacts }) {
     lines: [place(longitude)],
     rows: [
       ['What it is', movingAngle(name) ? 'The angle of the birth chart, moved on to this age' : what],
+      ['Decan', decans && mansionTitle(partAt(decans, longitude))],
       ['Near stars', starContacts.filter(contact => contact.body === name).map(contact => `${contact.star} ${contact.orb.toFixed(2)}°`).join(', ')],
       ['In astrology', capital(meaning)],
     ],
@@ -156,7 +158,7 @@ function signCard({ sign }, { natalChart, moving, pair, planets, natalPlanets, p
   }
 }
 
-const MANSION_KIND = { chinese: 'Lunar mansion', indian: 'Nakshatra' }
+const MANSION_KIND = { egyptian: 'Decan', chinese: 'Lunar mansion', indian: 'Nakshatra' }
 
 function mansionCard({ part }, { chart, natalChart, moving, pair, dayOnly, outerDayOnly, planets, natalPlanets, angles, mansionRings, unequalNakshatras, brightness }) {
   const isChinese = part.culture === 'chinese'
@@ -165,6 +167,24 @@ function mansionCard({ part }, { chart, natalChart, moving, pair, dayOnly, outer
   // The Moon can be anywhere on its arc when the hour is not known.
   const inside = (list, own, unsure) => names(list.filter(body => !(unsure && body.name === 'Moon') && partOfPlanet(ring, body, own.mansions.places)?.key === part.key)) || 'None'
   const angleList = Object.entries(angles || {}).map(([name, longitude]) => ({ name: name.toUpperCase(), longitude }))
+  const here = [
+    [pair ? pair.outer : natalChart ? moving.here : 'Planets here', inside(planets, chart, natalChart ? outerDayOnly : dayOnly)],
+    [pair ? pair.inner : 'Birth planets', natalChart && inside(natalPlanets, natalChart, dayOnly)],
+    ['Angles here', names(angleList.filter(({ longitude }) => partAt(ring, longitude)?.key === part.key))],
+  ]
+  if (part.culture === 'egyptian') return {
+    kind: t`Egyptian decan · ${part.number} of 36`,
+    symbol: <span className="w-10 text-center text-base text-slate-200">{part.short}</span>,
+    title: part.name,
+    lines: [t`${part.sign}, from ${part.longitude % 30}° to ${part.longitude % 30 + 10}°`],
+    rows: [
+      ...here,
+      ['What it is', 'A third of a sign. The Egyptians told the hours of the night by 36 decans, stars that rise one after another. Later each of them got ten degrees of the zodiac'],
+      ['Star', part.name === 'Sothis' && 'Sirius. This is Sopdet of the Egyptian Night, the star of Isis'],
+      ['Face', t`${part.face}. In Greek astrology every decan is the face of a planet`],
+      ['Name', 'Egyptian, as Hephaistio of Thebes wrote it in Greek in the 5th century'],
+    ],
+  }
   const starHome = !isChinese && partAt(ring, part.starAt)
   return {
     kind: isChinese ? t`Lunar mansion of China · ${part.number} of 28` : t`Nakshatra of India · ${part.number} of 27`,
@@ -179,9 +199,7 @@ function mansionCard({ part }, { chart, natalChart, moving, pair, dayOnly, outer
       ['Its star', !isChinese && `${part.star}${starHome.key === part.key ? '' : t`; it stands in ${starHome.name} in this division`}`],
       ['Deity', !isChinese && capital(part.deity)],
       ['Division', !isChinese && (unequalNakshatras ? 'Unequal, as in Garga' : 'Equal, as in the Vedanga Jyotisha')],
-      [pair ? pair.outer : natalChart ? moving.here : 'Planets here', inside(planets, chart, natalChart ? outerDayOnly : dayOnly)],
-      [pair ? pair.inner : 'Birth planets', natalChart && inside(natalPlanets, natalChart, dayOnly)],
-      ['Angles here', names(angleList.filter(({ longitude }) => partAt(ring, longitude)?.key === part.key))],
+      ...here,
     ],
   }
 }

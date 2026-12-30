@@ -1,6 +1,7 @@
+import { DECAN_RING } from './faces'
 import { mansionKey } from './highlight'
 
-export const NO_MANSIONS = { chinese: false, indian: false, unequal: false }
+export const NO_MANSIONS = { egyptian: false, chinese: false, indian: false, unequal: false }
 
 // The four beasts of the Chinese sky have seven mansions each.
 const PALACES = ['Azure Dragon of the East', 'Black Tortoise of the North', 'White Tiger of the West', 'Vermilion Bird of the South']
@@ -9,9 +10,9 @@ export const palaceOf = ({ number }) => PALACES[Math.floor((number - 1) / 7)]
 const norm = angle => ((angle % 360) + 360) % 360
 
 /**
- * The rings of lunar mansions to be drawn, from the outside in: { culture, parts }. Each part has `longitude`, where it
+ * The rings of lunar mansions, and of the Egyptian decans, to be drawn, from the outside in: { culture, parts }. Each part has `longitude`, where it
  * begins, and `span`, both along the ecliptic, and `starAt`, the longitude of its star. `mansions` are those of the chart,
- * and `choice` is { chinese, indian, unequal }; `unequal` is for the nakshatras of Garga instead of the equal ones.
+ * and `choice` is { egyptian, chinese, indian, unequal }; `unequal` is for the nakshatras of Garga instead of the equal ones.
  */
 export function shownMansions(mansions, choice) {
   if (!mansions) return []
@@ -23,6 +24,7 @@ export function shownMansions(mansions, choice) {
     })),
   })
   return [
+    choice.egyptian && DECAN_RING,
     choice.chinese && ring('chinese', mansions.chinese, item => item.longitude, item => item.longitude),
     choice.indian && ring('indian', mansions.indian, item => choice.unequal ? item.unequal : item.equal, item => item.star_longitude),
   ].filter(Boolean)
@@ -35,7 +37,7 @@ export function partAt({ parts }, longitude) {
 
 /** The part in which a planet stands. The Chinese ones are counted along the equator, which the server does in `places`. */
 export function partOfPlanet(ring, planet, places) {
-  if (ring.culture === 'indian') return partAt(ring, planet.longitude)
+  if (ring.culture !== 'chinese') return partAt(ring, planet.longitude)
   return ring.parts.find(({ number }) => number === places[planet.name]?.number)
 }
 
