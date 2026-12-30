@@ -773,10 +773,11 @@ The page that stood at `/`, with its own wheel and panorama, was removed in Dece
 
 - "Synchronies", the golden button beside the panel with "One chart" and "Synastry" (`TransitBar.jsx`), lists what fell together on the local day of the chart and, below, within 3 days of it, in the sky and on the Earth; nothing further away, and no
   slow aspects or eras: Olga wants it day to day. It follows the timeline (`hooks/useSynchronies.js` asks once the day has rested for 0.3 s). Beside the wheel from 1280 px, large on narrower screens. In a synastry it is switched off.
-- `/api/synchronies` (`synchronies.py`): exact aspects without those of the Moon, stations, new signs, phases, solstices, eclipses and perihelia of comets; events from Wikidata (`events_of_history.py`)
+- `/api/synchronies` (`synchronies.py`; `lat` and `lon` are for the parans): exact aspects without those of the Moon, stations, new signs, phases, solstices, eclipses and perihelia of comets; events from Wikidata (`events_of_history.py`)
   and people (`people_on_days`). The page adds the events of `history.json` (`utils/synchronies.js`), so these are not in the answer. `NEAR` in `events_of_history.py` is the number of days for all of it.
-- What the planets form together at the middle of the day (`standing`): four or more of the eight planets retrograde (the nodes nearly always go backwards and do not count), conjunctions within 1°, and triangles in
-  which all three have an aspect with each other. In the sky the rare and striking comes first, conjunctions before other aspects, and stations last: Olga's wish. The weights and orbs are our own choice.
+- The order of the sky is Olga's wish (`ORDER`): what is seen in the sky first (eclipses, comets that the naked eye could see, solstices, phases, the three closest parans of the place, conjunctions with stars), then many retrograde planets, conjunctions,
+  figures of three and four planets, other aspects, midpoints, new signs, and stations last. What the planets form together (`standing`) counts only within 1°, the closest it comes on that day; four or more of the
+  eight planets have to be retrograde (the nodes nearly always go backwards and do not count). Figures and midpoints of Saturn to Pluto alone stand for months and are left out, and so are those with the Moon.
 - The weight of an event is the number of Wikipedia articles about it times that of its group, our own choice.
 - `data/events/events.tsv.gz` is made by `python -m tools.build_event_data` (asks query.wikidata.org; about 6 thousand events, CC0). `wikidata` in `history.json` names the same event there, so that it is listed
   once: give it to every new event of this file that Wikidata has.

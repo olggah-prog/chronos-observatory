@@ -4,17 +4,20 @@ Nothing here says that one thing causes another. The sky is calculated, the even
 Events of our own page (frontend/src/data/history.json) and the slow aspects are put in by the page itself.
 """
 from datetime import timedelta
-from itertools import combinations, permutations
+from itertools import combinations
+from typing import Optional
 
 import numpy as np
 
-from astronomy import places
+from astronomy import places, stars
 from celestial_events import list_events
+from comet_engine import comets_at
 from events_of_history import NEAR, day_number, events_around
 from moments import Moment
 from names import name_people
 from people_search import people_on_days
-from sky_engine import FIRST_MOMENT, LAST_MOMENT, OUT_OF_CALENDAR, SEASON_POINTS, SUPPORTED_ZODIACS, ZODIAC_SIGNS, _zodiac_name
+from risings import list_parans
+from sky_engine import COSMOGRAM_STARS, FIRST_MOMENT, LAST_MOMENT, OUT_OF_CALENDAR, SEASON_POINTS, SUPPORTED_ZODIACS, ZODIAC_SIGNS, _zodiac_name
 
 BODIES = ("Sun", "Mercury", "Venus", "Mars", "Jupiter", "Saturn", "Uranus", "Neptune", "Pluto")  # the slower one of two is later here
 ASPECTS = {0: "conjunction", 60: "sextile", 90: "square", 120: "trine", 180: "opposition"}
@@ -24,13 +27,23 @@ STEP = 0.25  # days. A curve of the third degree through four of these places is
 MARGIN = 4  # steps more on both sides
 
 MANY_RETROGRADE = 4  # of the eight planets: one day in six has so many, one in 23 five, one in 140 six
-CLOSE = 1.0  # degrees: planets as near as this stand together also on days when the conjunction is not exact
-# Three planets that all have an aspect with each other: the aspect of the two at the ends, and those of the one between them with each.
-TRIANGLES = {"T-square": (180, 90, 90), "Triangle": (180, 120, 60), "Small trine": (120, 60, 60), "Grand trine": (120, 120, 120), "Yod": (60, 150, 150)}
-TRIANGLE_ORBS = {60: 5.0, 90: 6.0, 120: 6.0, 150: 2.0, 180: 9.0}
-TOGETHER = 10.0  # degrees, as for a conjunction on the wheel: planets that are one corner
-MOST_TRIANGLES = 2  # the closest ones
-SLOW = ("Saturn", "Uranus", "Neptune", "Pluto")  # a triangle of these alone stands for years and says nothing about a day
+EXACT = 1.0  # degrees: what planets form together counts only as near as this; Olga's rule
+# Figures of three and four planets, by the distances from each to the next one around the zodiac. All their aspects have to be exact.
+# In those of three, the planet between the first two distances is the one in the middle.
+FIGURES = (
+    ("Grand cross", (90, 90, 90, 90)), ("Mystic rectangle", (60, 120, 60, 120)), ("Kite", (60, 60, 120, 120)),
+    ("T-square", (90, 90, 180)), ("Triangle", (60, 120, 180)), ("Triangle", (120, 60, 180)),
+    ("Small trine", (60, 60, 240)), ("Grand trine", (120, 120, 120)), ("Yod", (150, 150, 60)),
+)
+SLOW = {"Saturn", "Uranus", "Neptune", "Pluto"}  # what these form alone stands for months and says little about a day
+NARROW = 10.0  # degrees: a midpoint between planets that are nearer to each other is no more than a conjunction
+MOST_PARANS, MOST_STARS, MOST_FIGURES, MOST_MIDPOINTS = 3, 3, 4, 3  # the closest ones
+
+# The order of the list, as Olga wants it: what is seen in the sky, then many retrograde planets, conjunctions, figures, other aspects, midpoints, new signs, and stations last.
+ORDER = {
+    "eclipse": 100, "comet": 95, "season": 92, "phase": 90, "quarter": 84, "paran": 80, "star": 75, "retrogrades": 65, "conjunction": 60, "figure": 55,
+    "aspect": 30, "midpoint": 28, "sign": 10, "station": 1,
+}
 
 # What is rare weighs more. Of two bodies the faster one says how rare the aspect is.
 _RARE = {"Sun": 2, "Mercury": 1, "Venus": 1, "Mars": 2, "Jupiter": 5, "Saturn": 7, "Uranus": 9, "Neptune": 10, "Pluto": 10}
@@ -56,7 +69,7 @@ def _roots(days: np.ndarray, values: np.ndarray, slope: bool = False) -> list:
 
 
 def sky_around(start: Moment, end: Moment, zodiac: str) -> list:
-    """Exact aspects, stations, new signs and phases of the Moon from `start` until before `end`: { kind, utc, weight, ... }."""
+    """Exact aspects, stations, new signs and phases of the Moon from `start` until before `end`: { kind, utc, weight, ... }. What is `minor` is told only on its own day."""
     first, last = start.julian_day, end.julian_day
     days = np.arange(first - MARGIN * STEP, last + (MARGIN + 1) * STEP, STEP)
     along = {body: np.unwrap(places.ecliptic(body, days, zodiac)[:, 0], period=360.0) for body in (*BODIES, "Moon")}
@@ -76,71 +89,120 @@ def sky_around(start: Moment, end: Moment, zodiac: str) -> list:
                 for turn in {angle, -angle % 360}:
                     for day, _ in _roots(days, wrapped(apart - turn)):
                         rare = max(_RARE[faster], _RARE[slower] / 3.0) if faster == "Sun" else _RARE[faster]
-                        # Conjunctions come before all other aspects.
-                        weight = 6.0 + rare / 3.0 if name == "conjunction" else rare * _STRONG[name]
-                        add(day, kind="aspect", planet1=faster, planet2=slower, type=name, weight=round(weight, 2))
+                        weight = rare * _STRONG[name]
+                        place = ORDER["conjunction" if name == "conjunction" else "aspect"]
+                        add(day, kind="aspect", planet1=faster, planet2=slower, type=name, weight=round(place + weight / 3.0, 2), minor=name != "conjunction" and weight < 2)
         if faster != "Sun":
             for day, forward in _roots(days, along[faster], slope=True):
-                add(day, kind="station", body=faster, retrograde=not forward, weight=0.1)  # last in the list
+                add(day, kind="station", body=faster, retrograde=not forward, weight=ORDER["station"])
         for border in range(12):
             for day, forward in _roots(days, wrapped(along[faster] - 30.0 * border)):
                 # Going backwards, a planet comes into the sign before the border.
-                add(day, kind="sign", body=faster, sign=ZODIAC_SIGNS[border if forward else (border - 1) % 12], retrograde=not forward, weight=round(_RARE[faster] / 2.0, 2))
+                add(day, kind="sign", body=faster, sign=ZODIAC_SIGNS[border if forward else (border - 1) % 12], retrograde=not forward, weight=ORDER["sign"] + _RARE[faster], minor=_RARE[faster] < 4)
     for quarter, name in enumerate(PHASES):
         for day, _ in _roots(days, wrapped(along["Moon"] - along["Sun"] - 90.0 * quarter)):
-            add(day, kind="phase", name=name, weight=2.5 if quarter % 2 == 0 else 0.5)
+            add(day, kind="phase", name=name, weight=ORDER["quarter" if quarter % 2 else "phase"], minor=quarter % 2 == 1)
     tropical = np.unwrap(places.ecliptic("Sun", days)[:, 0], period=360.0)
     for name, degree in SEASON_POINTS:
         for day, _ in _roots(days, wrapped(tropical - degree)):
-            add(day, kind="season", name=name, weight=6.0)
+            add(day, kind="season", name=name, weight=ORDER["season"])
     return found
 
 
-def standing(noon: Moment, zodiac: str) -> list:
-    """What the planets form together on the day, at its middle: many of them retrograde, two close together, triangles. `all_day` says that no exact moment is meant."""
-    day = noon.julian_day
-    before, along, after = np.array([places.ecliptic(body, [day - 0.25, day, day + 0.25], zodiac)[:, 0] for body in BODIES]).T
-    place = dict(zip(BODIES, along))
-    common = {"utc": noon.isoformat(), "all_day": True}
+def _off(angle):
+    """How far an angle is from zero, in degrees."""
+    return np.abs((angle + 180.0) % 360.0 - 180.0)
 
-    def apart(one, other):
-        return abs((place[one] - place[other] + 180.0) % 360.0 - 180.0)
 
-    found = []
-    backwards = [body for body, speed in zip(BODIES, (after - before + 180.0) % 360.0 - 180.0) if speed < 0]
-    if len(backwards) >= MANY_RETROGRADE:
-        found.append({**common, "kind": "retrogrades", "bodies": backwards, "weight": 5.0 + 3.0 * (len(backwards) - MANY_RETROGRADE)})
-    for one, other in combinations(BODIES, 2):
-        if apart(one, other) <= CLOSE:
-            found.append({**common, "kind": "close", "planet1": one, "planet2": other, "type": "conjunction", "orb": round(float(apart(one, other)), 2), "weight": 5.5})
-    triangles = []
-    for one, middle, other in permutations(BODIES, 3):
-        if {one, middle, other} <= set(SLOW):
+def _figure(place: dict, names: tuple):
+    """(name, planets in their order around the zodiac, the largest orb) of the figure that these planets form, or None."""
+    around = sorted(names, key=lambda name: place[name] % 360.0)
+    for figure, steps in FIGURES:
+        if len(steps) != len(names):
             continue
-        for name, angles in TRIANGLES.items():
-            # The same triangle is met more than once where it looks the same from its corners.
-            if angles[1] == angles[2] and BODIES.index(one) > BODIES.index(other) or name == "Grand trine" and BODIES.index(middle) > BODIES.index(other):
-                continue
-            if name == "Grand trine" and BODIES.index(one) > BODIES.index(middle):
-                continue
-            off = [abs(apart(*pair) - angle) for pair, angle in zip(((one, other), (one, middle), (middle, other)), angles)]
-            if all(distance <= TRIANGLE_ORBS[angle] for distance, angle in zip(off, angles)):
-                triangles.append({**common, "kind": "triangle", "type": name, "planet1": one, "planet2": middle, "planet3": other, "weight": round(float(7.0 - sum(off) / 3.0), 2)})
-    # Planets that stand together at a corner make one triangle, not several.
-    whole = []
-    for triangle in sorted(triangles, key=lambda triangle: -triangle["weight"]):
-        corners = [[triangle.pop(key)] for key in ("planet1", "planet2", "planet3")]
-        angles = TRIANGLES[triangle["type"]]
-        orders = permutations(range(3)) if len(set(angles)) == 1 else ((0, 1, 2), (2, 1, 0)) if angles[1] == angles[2] else ((0, 1, 2),)
-        turned = [[corners[i] for i in order] for order in orders]
-        same = next(((known, others) for known in whole for others in turned if known["type"] == triangle["type"]
-                     and all(apart(corner[0], other[0]) <= TOGETHER for corner, other in zip(known["corners"], others))), None)
-        if same:
-            for corner, other in zip(same[0]["corners"], same[1]):
-                corner += [body for body in other if body not in corner]
-        else:
-            whole.append({**triangle, "corners": corners})
-    return found + whole[:MOST_TRIANGLES]
+        for turn in range(len(names)):
+            order = around[turn:] + around[:turn]
+            where = np.concatenate([[0], np.cumsum(steps[:-1])])
+            orb = max(float(_off(place[order[b]] - place[order[a]] - (where[b] - where[a]))) for a, b in combinations(range(len(names)), 2))
+            if orb <= EXACT:
+                return figure, order, orb
+    return None
+
+
+def standing(start: Moment, end: Moment, zodiac: str) -> list:
+    """What the planets form together during the day, each where it is closest: many of them retrograde, conjunctions with each other
+    and with stars, figures of three and four, midpoints. `all_day` says that no exact moment is meant."""
+    days = np.linspace(start.julian_day, end.julian_day, 5)
+    along = {body: places.ecliptic(body, days, zodiac)[:, 0] for body in BODIES}
+    common = {"utc": (start + (end - start) / 2).isoformat(), "all_day": True}
+    found = []
+    # A planet that turns on this day counts as retrograde, since it was for a part of it.
+    backwards = [body for body in BODIES if min(np.diff(np.unwrap(along[body], period=360.0))) < 0]
+    if len(backwards) >= MANY_RETROGRADE:
+        found.append({**common, "kind": "retrogrades", "bodies": backwards, "weight": ORDER["retrogrades"] + len(backwards) - MANY_RETROGRADE})
+
+    near_stars = []
+    for star, (longitude, *_) in zip(COSMOGRAM_STARS, stars.ecliptic(COSMOGRAM_STARS, float(days[2]), zodiac).tolist()):
+        for body in BODIES:
+            orb = float(min(_off(along[body] - longitude)))
+            if orb <= EXACT:
+                near_stars.append({**common, "kind": "star", "planet1": body, "star": star, "type": "conjunction", "orb": round(orb, 2), "weight": round(ORDER["star"] - orb, 2)})
+    found += sorted(near_stars, key=lambda event: event["orb"])[:MOST_STARS]
+
+    figures, middles, groups = {}, {}, {}
+    for index in range(len(days)):
+        place = {body: float(along[body][index]) for body in BODIES}
+        for size in (4, 3):
+            for names in combinations(BODIES, size):
+                if set(names) <= SLOW:
+                    continue
+                figure = _figure(place, names)
+                if figure and (names not in figures or figure[2] < figures[names][2]):
+                    figures[names] = figure
+        for middle in BODIES:
+            for one, other in combinations([body for body in BODIES if body != middle], 2):
+                wide = (place[other] - place[one] + 180.0) % 360.0 - 180.0
+                orb = float(_off(place[middle] - place[one] - wide / 2.0))
+                if orb <= EXACT and abs(wide) >= NARROW and not {one, middle, other} <= SLOW:
+                    key = tuple(sorted((one, middle, other)))
+                    if key not in middles or orb < middles[key][1]:
+                        middles[key] = ((one, middle, other), orb)
+        # From each planet on, those that all stand within the orb.
+        for first in BODIES:
+            ahead = {body: (place[body] - place[first]) % 360.0 for body in BODIES}
+            names = tuple(body for body in BODIES if ahead[body] <= EXACT)
+            if len(names) > 1:
+                groups[names] = min(max(ahead[body] for body in names), groups.get(names, 360.0))
+
+    for names, orb in groups.items():
+        if any(set(names) < set(more) for more in groups):
+            continue
+        found.append({**common, "kind": "close", "bodies": list(names), "type": "conjunction", "orb": round(orb, 2), "weight": round(ORDER["conjunction"] + 2 * len(names) - 5 - orb / 10, 2)})
+    whole = [(names, figure) for names, figure in figures.items() if not any(set(names) < set(more) for more in figures)]
+    for names, (figure, order, orb) in sorted(whole, key=lambda item: (-len(item[0]), item[1][2]))[:MOST_FIGURES]:
+        found.append({**common, "kind": "figure", "type": figure, "bodies": order, "orb": round(orb, 2), "weight": round(ORDER["figure"] + len(names) - orb, 2),
+                      **({"middle": order[1]} if len(names) == 3 and figure != "Grand trine" else {})})
+    rest = [middle for key, middle in middles.items() if not any(set(key) <= set(names) for names in figures)]
+    for order, orb in sorted(rest, key=lambda item: item[1])[:MOST_MIDPOINTS]:
+        found.append({**common, "kind": "midpoint", "bodies": list(order), "middle": order[1], "orb": round(orb, 2), "weight": round(ORDER["midpoint"] - orb, 2)})
+    return found
+
+
+def _parans(start: Moment, end: Moment, lat: float, lon: float) -> list:
+    """The closest parans of the day at the place, those of two planets first."""
+    closest = sorted(list_parans(start, end, lat, lon), key=lambda paran: (paran["star"], paran["orb"]))[:MOST_PARANS]
+    return [{**paran, "kind": "paran", "utc": paran["middle_utc"], "weight": ORDER["paran"] - index} for index, paran in enumerate(closest)]
+
+
+def _comets_seen(start: Moment, end: Moment) -> list:
+    """The comets that the naked eye could see on this day."""
+    seen = {}
+    for day in np.linspace(start.julian_day, end.julian_day, 3):
+        for comet in comets_at(float(day)):
+            if comet["bright"]:
+                seen.setdefault(comet["id"], comet)
+    return [{"utc": (start + (end - start) / 2).isoformat(), "all_day": True, "kind": "comet_seen", "comet": comet["id"], "name": comet["name"], "magnitude": comet["magnitude"], "weight": ORDER["comet"]}
+            for comet in seen.values()]
 
 
 def _eclipses_and_comets(start: Moment, end: Moment) -> list:
@@ -149,14 +211,15 @@ def _eclipses_and_comets(start: Moment, end: Moment) -> list:
         data = event["data"]
         common = {"utc": event["start_utc"], "kind": event["kind"]}
         if event["kind"] == "eclipse":
-            found.append({**common, "body": data["body"], "type": data["type"], "weight": 6.0 if data["type"] == "penumbral" else 9.0})
-        elif event["kind"] == "comet_perihelion":
-            found.append({**common, "comet": data["comet"], "name": event["title"].removesuffix(" nearest to the Sun"), "weight": 6.0})
+            found.append({**common, "body": data["body"], "type": data["type"], "weight": ORDER["eclipse"]})
+        elif event["kind"] == "comet_perihelion" and any(comet["id"] == data["comet"] and comet["returning"] for comet in comets_at(Moment.parse(event["start_utc"]).julian_day)):
+            # Only of a comet that the naked eye could see during this return.
+            found.append({**common, "comet": data["comet"], "name": event["title"].removesuffix(" nearest to the Sun"), "weight": ORDER["comet"]})
     return found
 
 
-def synchronies(day: str, start: Moment, end: Moment, zodiac: str = "sidereal", language: str = "en") -> dict:
-    """`day` is the Gregorian date at the place, and `start` and `end` are the beginning of it and of the next one."""
+def synchronies(day: str, start: Moment, end: Moment, zodiac: str = "sidereal", language: str = "en", place: Optional[tuple] = None) -> dict:
+    """`place` is (latitude, longitude), for the parans. `day` is the Gregorian date at the place, and `start` and `end` are the beginning of it and of the next one."""
     if zodiac not in SUPPORTED_ZODIACS:
         raise ValueError("Unsupported zodiac. Choose sidereal or tropical.")
     if not timedelta(0) < end - start <= timedelta(days=2):
@@ -171,8 +234,11 @@ def synchronies(day: str, start: Moment, end: Moment, zodiac: str = "sidereal", 
     # An eclipse is a New or Full Moon, and is said once.
     eclipses = [Moment.parse(event["utc"]) for event in sky if event["kind"] == "eclipse"]
     sky = [event for event in sky if event["kind"] != "phase" or all(abs(Moment.parse(event["utc"]) - eclipse) > timedelta(days=1) for eclipse in eclipses)]
-    exact = {(event["planet1"], event["planet2"]) for event in sky if event["kind"] == "aspect" and event["type"] == "conjunction"}
-    sky += [event for event in standing(start + (end - start) / 2, _zodiac_name(zodiac)) if event["kind"] != "close" or (event["planet1"], event["planet2"]) not in exact]
+    exact = {frozenset((event["planet1"], event["planet2"])) for event in sky if event["kind"] == "aspect" and event["type"] == "conjunction"}
+    sky += [event for event in standing(start, end, _zodiac_name(zodiac)) if event["kind"] != "close" or frozenset(event["bodies"]) not in exact]
+    sky += _comets_seen(start, end)
+    if place:
+        sky += _parans(start, end, *place)
     people = people_on_days(here, NEAR)
     return {
         "sky": sorted(sky, key=lambda event: Moment.parse(event["utc"])),

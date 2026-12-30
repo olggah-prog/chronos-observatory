@@ -1,4 +1,4 @@
-import { Fragment, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { aspectColor } from '../utils/aspects'
 import { brightComet, brightEclipse, brightPlanet, brightRetrograde, neutral } from '../utils/brightness'
 import { clockOf, dateName } from '../utils/calendar'
@@ -12,22 +12,27 @@ import WeatherIcon from './WeatherIcon'
 import { t } from '../i18n'
 
 const LINK = 'underline-offset-2 decoration-slate-600 hover:text-white hover:underline'
+const SKY = 16 // the same for the sky of the day, whose order says what is striking
 const [FEW, MANY] = [5, 8] // rows of a part before "Show more", in the small window and in the large one
 const ELONGATION = { 'New Moon': 0, 'First Quarter': 90, 'Full Moon': 180, 'Last Quarter': 270 }
 const HEADING = 'text-[9px] tracking-[0.2em] uppercase text-slate-500'
+
+const STAR = <svg viewBox="0 0 16 16" aria-hidden="true" className="w-[15px] h-[15px]"><path d="M8 2.5 9.2 6.8 13.5 8 9.2 9.2 8 13.5 6.8 9.2 2.5 8 6.8 6.8Z" fill="currentColor"/></svg>
 
 /** The symbols of something in the sky. */
 function Symbols({ event, brightness }) {
   const planet = name => <AstroGlyph name={name} size={15} color={brightPlanet(name, PLANET_META[name].color, brightness)}/>
   const { kind } = event
   if (kind === 'retrogrades') return <span style={{ color: brightRetrograde(brightness) }} className="text-[11px]">R</span>
-  if (kind === 'triangle') return <>{event.corners.map(([body]) => <Fragment key={body}>{planet(body)}</Fragment>)}</>
-  if (kind === 'aspect' || kind === 'close') return <>{planet(event.planet1)}<AstroGlyph name={event.type} size={12} color={aspectColor(event.type, brightness)}/>{planet(event.planet2)}</>
+  if (event.bodies) return event.bodies.slice(0, 3).map(name => <span key={name}>{planet(name)}</span>)
+  if (kind === 'paran') return <>{planet(event.body1)}{event.star ? STAR : planet(event.body2)}</>
+  if (kind === 'star') return <>{planet(event.planet1)}<AstroGlyph name={event.type} size={12} color={aspectColor(event.type, brightness)}/>{STAR}</>
+  if (kind === 'aspect') return <>{planet(event.planet1)}<AstroGlyph name={event.type} size={12} color={aspectColor(event.type, brightness)}/>{planet(event.planet2)}</>
   if (kind === 'station') return <>{planet(event.body)}<span style={{ color: event.retrograde ? brightRetrograde(brightness) : undefined }} className="text-[10px]">{event.retrograde ? 'R' : 'D'}</span></>
   if (kind === 'sign') return <>{planet(event.body)}<AstroGlyph name={event.sign} size={13} color={neutral('rgba(203,213,225,0.8)', brightness)}/></>
   if (kind === 'phase') return <AstroGlyph name="Moon" size={15} moonElongation={ELONGATION[event.name]} color={brightPlanet('Moon', PLANET_META.Moon.color, brightness)}/>
   if (kind === 'eclipse') return <svg viewBox="0 0 16 16" aria-hidden="true" className="w-[15px] h-[15px]"><circle cx="8" cy="8" r="5.6" fill={event.body === 'Moon' ? brightEclipse(brightness) : '#000'} stroke={neutral('#e8edf5', brightness)} strokeWidth="1"/></svg>
-  if (kind === 'comet_perihelion') return <CometGlyph size={16} color={brightComet(brightness)}/>
+  if (kind === 'comet_perihelion' || kind === 'comet_seen') return <CometGlyph size={16} color={brightComet(brightness)}/>
   return planet('Sun')
 }
 
@@ -37,11 +42,20 @@ function skyTitle(event) {
   const { kind } = event
   const more = text => <span className="text-slate-400"> · {text}</span>
   if (kind === 'retrogrades') return <>{t`${event.bodies.length} planets retrograde`}{more(names(event.bodies))}</>
-  if (kind === 'triangle') return <>{event.corners.map(names).join(' — ')}{more(event.type === 'Grand trine' ? t(event.type) : <>{t(event.type)}, {t`${names(event.corners[1])} in the middle`}</>)}</>
-  if (kind === 'aspect' || kind === 'close') return `${t(event.planet1)} — ${t(event.planet2)}, ${t(event.type)}`
+  if (kind === 'figure' || kind === 'midpoint') {
+    return <>{event.bodies.map(body => t(body)).join(' — ')}{more(<>{kind === 'midpoint' ? t('Midpoint') : t(event.type)}{event.middle && <>, {t`${event.middle} in the middle`}</>}</>)}</>
+  }
+  if (kind === 'close') return `${event.bodies.map(body => t(body)).join(' — ')}, ${t(event.type)}`
+  if (kind === 'star') return `${t(event.planet1)} — ${t(event.star)}, ${t(event.type)}`
+  if (kind === 'paran') {
+    const sides = [[event.body1, event.angle1], [event.body2, event.angle2]]
+    return <>{(event.star ? sides.reverse() : sides).map(([name, angle]) => `${t(name)} ${angle}`).join(' — ')}{more(t('Paran@one'))}</>
+  }
+  if (kind === 'aspect') return `${t(event.planet1)} — ${t(event.planet2)}, ${t(event.type)}`
   if (kind === 'station') return event.retrograde ? t`${event.body} turns back` : t`${event.body} goes forward again`
   if (kind === 'sign') return t`${event.body} enters ${event.sign}`
   if (kind === 'eclipse') return eclipseName(event)
+  if (kind === 'comet_seen') return t`${event.name} is visible to the naked eye`
   if (kind === 'comet_perihelion') return t`${event.name} is nearest to the Sun`
   return event.name
 }
@@ -121,7 +135,7 @@ export default function Synchronies({ synchronies, weather, clock, brightness, l
     <button type="button" disabled={disabled} onClick={go} title={t`Move the wheel to ${dateName(local)}`} className={'text-end ' + LINK}>{large && <span className="max-sm:hidden">{dateName(local)} · </span>}{awayName(away)}</button>
   )
   const skyRow = event => (
-    <Row key={event.id} symbols={<Symbols event={event} brightness={brightness}/>} when={event.all_day ? event.kind === 'close' && `${event.orb.toFixed(1)}°` : event.away ? date(event, () => onSky(event)) : clockOf(event.local)}>
+    <Row key={event.id} symbols={<Symbols event={event} brightness={brightness}/>} when={event.all_day ? (event.orb !== undefined ? `${event.orb.toFixed(1)}°` : typeof event.magnitude === 'number' && t`mag ${event.magnitude.toFixed(0)}`) : event.away ? date(event, () => onSky(event)) : clockOf(event.local)}>
       {event.all_day ? skyTitle(event) : <button type="button" disabled={disabled} onClick={() => onSky(event)} title="Move the wheel to the exact moment" className={'text-start ' + LINK}>{skyTitle(event)}</button>}
     </Row>
   )
@@ -138,11 +152,11 @@ export default function Synchronies({ synchronies, weather, clock, brightness, l
   const found = weather.state === 'ready' ? kindOfDay(weather.answer) : {}
   const warmth = weather.state === 'ready' && temperatures(weather.answer)
   const hasEarth = Boolean(day.earth.length || day.born.length || day.died.length || found.words)
-  const part = (items, sort, row) => items.length > 0 && <Rows items={items} few={few} sort={sort}>{row}</Rows>
+  const part = (items, sort, row, most = few) => items.length > 0 && <Rows items={items} few={most} sort={sort}>{row}</Rows>
 
   return (
     <div data-synchronies aria-busy={state === 'loading'} className={'transition-opacity ' + (state === 'loading' ? 'opacity-50 ' : '') + className}>
-      <Part name="On this day" large={large} sky={part(day.sky, null, skyRow)} earth={hasEarth && <>
+      <Part name="On this day" large={large} sky={part(day.sky, null, skyRow, SKY)} earth={hasEarth && <>
         {part(day.earth, null, earthRow)}
         <People name={t('Born@people')} people={day.born} few={few} disabled={disabled} onPick={onPerson}/>
         <People name={t('Died@people')} people={day.died} few={few} disabled={disabled} onPick={onPerson}/>

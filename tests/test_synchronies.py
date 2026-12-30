@@ -2,13 +2,16 @@ import json
 import os
 import re
 import unittest
+from datetime import timedelta
+
+import numpy as np
 
 from astronomy import places
 from events_of_history import LANGUAGES, all_events, day_number, events_around
 from moments import Moment
 from people_search import people_on_days
 from sky_engine import _zodiac_name
-from synchronies import ASPECTS, TRIANGLE_ORBS, TRIANGLES, standing, synchronies
+from synchronies import ASPECTS, FIGURES, standing, synchronies
 
 DATA = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "frontend", "src", "data")
 
@@ -45,7 +48,6 @@ class SkyTests(unittest.TestCase):
 
     def test_no_aspect_is_missed(self):
         """Counted again by looking at every hour of the 7 days."""
-        import numpy as np
         first = Moment.parse("1961-04-09T00:00:00+00:00").julian_day
         hours = first + np.arange(0, 7 * 24 + 1) / 24
         bodies = ("Sun", "Mercury", "Venus", "Mars", "Jupiter", "Saturn", "Uranus", "Neptune", "Pluto")
@@ -78,33 +80,56 @@ class SkyTests(unittest.TestCase):
         self.assertTrue(any(event["kind"] == "eclipse" and event["body"] == "Sun" and event["utc"].startswith("1999-08-11") for event in sky))
         self.assertFalse(any(event["kind"] == "phase" and event["name"] == "New Moon" for event in sky))
 
-    def test_what_the_planets_form_on_a_day(self):
-        seen = set()
-        for month in range(1, 13):
-            for year in (1936, 1962, 1984, 2000, 2026):
-                noon = Moment.parse(f"{year}-{month:02d}-10T12:00:00+00:00")
-                found = standing(noon, _zodiac_name("sidereal"))
-                triangles = [event for event in found if event["kind"] == "triangle"]
-                self.assertEqual(len({(event["type"], frozenset(sum(event["corners"], []))) for event in triangles}), len(triangles))
-                for event in found:
-                    seen.add(event.get("type") if event["kind"] == "triangle" else event["kind"])
-                    with self.subTest(event=event):
-                        where = {event[name]: longitude(event[name], event["utc"]) for name in ("planet1", "planet2") if name in event}
-                        if event["kind"] == "triangle":
-                            one, middle, other = (longitude(corner[0], event["utc"]) for corner in event["corners"])
-                            for (a, b), angle in zip(((one, other), (one, middle), (middle, other)), TRIANGLES[event["type"]]):
-                                self.assertLessEqual(abs(off(a - b) - angle), TRIANGLE_ORBS[angle])
-                        elif event["kind"] == "close":
-                            self.assertAlmostEqual(off(where[event["planet1"]] - where[event["planet2"]]), event["orb"], delta=0.01)
-                        else:
-                            self.assertGreaterEqual(len(event["bodies"]), 4)
-        self.assertLessEqual({"retrogrades", "Triangle", "T-square", "Small trine"}, seen)
+    def test_many_retrograde_and_a_planet_in_the_middle(self):
+        [retrograde] = [event for event in ask("2001-06-09", "2001-06-10")["sky"] if event["kind"] == "retrogrades"]
+        self.assertEqual(retrograde["bodies"], ["Mercury", "Mars", "Uranus", "Neptune", "Pluto"])
+        [figure] = [event for event in ask("2001-02-24", "2001-02-25")["sky"] if event["kind"] == "figure" and event["type"] == "Small trine"]
+        self.assertEqual((figure["middle"], set(figure["bodies"])), ("Mercury", {"Pluto", "Mercury", "Venus"}))
 
-    def test_stations_come_last_and_conjunctions_before_other_aspects(self):
-        weights = {kind: [event["weight"] for event in self.sky if event["kind"] == kind] for kind in ("station", "sign", "phase")}
-        self.assertLess(max(weights["station"]), min(weights["sign"] + weights["phase"]))
-        aspects = [event for event in self.sky if event["kind"] == "aspect"]
-        self.assertGreater(min(event["weight"] for event in aspects if event["type"] == "conjunction"), 6)
+    def test_solstices_and_equinoxes_come_first(self):
+        for day, after, name in (("2026-12-21", "2026-12-22", "December solstice"), ("2027-03-20", "2027-03-21", "March equinox")):
+            here = [event for event in ask(day, after)["sky"] if event["utc"].startswith(day)]
+            self.assertEqual(max(here, key=lambda event: event["weight"])["name"], name)
+
+    def test_what_the_planets_form_is_exact(self):
+        steps = dict(FIGURES)
+        seen = set()
+        for year in range(1950, 2030, 4):
+            for month in range(1, 13):
+                start = Moment.parse(f"{year}-{month:02d}-10T00:00:00+00:00")
+                days = np.linspace(start.julian_day, start.julian_day + 1, 5)
+                for event in standing(start, start + timedelta(days=1), _zodiac_name("sidereal")):
+                    seen.add(event["kind"])
+                    if event["kind"] in ("figure", "midpoint"):
+                        self.assertLessEqual(event["orb"], 1.0)
+                        self.assertFalse(set(event["bodies"]) <= {"Saturn", "Uranus", "Neptune", "Pluto"})
+                        where = [places.ecliptic(body, days, _zodiac_name("sidereal"))[:, 0] for body in event["bodies"]]
+                        if event["kind"] == "midpoint":
+                            one, middle, other = where
+                            wide = (other - one + 180) % 360 - 180
+                            self.assertAlmostEqual(min(off(x) for x in middle - one - wide / 2), event["orb"], delta=0.01)
+                        elif event["type"] != "Triangle":
+                            for one, other, angle in zip(where, where[1:], steps[event["type"]]):
+                                self.assertLessEqual(min(abs(off(x) - min(angle, 360 - angle)) for x in one - other), 1.0)
+        self.assertLessEqual({"retrogrades", "close", "star", "figure", "midpoint"}, seen)
+
+    def test_only_comets_that_could_be_seen(self):
+        seen = {event["comet"]: event for event in ask("1997-04-01", "1997-04-02")["sky"] if event["kind"] == "comet_seen"}
+        self.assertEqual(list(seen), ["C/1995 O1"])
+        self.assertFalse([event for event in ask("2026-12-30", "2026-12-31")["sky"] if event["kind"].startswith("comet")])
+
+    def test_the_order(self):
+        """The sky itself first, conjunctions before other aspects, stations last."""
+        start, end = Moment.parse("1999-08-11T00:00:00+00:00"), Moment.parse("1999-08-12T00:00:00+00:00")
+        sky = synchronies("1999-08-11", start, end, place=(48.0, 9.0))["sky"] + self.sky
+        weights = {}
+        for event in sky:
+            kind = event["type"] if event["kind"] == "aspect" and event["type"] == "conjunction" else event["kind"]
+            weights.setdefault(kind, []).append(event["weight"])
+        order = ["eclipse", "phase", "paran", "star", "retrogrades", "conjunction", "aspect", "sign", "station"]
+        for before, after in zip(order, order[1:]):
+            self.assertGreater(min(weights[before]), max(weights[after]), (before, after))
+        self.assertEqual(len([event for event in sky if event["kind"] == "paran"]), 3)
 
     def test_refuses_what_is_no_day(self):
         start = Moment.parse("1961-04-12T00:00:00+00:00")
