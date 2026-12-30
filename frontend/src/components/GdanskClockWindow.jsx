@@ -251,12 +251,12 @@ export default function GdanskClockWindow({ instant: chartInstant, clock, bright
   const isMoved = Math.abs(settled - chartInstant) >= 30000
 
   return (
-    <dialog ref={dialog} aria-label="Gdansk clock" onClose={onClose} style={{ ...neutralPart(brightness), width: '100vw', height: '100dvh' }}
+    <dialog ref={dialog} aria-label="Christian astronomical calendar in Gdansk" onClose={onClose} style={{ ...neutralPart(brightness), width: '100vw', height: '100dvh' }}
       className="m-0 p-0 max-w-none max-h-none border-0 bg-[#03070d] text-slate-100 overflow-y-auto">
       <div className="min-h-full lg:h-full flex flex-col">
         <div className="p-4 sm:p-6 pb-0 sm:pb-0 flex items-start justify-between gap-4 lg:absolute lg:inset-x-0 lg:pointer-events-none">
           <div>
-            <h2 className="text-[17px] sm:text-xl tracking-[0.18em] uppercase">Gdansk Clock</h2>
+            <h2 className="lg:max-w-[23rem] text-[17px] sm:text-xl leading-snug tracking-[0.18em] uppercase" style={{ textWrap: 'balance' }}>Christian Astronomical Calendar in Gdansk</h2>
             <p className="mt-1 text-[12px] text-slate-200">{dateName(local)} · A church calendar of 1470</p>
           </div>
           <button type="button" onClick={() => dialog.current.close()} aria-label="Close" className="window-close pointer-events-auto -m-2 p-3 text-slate-200 hover:text-white">
