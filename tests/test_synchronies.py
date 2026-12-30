@@ -133,7 +133,7 @@ class SkyTests(unittest.TestCase):
         for event in sky:
             kind = event["type"] if event["kind"] == "aspect" and event["type"] == "conjunction" else event["kind"]
             weights.setdefault(kind, []).append(event["weight"])
-        order = ["eclipse", "phase", "paran", "star", "retrogrades", "conjunction", "aspect", "sign", "station"]
+        order = ["eclipse", "phase", "star", "retrogrades", "conjunction", "aspect", "paran", "sign", "station"]
         for before, after in zip(order, order[1:]):
             self.assertGreater(min(weights[before]), max(weights[after]), (before, after))
         self.assertEqual(len([event for event in sky if event["kind"] == "paran"]), 3)
