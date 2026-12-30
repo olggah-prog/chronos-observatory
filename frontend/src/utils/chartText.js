@@ -73,7 +73,7 @@ export function chartText({ inner, outer, pair, meta, houseSystem, angles, house
     ...section(t('Star conjunctions'), starContacts.map(({ star, key, orb }) => t`${star} — ${called(key, pair)}: ${'conjunction'}, orb ${orb.toFixed(2)}°`)),
     ...section(t('Stars'), stars.map(({ name, longitude }) => line(t(name), place(longitude), `${longitude.toFixed(4)}°`))),
     ...section(t('Comets'), comets.map(({ name, longitude }) => line(t(name), place(longitude), `${longitude.toFixed(4)}°`))),
-    ...mansionRings.flatMap(ring => people.flatMap(person => section(titled(ring.culture === 'chinese' ? 'Lunar mansion' : 'Nakshatra', person),
+    ...mansionRings.flatMap(ring => people.flatMap(person => section(titled({ egyptian: 'Decan', chinese: 'Lunar mansion', indian: 'Nakshatra' }[ring.culture], person),
       person.planets.filter(({ name }) => !(person.unsure && name === 'Moon')).map(body => [body, partOfPlanet(ring, body, person.mansions?.places || {})]).filter(([, part]) => part)
         .map(([body, part]) => line(t(titleOf(body.name)), t(mansionTitle(part))))))),
     source,

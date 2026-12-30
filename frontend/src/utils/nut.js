@@ -15,6 +15,14 @@ export function onRing(at, r = RING) {
   return [x, y > 0 ? y * FLAT : y]
 }
 
+/** The direction from a place on the ring away from its inside, straight across the line. */
+export function outwards(at) {
+  const [x, y] = point(at, 1)
+  const across = y > 0 ? y / FLAT : y
+  const length = Math.hypot(x, across)
+  return [x / length, across / length]
+}
+
 // Her body follows a rounder kind of rectangle, so that the legs and arms stand upright and the back is flat, as in the tombs.
 const SQUARE = 2.7
 const onBody = (at, r) => {

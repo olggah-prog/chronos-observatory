@@ -244,16 +244,18 @@ export default function EgyptWindow({ instant: chartInstant, place: chartPlace, 
               {decan && <div className={told ? 'mt-3' : ''}>
                 <p className="text-[14px] tracking-[0.08em] text-white">{decan.name}</p>
                 {decan.meaning && <p className="text-slate-300">{decan.meaning}</p>}
+                {(!told || told.part === 'highest') && night.twelve.length > 0 && (decan.hour
+                  ? <p className="mt-1 text-[#e0b765]">{t`It marks the ${ordinal(decan.hour)} hour of this night. It rises at about ${timeOf(decan.rises)}.`}</p>
+                  : <p className="mt-1">{decan.rises === null ? 'It marks no hour on this night.' : t`It marks no hour on this night. It rises at about ${timeOf(decan.rises)}.`}</p>)}
                 <p className="mt-1">{aboutDecan(decan)}</p>
                 {decan.part && <button type="button" onClick={() => setChosen('sah')} className="mt-1 underline underline-offset-2 hover:text-white">See Orion as Osiris</button>}
-                {!told && decan.hour && <p className="mt-1">It rises at about {timeOf(decan.rises)} and marks the {ordinal(decan.hour)} hour of this night in the old star tables.</p>}
                 {!told && !decan.seen && night.twelve.length > 0 && <p className="mt-1">It is not seen on this night.</p>}
               </div>}
             </div> : <div className="text-[12px] leading-relaxed text-slate-300">
-              <p>The woman is Nut, the sky of the Egyptians. She bends over the Earth and touches it with her feet in the east and her hands in the west.</p>
+              <p className="text-slate-100">Press any star to see which decan it is and which hour of the night it marks.</p>
+              <p className="mt-2">The woman is Nut, the sky of the Egyptians. She bends over the Earth and touches it with her feet in the east and her hands in the west.</p>
               <p className="mt-2">Below her go the 36 decans, the stars of the oldest star clock. They rise in the east one by one, and so show the hour of the night.</p>
-              <p className="mt-2">Bold stars: we know or can guess which ones they are. Thin stars: lost, only the name and the order are left. Gold: the twelve that mark the hours tonight.</p>
-              <p className="mt-2">Choose a line or a star to read more.</p>
+              <p className="mt-2">Bold stars: we know or can guess which ones they are. Thin stars: lost, only the name and the order are left. Gold: the twelve that mark the hours tonight, each with its number.</p>
             </div>}
           </div>
         </div>

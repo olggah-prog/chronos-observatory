@@ -283,13 +283,14 @@ function distanceToAspect(p, { arc, from, to }) {
   return Math.hypot(p.x - nearest.x, p.y - nearest.y)
 }
 
-// A click on the word opens the choice of where the signs are measured from, and the switches for the ring and the solstices.
-function ZodiacControls({ shown, onShownChange, seasonsShown, onSeasonsShownChange, zodiac, onZodiacChange }) {
+// A click on the word opens the choice of where the signs are measured from, and the switches for the ring, the decans and the solstices.
+function ZodiacControls({ shown, onShownChange, decansShown, onDecansShownChange, seasonsShown, onSeasonsShownChange, zodiac, onZodiacChange }) {
   return (
     <Dropdown below id="zodiac-panel" text="Zodiac" buttonLabel="Zodiac" panelLabel="Zodiac" panelClass="w-max">
       <div className="flex"><Choice name="Zodiac type" options={ZODIACS} value={zodiac} onChange={onZodiacChange}/></div>
       <div className="mt-2 pt-1 border-t border-white/10">
         <Switch on={shown} onChange={onShownChange}>Show ring</Switch>
+        <Switch on={decansShown} onChange={onDecansShownChange}>Egyptian decans</Switch>
         <Switch on={seasonsShown} onChange={onSeasonsShownChange}>Solstices, equinoxes</Switch>
       </div>
     </Dropdown>
@@ -438,7 +439,7 @@ function SeasonMark({ season, turn, lit, brightness }) {
   )
 }
 
-// One division of the sky into lunar mansions, as a ring. A highlighted one is white, with a dot at its star.
+// One division of the sky into lunar mansions or decans, as a ring. A highlighted one is white, with a dot at its star, if it has one.
 function MansionRing({ ring, outer, turnOf, isLit, line, brightness }) {
   const inner = outer - MANSION_RING_WIDTH
   const middle = (outer + inner) / 2
@@ -450,7 +451,7 @@ function MansionRing({ ring, outer, turnOf, isLit, line, brightness }) {
       {ring.parts.map(part => {
         const lit = isLit(part.key)
         const at = point(turnOf(part.longitude + part.span / 2), middle)
-        const star = point(turnOf(part.starAt), inner)
+        const star = part.starAt !== undefined && point(turnOf(part.starAt), inner)
         const ends = [part.longitude, part.longitude + part.span]
         return (
           <g key={part.key} data-mansion={part.number}>
@@ -458,7 +459,7 @@ function MansionRing({ ring, outer, turnOf, isLit, line, brightness }) {
             {lit && ends.map((end, i) => <RadialLine key={i} turn={turnOf(end)} from={outer} to={inner} stroke="#fff" strokeWidth="1.4"/>)}
             {(!isChinese || part.span >= CHAR_SPACE) && <text lang={isChinese ? 'zh-Hant' : undefined} x={at.x} y={at.y} textAnchor="middle" dominantBaseline="central" fontSize={isChinese ? 10 : 7.5} fontWeight={lit ? 700 : undefined}
               fill={lit ? '#fff' : neutral(MANSION_COLOR, brightness)}>{isChinese ? part.chinese : part.short}</text>}
-            {lit && <circle data-mansion-star cx={star.x} cy={star.y} r="2.2" fill="#fff"/>}
+            {star && lit && <circle data-mansion-star cx={star.x} cy={star.y} r="2.2" fill="#fff"/>}
           </g>
         )
       })}
@@ -543,7 +544,7 @@ function StarControls({ stars, brightness, hidden, onChange, onToggleAll }) {
  * but take no part in aspects and cannot be pulled.
  * `points` are the calculated points to be drawn, and `natalPoints` those of the birth chart, which take their place
  * with transits; `pointChoice` says which ones, see shownPoints(). They cannot be pulled either.
- * `mansionRings` are the rings of lunar mansions to be drawn, see shownMansions(), and `mansionChoice` says which ones.
+ * `mansionRings` are the rings of lunar mansions and decans to be drawn, see shownMansions(), and `mansionChoice` says which ones.
  * `onSelect(key)` is called with the item to tell about beside the wheel.
  * `corner` stands at the top right of the wheel, at the end of the row of menus if there is room, and `startCorner` in the free corner at the top left.
  * `moving` is what goes around the birth chart, one of MOVING; `canPull(name)` says which of the planets can be pulled.
@@ -829,6 +830,7 @@ export default function CosmogramWheel({ data, natal, pair, dayOnly, outerDayOnl
     const sign = showZodiac && ZODIAC_META.find(({ name }) => signKey(name) === key)
     if (sign) return sign.name
     const mansion = mansionRings.flatMap(({ parts }) => parts).find(part => part.key === key)
+    if (mansion?.culture === 'egyptian') return [mansionTitle(mansion), 'Egyptian decan', t`${mansion.sign}, from ${mansion.longitude % 30}° to ${mansion.longitude % 30 + 10}°`].join(' · ')
     if (mansion) return [mansionTitle(mansion), mansion.culture === 'chinese' ? mansion.meaning : 'Nakshatra', t`${mansion.longitude.toFixed(2)}° to ${((mansion.longitude + mansion.span) % 360).toFixed(2)}°`].join(' · ')
     const body = drawnSymbols.find(({ name }) => bodyKey(name) === key)
     if (body) return [pair && !body.label && !isComet(body.name) ? spokenName(body.name, pair) : body.title || body.name, placeText(body, false), ...(body.zodiac_sign ? [body.zodiac_sign] : []), ...(isMarkedRetrograde(body) ? ['Retrograde'] : []), ...(data.eclipse?.body === body.name ? [eclipseName(data.eclipse)] : [])].join(' · ')
@@ -847,7 +849,7 @@ export default function CosmogramWheel({ data, natal, pair, dayOnly, outerDayOnl
 
   const menus = <>
       <div className="flex"><Choice name="View" options={dayOnly ? VIEWS_WITHOUT_TIME : VIEWS} value={view} onChange={onViewChange}/></div>
-      <ZodiacControls shown={showZodiac} onShownChange={setShowZodiac} seasonsShown={showSeasons} onSeasonsShownChange={setShowSeasons} zodiac={zodiac} onZodiacChange={onZodiacChange}/>
+      <ZodiacControls shown={showZodiac} onShownChange={setShowZodiac} decansShown={mansionChoice.egyptian} onDecansShownChange={egyptian => onMansionChoiceChange({ ...mansionChoice, egyptian })} seasonsShown={showSeasons} onSeasonsShownChange={setShowSeasons} zodiac={zodiac} onZodiacChange={onZodiacChange}/>
       <MansionControls choice={mansionChoice} onChange={onMansionChoiceChange}/>
       {angles && <HouseControls shown={housesOn} onShownChange={setHousesOn} system={houseSystem} systemShown={houseSystemShown} onSystemChange={onHouseSystemChange}/>}
       <PlanetControls natal={natal} pair={pair} moving={moving} planets={data.planets.filter(({ name }) => angles || !movingAngle(name))} eclipse={data.eclipse} brightness={brightness} angles={angles} hidden={hidden} onChange={onHiddenChange}/>

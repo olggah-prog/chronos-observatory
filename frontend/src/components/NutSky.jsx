@@ -1,11 +1,14 @@
 import { memo, useMemo } from 'react'
-import { AIR, BODY, BROW, EAR, EYE, FACE, HAIR, LIPS, NIGHT_HOURS, RING, SUN_WAY, insideNut, onRing, spread, starPath } from '../utils/nut'
+import { t } from '../i18n'
+import { AIR, BODY, BROW, EAR, EYE, FACE, HAIR, LIPS, NIGHT_HOURS, RING, SUN_WAY, insideNut, onRing, outwards, spread, starPath } from '../utils/nut'
 
 const GOLD = '#e0b765'
 const SKIN = '#e9d6ac'
 const QUIET = '#8fa0b8'
 const BIG = starPath(5.6)
 const SMALL = starPath(4.3)
+const HOUR_AWAY = 10.5 // from a star to the number of its hour
+const HOUR_AWAY_LIT = 14 // outside the circle around it
 const FADE = 0.03 // part of the day or night in which the Sun goes down, or is born
 
 const Figure = memo(function Figure({ lit }) {
@@ -88,13 +91,16 @@ export default function NutSky({ night, chosen, onChoose, pixels, bare, label })
       {decans.map(decan => {
         const [x, y] = onRing(decan.at)
         const lit = isLit(decan)
+        const [hourX, hourY] = outwards(decan.at).map(value => value * (lit ? HOUR_AWAY_LIT : HOUR_AWAY))
         const strength = lit ? 1 : (decan.isUp ? 0.45 + 0.55 * darkness : 0.4) * (some ? 0.65 : 1)
         const isKnown = Boolean(decan.star || decan.part)
         return (
           <g key={decan.id} data-decan={decan.name} transform={`translate(${x},${y})`} onClick={() => onChoose(decan.id)} className="cursor-pointer" opacity={strength}>
+            {!bare && <title>{decan.hour ? t`${decan.name}, hour ${decan.hour} of the night` : decan.name}</title>}
             <circle r="8" fill="transparent"/>
             {lit && <circle r="9" fill="none" stroke="#fff" strokeWidth="0.6"/>}
             <path d={isKnown ? BIG : SMALL} stroke={decan.hour ? GOLD : '#dbe4f0'} strokeWidth={isKnown ? 1.4 : 0.7} strokeLinecap="round" fill="none"/>
+            {!bare && decan.hour && <text data-hour={decan.hour} x={hourX} y={hourY} fontSize={roomy ? 6.6 : 9} textAnchor="middle" dominantBaseline="central" fill={lit ? '#fff' : GOLD}>{decan.hour}</text>}
           </g>
         )
       })}
