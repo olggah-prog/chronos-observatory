@@ -17,6 +17,7 @@ import EventsBeside from './components/EventsBeside'
 import LanguageChoice from './components/LanguageChoice'
 import PageLinks, { PAGES } from './components/PageLinks'
 import PeopleBeside from './components/PeopleBeside'
+import { JapaneseYearsBeside, JapaneseYearsWindow } from './components/JapaneseYears'
 import PeriodsBeside from './components/PeriodsBeside'
 import PeriodsWindow from './components/PeriodsWindow'
 import BesideWindow from './components/BesideWindow'
@@ -88,6 +89,7 @@ const VIEWS_OF_PHONE = {
   jyotish: { when: ({ single }) => single },
   synchronies: { name: 'Synchronies', about: 'What fell together at this moment, in the sky and on the Earth', when: ({ single }) => single },
   periods: { name: 'Life periods', about: 'The transits of a life on a strip of years', when: ({ birth }) => birth },
+  japan: { name: 'Japanese years', about: 'The heavy years of a life in Japan: dangerous ages and three years of every twelve', when: ({ single }) => single },
   weather: { name: 'Weather', when: ({ weather }) => weather },
   season: { name: 'Season', about: 'How the Sun lights the Earth on this day', when: ({ single }) => single },
   cycles: { when: ({ single }) => single },
@@ -400,8 +402,9 @@ export default function CosmogramPage() {
   const [seasonOpen, setSeasonOpen] = useState(false) // the large picture of solstices and equinoxes
   const [synchroniesOpen, setSynchroniesOpen] = useState(false) // the large window with what fell together
   const [weatherOpen, setWeatherOpen] = useState(false) // the large window with the weather
-  const [besideId, setBeside] = useState(null) // what the upper rows have opened beside the wheel: 'weather', 'synchronies', 'eclipse', 'season', 'cycles', 'hall', 'poles', 'jyotish', 'people', 'events', 'periods', or 'first' or 'second' for whose chart it is
+  const [besideId, setBeside] = useState(null) // what the upper rows have opened beside the wheel: 'weather', 'synchronies', 'eclipse', 'season', 'cycles', 'hall', 'poles', 'jyotish', 'people', 'events', 'periods', 'japan', or 'first' or 'second' for whose chart it is
   const [periodsOpen, setPeriodsOpen] = useState(false) // the large window with the life periods
+  const [japanOpen, setJapanOpen] = useState(false) // and the one with the heavy years of Japan
   const [aboutOpen, setAboutOpen] = useState(null) // 'first' or 'second', the same large where there is no room beside
   const [peopleText, setPeopleText] = useState('') // what is searched for in the small window with people
   const [eventGroup, setEventGroup] = useState('') // and the kind of events in the other one
@@ -1499,6 +1502,10 @@ export default function CosmogramPage() {
     name: person?.person.name, birth: birthInstant, instant: Date.parse(data.timestamp_utc), zodiac: natal.data.meta.zodiac, clock: line.clock, dayOnly, brightness, disabled: loading, load: loadPeriods, onPick: goToPeriod,
   }
 
+  const japanProps = jyotishBirth && {
+    birth: jyotishBirth, day: jyotishDay, brightness, disabled: loading, onPick: instant => natal ? jumpTo(instant) : showTransits(instant),
+  }
+
   // Under the wheel, and on a phone at the end of the details.
   const chartNotes = data && <>
     <div style={neutralPart(brightness)}><OldDateNote local={natal ? Math.min(caption.local, localOf(natal.moment.datetime)) : caption.local}/></div>
@@ -1722,7 +1729,7 @@ export default function CosmogramPage() {
           </div>
           {formFloats && error && <div className="sm:col-span-2 lg:col-span-6 text-red-300 text-xs">{error}</div>}
         </form>
-        {phone ? advice && <p className="py-1 text-center text-[11px] text-slate-300">{advice}</p> : <TransitBar synchronies={synchronyProps ? { shown: beside === 'synchronies', onClick: besideOr('synchronies', () => setSynchroniesOpen(true)) } : null} mode={mode} natal={natal} moving={moving} disabled={loading || !ready} onChange={changeMode} onMovingChange={changeMoving} periodsShown={beside === 'periods'} onPeriods={showPeriods} brightness={brightness}>
+        {phone ? advice && <p className="py-1 text-center text-[11px] text-slate-300">{advice}</p> : <TransitBar synchronies={synchronyProps ? { shown: beside === 'synchronies', onClick: besideOr('synchronies', () => setSynchroniesOpen(true)) } : null} mode={mode} natal={natal} moving={moving} disabled={loading || !ready} onChange={changeMode} onMovingChange={changeMoving} periodsShown={beside === 'periods'} onPeriods={showPeriods} japanShown={beside === 'japan'} onJapan={japanProps && besideOr('japan', () => setJapanOpen(true))} brightness={brightness}>
           {data && !isPair && <EventBar {...eventProps}
             first={<PageLinks label="People and events" only={['people', 'events']} beside={beside} open={{ people: besideOr('people'), events: besideOr('events') }}/>}>
             <PageLinks beside={beside} open={{ ...pages, people: false, events: false, comets: false }}/>
@@ -1775,6 +1782,7 @@ export default function CosmogramPage() {
               {shows('people') && inPane('people', <PeopleBeside text={peopleText} onTextChange={setPeopleText} shown={person?.person?.id} disabled={loading} onPick={id => showFound(() => findPerson(id))} onHide={hide('people')}/>)}
               {shows('events') && inPane('events', <EventsBeside group={eventGroup} onGroupChange={setEventGroup} shown={person?.event?.id} disabled={loading} onPick={id => showFound(() => findEvent(id))} onHide={hide('events')}/>)}
               {shows('periods') && inPane('periods', <PeriodsBeside key={birthInstant} {...periodProps} onOpen={() => setPeriodsOpen(true)} onHide={hide('periods')}/>)}
+              {shows('japan') && japanProps && inPane('japan', <JapaneseYearsBeside {...japanProps} onOpen={() => setJapanOpen(true)} onHide={hide('japan')}/>)}
               <Suspense fallback={null}>
                 {shows('synchronies') && inPane('synchronies', <SynchroniesBeside {...synchronyProps} onOpen={() => setSynchroniesOpen(true)} onHide={hide('synchronies')}/>)}
                 {shows('cycles') && inPane('cycles', <CyclesBeside {...cycleProps} onHide={hide('cycles')}/>)}
@@ -1813,6 +1821,7 @@ export default function CosmogramPage() {
         {data && !skyBeside.fits && about[aboutOpen] && aboutChart(aboutOpen, true)}
         {synchroniesOpen && synchronyProps && <Suspense fallback={null}><SynchroniesWindow {...synchronyProps} onClose={() => setSynchroniesOpen(false)}/></Suspense>}
         {periodsOpen && hasTransits && <PeriodsWindow {...periodProps} onClose={() => setPeriodsOpen(false)}/>}
+        {japanOpen && japanProps && <JapaneseYearsWindow {...japanProps} onClose={() => setJapanOpen(false)}/>}
         {sky && skyOpen && <Suspense fallback={null}><RealSkyWindow {...sky} pointed={pointed} onShowChange={setSkyShow} onPick={jumpTo} onClose={() => setSkyOpen(false)}/></Suspense>}
         {jyotish.isOpen && jyotishBirth && <Suspense fallback={null}><JyotishWindow birth={jyotishBirth} day={jyotishDay} nakshatras={data.mansions.indian} brightness={brightness}
           load={loadJyotish} loadDays={(from, days) => askJyotish('jyotish/days', { days }, from)}
