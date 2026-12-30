@@ -25,5 +25,19 @@
  "the day before": "am Tag davor",
  "the day after": "am Tag danach",
  "{0} days before": "{0} Tage davor",
- "{0} days after": "{0} Tage danach"
+ "{0} days after": "{0} Tage danach",
+ "{0} planets retrograde": "{0} rückläufige Planeten",
+ "{0} in the middle": "{0} in der Mitte",
+ "Triangle": "Dreieck",
+ "T-square": "T-Quadrat",
+ "Small trine": "Kleines Trigon",
+ "Grand trine": "Großes Trigon",
+ "Yod": "Yod",
+ "Grand cross": "Großes Kreuz",
+ "Mystic rectangle": "Mystisches Rechteck",
+ "Kite": "Drachen",
+ "Midpoint": "Halbsumme",
+ "Paran@one": "Paran",
+ "{0} is visible to the naked eye": "{0} ist mit bloßem Auge sichtbar",
+ "Figure of four": "Figur aus vier Planeten"
 }

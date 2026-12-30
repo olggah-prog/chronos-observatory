@@ -9,7 +9,6 @@ import { instantOf, localTime, midnightBefore } from './time'
 const DAY = 86400000
 const OWN = 1000 // the weight, which is about the number of articles for those of Wikidata, of an event that was chosen by hand for the page of events
 const MOVEMENT = 60 // the same of the parts of something that went on for months
-const LEAST_NEAR = 2 // the weight of what is told of the sky on another day
 
 /** The local day of a moment for the server: { day: '1961-04-12', start, end, midnight }, Gregorian at all times. */
 export function dayAround(local, clock) {
@@ -26,7 +25,7 @@ export const articleAddress = id => `https://www.wikidata.org/wiki/Special:GoToL
 
 const sky = clock => event => {
   const instant = Date.parse(event.utc)
-  return { ...event, id: [event.kind, event.utc, event.body || event.planet1 || event.name, event.planet2, event.type].join(' '), instant, local: localTime(instant, clock) }
+  return { ...event, id: [event.kind, event.utc, event.body || event.planet1 || event.name, event.planet2, event.star, event.body1, event.angle1, event.body2, event.angle2, event.bodies, event.type].join(' '), instant, local: localTime(instant, clock) }
 }
 
 // Events of our own page, in the form of those from the server. `wikidata` in history.json has the ids of the same events there.
@@ -68,7 +67,7 @@ export function gather(answer, clock) {
       born: people(answer.born), died: people(answer.died),
     },
     near: {
-      sky: heaven.filter(({ away, weight }) => away && weight >= LEAST_NEAR).sort(nearest),
+      sky: heaven.filter(({ away, minor }) => away && !minor).sort((a, b) => heaviest(a, b) || nearest(a, b)),
       earth: [...own.filter(({ away }) => away && Math.abs(away) <= earth.within), ...near].sort(heaviest),
     },
   }

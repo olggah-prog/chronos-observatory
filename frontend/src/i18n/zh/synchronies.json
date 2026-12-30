@@ -25,5 +25,19 @@
  "the day before": "前一天",
  "the day after": "后一天",
  "{0} days before": "{0}天前",
- "{0} days after": "{0}天后"
+ "{0} days after": "{0}天后",
+ "{0} planets retrograde": "{0}颗行星逆行",
+ "{0} in the middle": "{0}居中",
+ "Triangle": "三角形",
+ "T-square": "T三角",
+ "Small trine": "小三角",
+ "Grand trine": "大三角",
+ "Yod": "上帝之指",
+ "Grand cross": "大十字",
+ "Mystic rectangle": "神秘矩形",
+ "Kite": "风筝",
+ "Midpoint": "中点",
+ "Paran@one": "同现",
+ "{0} is visible to the naked eye": "{0}肉眼可见",
+ "Figure of four": "四星图形"
 }

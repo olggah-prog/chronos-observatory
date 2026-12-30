@@ -1168,15 +1168,17 @@ export default function CosmogramPage() {
     return response.json()
   }
 
-  async function loadSynchronies({ day, start, end, zodiac }) {
+  async function loadSynchronies({ day, start, end, zodiac, place }) {
     const iso = instant => new Date(instant).toISOString().replace('Z', '+00:00')
-    const response = await fetch(`${API_BASE}/api/synchronies?${new URLSearchParams({ day, start: iso(start), end: iso(end), zodiac, lang: language })}`, { signal: AbortSignal.timeout(2 * TRAVEL_TIMEOUT) })
+    const response = await fetch(`${API_BASE}/api/synchronies?${new URLSearchParams({ day, start: iso(start), end: iso(end), zodiac, lang: language, ...(place && { lat: place.latitude, lon: place.longitude }) })}`, { signal: AbortSignal.timeout(2 * TRAVEL_TIMEOUT) })
     if (!response.ok) throw new Error('Synchronies not found')
     return response.json()
   }
 
   // To an event of the sky, with what it is about lit up on the wheel. In transits its planets are those of that day.
-  function goToSky({ kind, instant, comet, body, planet1, planet2, type }) {
+  function goToSky(event) {
+    const { kind, instant, comet, body, planet1, planet2, type } = event
+    if (kind === 'paran') return goToParan(event)
     if (comet) return goToComet(comet, new Date(instant).toISOString())
     jumpTo(instant)
     if ((kind === 'aspect' || kind === 'slow') && !natal) {
@@ -1482,7 +1484,7 @@ export default function CosmogramPage() {
   const shows = id => phone ? Boolean(data) && Boolean(panes.whereIs(id)) : beside === id
   const besideOr = (id, openLarge) => phone && VIEWS_OF_PHONE[id] ? () => shows(id) ? panes.close(id) : panes.put(id, 'bottom') : skyBeside.fits ? () => setBeside(beside === id ? null : id) : openLarge
   const closeBeside = () => setBeside(null)
-  const synchronies = useSynchronies({ wanted: Boolean(data) && !isPair && (shows('synchronies') || synchroniesOpen), local: caption?.local, clock: line?.clock, zodiac: data?.meta.zodiac, load: loadSynchronies })
+  const synchronies = useSynchronies({ wanted: Boolean(data) && !isPair && (shows('synchronies') || synchroniesOpen), local: caption?.local, clock: line?.clock, place: weatherPlace, zodiac: data?.meta.zodiac, load: loadSynchronies })
   const synchronyProps = data && !isPair && {
     synchronies, weather, clock: line.clock, brightness, disabled: loading, date: dateName(caption.local),
     onSky: goToSky, onInstant: jumpTo,

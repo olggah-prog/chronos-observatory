@@ -6,23 +6,23 @@ const KEPT = 40
 
 /**
  * What fell together on the local day: { state, answer, retry }. `state` is 'loading', 'failed' or 'ready'; while the next day is on its way, `answer` is still that of the one before.
- * `load({ day, start, end, zodiac })` gets it. Nothing is asked for unless it is `wanted`.
+ * `load({ day, start, end, zodiac, place })` gets it. Nothing is asked for unless it is `wanted`.
  */
-export function useSynchronies({ wanted, local, clock, zodiac, load }) {
+export function useSynchronies({ wanted, local, clock, place, zodiac, load }) {
   const kept = useRef(new Map())
   const latest = useRef(null)
   const [, changed] = useState(0)
   const [failed, setFailed] = useState(null)
   const [again, setAgain] = useState(0)
   const day = wanted ? dayAround(local, clock) : null
-  const key = day && `${day.day} ${day.start} ${zodiac}`
+  const key = day && `${day.day} ${day.start} ${zodiac} ${place?.latitude} ${place?.longitude}`
 
   useEffect(() => {
     if (!key || kept.current.has(key)) return
     let left = false
     const timer = setTimeout(async () => {
       try {
-        const answer = await load({ ...day, zodiac })
+        const answer = await load({ ...day, zodiac, place })
         kept.current.set(key, { ...answer, today: day.midnight })
         if (kept.current.size > KEPT) kept.current.delete(kept.current.keys().next().value)
         if (!left) changed(count => count + 1)

@@ -25,5 +25,19 @@
  "the day before": "एक दिन पहले",
  "the day after": "एक दिन बाद",
  "{0} days before": "{0} दिन पहले",
- "{0} days after": "{0} दिन बाद"
+ "{0} days after": "{0} दिन बाद",
+ "{0} planets retrograde": "{0} वक्री ग्रह",
+ "{0} in the middle": "{0} बीच में",
+ "Triangle": "त्रिभुज",
+ "T-square": "टी-वर्ग",
+ "Small trine": "लघु त्रिकोण",
+ "Grand trine": "महा त्रिकोण",
+ "Yod": "योद",
+ "Grand cross": "महा क्रॉस",
+ "Mystic rectangle": "रहस्यमय आयत",
+ "Kite": "पतंग",
+ "Midpoint": "मध्य बिंदु",
+ "Paran@one": "पारन",
+ "{0} is visible to the naked eye": "{0} नंगी आँख से दिखता है",
+ "Figure of four": "चार ग्रहों की आकृति"
 }

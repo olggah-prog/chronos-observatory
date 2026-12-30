@@ -476,11 +476,13 @@ def synchronies_of_day(
     start: str = Query(..., description="When it begins at the place, in ISO 8601 with a timezone."),
     end: str = Query(..., description="When the next one begins."),
     zodiac: str = Query("sidereal", description="Zodiac: sidereal (Fagan/Bradley) or tropical."),
+    lat: Optional[float] = Query(None, ge=-90, le=90, description="Latitude, for the parans; without it they are left out."),
+    lon: Optional[float] = Query(None, ge=-180, le=180, description="Longitude."),
     lang: str = LANGUAGE,
 ):
     """What fell together in time: the sky, the events of history and the people of a day and of the days around it."""
     try:
-        return synchronies(day, _parse_moment(start), _parse_moment(end), zodiac, lang)
+        return synchronies(day, _parse_moment(start), _parse_moment(end), zodiac, lang, None if lat is None or lon is None else (lat, lon))
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc))
 
